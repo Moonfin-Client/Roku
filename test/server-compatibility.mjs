@@ -791,8 +791,18 @@ process.stdout.write('PASS: subtitle burn-in wiring (2 checks)\n');
 const playerView = await readFile('components/video/VideoPlayerView.bs', 'utf8');
 assert.equal(playerView.match(/m\.LoadMetaDataTask\.control = TaskControl\.RUN/g).length, 1, 'Only runLoad starts the load task');
 assert.match(playerView, /isValid\(m\.liveChannel\) and isStringEqual\(m\.liveChannel\.id, m\.channelSwitch\.target\.Id\)/, 'A channel switch succeeds on the channel that came back');
-assert.match(videoLoader, /if m\.top\.abandoned\s+releaseAbandonedLiveStream\(loaded\)\s+return\s+end if\s+m\.top\.content = \[loaded\]/, 'A load the player set aside closes its stream instead of handing it over');
+assert.match(videoLoader, /if m\.top\.abandoned\s+releaseAbandonedLiveStream\(loaded\)\s+if m\.top\.releaseSession then releaseAbandonedSiloSession\(loaded\)\s+return\s+end if\s+m\.top\.content = \[loaded\]/, 'A load the player set aside closes its stream instead of handing it over');
 process.stdout.write('PASS: live load wiring (3 checks)\n');
+
+// Back sets aside a load still out, and one held by the start delay, so neither plays behind the
+// closed player; only a closing player's load stops the Silo playing it opened
+const backKey = playerView.match(/if key = KeyCode\.BACK\s+if m\.nextUp\.visible[^]*?end if\s+return false/)[0];
+assert.match(backKey, /abandonLoad\(true\)\s+m\.startDelayTimer\.control = "stop"/, 'Back sets aside any load and stops the start delay');
+assert.match(playerView, /sub replaceLoadTask\(\)\s+previous = m\.LoadMetaDataTask\s+abandonLoad\(\)/, 'A load a newer one replaces leaves the playing to it');
+assert.match(playerView, /previous\.releaseSession = closing\s+previous\.abandoned = true/, 'The task hears whether the player is closing before it is set aside');
+const releaseSilo = videoLoader.match(/sub releaseAbandonedSiloSession\([^]*?end sub/)[0];
+assert.match(releaseSilo, /if not isSiloServer\(server\.serverUrl\) then return[^]*?if not isSiloServer\(\) then return/, 'Only a Silo playing is stopped, since Jellyfin takes an unstarted stop as played');
+process.stdout.write('PASS: closing player sets its load aside (4 checks)\n');
 
 // Picking an episode from the player's browser reports the old one stopped and resumes the pick
 const episodePick = playerView.match(/sub onEpisodePicked\([^]*?end sub/)[0];

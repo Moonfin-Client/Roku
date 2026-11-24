@@ -248,6 +248,7 @@ sub loadItems()
     ' play or stop it, and the player may already be gone, so it is closed here.
     if m.top.abandoned
         releaseAbandonedLiveStream(loaded)
+        if m.top.releaseSession then releaseAbandonedSiloSession(loaded)
         return
     end if
     m.top.content = [loaded]
@@ -264,6 +265,26 @@ sub releaseAbandonedLiveStream(loaded as dynamic)
         req = APIRequest("LiveStreams/Close", { LiveStreamId: liveStreamId })
     end if
     if isValid(req) then postVoid(req)
+end sub
+
+' Stops the Silo playing a load opened for a player that closed before it came back, which
+' nothing else would stop. Silo only: Jellyfin and Emby open nothing for a title until its stream
+' is asked for, and Jellyfin takes a stop it never saw start as the title played to its end
+sub releaseAbandonedSiloSession(loaded as dynamic)
+    sessionId = chainLookupReturn(loaded, "PlaySessionId", "")
+    if not isValidAndNotEmpty(sessionId) then return
+
+    server = playbackServerData()
+    if isValid(server)
+        if not isSiloServer(server.serverUrl) then return
+        req = APIRequestForServer(server.serverUrl, server.userId, server.authToken, "Sessions/Playing/Stopped")
+    else
+        if not isSiloServer() then return
+        req = APIRequest("Sessions/Playing/Stopped")
+    end if
+    if not isValid(req) then return
+    siloTrace("load: abandoned, stopping its playing " + sessionId)
+    postJson(req, FormatJson({ ItemId: loaded.id, PlaySessionId: sessionId, PositionTicks: 0, IsPaused: false }))
 end sub
 
 function LoadItems_VideoPlayer(id as string, mediaSourceId = invalid as dynamic, audio_stream_idx = 1 as integer) as dynamic
