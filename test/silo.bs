@@ -155,7 +155,9 @@ sub testSiloCatalog()
         keys.Push(key)
     end for
     assertEqual(keys.Join(","), "Primary", "Image types keep Jellyfin's casing")
-    movie = siloMap.ItemToBaseItem({ content_id: "movie-1", type: "movie", title: "The Film", rating_tmdb: 7.26, extras: [{ kind: "trailer", content_id: "x-1" }, { kind: "featurette", content_id: "x-2" }], cast: [{ name: "B", order: 2 }, { name: "A", order: 1, person_id: 9 }], crew: [{ name: "C", job: "Director" }] }, "http://silo.test")
+    movie = siloMap.ItemToBaseItem({ content_id: "movie-1", type: "movie", title: "The Film", rating_tmdb: 7.26, extras: [{ kind: "trailer", content_id: "x-1" }, { kind: "featurette", content_id: "x-2" }], cast: [{ name: "B", order: 2 }, { name: "A", order: 1, person_id: 9 }], crew: [{ name: "C", job: "Director" }], user_rating: 7 }, "http://silo.test")
+    assertEqual(movie.UserData.Rating, 7, "Silo's 1 to 10 rating is the app's rating out of 10")
+    assertEqual(silo.ToSiloRating(7.5).ToStr() + "/" + silo.ToSiloRating(0).ToStr() + "/" + silo.ToSiloRating(12).ToStr(), "8/1/10", "Ratings out of 10 go to Silo whole, from 1 to 10")
     assertEqual(movie.SortName, "Film, The", "Leading articles move to the end of the sort name")
     assertEqual(movie.CommunityRating, 7.3, "Ratings keep one decimal")
     assertEqual(movie.LocalTrailerCount.ToStr() + "/" + movie.SpecialFeatureCount.ToStr(), "1/1", "Extras are counted by kind")
@@ -435,6 +437,16 @@ sub testSiloSeerr()
     assertEqual(silo.SeerrAnswer(removeCall, ["request", "78", "remove"]).status, 503, "Any other failure is passed on")
     m.testSiloCalls = invalid
     m.testSiloAnswer = invalid
+    m.global.siloSeerrRequesters = CreateObject("roSGNode", "Node")
+    r = { server: "http://silo.test:8090", profileId: "p1" }
+    kept = silo.RequesterNamesOf(r)
+    silo.RequesterKeep(kept, { n_3: "test", mineAt: silo.NowSeconds(), readAt: silo.NowSeconds() })
+    other = silo.MapSeerrRequest({ id: "78", media_type: "movie", state: "pending", tmdb_id: 6, title: "Film", requested_by_user_id: "4" })
+    silo.AddRequesterNames(r, [mapped, other])
+    assertEqual(mapped.requestedBy.displayName, "test", "A request shows the name kept for its requester")
+    assertEqual(other.requestedBy.displayName = invalid, true, "and one with no name kept is left for the tile to call Unknown")
+    assertEqual(silo.RequesterNamesOf({ server: "http://other.test:8090", profileId: "p1" }).prefix <> kept.prefix, true, "Another server keeps its own names")
+    m.global.Delete("siloSeerrRequesters")
     item = silo.DiscoverItem({ media_type: "movie", tmdb_id: 9, title: "Film", availability: "available", request: { request_id: 12, state: "approved" } })
     assertEqual(item.title + " " + item.mediaInfo.status.ToStr() + " " + item.mediaInfo.requests[0].id.ToStr(), "Film 5 12", "Discover cards carry availability and their request")
     page = silo.SeerrPage({ page: 2, next_page: 4, total_pages: 9, results: [{ media_type: "series", title: "A", library_content_id: "series-1" }, { media_type: "series", title: "B" }] }, 1, true)
@@ -466,3 +478,21 @@ function testSiloCall(server as string, path as string, options = {} as object) 
     m.testSiloCalls.Push({ server: server, path: path, method: options.method ?? "GET", account: options.account ?? "", profileId: options.profileId ?? "" })
     return m.testSiloAnswer
 end function
+
+sub testSiloSectionTitles()
+    assertEqual(silo.SectionTitle({ title: "server text", titleKey: "home.section.hiddenGems", titleArgs: {} }), "Hidden Gems", "A keyed row takes the app's string")
+    assertEqual(silo.SectionTitle({ title: "server text", titleKey: "home.section.recentlyAddedIn", titleArgs: { library: "Films" } }), "Recently Added in Films", "A row's library fills its placeholder")
+    assertEqual(silo.SectionTitle({ title: "Sunday Picks", titleKey: "", titleArgs: {} }), "Sunday Picks", "A renamed row keeps its name")
+    assertEqual(silo.SectionTitle({ title: "Sunday Picks", titleKey: invalid, titleArgs: invalid }), "Sunday Picks", "A layout entry without the key fields keeps its title")
+    assertEqual(silo.SectionTitle({ title: "Brand New Row", titleKey: "home.section.brandNewRow", titleArgs: {} }), "Brand New Row", "A key this app doesn't know keeps Silo's title")
+    assertEqual(silo.SectionTitle({ title: "Recently Added in Films", titleKey: "home.section.recentlyAddedIn", titleArgs: {} }), "Recently Added in Films", "A missing library keeps Silo's title")
+    assertEqual(silo.SectionTitle({ title: "Recently Added in Films", titleKey: "home.section.recentlyAddedIn", titleArgs: invalid }), "Recently Added in Films", "A key without its arguments keeps Silo's title")
+    assertEqual(homeRowLayout.KeepsOwnName(invalid, "Hidden Gems").ToStr() + "/" + homeRowLayout.KeepsOwnName({ title: "" }, "Hidden Gems").ToStr() + "/" + homeRowLayout.KeepsOwnName({ title: "Hidden gems" }, "Hidden Gems").ToStr() + "/" + homeRowLayout.KeepsOwnName({ title: "Trending worldwide" }, "Trending This Week").ToStr(), "false/false/false/true", "Only a pick named apart from Silo's title, case aside, keeps its own name")
+
+    ' In another language the app's strings, not Silo's English title, name the row
+    m.trFake = { "Hidden Gems": "Pépites cachées", "Recently Added in %1": "Ajouts récents dans %1" }
+    assertEqual(silo.SectionTitle({ title: "Hidden Gems", titleKey: "home.section.hiddenGems", titleArgs: {} }), "Pépites cachées", "A keyed row is translated")
+    assertEqual(silo.SectionTitle({ title: "Recently Added in Films", titleKey: "home.section.recentlyAddedIn", titleArgs: { library: "Films" } }), "Ajouts récents dans Films", "A translated title fills its placeholder")
+    assertEqual(silo.SectionTitle({ title: "Sunday Picks", titleKey: "", titleArgs: {} }), "Sunday Picks", "A renamed row stays as named in another language")
+    m.trFake = invalid
+end sub
