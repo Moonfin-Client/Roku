@@ -11441,5 +11441,25 @@
         <extracomment>Atlas top bar Seerr panel heading over the trending titles</extracomment>
         <translation>Trending</translation>
     </message>
+    <message>
+        <source>Show Original Title</source>
+        <translation>Show Original Title</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <translation>Show as Sub-Title</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <translation>Show in Parentheses</translation>
+    </message>
+    <message>
+        <source>Display the item's original title on details screens when it differs from the localized title.</source>
+        <translation>Display the item's original title on details screens when it differs from the localized title.</translation>
+    </message>
+    <message>
+        <source>Display each item's original title in library views when it differs from the localized title.</source>
+        <translation>Display each item's original title in library views when it differs from the localized title.</translation>
+    </message>
 </context>
 </TS>
