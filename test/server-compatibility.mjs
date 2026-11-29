@@ -1776,3 +1776,35 @@ assert.match(watchlistPage, /if isSiloServer\(\)\s+for each node in siloWatchlis
 assert.match(await readFile('components/favorites/FavoritesScreen.bs', 'utf8'), /if pageFetched = 0 then m\.counts\[tabKey\] = m\.fetchedByTab\[tabKey\]/, 'An empty tab page ends paging');
 assert.match(favoritesTask.match(/function watchlistNode\([^]*?end function/)[0], /if title = "" then title = toString\(item\.LookupCI\("name"\) \?\? ""\)/, 'A show on the watchlist takes its name when its title comes back empty');
 process.stdout.write('PASS: Favorites watchlist paging and names (5 checks)\n');
+
+const { ninePatchHd, readPng } = await import('../scripts/ninePatchHd.mjs');
+const stretchRuns = (png, across) => {
+    let runs = 0;
+    const length = across ? png.width : png.height;
+    for (let i = 1, inside = false; i < length - 1; i++) {
+        const at = (across ? i : i * png.width) * 4;
+        const marked = png.rgba[at + 3] > 127 && png.rgba[at] < 64;
+        if (marked && !inside) runs++;
+        inside = marked;
+    }
+    return runs;
+};
+for await (const file of glob('images/**/*.9.png')) {
+    const art = await readFile(file);
+    const source = readPng(art);
+    const hd = readPng(ninePatchHd(art));
+    assert.ok(Math.abs(hd.width - 2 - (source.width - 2) * 2 / 3) <= 2 && Math.abs(hd.height - 2 - (source.height - 2) * 2 / 3) <= 2, `${file} shrinks to two thirds for a 720p UI`);
+    assert.equal(stretchRuns(hd, true), stretchRuns(source, true), `${file} keeps its stretch columns`);
+    assert.equal(stretchRuns(hd, false), stretchRuns(source, false), `${file} keeps its stretch rows`);
+}
+const hdPill = readPng(ninePatchHd(await readFile('images/settings/pill26.9.png')));
+assert.equal(hdPill.width, 37, 'A pill cut for 53 is cut again for 35');
+assert.equal(hdPill.rgba[18 * 4 + 3], 255, 'with its one stretch column still in the middle');
+assert.equal(hdPill.rgba[(18 * hdPill.width + 18) * 4 + 3], 255, 'and solid there');
+assert.equal(hdPill.rgba[(hdPill.width + 1) * 4 + 3], 0, 'and clear in its corner');
+for (let radius = 16; radius <= 40; radius++) {
+    await access(`images/pill/fill${radius}.9.png`);
+    await access(`images/pill/ring${radius}.9.png`);
+}
+assert.match(await readFile('source/utils/misc.bs', 'utf8'), /function pillUri\([^]*?if radius < 16 then radius = 16\s+if radius > 40 then radius = 40/, 'pillUri only names pills that ship');
+process.stdout.write('PASS: 720p 9-patches and pill art\n');

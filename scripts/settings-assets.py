@@ -320,6 +320,16 @@ def write_images():
     write_stroke(os.path.join(home, 'pill14s1.9.png'), 14, 1)
     write_setup_images()
     write_detail_button_images()
+    write_pill_images()
+
+
+def write_pill_images():
+    """A fill and a 4 px ring for each pill thickness from 33 to 81, picked by pillUri in source/utils/misc.bs."""
+    pill = os.path.join(ROOT, 'images/pill')
+    os.makedirs(pill, exist_ok=True)
+    for radius in range(16, 41):
+        write_fill(os.path.join(pill, f'fill{radius}.9.png'), radius)
+        write_stroke(os.path.join(pill, f'ring{radius}.9.png'), radius, 4)
 
 
 def write_detail_button_images():
