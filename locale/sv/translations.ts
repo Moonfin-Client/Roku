@@ -319,7 +319,7 @@
     </message>
     <message>
         <source>Live</source>
-        <translation>BO</translation>
+        <translation>Live</translation>
         <extracomment>If TV Show is being broadcast live (not pre-recorded)</extracomment>
     </message>
     <message>
@@ -848,7 +848,7 @@
     </message>
     <message>
         <source>Show Technical Details</source>
-        <translation>Visa tekniska detaljer?</translation>
+        <translation>Visa tekniska detaljer</translation>
     </message>
     <message>
         <source>Show codec, resolution, and stream information in banner summary</source>
@@ -3156,7 +3156,7 @@
     </message>
     <message>
         <source>Show a second subtitle track at the same time. The subtitle menu then asks for the primary or secondary track first</source>
-        <translation>Visa ett andra undertextspår samtidigt. I undertextmenyn frågas man då först vilket spår som ska vara det primära och vilket det sekundära.</translation>
+        <translation>Visa ett andra undertextspår samtidigt. I undertextmenyn frågas man då först vilket spår som ska vara det primära och vilket det sekundära</translation>
     </message>
     <message>
         <source>New Release Banner</source>
@@ -3620,7 +3620,7 @@
     </message>
     <message>
         <source>How long after an episode airs it still counts as new.</source>
-        <translation>Hur länge efter att ett avsnitt har sänts räknas det fortfarande som nytt?</translation>
+        <translation>Hur länge efter att ett avsnitt har sänts räknas det fortfarande som nytt.</translation>
     </message>
     <message>
         <source>New Series</source>
