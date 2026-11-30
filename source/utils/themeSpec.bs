@@ -2,8 +2,28 @@ import "pkg:/source/utils/misc.bs"
 
 namespace themeSpec
 
+    ' The color without its alpha, the way the settings that have always taken a theme color keep it
     function ColorToRoku(themeColor as dynamic) as dynamic
-        if not isValidAndNotEmpty(themeColor) then return invalid
+        argb = themeSpec.ArgbHex(themeColor)
+        if not isValid(argb) then return invalid
+        return "#" + argb.mid(2)
+    end function
+
+    ' The color with its alpha, in the 0xRRGGBBAA order SceneGraph reads
+    function ColorWithAlpha(themeColor as dynamic) as dynamic
+        argb = themeSpec.ArgbHex(themeColor)
+        if not isValid(argb) then return invalid
+        return "0x" + argb.mid(2) + argb.left(2)
+    end function
+
+    function ColorAlpha(themeColor as dynamic, defaultAlpha as integer) as integer
+        argb = themeSpec.ArgbHex(themeColor)
+        if not isValid(argb) then return defaultAlpha
+        return val(argb.left(2), 16)
+    end function
+
+    ' A theme color written #AARRGGBB, #RRGGBB or #RGB as its eight digits, alpha first
+    function ArgbHex(themeColor as dynamic) as dynamic
         if type(themeColor) <> "String" and type(themeColor) <> "roString" then return invalid
 
         hex = themeColor.Trim()
@@ -14,34 +34,13 @@ namespace themeSpec
         end if
 
         if not themeSpec.IsHex(hex) then return invalid
-
-        if hex.len() = 8
-            return "#" + UCase(hex.mid(2))
-        else if hex.len() = 6
-            return "#" + UCase(hex)
-        end if
-
-        return invalid
-    end function
-
-    function ColorAlpha(themeColor as dynamic, defaultAlpha as integer) as integer
-        if not isValidAndNotEmpty(themeColor) then return defaultAlpha
-        if type(themeColor) <> "String" and type(themeColor) <> "roString" then return defaultAlpha
-
-        hex = themeColor.Trim()
-        if hex.left(1) = "#"
-            hex = hex.mid(1)
-        else if LCase(hex.left(2)) = "0x"
-            hex = hex.mid(2)
-        end if
-
-        if hex.len() <> 8 then return defaultAlpha
-        if not themeSpec.IsHex(hex) then return defaultAlpha
-        return val(hex.left(2), 16)
+        if hex.len() = 3 then hex = hex.mid(0, 1) + hex.mid(0, 1) + hex.mid(1, 1) + hex.mid(1, 1) + hex.mid(2, 1) + hex.mid(2, 1)
+        if hex.len() = 6 then hex = "FF" + hex
+        return UCase(hex)
     end function
 
     function IsHex(value as string) as boolean
-        if value.len() <> 6 and value.len() <> 8 then return false
+        if value.len() <> 3 and value.len() <> 6 and value.len() <> 8 then return false
         for i = 0 to value.len() - 1
             ch = LCase(value.mid(i, 1))
             if not ((ch >= "0" and ch <= "9") or (ch >= "a" and ch <= "f")) then return false
@@ -49,91 +48,176 @@ namespace themeSpec
         return true
     end function
 
+    ' Ids are lowercase. One sent in capitals still reads, as its lowercase self.
     function IsValidThemeId(id as dynamic) as boolean
         if not isValidAndNotEmpty(id) then return false
         if type(id) <> "String" and type(id) <> "roString" then return false
-        for i = 0 to id.len() - 1
-            ch = id.mid(i, 1)
-            lower = LCase(ch)
-            isDigit = (ch >= "0" and ch <= "9")
-            isAlpha = (lower >= "a" and lower <= "z")
-            if not (isDigit or isAlpha or ch = "_" or ch = "-") then return false
+        lowered = LCase(id)
+        for i = 0 to lowered.len() - 1
+            ch = lowered.mid(i, 1)
+            if not ((ch >= "0" and ch <= "9") or (ch >= "a" and ch <= "z") or ch = "_" or ch = "-") then return false
         end for
         return true
     end function
 
-    function ParseTheme(raw as dynamic) as dynamic
-        if not isValid(raw) then return invalid
-        if type(raw) <> "roAssociativeArray" and type(raw) <> "AssociativeArray" then return invalid
+    ' The built in themes. No uploaded or catalog theme is ever taken under one of these.
+    function ReservedIds() as object
+        return ["moonfin", "neon_pulse", "glass", "8bit_hero"]
+    end function
 
-        schemaVersion = raw.schemaVersion
-        if isValid(schemaVersion) and val(schemaVersion.toStr()) > 1 then return invalid
+    function IsReservedId(id as dynamic) as boolean
+        return inArray(themeSpec.ReservedIds(), id)
+    end function
 
-        id = raw.id
-        if not themeSpec.IsValidThemeId(id) then return invalid
+    ' The focus color a pick writes, as Core does: a built in theme's own color name, and for any
+    ' other theme an empty name, which follows its focus border
+    function FocusColorName(id as dynamic) as string
+        names = { "moonfin": "moonfinCyan", "neon_pulse": "neonPulseMagenta", "glass": "white", "8bit_hero": "eightBitGold" }
+        colorName = names[toString(id)]
+        if not isValid(colorName) then return ""
+        return colorName
+    end function
 
-        displayName = raw.displayName
-        if type(displayName) <> "String" and type(displayName) <> "roString"
-            displayName = id
-        else
-            displayName = displayName.Trim()
-            if displayName = "" then displayName = id
+    function IsObject(value as dynamic) as boolean
+        return type(value) = "roAssociativeArray" or type(value) = "AssociativeArray"
+    end function
+
+    ' Only a real true counts, so "true" or 1 reads as false
+    function IsOn(value as dynamic) as boolean
+        return (type(value) = "Boolean" or type(value) = "roBoolean") and value
+    end function
+
+    function TextOf(value as dynamic) as string
+        if type(value) <> "String" and type(value) <> "roString" then return ""
+        return value.Trim()
+    end function
+
+    ' The group with its colors in SceneGraph order and its numbers kept, and anything else dropped,
+    ' for borders, book and textGlow, where every string is a color
+    function CleanGroup(value as dynamic) as dynamic
+        valueType = type(value)
+        if valueType = "String" or valueType = "roString" then return themeSpec.ColorWithAlpha(value)
+        if valueType = "roArray" or valueType = "Array"
+            items = []
+            for each entry in value
+                kept = themeSpec.CleanGroup(entry)
+                if isValid(kept) then items.push(kept)
+            end for
+            return items
         end if
+        if themeSpec.IsObject(value)
+            fields = {}
+            for each key in value
+                kept = themeSpec.CleanGroup(value[key])
+                if isValid(kept) then fields[key] = kept
+            end for
+            return fields
+        end if
+        if valueType = "Integer" or valueType = "roInt" or valueType = "roInteger" or valueType = "LongInteger" or valueType = "roLongInteger" or valueType = "Float" or valueType = "roFloat" or valueType = "Double" or valueType = "roDouble" then return value
+        return invalid
+    end function
+
+    function ParseTheme(raw as dynamic) as dynamic
+        if not themeSpec.IsObject(raw) then return invalid
+
+        ' Version 2 only adds fields, and a later version may take some away
+        if isValid(raw.schemaVersion) and val(toString(raw.schemaVersion)) > 2 then return invalid
+
+        if not themeSpec.IsValidThemeId(raw.id) then return invalid
+        id = LCase(raw.id)
+
+        displayName = themeSpec.TextOf(raw.displayName)
+        if displayName = "" then displayName = id
 
         colorsSource = raw.colors
-        if not isValid(colorsSource) then return invalid
-        if type(colorsSource) <> "roAssociativeArray" and type(colorsSource) <> "AssociativeArray" then return invalid
+        if not themeSpec.IsObject(colorsSource) then return invalid
 
+        ' colors stays opaque for the settings that have always been written that way, and tokens
+        ' keeps every color with its alpha for the theme's own settings
         colors = {}
+        tokens = {}
         for each token in colorsSource
             rokuColor = themeSpec.ColorToRoku(colorsSource[token])
             if isValid(rokuColor)
                 colors[token] = rokuColor
+                tokens[token] = themeSpec.ColorWithAlpha(colorsSource[token])
             end if
         end for
 
-        ' Core keeps the status colours apart from the rest. Only those are read from there, and a
-        ' colour the theme already names keeps its own value
+        ' Core keeps the status colors apart from the rest, and a color the theme already names
+        ' keeps its own value
         semanticSource = raw.semantic
-        if type(semanticSource) = "roAssociativeArray" or type(semanticSource) = "AssociativeArray"
-            for each token in ["statusAvailable", "statusRequested", "statusPending", "statusError"]
+        if themeSpec.IsObject(semanticSource)
+            for each token in ["statusAvailable", "statusRequested", "statusPending", "statusDownloading", "statusError", "mediaTypeBadgeMovie", "mediaTypeBadgeShow"]
                 rokuColor = themeSpec.ColorToRoku(semanticSource[token])
-                if isValid(rokuColor) and not isValid(colors[token]) then colors[token] = rokuColor
+                if isValid(rokuColor) and not isValid(colors[token])
+                    colors[token] = rokuColor
+                    tokens[token] = themeSpec.ColorWithAlpha(semanticSource[token])
+                end if
             end for
         end if
 
-        if colors.count() = 0 then return invalid
         requiredTokens = ["background", "onBackground", "surface", "onSurface", "scrim", "accent", "onAccent", "inputBorder", "rangeTrack", "badgeWatched", "onBadge"]
         for each token in requiredTokens
             if not isValidAndNotEmpty(colors[token]) then return invalid
         end for
+        if not isValid(tokens.accentSecondary) then tokens.accentSecondary = tokens.accent
 
         navCycle = []
-        if isValidAndNotEmpty(raw.navColorCycle) and (type(raw.navColorCycle) = "roArray" or type(raw.navColorCycle) = "Array")
+        if type(raw.navColorCycle) = "roArray" or type(raw.navColorCycle) = "Array"
             for each c in raw.navColorCycle
                 rokuColor = themeSpec.ColorToRoku(c)
                 if isValid(rokuColor) then navCycle.push(rokuColor)
             end for
         end if
 
-        fontFamily = ""
-        if type(raw.fontFamily) = "String" or type(raw.fontFamily) = "roString"
-            fontFamily = raw.fontFamily.Trim()
+        for each flagName in ["accentTitles", "edgeGlow", "outlinePanels", "isGlass", "isPixel"]
+            tokens[flagName] = themeSpec.IsOn(raw[flagName]) ? "true" : "false"
+        end for
+
+        navSurface = LCase(themeSpec.TextOf(raw.navSurface))
+        if not inArray(["solid", "translucent", "transparent", "glass"], navSurface)
+            navSurface = themeSpec.IsOn(raw.transparentNavbarSurface) ? "transparent" : "solid"
+        end if
+        tokens.navSurface = navSurface
+        tokens.bodyFontFamily = themeSpec.TextOf(raw.bodyFontFamily)
+
+        ' A group that isn't an object or a list goes as if the theme never had it
+        for each groupName in ["borders", "book", "textGlow"]
+            group = themeSpec.CleanGroup(raw[groupName])
+            tokens[groupName] = ""
+            if isValid(group) and type(group) <> "String" and type(group) <> "roString" then tokens[groupName] = FormatJson(group)
+        end for
+        borders = raw.borders
+        if themeSpec.IsObject(borders) and themeSpec.IsObject(borders.focusBorder)
+            focusColor = themeSpec.ColorWithAlpha(borders.focusBorder.color)
+            if isValid(focusColor) then tokens.focusBorder = focusColor
         end if
 
-        description = ""
-        if type(raw.description) = "String" or type(raw.description) = "roString"
-            description = raw.description.Trim()
+        ' The app's own focus growth unless the theme names one in range
+        card = raw.card
+        tokens.cardFocusScale = ""
+        tokens.cardFocusEffect = "ring"
+        if themeSpec.IsObject(card)
+            scale = val(toString(card.focusScale))
+            if scale >= 1 and scale <= 1.15 then tokens.cardFocusScale = toString(card.focusScale).Trim()
+            if isStringEqual(card.focusEffect, "glow") then tokens.cardFocusEffect = "glow"
         end if
+
+        ' Layout picks only apply when someone picks the theme, so nothing here writes them
+        themeLayout = invalid
+        if themeSpec.IsObject(raw.layout) then themeLayout = raw.layout
 
         return {
             id: id,
             displayName: displayName,
-            description: description,
-            fontFamily: fontFamily,
+            description: themeSpec.TextOf(raw.description),
+            fontFamily: themeSpec.TextOf(raw.fontFamily),
             navColorCycle: navCycle,
             scrimColor: colorsSource.scrim,
-            colors: colors
+            colors: colors,
+            tokens: tokens,
+            layout: themeLayout
         }
     end function
 

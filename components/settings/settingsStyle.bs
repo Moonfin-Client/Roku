@@ -12,8 +12,8 @@ import "pkg:/source/utils/themeRegistry.bs"
 ' copies the session to find a colour. A clean screen keeps the system face for its title,
 ' headings and value chips, and any other screen takes the theme's face for those.
 function BuildSettingsStyle(clean as boolean) as object
-    themeId = get_user_setting("ui.theme.customThemeId")
-    if not isValidAndNotEmpty(themeId) then themeId = "moonfin"
+    themeId = themeChrome.DrawnThemeId()
+    if themeId = "" then themeId = "moonfin"
     tokens = settingsThemeTokens(themeId)
 
     accent = settingsArgb(themeChrome.Accent(), "#FF00A4DC")
@@ -22,15 +22,11 @@ function BuildSettingsStyle(clean as boolean) as object
     buttonFocused = settingsArgb(tokens.buttonFocused, "#FFFFFFFF")
     ink = settingsInkOn(buttonFocused)
 
-    pixel = themeId = "8bit_hero"
-    neon = themeId = "neon_pulse"
-    scale = 1.0
-    if pixel then scale = 0.6
+    scale = fontRegistry.TextScale(themeChrome.Setting("ui.theme.fontFamily"))
     lowTier = seasonalEffects.DeviceTier() = "low"
 
     palette = {
         clean: clean,
-        neon: neon,
         lowTier: lowTier,
         scale: scale,
 
@@ -58,9 +54,7 @@ function BuildSettingsStyle(clean as boolean) as object
 
         card: settingsTint(surface, 0.82),
         cardFocus: settingsTint(buttonFocused, -1),
-        stroke: settingsTint(onSurface, 0.16),
         strokeFocus: settingsTint(accent, 0.72),
-        glow: settingsTint(accent, 0.22),
         tile: settingsTint(accent, 0.14),
         tileFocus: settingsTint(accent, 0.22),
         tileStroke: settingsTint(accent, 0.42),
@@ -82,25 +76,10 @@ function BuildSettingsStyle(clean as boolean) as object
         button: settingsTint(settingsArgb(tokens.buttonNormal, "#FF2A2A2A"), -1),
         onButton: settingsColor(settingsArgb(tokens.onButtonNormal, "#FFFFFFFF"), -1),
         buttonLayer: settingsTint(settingsArgb(tokens.onButtonNormal, "#FFFFFFFF"), 0.1),
-        panel: settingsTint(settingsArgb(tokens.background, "#FF101010"), -1),
-        dialogBorder: invalid,
-        shadow: invalid
+        panel: settingsTint(settingsArgb(tokens.background, "#FF101010"), -1)
     }
+    palette.Append(settingsLook(tokens, accent, clean, lowTier))
 
-    ' A theme that draws its cards with a border of its own keeps it, a little softer
-    if neon
-        pink = settingsArgb("#FF2E92", "")
-        palette.stroke = settingsTint(pink, 0.4 * 0.55)
-        palette.glow = settingsTint(pink, 0.6)
-    else if pixel
-        palette.stroke = settingsTint(settingsArgb("#566C86", ""), 0.55)
-        palette.glow = invalid
-        palette.shadow = settingsTint(settingsArgb("#FFCD75", ""), 0.6)
-        palette.dialogBorder = settingsTint(settingsArgb(tokens.surfaceVariant, "#FF566C86"), -1)
-    end if
-    if lowTier then palette.glow = invalid
-
-    palette.images = settingsImages(pixel)
     palette.fonts = settingsFonts(clean, scale)
     ' Wrapped lines sit closer together than a Roku label sets its own
     fonts = palette.fonts
@@ -120,19 +99,22 @@ function BuildSettingsStyle(clean as boolean) as object
     return style
 end function
 
-' The colours a theme names, read from its own file where it ships with the app, since the copy
-' kept in settings has lost each colour's transparency
+' The colors and look a theme names, read from its own file where it ships with the app, since
+' the copy kept in settings has lost each color's transparency and may predate the look flags
 function settingsThemeTokens(themeId as string) as object
     if themeRegistry.IsBuiltIn(themeId)
-        raw = ReadAsciiFile(`pkg:/settings/themes/${themeId}.json`)
-        parsed = invalid
-        if isValidAndNotEmpty(raw) then parsed = ParseJson(raw)
-        if isValid(parsed) and isValid(parsed.colors) then return parsed.colors
+        theme = themeRegistry.ReadBundledTheme(themeId)
+        if isValid(theme) then return theme.tokens
     end if
 
     stored = {}
-    for each token in ["surfaceVariant", "buttonNormal", "onButtonNormal", "buttonFocused", "onAccent", "rangeProgress", "rangeThumb"]
-        stored[token] = themeChrome.Token(token, "")
+    themeSettings = themeChrome.UserSettings()
+    if not isValid(themeSettings) then themeSettings = {}
+    for each token in ["surfaceVariant", "buttonNormal", "onButtonNormal", "buttonFocused", "onAccent", "rangeProgress", "rangeThumb", "accent", "focusBorder"]
+        stored[token] = themeChrome.Token(token, "", themeSettings)
+    end for
+    for each token in ["accentTitles", "edgeGlow", "isGlass", "isPixel", "textGlow"]
+        stored[token] = toString(themeSettings[`ui.theme.${token}`])
     end for
     stored.background = chainLookupReturn(m.global.session, "user.settings.colorBackground", "")
     stored.surface = chainLookupReturn(m.global.session, "user.settings.colorDialogBackground", "")
@@ -182,7 +164,60 @@ function settingsInkOn(parts as object) as object
     return { a: 255, r: 255, g: 255, b: 255 }
 end function
 
-' The card shapes, square under the pixel theme
+' What a theme's look flags change in Settings. A clean screen keeps a plain title, and a low tier
+' device draws no glow.
+function settingsLook(tokens as object, accent as object, clean as boolean, lowTier as boolean) as object
+    onSurface = settingsArgb(tokens.onSurface, "#FFFFFFFF")
+    pixel = toString(tokens.isPixel) = "true"
+    look = {
+        images: settingsImages(pixel),
+        appTitle: settingsColor(onSurface, -1),
+        titleGlow: invalid,
+        glass: toString(tokens.isGlass) = "true",
+        stroke: settingsTint(onSurface, 0.16),
+        glow: settingsTint(accent, 0.22),
+        shadow: invalid,
+        dialogBorder: invalid
+    }
+    if not clean
+        if toString(tokens.accentTitles) = "true" then look.appTitle = settingsColor(accent, -1)
+        look.titleGlow = settingsTitleGlow(tokens.textGlow)
+    end if
+
+    ' A pixel theme rings its cards and dialogs in its own border color and drops a hard shadow
+    ' in its focus color where others glow
+    if pixel
+        border = settingsArgb(tokens.surfaceVariant, "#FF566C86")
+        look.stroke = settingsTint(border, 0.55)
+        look.glow = invalid
+        look.shadow = settingsTint(settingsArgb(tokens.focusBorder, "#FFFFCD75"), 0.6)
+        look.dialogBorder = settingsTint(border, -1)
+    end if
+    if toString(tokens.edgeGlow) = "true"
+        edge = settingsArgb(tokens.accent, "#FF00A4DC")
+        look.stroke = settingsTint(edge, 0.22)
+        look.glow = settingsTint(edge, 0.6)
+    end if
+    if look.glass then look.dialogBorder = settingsTint(settingsArgb("#FFFFFFFF", ""), 0.2)
+    if lowTier
+        look.glow = invalid
+        look.titleGlow = invalid
+    end if
+    return look
+end function
+
+' The first glow a theme sets on its display text. Roku text can't blur, so four faint copies stand
+' in for it, each at three quarters of its strength.
+function settingsTitleGlow(textGlow as dynamic) as dynamic
+    if not isValidAndNotEmpty(textGlow) then return invalid
+    shadows = ParseJson(textGlow)
+    if type(shadows) <> "roArray" or shadows.Count() = 0 or type(shadows[0]) <> "roAssociativeArray" then return invalid
+    glowColor = toString(shadows[0].color)
+    if glowColor.Len() <> 10 then return invalid
+    return glowColor.Left(8) + themeChrome.ByteToHex(Int(Val(glowColor.Mid(8, 2), 16) * 0.75 + 0.5))
+end function
+
+' The card shapes, square under a pixel theme
 function settingsImages(square as boolean) as object
     if square
         return {
@@ -235,7 +270,7 @@ function settingsFonts(clean as boolean, scale as float) as object
         iconRadio: settingsFont(settingsGlyphs.FONT_URI, Int(settingsMetrics.Px(21.6) + 0.5))
     }
 
-    family = get_user_setting("ui.theme.fontFamily")
+    family = themeChrome.Setting("ui.theme.fontFamily")
     if not clean and fontRegistry.HasFamily(family)
         ' The registry shrinks a face to sit where the system one would, so it's handed the size
         ' the system face would have had

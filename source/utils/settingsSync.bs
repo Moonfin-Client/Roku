@@ -126,6 +126,7 @@ namespace settingsSync
             ' Settings the server can now store that already had a switch here.
             { pluginKey: "cinemaModeEnabled", rokuKey: "playback.cinemamode", type: "bool" },
             { pluginKey: "cinemaModeSkipEnabled", rokuKey: "playback.cinemamode.skip", type: "bool" },
+            { pluginKey: "cinemaModeEpisodesEnabled", rokuKey: "playback.cinemamode.episodes", type: "bool" },
             { pluginKey: "autoplayNextEpisode", rokuKey: "playback.autoplaynextepisode", type: "bool" },
             { pluginKey: "resumeSubtractDuration", rokuKey: "playback.resumeRewind", type: "direct" },
             { pluginKey: "unpauseRewindDuration", rokuKey: "playback.unpauseRewind", type: "intToStr" },
@@ -253,6 +254,9 @@ namespace settingsSync
             { pluginKey: "detailButtonOrderTv", rokuKey: "ui.itemdetail.buttonOrder", type: "jsonArray" },
             { pluginKey: "hiddenDetailButtonsTv", rokuKey: "ui.itemdetail.hiddenButtons", type: "jsonArray" },
             { pluginKey: "detailButtonsMaxVisible", rokuKey: "ui.itemdetail.buttonsMaxVisible", type: "intToStr" },
+            { pluginKey: "detailShowFullDate", rokuKey: "ui.itemdetail.showFullDate", type: "bool" },
+            { pluginKey: "detailOriginalTitleMode", rokuKey: "ui.itemdetail.originalTitleMode", type: "direct" },
+            { pluginKey: "personalRatingStyle", rokuKey: "ui.itemdetail.personalRatingStyle", type: "personalRatingStyle" },
             { pluginKey: "detailMetadataOrderTv", rokuKey: "ui.itemdetail.metadataOrder", type: "jsonArray" },
             { pluginKey: "hiddenDetailMetadataTv", rokuKey: "ui.itemdetail.hiddenMetadata", type: "jsonArray" },
             { pluginKey: "hiddenDetailSectionsTv", rokuKey: "ui.itemdetail.hiddenSections", type: "jsonArray" },
@@ -285,6 +289,7 @@ namespace settingsSync
             { pluginKey: "showNextAirDate", rokuKey: "playback.showNextAirDate", type: "bool" },
             { pluginKey: "assDirectPlay", rokuKey: "playback.subs.assdirectplay", type: "bool" },
             { pluginKey: "themeMusicLoop", rokuKey: "playback.thememusic.loop", type: "bool" },
+            { pluginKey: "themeMusicOnHomeRows", rokuKey: "playback.thememusic.homeRows", type: "bool" },
             { pluginKey: "mdblistShowRatingNames", rokuKey: "plugin.mdblist.showRatingNames", type: "bool" },
             { pluginKey: "mdblistShowRatingBadges", rokuKey: "plugin.mdblist.showRatingBadges", type: "bool" },
             { pluginKey: "fallbackAudioLanguage", rokuKey: "playback.audioFallbackLanguage", type: "direct" },
@@ -297,6 +302,8 @@ namespace settingsSync
             { pluginKey: "playbackTimeBelowLeft", rokuKey: "playback.timeBelowLeft", type: "direct" },
             { pluginKey: "playbackTimeBelowRight", rokuKey: "playback.timeBelowRight", type: "direct" },
             { pluginKey: "customThemeId", rokuKey: "ui.theme.customThemeId", type: "direct" },
+            ' The built in theme a 3.1 Core shows, and what shows here when customThemeId can't be found
+            { pluginKey: "visualTheme", rokuKey: "ui.theme.visualTheme", type: "visualTheme" },
             { pluginKey: "showChapterMarkers", rokuKey: "playback.showChapterMarkers", type: "bool" },
             { pluginKey: "showDescriptionOnPause", rokuKey: "playback.showDescriptionOnPause", type: "bool" },
             { pluginKey: "loadingAnimationImage", rokuKey: "ui.loadingAnimation.image", type: "direct" },
@@ -421,6 +428,7 @@ namespace settingsSync
         ' Read once: every read of the session copies all of it, and this writes a few hundred settings
         syncUserId = m.global.session.user.id
         mappings = settingsSync.GetMappings()
+        drawnThemeId = themeChrome.DrawnThemeId(tmpSettings)
 
         for each mapping in mappings
             pluginValue = profile[mapping.pluginKey]
@@ -443,10 +451,7 @@ namespace settingsSync
             registry_write(settingsSync.ROW_IMAGE_TYPE_KEY + rowId, rowTypes[rowId], syncUserId)
         end for
 
-        appliedThemeId = tmpSettings["ui.theme.customThemeId"]
-        if isValidAndNotEmpty(appliedThemeId)
-            settingsSync.ApplyThemeColorsFromId(appliedThemeId, tmpSettings)
-        end if
+        settingsSync.ShowPickedTheme(tmpSettings, drawnThemeId)
 
         if isValid(profile.seerrRows)
             ' The list names every row that is on, so a row it leaves out is off
@@ -531,53 +536,34 @@ namespace settingsSync
         return true
     end function
 
-    sub ApplyThemeColorsFromId(themeId as dynamic, tmpSettings as object)
-        if not isValidAndNotEmpty(themeId) then return
+    ' Draws the picked theme. One that can't be found from here keeps the colors already drawn for
+    ' it, and a pick this device has never drawn shows visualTheme instead. The pick itself is never
+    ' changed or pushed because of that.
+    sub ShowPickedTheme(tmpSettings as object, drawnThemeId as dynamic)
+        pickedId = tmpSettings["ui.theme.customThemeId"]
+        if not isValidAndNotEmpty(pickedId) then return
 
-        theme = themeRegistry.GetThemeById(themeId)
-        if not isValid(theme) or not isValid(theme.colors) then return
-
-        colors = theme.colors
-        mappings = themeApply.TokenMappings()
-        userId = m.global.session.user.id
-
-        for each token in mappings
-            colorValue = colors[token]
-            if isValidAndNotEmpty(colorValue)
-                for each rokuKey in mappings[token]
-                    tmpSettings[rokuKey] = colorValue
-                    registry_write(rokuKey, colorValue, userId)
-                end for
-            end if
-        end for
-
-        if isValidAndNotEmpty(colors.scrim)
-            tmpSettings["ui.overlayColor"] = colors.scrim
-            registry_write("ui.overlayColor", colors.scrim, userId)
+        theme = themeRegistry.GetThemeById(pickedId)
+        if not isValid(theme)
+            if isStringEqual(drawnThemeId, pickedId) then return
+            fallbackId = settingsSync.VisualThemeId(tmpSettings["ui.theme.visualTheme"])
+            theme = themeRegistry.ReadBundledTheme(fallbackId ?? "moonfin")
         end if
-
-        opacity = themeApply.ScrimOpacity(theme.scrimColor)
-        if isValidAndNotEmpty(opacity)
-            tmpSettings["ui.overlayOpacity"] = opacity
-            registry_write("ui.overlayOpacity", opacity, userId)
-        end if
-
-        ' The tokens with no colour setting of their own, as picking the theme here writes them,
-        ' or a synced theme leaves its buttons and fields on their fallbacks
-        for each token in themeApply.DirectTokens()
-            tokenValue = colors[token] ?? ""
-            tmpSettings[`ui.theme.${token}`] = tokenValue
-            registry_write(`ui.theme.${token}`, tokenValue, userId)
-        end for
-
-        navCycle = themeApply.NavColorCycleJson(theme.navColorCycle)
-        tmpSettings["ui.theme.navColorCycle"] = navCycle
-        registry_write("ui.theme.navColorCycle", navCycle, userId)
-
-        fontFamily = theme.fontFamily ?? ""
-        tmpSettings["ui.theme.fontFamily"] = fontFamily
-        registry_write("ui.theme.fontFamily", fontFamily, userId)
+        if isValid(theme) then themeApply.WriteTheme(theme, tmpSettings, m.global.session.user.id)
     end sub
+
+    ' The built in theme a visualTheme value names, whichever way it was written: Core's camelCase,
+    ' the snake case ids, or either in another case
+    function VisualThemeId(value as dynamic) as dynamic
+        names = { "moonfin": "moonfin", "neonpulse": "neon_pulse", "glass": "glass", "eightbithero": "8bit_hero", "8bithero": "8bit_hero" }
+        return names[LCase(toString(value)).Replace("_", "")]
+    end function
+
+    ' A built in pick goes out under both names, so every 3.1 app reads one of them
+    function VisualThemeName(themeId as dynamic) as dynamic
+        names = { "moonfin": "moonfin", "neon_pulse": "neonPulse", "glass": "glass", "8bit_hero": "eightbitHero" }
+        return names[toString(settingsSync.VisualThemeId(themeId))]
+    end function
 
     ' What a render thread hands a PostTask, since it cannot make the request itself
     function ProfilePush(profileData as object) as object
@@ -610,7 +596,83 @@ namespace settingsSync
 
         profileData = {}
         profileData[mapping.pluginKey] = pluginValue
+        ' A theme pick carries the names 3.1 apps read it by, and the focus color the pick sets
+        if rokuKey = "ui.theme.customThemeId"
+            if themeSpec.IsReservedId(rokuValue) then profileData["visualTheme"] = settingsSync.VisualThemeName(rokuValue)
+            profileData["focusColor"] = themeSpec.FocusColorName(rokuValue)
+        end if
 
+        return settingsSync.ProfilePush(profileData)
+    end function
+
+    ' The settings a theme's layout may pick, as the theme format lists them
+    function LayoutKeys() as object
+        return ["navbarPosition", "topNavbarStyle", "sidebarStyle", "bottomNavbarStyle", "detailScreenStyle", "homeRowsStyle", "libraryStyle", "musicLibraryStyle", "bookLibraryStyle", "calendarStyle", "mediaBarMode", "homeBackdropStyle", "detailsBackdropEnabled", "detailsScreenBlur", "browsingBlur", "detailExpandedTabs", "posterSize"]
+    end function
+
+    ' What a theme's layout would change here: its global picks, then its TV ones over them, each
+    ' read the way a synced value is. A key or value this app can't draw is left out, and so is one
+    ' already set the theme's way.
+    function LayoutChanges(themeLayout as dynamic, userSettings as dynamic, configTree as dynamic) as object
+        picks = {}
+        if type(themeLayout) = "roAssociativeArray"
+            for each scope in ["global", "tv"]
+                if type(themeLayout[scope]) = "roAssociativeArray" then picks.Append(themeLayout[scope])
+            end for
+        end if
+
+        changes = []
+        for each mapping in settingsSync.GetMappings()
+            wire = picks[mapping.pluginKey]
+            item = invalid
+            if inArray(settingsSync.LayoutKeys(), mapping.pluginKey) and toString(wire) <> "" then item = findConfigTreeKey(mapping.rokuKey, configTree)
+            rokuValue = invalid
+            if isValid(item) then rokuValue = settingsSync.LayoutValue(wire, mapping.type, item.options)
+            current = LCase(toString(settingsSync.StoredValue(mapping.rokuKey, userSettings)).Trim())
+            if isValid(rokuValue) and current <> LCase(rokuValue) then changes.push({ key: mapping.rokuKey, value: rokuValue, label: item.title })
+        end for
+        return changes
+    end function
+
+    ' The value a layout pick is kept as here, or invalid when this app can't draw it. It has to come
+    ' back out of the sync mapping as it went in, and be one of the setting's choices. Where every
+    ' choice is a number, as with the blurs, any whole number counts, since those draw in between too.
+    function LayoutValue(wire as dynamic, conversionType as string, choices as dynamic) as dynamic
+        rokuValue = settingsSync.PluginToRoku(wire, conversionType)
+        if not isValid(rokuValue) then return invalid
+        if LCase(toString(settingsSync.RokuToPlugin(rokuValue, conversionType)).Trim()) <> LCase(toString(wire).Trim()) then return invalid
+        if type(choices) <> "roArray" or choices.Count() = 0 then return rokuValue
+
+        numeric = true
+        for each choice in choices
+            if isStringEqual(choice.id, rokuValue) then return choice.id
+            numeric = numeric and toString(choice.id) = Int(Val(toString(choice.id))).ToStr()
+        end for
+        if numeric and rokuValue = Int(Val(rokuValue)).ToStr() and Val(rokuValue) >= 0 then return rokuValue
+        return invalid
+    end function
+
+    ' The values a layout is about to replace, kept on this device only so they can be put back
+    function LayoutSnapshot(changes as object, userSettings as dynamic) as string
+        previous = []
+        for each change in changes
+            previous.push({ key: change.key, value: toString(settingsSync.StoredValue(change.key, userSettings)).Trim() })
+        end for
+        return FormatJson(previous)
+    end function
+
+    ' Layout values in one push, each through the mapping it takes when changed on its own
+    function LayoutPush(values as object) as dynamic
+        if not settingsSync.IsSyncEnabled() then return invalid
+
+        profileData = {}
+        for each entry in values
+            mapping = settingsSync.FindMappingByRokuKey(entry.key)
+            pluginValue = invalid
+            if isValid(mapping) then pluginValue = settingsSync.RokuToPlugin(entry.value, mapping.type)
+            if isValid(pluginValue) then profileData[mapping.pluginKey] = pluginValue
+        end for
+        if profileData.IsEmpty() then return invalid
         return settingsSync.ProfilePush(profileData)
     end function
 
@@ -819,7 +881,7 @@ namespace settingsSync
         ' A device that never picked a theme draws the Moonfin one, so its colours come back too
         tmpSettings["ui.theme.customThemeId"] = "moonfin"
         registry_write("ui.theme.customThemeId", "moonfin", userId)
-        settingsSync.ApplyThemeColorsFromId("moonfin", tmpSettings)
+        themeApply.WriteTheme(themeRegistry.ReadBundledTheme("moonfin"), tmpSettings, userId)
 
         session.user.Update("settings", tmpSettings)
     end sub
@@ -1091,6 +1153,13 @@ namespace settingsSync
             end for
             ' Returning invalid keeps the stored colour instead of overwriting it with a name
             return invalid
+        else if conversionType = "visualTheme"
+            return settingsSync.VisualThemeId(pluginValue)
+        else if conversionType = "personalRatingStyle"
+            ' A style this build doesn't know keeps the one stored here
+            valStr = LCase(pluginValue.toStr())
+            if inArray(["thumbs", "stars", "numeric"], valStr) then return valStr
+            return invalid
         else if conversionType = "seasonalEffect"
             return seasonalEffects.ParseEffect(pluginValue)
         else if conversionType = "seasonalDensity"
@@ -1102,7 +1171,7 @@ namespace settingsSync
     function RokuToPlugin(rokuValue as dynamic, conversionType as string) as dynamic
         rokuStr = rokuValue.toStr()
 
-        if conversionType = "direct" or conversionType = "keyboardStyle" or conversionType = "seerrBadgeStyle" or conversionType = "dateFormat"
+        if conversionType = "direct" or conversionType = "keyboardStyle" or conversionType = "seerrBadgeStyle" or conversionType = "dateFormat" or conversionType = "personalRatingStyle"
             return rokuStr
         else if conversionType = "imageType"
             rokuStr = settingsSync.ImageTypeName(rokuStr, "")
@@ -1192,6 +1261,8 @@ namespace settingsSync
             end for
             ' Returning invalid skips the push, since a nameless colour would clear the server value
             return invalid
+        else if conversionType = "visualTheme"
+            return settingsSync.VisualThemeName(rokuStr)
         else if conversionType = "seasonalEffect"
             return seasonalEffects.ParseEffect(rokuStr)
         else if conversionType = "seasonalDensity"

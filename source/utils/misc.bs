@@ -647,20 +647,41 @@ function isSeerrFilterRow(rowId as dynamic) as boolean
 end function
 
 ' The color Core draws focus rings and borders in, from the synced focus color name. Core's
-' values rather than the navbar palette, which shades some of the same names differently. A caller
-' that has already read the session passes the user's id, since each read copies all of it.
-function coreFocusColor(userId = invalid as dynamic) as string
-    if not isValid(userId) then userId = current_user_id()
-    stored = invalid
-    if isValid(userId) then stored = registry_read("ui.focusColor", userId)
-    name = LCase(toString(stored ?? "white").Replace("_", ""))
+' values rather than the navbar palette, which shades some of the same names differently. It reads
+' the session, where a theme being previewed lives. A caller that has already read it passes the
+' user's settings, since each read copies all of it, and cards ask on every focus change, so the
+' answer is kept until the session changes.
+function coreFocusColor(userSettings = invalid as dynamic) as string
+    version = invalid
+    if type(m.global) = "roSGNode" and m.global.hasField("sessionVersion") then version = m.global.sessionVersion
+    if isValid(version) and m.focusColorVersion = version then return m.focusColorKept
+    if not isValid(userSettings) then userSettings = chainLookupReturn(sessionNow(), "user.settings", {})
+    m.focusColorKept = focusColorIn(userSettings)
+    m.focusColorVersion = version
+    return m.focusColorKept
+end function
+
+function focusColorIn(userSettings as object) as string
+    name = LCase(toString(userSettings["ui.focusColor"] ?? "white").Trim().Replace("_", ""))
+
+    ' An empty name follows the theme's focus border, which the theme writes in SceneGraph order
+    if name = "" then return formatSceneGraphColor(userSettings["ui.theme.focusBorder"], "#FFFFFF")
+
     colors = {
         white: "#FFFFFF", black: "#000000", gray: "#808080", darkblue: "#003366",
         purple: "#6A0DAD", teal: "#008080", navy: "#000080", charcoal: "#36454F",
         brown: "#8B4513", darkred: "#8B0000", darkgreen: "#006400", slate: "#708090",
         indigo: "#4B0082", moonfincyan: "#00A4DC", neonpulsemagenta: "#FF2E92", eightbitgold: "#FFCD75"
     }
-    return colors[name] ?? "#FFFFFF"
+    if colors.DoesExist(name) then return colors[name]
+
+    ' A color sent as itself, #RRGGBB or #AARRGGBB the way themes write it
+    hex = name.Replace("#", "").Replace("0x", "")
+    if CreateObject("roRegex", "^([0-9a-f]{6}|[0-9a-f]{8})$", "").IsMatch(hex)
+        if hex.len() = 8 and name.left(1) = "#" then hex = hex.mid(2) + hex.left(2)
+        return formatSceneGraphColor(hex, "#FFFFFF")
+    end if
+    return "#FFFFFF"
 end function
 
 function fontOfSize(size as integer, bold as boolean) as object
@@ -1197,9 +1218,11 @@ function normalizeSceneGraphColorString(colorSetting as dynamic) as dynamic
 end function
 
 function formatSceneGraphColor(colorSetting as dynamic, defaultColor as string) as string
-    normalizedDefault = normalizeSceneGraphColorString(defaultColor)
-    if not isValidAndNotEmpty(normalizedDefault)
-        normalizedDefault = "0xFFFFFFFF"
+    ' An empty default stays empty, so a caller can tell a missing color from white
+    normalizedDefault = ""
+    if defaultColor.Trim() <> ""
+        normalizedDefault = normalizeSceneGraphColorString(defaultColor)
+        if not isValidAndNotEmpty(normalizedDefault) then normalizedDefault = "0xFFFFFFFF"
     end if
 
     colorType = Type(colorSetting)
@@ -1694,11 +1717,12 @@ function normalizeDetailScreenStyleToken(value as dynamic) as string
     if token = "stage" or token = "v6" then return "stage"
     if token = "premiere" or token = "v7" then return "premiere"
     ' Moonfin Core and Smart-TV both sync this one as quickLook, so it keeps its camel case
-    if token = "quicklook" then return "quickLook"
-    if token = "frost" then return "frost"
+    if token = "quicklook" or token = "v8" then return "quickLook"
+    if token = "frost" or token = "v9" then return "frost"
     if token = "modern" or token = "v2" then return "modern"
 
-    return "modern"
+    ' A style this build doesn't know shows the default, as on Smart-TV
+    return "frost"
 end function
 
 ' Anything the order leaves out keeps the server's order after the rest. A card goes by the Id in

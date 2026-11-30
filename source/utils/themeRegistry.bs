@@ -5,19 +5,15 @@ import "pkg:/source/utils/themeSpec.bs"
 namespace themeRegistry
 
     function BuiltInIds() as object
-        return ["moonfin", "neon_pulse", "8bit_hero"]
+        return themeSpec.ReservedIds()
     end function
 
     function IsBuiltIn(id as dynamic) as boolean
-        if not isValidAndNotEmpty(id) then return false
-        for each builtInId in themeRegistry.BuiltInIds()
-            if builtInId = id then return true
-        end for
-        return false
+        return themeSpec.IsReservedId(id)
     end function
 
     function ReadBundledTheme(id as string) as dynamic
-        raw = ReadAsciiFile(`pkg:/settings/themes/${id}.json`)
+        raw = ReadAsciiFile(`pkg:/settings/themes/${LCase(id)}.json`)
         if not isValidAndNotEmpty(raw) then return invalid
         parsed = ParseJson(raw)
         if not isValid(parsed) then return invalid
@@ -31,7 +27,7 @@ namespace themeRegistry
         for each id in themeRegistry.BuiltInIds()
             theme = themeRegistry.ReadBundledTheme(id)
             if isValid(theme)
-                summary = { id: theme.id, displayName: theme.displayName, description: theme.description, source: "builtin" }
+                summary = { id: theme.id, displayName: theme.displayName, description: theme.description, source: "builtin", swatch: theme.tokens.accent }
                 byId[theme.id] = summary
                 order.push(theme.id)
             end if
@@ -53,8 +49,8 @@ namespace themeRegistry
 
         for each entry in entries
             if not isValid(entry) then continue for
-            id = entry.id
-            if not themeSpec.IsValidThemeId(id) then continue for
+            if not themeSpec.IsValidThemeId(entry.id) then continue for
+            id = LCase(entry.id)
             if themeRegistry.IsBuiltIn(id) then continue for
             if not themeStore.IsSafePath(entry.file) then continue for
 
@@ -69,8 +65,12 @@ namespace themeRegistry
             description = entry.description
             if type(description) <> "String" and type(description) <> "roString" then description = ""
 
+            ' The catalog's own swatch, so the picker needn't fetch every theme to show one
+            swatch = invalid
+            if type(entry.swatch) = "roAssociativeArray" then swatch = themeSpec.ColorWithAlpha(entry.swatch.accent)
+
             if not isValid(byId[id]) then order.push(id)
-            byId[id] = { id: id, displayName: displayName, description: description, source: "store", file: entry.file }
+            byId[id] = { id: id, displayName: displayName, description: description, source: "store", file: entry.file, swatch: swatch }
         end for
     end sub
 
@@ -84,12 +84,15 @@ namespace themeRegistry
             if themeRegistry.IsBuiltIn(theme.id) then continue for
 
             if not isValid(byId[theme.id]) then order.push(theme.id)
-            byId[theme.id] = { id: theme.id, displayName: theme.displayName, description: theme.description, source: "server" }
+            byId[theme.id] = { id: theme.id, displayName: theme.displayName, description: theme.description, source: "server", swatch: theme.tokens.accent }
         end for
     end sub
 
-    function GetThemeById(id as dynamic) as dynamic
-        if not themeSpec.IsValidThemeId(id) then return invalid
+    ' The server first, then the catalog. The caller decides what shows when neither has it, and
+    ' never clears the pick for it.
+    function GetThemeById(themeId as dynamic) as dynamic
+        if not themeSpec.IsValidThemeId(themeId) then return invalid
+        id = LCase(themeId)
 
         if themeRegistry.IsBuiltIn(id)
             return themeRegistry.ReadBundledTheme(id)
@@ -104,7 +107,7 @@ namespace themeRegistry
         entries = themeStore.GetIndex()
         if isValidAndNotEmpty(entries)
             for each entry in entries
-                if isValid(entry) and entry.id = id and themeStore.IsSafePath(entry.file)
+                if isValid(entry) and isStringEqual(entry.id, id) and themeStore.IsSafePath(entry.file)
                     storeRaw = themeStore.GetTheme(entry.file)
                     if isValid(storeRaw)
                         parsed = themeSpec.ParseTheme(storeRaw)

@@ -20,70 +20,69 @@ namespace themeApply
         }
     end function
 
-    ' Tokens with no colour setting of their own, kept under ui.theme so a theme
-    ' can still reach whatever reads them
+    ' Everything a theme carries beyond those settings, kept under ui.theme with its alpha so a theme
+    ' reaches whatever reads it. One a theme leaves out is cleared, so the last theme's never lingers.
     function DirectTokens() as object
         return [
-            "onAccent",
-            "surfaceVariant",
-            "buttonNormal",
-            "buttonFocused",
-            "buttonActive",
-            "buttonDisabled",
-            "onButtonNormal",
-            "onButtonFocused",
-            "onButtonDisabled",
-            "inputBackground",
-            "inputFocused",
-            "inputBorderFocused",
-            "rangeProgress",
-            "rangeThumb",
-            "seekbarBuffered",
-            "badgeBackground",
-            "badgeUnplayed",
-            "recordingActive",
-            "recordingScheduled",
-            "onBadge",
-            "statusAvailable",
-            "statusRequested",
-            "statusPending",
-            "statusError"
+            "background", "onBackground", "surface", "onSurface", "surfaceVariant", "scrim", "accent", "accentSecondary", "onAccent",
+            "buttonNormal", "buttonFocused", "buttonActive", "buttonDisabled", "onButtonNormal", "onButtonFocused", "onButtonDisabled",
+            "inputBackground", "inputFocused", "inputBorder", "inputBorderFocused", "rangeTrack", "rangeProgress", "rangeThumb", "seekbarBuffered",
+            "badgeBackground", "badgeUnplayed", "badgeWatched", "onBadge", "recordingActive", "recordingScheduled", "error", "card",
+            "statusAvailable", "statusRequested", "statusPending", "statusDownloading", "statusError", "mediaTypeBadgeMovie", "mediaTypeBadgeShow",
+            "focusBorder", "borders", "book", "textGlow",
+            "accentTitles", "edgeGlow", "outlinePanels", "isGlass", "isPixel", "navSurface", "bodyFontFamily", "cardFocusScale", "cardFocusEffect"
         ]
     end function
 
+    ' A pick made here. The theme is drawn and becomes the pick, a built in one also names itself the
+    ' way 3.1 Core reads a pick, and the focus color goes back to the theme's.
     sub ApplyTheme(theme as object, scene = invalid as dynamic)
         if not isValid(theme) or not isValid(theme.colors) then return
+        userId = current_user_id()
+        if not isValid(userId) then return
 
+        tmpSettings = m.global.session.user.settings
+        themeApply.WriteTheme(theme, tmpSettings, userId)
+        themeApply.Store(tmpSettings, userId, "ui.theme.customThemeId", theme.id)
+        if themeSpec.IsReservedId(theme.id) then themeApply.Store(tmpSettings, userId, "ui.theme.visualTheme", theme.id)
+        themeApply.Store(tmpSettings, userId, "ui.focusColor", themeSpec.FocusColorName(theme.id))
+        session.user.Update("settings", tmpSettings)
+
+        themeApply.Refresh(scene)
+    end sub
+
+    ' Draws a theme without touching the pick. The caller saves tmpSettings to the session, once for
+    ' everything written here.
+    sub WriteTheme(theme as object, tmpSettings as object, userId as string)
         colors = theme.colors
         mappings = themeApply.TokenMappings()
-
         for each token in mappings
-            colorValue = colors[token]
-            if isValidAndNotEmpty(colorValue)
+            if isValidAndNotEmpty(colors[token])
                 for each rokuKey in mappings[token]
-                    set_user_setting(rokuKey, colorValue)
+                    themeApply.Store(tmpSettings, userId, rokuKey, colors[token])
                 end for
             end if
         end for
 
-        if isValidAndNotEmpty(colors.scrim)
-            set_user_setting("ui.overlayColor", colors.scrim)
-        end if
+        if isValidAndNotEmpty(colors.scrim) then themeApply.Store(tmpSettings, userId, "ui.overlayColor", colors.scrim)
         opacity = themeApply.ScrimOpacity(theme.scrimColor)
-        if isValidAndNotEmpty(opacity)
-            set_user_setting("ui.overlayOpacity", opacity)
-        end if
+        if isValidAndNotEmpty(opacity) then themeApply.Store(tmpSettings, userId, "ui.overlayOpacity", opacity)
 
-        set_user_setting("ui.theme.navColorCycle", themeApply.NavColorCycleJson(theme.navColorCycle))
-
+        themeApply.Store(tmpSettings, userId, "ui.theme.navColorCycle", themeApply.NavColorCycleJson(theme.navColorCycle))
+        tokens = theme.tokens ?? {}
+        if toString(tokens.accentTitles) = "true" and isValidAndNotEmpty(colors.accent) then themeApply.Store(tmpSettings, userId, "colorHomeRowHeaders", colors.accent)
         for each token in themeApply.DirectTokens()
-            set_user_setting(`ui.theme.${token}`, colors[token] ?? "")
+            themeApply.Store(tmpSettings, userId, `ui.theme.${token}`, tokens[token] ?? "")
         end for
+        themeApply.Store(tmpSettings, userId, "ui.theme.fontFamily", theme.fontFamily ?? "")
+        themeApply.Store(tmpSettings, userId, "ui.theme.drawnThemeId", theme.id)
+    end sub
 
-        set_user_setting("ui.theme.customThemeId", theme.id)
-        set_user_setting("ui.theme.fontFamily", theme.fontFamily ?? "")
-
-        themeApply.Refresh(scene)
+    ' The session keeps "true" and "false" as booleans, as Save does. A preview passes no user, so
+    ' it reaches the session alone and nothing is saved.
+    sub Store(tmpSettings as object, userId as string, key as string, value as string)
+        tmpSettings[key] = toBoolean(value)
+        if userId <> "" then registry_write(key, value, userId)
     end sub
 
     sub ApplyToItem(node as dynamic)
@@ -114,7 +113,7 @@ namespace themeApply
         end if
 
         if isValid(scene)
-            bg = get_user_setting("colorBackground")
+            bg = themeChrome.Setting("colorBackground")
             if isValidAndNotEmpty(bg)
                 scene.backgroundColor = bg
             end if

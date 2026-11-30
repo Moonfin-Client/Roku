@@ -1,0 +1,259 @@
+sub testThemeSpec()
+    theme = themeSpec.ParseTheme(themeSpecSample({ schemaVersion: 2, id: "Sample_Theme" }))
+    assertEqual(isValid(theme), true, "A version 2 theme reads")
+    assertEqual(theme.id, "sample_theme", "and its id reads in lowercase")
+    assertEqual(isValid(themeSpec.ParseTheme(themeSpecSample({ schemaVersion: "2" }))), true, "A version written as text reads too")
+    assertEqual(themeSpec.ParseTheme(themeSpecSample({ schemaVersion: 3 })), invalid, "A version that may take fields away doesn't")
+
+    assertEqual(theme.colors.surface, "#131A2E", "The settings that always took a color opaque still get it that way")
+    assertEqual(theme.tokens.surface, "0x131A2ECC", "and the theme's own settings keep its alpha in SceneGraph order")
+    assertEqual(theme.tokens.onSurface, "0xFFFFFFFF", "A short color reads as itself")
+    assertEqual(theme.tokens.accentSecondary, theme.tokens.accent, "The second accent is the accent unless the theme names one")
+    assertEqual(theme.tokens.statusDownloading, "0x6366F1FF", "Every semantic color is read")
+    assertEqual(theme.tokens.mediaTypeBadgeShow, "0x8B5CF6FF", "the badge ones included")
+    assertEqual(theme.tokens.focusBorder, "0xFF2E92FF", "The focus border's color is a token of its own")
+    assertEqual(ParseJson(theme.tokens.borders).focusBorder.width, 2, "and the borders keep their numbers")
+    assertEqual(theme.tokens.edgeGlow, "true", "A flag set true reads true")
+    assertEqual(theme.tokens.accentTitles, "false", "a flag written as text reads false")
+    assertEqual(theme.tokens.outlinePanels, "false", "and a missing one false")
+    assertEqual(theme.tokens.navSurface, "glass", "A known nav surface reads")
+    assertEqual(theme.tokens.cardFocusScale, "1.08", "A focus scale in range reads")
+    assertEqual(theme.tokens.cardFocusEffect, "glow", "and so does the focus effect")
+    assertEqual(theme.layout.global.detailScreenStyle, "premiere", "The layout comes along for a pick to use")
+
+    lenient = themeSpec.ParseTheme(themeSpecSample({ navSurface: "neon", transparentNavbarSurface: true, borders: "wide", book: 4, card: { focusScale: 3, focusEffect: "spin" }, textGlow: "soft" }))
+    assertEqual(isValid(lenient), true, "Optional fields of the wrong kind never drop a theme")
+    assertEqual(lenient.tokens.navSurface, "transparent", "A version 1 transparent nav reads as transparent")
+    assertEqual(lenient.tokens.borders, "", "and what can't be read goes as if it weren't there")
+    assertEqual(lenient.tokens.cardFocusScale, "", "A focus scale out of range leaves the app's own")
+    assertEqual(lenient.tokens.cardFocusEffect, "ring", "and an unknown effect is the ring")
+    missing = themeSpecSample({})
+    missing.colors.Delete("accent")
+    assertEqual(themeSpec.ParseTheme(missing), invalid, "A theme without a color Roku needs to draw doesn't read")
+
+    fixtures = themeFixtures()
+    for each name in fixtures
+        assertEqual(isValid(themeSpec.ParseTheme(ParseJson(fixtures[name]))), true, "Shared fixture " + name + " loads")
+    end for
+
+    builtIns = builtInThemeFiles()
+    for each id in themeSpec.ReservedIds()
+        builtIn = themeSpec.ParseTheme(ParseJson(builtIns[id] ?? "{}"))
+        assertEqual(isValid(builtIn) and builtIn.id = id, true, "Built in theme " + id + " ships and reads")
+        if isValid(builtIn) then assertEqual(isValidAndNotEmpty(builtIn.tokens.focusBorder), true, "Built in theme " + id + " has a focus border")
+    end for
+    assertEqual(themeSpec.IsReservedId("glass"), true, "Glass is a built in theme")
+    assertEqual(themeSpec.FocusColorName("neon_pulse"), "neonPulseMagenta", "A built in pick sets its own focus color")
+    assertEqual(themeSpec.FocusColorName("dracula"), "", "and any other pick follows the theme's focus border")
+
+    for each pair in [["moonfin", "moonfin"], ["neonPulse", "neon_pulse"], ["NEON_PULSE", "neon_pulse"], ["glass", "glass"], ["eightbitHero", "8bit_hero"], ["8bit_hero", "8bit_hero"]]
+        assertEqual(settingsSync.PluginToRoku(pair[0], "visualTheme"), pair[1], "visualTheme " + pair[0] + " names " + pair[1])
+    end for
+    assertEqual(settingsSync.PluginToRoku("dracula", "visualTheme"), invalid, "A visualTheme no app has leaves the stored one alone")
+    assertEqual(settingsSync.RokuToPlugin("neon_pulse", "visualTheme"), "neonPulse", "A built in pick goes out in Core's camel case")
+    assertEqual(settingsSync.RokuToPlugin("8bit_hero", "visualTheme"), "eightbitHero", "8-bit Hero included")
+
+    assertEqual(themeStore.IsSafePath("themes/dracula.theme.json"), true, "The version 2 catalog's paths are fetched")
+    assertEqual(themeStore.IsSafePath("../dracula.theme.json") or themeStore.IsSafePath("/dracula.theme.json") or themeStore.IsSafePath("https://elsewhere/x.json"), false, "and nothing outside the catalog is")
+
+    assertEqual(themeChrome.DrawnThemeId({ "ui.theme.drawnThemeId": "glass", "ui.theme.customThemeId": "dracula" }), "glass", "What shows is the drawn theme when the pick couldn't be found")
+    assertEqual(themeChrome.DrawnThemeId({ "ui.theme.customThemeId": "Dracula" }), "dracula", "and the pick before anything was drawn under 3.2")
+    assertEqual(themeChrome.IsActive({ "ui.theme.drawnThemeId": "moonfin", "ui.theme.customThemeId": "dracula" }), false, "Moonfin drawn in a pick's place keeps the app's own colors")
+    stored = { "ui.theme.drawnThemeId": "dracula", "ui.theme.accent": "0xBD93F9FF" }
+    assertEqual(themeChrome.Token("accent", "", stored), "0xBD93F9FF", "A stored theme's token reads with no fallback given")
+    assertEqual(themeChrome.Token("buttonNormal", "", stored), "", "and one it leaves out stays empty rather than white")
+    assertEqual(settingsColor(settingsArgb(themeChrome.Token("buttonNormal", "", stored), "#FF2A2A2A"), -1), "0x2A2A2AFF", "so Settings draws its own fallback")
+
+    assertEqual(coreFocusColor({ "ui.focusColor": "", "ui.theme.focusBorder": "0xFF2E92FF" }), "0xFF2E92FF", "An empty focus color follows the theme's focus border")
+    assertEqual(coreFocusColor({ "ui.focusColor": "" }), "0xFFFFFFFF", "and is white for a theme without one")
+    assertEqual(coreFocusColor({ "ui.focusColor": "#80FF2E92" }), "0xFF2E9280", "A focus color sent as a color is drawn as one")
+    assertEqual(coreFocusColor({ "ui.focusColor": "neon_pulse_magenta" }), "#FF2E92", "A named one still reads by name")
+    assertEqual(coreFocusColor({ "ui.focusColor": "sparkly" }), "#FFFFFF", "and a name nobody knows is white")
+    savedGlobal = m.global
+    m.global = { session: { user: { id: "focus-user", settings: { "ui.focusColor": "", "ui.theme.focusBorder": "0x9B30FFFF" } } } }
+    assertEqual(coreFocusColor(), "0x9B30FFFF", "The focus color comes from the session, where a theme being previewed lives")
+    m.global = savedGlobal
+end sub
+
+function themeSpecSample(fields as object) as object
+    sample = {
+        id: "sample",
+        colors: {
+            background: "#FF0B1020", onBackground: "#FFE8EDF7", surface: "#CC131A2E", onSurface: "#FFF",
+            scrim: "#CC000000", accent: "#FFFF2E92", onAccent: "#FF05080F", inputBorder: "#FF33405C",
+            rangeTrack: "#FF33405C", badgeWatched: "#FF4CAF50", onBadge: "#FF05080F"
+        },
+        semantic: { statusDownloading: "#FF6366F1", mediaTypeBadgeShow: "#FF8B5CF6" },
+        borders: { focusBorder: { color: "#FFFF2E92", width: 2 } },
+        edgeGlow: true,
+        accentTitles: "true",
+        navSurface: "glass",
+        card: { focusScale: 1.08, focusEffect: "glow" },
+        layout: { global: { detailScreenStyle: "premiere" } }
+    }
+    sample.Append(fields)
+    return sample
+end function
+
+' Each built in theme draws the look Settings gave it when it knew the theme by name, from fields a
+' community theme can set too
+sub testThemeLooks()
+    looks = {}
+    for each id in themeSpec.ReservedIds()
+        looks[id] = themeLookOf(themeSpec.ParseTheme(ParseJson(builtInThemeFiles()[id])))
+    end for
+    ' What the old code drew: Neon Pulse's accent title, cyan title glow and pink edges, 8-bit Hero's
+    ' small square cards with a gold shadow, and the plain look for the others
+    expected = {
+        "moonfin": { title: "0xFFFFFFFF", titleGlow: invalid, scale: 1.0, square: false, stroke: "0xFFFFFFFF 16", glow: "0x00A4DCFF 22", shadow: "", dialogBorder: "" },
+        "neon_pulse": { title: "0xFF2E92FF", titleGlow: "0x00E5FF4D", scale: 1.0, square: false, stroke: "0xFF2E92FF 22", glow: "0xFF2E92FF 60", shadow: "", dialogBorder: "" },
+        "8bit_hero": { title: "0xF4F4F4FF", titleGlow: invalid, scale: 0.6, square: true, stroke: "0x566C86FF 55", glow: "", shadow: "0xFFCD75FF 60", dialogBorder: "0x566C86FF 100" },
+        "glass": { title: "0xFFFFFFFF", titleGlow: invalid, scale: 1.0, square: false, stroke: "0xFFFFFFFF 16", glow: "0x0A84FFFF 22", shadow: "", dialogBorder: "0xFFFFFFFF 20" }
+    }
+    for each id in expected
+        look = looks[id]
+        want = expected[id]
+        assertEqual(look.appTitle, want.title, id + " keeps its title color")
+        assertEqual(look.titleGlow, want.titleGlow, id + " keeps its title glow")
+        assertEqual(look.scale, want.scale, id + " keeps its text scale")
+        assertEqual(look.square, want.square, id + " keeps its card shapes")
+        assertEqual(themeTintText(look.stroke), want.stroke, id + " keeps its card edge")
+        assertEqual(themeTintText(look.glow), want.glow, id + " keeps its focus glow")
+        assertEqual(themeTintText(look.shadow), want.shadow, id + " keeps its focus shadow")
+        assertEqual(themeTintText(look.dialogBorder), want.dialogBorder, id + " rings its dialogs as before, and glass in a hairline")
+    end for
+    assertEqual(looks["glass"].glass and not looks["neon_pulse"].glass, true, "Only Glass draws its dialogs as a sheen")
+
+    neon = ParseJson(builtInThemeFiles()["neon_pulse"])
+    neon.id = "neon_purple"
+    neon.colors.accent = "#FF9B30FF"
+    purple = themeLookOf(themeSpec.ParseTheme(neon))
+    assertEqual(purple.appTitle, "0x9B30FFFF", "Neon Pulse but purple heads Settings in purple")
+    assertEqual(themeTintText(purple.stroke) + " " + themeTintText(purple.glow), "0x9B30FFFF 22 0x9B30FFFF 60", "and its edges and glow go purple where Neon Pulse's are pink")
+    assertEqual(purple.titleGlow, "0x00E5FF4D", "while its title keeps the cyan glow it names")
+
+    clean = settingsLook(themeSpec.ParseTheme(neon).tokens, settingsArgb("#FF9B30FF", ""), true, false)
+    assertEqual(clean.appTitle = "0x00E5FFFF" and not isValid(clean.titleGlow), true, "A clean screen keeps a plain title")
+    lowTier = settingsLook(themeSpec.ParseTheme(neon).tokens, settingsArgb("#FF9B30FF", ""), false, true)
+    assertEqual(isValid(lowTier.glow) or isValid(lowTier.titleGlow), false, "and a low tier device draws no glow")
+
+    assertEqual(fontRegistry.TextScale("EightBitHero"), 0.6, "The small text scale goes with the pixel font")
+    assertEqual(fontRegistry.FamilyToFont("ArchivoNarrow").uri, "pkg:/fonts/ArchivoNarrow-Medium.ttf", "Archivo Narrow draws from the face Roku ships")
+
+    savedGlobal = m.global
+    savedRegistry = m.registry
+    m.global = { fallbackFont: "", session: { user: { id: "font-user", settings: { "ui.theme.fontFamily": "NeonPulseDisplay", "ui.theme.bodyFontFamily": "NeonPulseBody" } } } }
+    m.registry = { "font-user": {} }
+    assertEqual(fontApply.ActiveFamily(), "NeonPulseDisplay", "A body face Roku lacks leaves the theme's own face on the screen")
+    m.global.session.user.settings["ui.theme.bodyFontFamily"] = "ArchivoNarrow"
+    assertEqual(fontApply.ActiveFamily(), "ArchivoNarrow", "and one it has draws the body text, read from the session where a preview puts it")
+    m.global.session.user.settings["ui.theme.bodyFontFamily"] = "Papyrus"
+    m.global.session.user.settings["ui.theme.fontFamily"] = "ArchivoNarrow"
+    assertEqual(fontApply.ActiveFamily(), "ArchivoNarrow", "Archivo Narrow works as the main face too")
+    m.global.session.user.settings["ui.theme.fontFamily"] = "Papyrus"
+    assertEqual(fontRegistry.HasFamily(fontApply.ActiveFamily()), false, "and faces Roku doesn't have leave its own font")
+    m.global = savedGlobal
+    m.registry = savedRegistry
+end sub
+
+function themeLookOf(theme as object) as object
+    tokens = theme.tokens
+    look = settingsLook(tokens, settingsArgb(tokens.accent, ""), false, false)
+    look.scale = fontRegistry.TextScale(theme.fontFamily)
+    look.square = isStringEqual(look.images.card, "pkg:/images/settings/square.9.png")
+    return look
+end function
+
+function themeTintText(tinted as dynamic) as string
+    if not isValid(tinted) then return ""
+    return tinted.color + " " + Int(tinted.opacity * 100 + 0.5).ToStr()
+end function
+
+' Card focus, card corners, nav bars and scrims, drawn from fields a community theme can set too
+sub testThemeGeometry()
+    savedGlobal = m.global
+    builtIns = builtInThemeFiles()
+
+    ' What each built in draws today: each screen's own card growth, no card glow, rounded cards,
+    ' full bars with no nav border, and Glass's sheen. Their scrims take the theme's scrim color.
+    scrims = { "moonfin": "#000000FF", "neon_pulse": "#0B0420FF", "glass": "#060810FF", "8bit_hero": "#1A1C2CFF" }
+    for each id in themeSpec.ReservedIds()
+        themeDrawGeometry(themeSpec.ParseTheme(ParseJson(builtIns[id])), {})
+        cards = themeChrome.CardLook()
+        assertEqual(cards.scale, invalid, id + " leaves card growth to each screen")
+        assertEqual(themeHundredths(homeCards.GrowScale()) = 112 and themeHundredths(libraryCard.FocusScale()) = 105, true, id + " grows Home and library cards as before")
+        assertEqual(cards.glow, invalid, id + " draws no card glow")
+        assertEqual(cards.square, false, id + " keeps its rounded cards")
+        assertEqual(cards.ring, "pkg:/images/posterFocus.9.png", id + " keeps its focus ring")
+        assertEqual(themeChrome.NavFill(), 1.0, id + " fills its bars")
+        assertEqual(themeChrome.NavBorder(), invalid, id + " draws no nav border")
+        assertEqual(themeChrome.NavSheen(), id = "glass", id + " draws a sheen only if it's Glass")
+        assertEqual(themeChrome.ScrimColor(), scrims[id], id + " tints its detail scrims with its scrim color")
+    end for
+
+    community = themeSpecSample({ navSurface: "translucent", borders: { cardRadius: 2, focusGlow: [{ color: "#99FF2E92", blurRadius: 8 }], navBorder: { color: "#CCFF2E92", width: 1 } } })
+    themeDrawGeometry(themeSpec.ParseTheme(community), {})
+    cards = themeChrome.CardLook()
+    assertEqual(themeHundredths(homeCards.GrowScale()) = 108 and themeHundredths(libraryCard.FocusScale()) = 108, true, "A theme's focus scale replaces every screen's growth")
+    assertEqual(cards.glow, "0xFF2E9299", "A glow effect draws the first focus glow's color")
+    assertEqual(cards.square and cards.ring = "pkg:/images/settings/square3s.9.png", true, "Corners of 2 or less are square and ringed square")
+    assertEqual(themeChrome.NavFill(), 0.7, "A translucent bar keeps 70 percent of its fill")
+    assertEqual(themeChrome.NavBorder(), "0xFF2E92CC", "and a nav border strokes it")
+    assertEqual(themeChrome.ScrimColor("99"), "#00000099", "A scrim keeps each site's strength")
+
+    themeDrawGeometry(themeSpec.ParseTheme(community), { "ui.cardFocusExpansion": false })
+    assertEqual(themeChrome.CardLook().scale, 1.0, "With Card Focus Expansion off a theme's cards don't grow")
+    assertEqual(homeCards.GrowCenterX(300), 150.0, "and a card that doesn't grow is centered")
+
+    community["navSurface"] = "transparent"
+    community.borders["cardRadius"] = 3
+    community.card = { focusEffect: "ring" }
+    themeDrawGeometry(themeSpec.ParseTheme(community), {})
+    cards = themeChrome.CardLook()
+    assertEqual(themeChrome.NavFill(), 0.0, "A transparent bar has no fill")
+    assertEqual(cards.square or isValid(cards.glow) or isValid(cards.scale), false, "Rounder corners keep the rounded mask, the ring effect draws no glow, and no scale keeps the app's")
+
+    neon = ParseJson(builtIns["neon_pulse"])
+    neon.id = "neon_purple"
+    neon.colors.accent = "#FF9B30FF"
+    neon["navSurface"] = "glass"
+    neon.card = { focusEffect: "glow" }
+    themeDrawGeometry(themeSpec.ParseTheme(neon), {})
+    cards = themeChrome.CardLook()
+    assertEqual(cards.glow, "0xFF2E9299", "Neon Pulse but purple glows around its focused card in its first focus glow")
+    assertEqual(themeHundredths(homeCards.GrowScale()), 112, "and keeps Home's growth")
+    assertEqual(themeChrome.NavSheen() and themeChrome.NavFill() = 1.0, true, "Its glass nav draws the sheen over a full fill")
+    assertEqual(themeChrome.NavBorder(), invalid, "and the sheen is its edge")
+    assertEqual(themeChrome.ScrimColor(), "#0B0420FF", "Its scrims take Neon's scrim color")
+    m.global = savedGlobal
+end sub
+
+' A theme drawn into the session the way a pick or a preview draws it
+sub themeDrawGeometry(theme as object, extra as object)
+    shown = {}
+    themeApply.WriteTheme(theme, shown, "")
+    shown.Append(extra)
+    m.global = { session: { user: { id: "geometry-user", settings: shown } } }
+end sub
+
+function themeHundredths(value as float) as integer
+    return Int(value * 100 + 0.5)
+end function
+
+' A picked chip's label on its buttonActive fill. The built ins keep the white their chips drew, and a
+' community theme whose onAccent fades into its fill gets black or white instead.
+sub testButtonActiveInk()
+    for each id in themeSpec.ReservedIds()
+        assertEqual(themeActiveInk(ParseJson(builtInThemeFiles()[id])), "#FFFFFF", id + " keeps white on its picked chip")
+    end for
+    expected = { bluesneyplus: "0xFFFFFFFF", midnight: "0xFFFFFFFF", purplier: "0xFFFFFFFF", fixture_moonfin: "0x000000FF", dracula: "0x282A36FF" }
+    for each id in expected
+        assertEqual(themeActiveInk(ParseJson(themeFixtures()["good/" + id + ".theme.json"])), expected[id], id + " inks its picked chip")
+    end for
+end sub
+
+function themeActiveInk(raw as object) as string
+    shown = {}
+    themeApply.WriteTheme(themeSpec.ParseTheme(raw), shown, "")
+    return themeChrome.ActiveInk(themeChrome.Token("buttonActive", "#6366F1", shown), "#FFFFFF", shown)
+end function
