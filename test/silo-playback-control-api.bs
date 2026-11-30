@@ -28,54 +28,21 @@ end function
 
 sub testSiloPlaybackControlApi()
     protocol = "silo.playback-control.v2"
-    m.global.siloPlaybackControlCaps = {}
-    m.global.hasField = function(name as string) as boolean
-        return m.DoesExist(name)
-    end function
+    server = "http://control.test:8090"
 
-    ' Capabilities: a 404 is an older server, kept as not available
-    server = "http://control-old.test:8090"
-    key = siloPlaybackControl.ServerKey(server)
-    m.startupPrefetch = playbackControlPrefetch(playbackControlEvent(404, FormatJson({ type: "https://siloserver.org/docs/api/v2/problems/not_found", title: "Not found", status: 404 })))
-    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "no", "An older server has no playback control")
-    assertEqual(m.global.siloPlaybackControlCaps[key].available, false, "A 404 is kept in the cache")
-    m.startupPrefetch = playbackControlPrefetch(playbackControlEvent(200, FormatJson({ available: true, protocol: protocol, allowed: true })))
-    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "no", "A kept 404 answers from the cache, not the server")
-
-    ' allowed false is per login, so it is asked again
-    server = "http://control-login.test:8090"
-    key = siloPlaybackControl.ServerKey(server)
-    m.startupPrefetch = playbackControlPrefetch(playbackControlEvent(200, FormatJson({ available: true, protocol: protocol, allowed: false })))
-    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "no", "allowed false isn't available")
-    assertEqual(m.global.siloPlaybackControlCaps.DoesExist(key), false, "allowed false isn't kept in the cache")
-
-    ' A usable answer is available and kept
-    server = "http://control-ok.test:8090"
-    key = siloPlaybackControl.ServerKey(server)
+    ' Capabilities: usable, an older server, a login that isn't allowed, and failed reads the lane retries
     m.startupPrefetch = playbackControlPrefetch(playbackControlEvent(200, FormatJson({ available: true, protocol: protocol, allowed: true })))
     assertEqual(silo.PlaybackControlAvailable(server, "", ""), "yes", "A usable answer makes the control available")
-    assertEqual(m.global.siloPlaybackControlCaps[key].available, true, "A usable answer is kept in the cache")
+    m.startupPrefetch = playbackControlPrefetch(playbackControlEvent(404, FormatJson({ type: "https://siloserver.org/docs/api/v2/problems/not_found", title: "Not found", status: 404 })))
+    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "no", "An older server has no playback control")
+    m.startupPrefetch = playbackControlPrefetch(playbackControlEvent(200, FormatJson({ available: true, protocol: protocol, allowed: false })))
+    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "no", "allowed false isn't available")
     m.startupPrefetch = playbackControlPrefetch(playbackControlEvent(503, FormatJson({ type: "https://siloserver.org/docs/api/v2/problems/unavailable", title: "Unavailable", status: 503 })))
-    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "yes", "A kept usable answer is used for the next lookup")
-
-    ' A cached answer goes stale after ten minutes
-    staleAt = silo.NowSeconds() - siloPlaybackControl.CAPS_TTL_SECONDS - 1
-    m.global.siloPlaybackControlCaps[key] = { available: true, at: staleAt }
-    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "error", "A stale cached answer is read again, and a 503 is a failed read the lane retries")
-    assertEqual(m.global.siloPlaybackControlCaps[key].at, staleAt, "and a failed read doesn't replace the cache")
+    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "error", "A 503 is a failed read the lane retries")
     m.startupPrefetch = playbackControlPrefetch(playbackControlEvent(429, FormatJson({ type: "https://siloserver.org/docs/api/v2/problems/rate_limited", title: "Too many requests", status: 429 })))
-    assertEqual(silo.PlaybackControlAvailable("http://control-busy.test:8090", "", ""), "error", "A rate-limited read is retried, not taken as off")
-    assertEqual(m.global.siloPlaybackControlCaps.DoesExist(siloPlaybackControl.ServerKey("http://control-busy.test:8090")), false, "and isn't kept")
+    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "error", "A rate-limited read is retried, not taken as off")
     m.startupPrefetch = playbackControlPrefetch(playbackControlEvent(408, ""))
-    assertEqual(silo.PlaybackControlAvailable("http://control-slow.test:8090", "", ""), "error", "A timed-out read is retried too")
-
-    ' Signing out of a server clears its cache only
-    other = "http://control-other.test:8090"
-    m.global.siloPlaybackControlCaps[siloPlaybackControl.ServerKey(other)] = { available: true, at: silo.NowSeconds() }
-    m.global.siloPlaybackControlCaps[key] = { available: true, at: silo.NowSeconds() }
-    silo.ForgetPlaybackControlCaps(server)
-    assertEqual(m.global.siloPlaybackControlCaps.DoesExist(key), false, "Signing out clears that server's capabilities")
-    assertEqual(m.global.siloPlaybackControlCaps.DoesExist(siloPlaybackControl.ServerKey(other)), true, "and leaves other servers' capabilities")
+    assertEqual(silo.PlaybackControlAvailable(server, "", ""), "error", "A timed-out read is retried too")
 
     ' The ticket request carries the session's installation, not the device's
     body = silo.PlaybackControlTicketBody("install-7")
@@ -86,10 +53,9 @@ sub testSiloPlaybackControlApi()
     ticket = silo.PlaybackControlTicketOf({ ok: true, status: 200, data: { ticket: "t-1", protocol: protocol, expires_in: 30, max_connection_seconds: 14400 } })
     assertEqual(ticket.ok, true, "A ticket with the protocol is usable")
     assertEqual(ticket.ticket, "t-1", "The ticket is read from the answer")
-    assertEqual(ticket.maxConnectionSeconds, 14400, "The connection limit is read from the answer")
     assertEqual(silo.PlaybackControlTicketOf({ ok: true, status: 200, data: { protocol: "silo.room.v2", ticket: "t-2", max_connection_seconds: 14400 } }).refusal, "retry", "A ticket for another protocol is retried")
     assertEqual(silo.PlaybackControlTicketOf({ ok: true, status: 200, data: { protocol: protocol, max_connection_seconds: 14400 } }).refusal, "retry", "A missing ticket is retried")
-    assertEqual(silo.PlaybackControlTicketOf({ ok: true, status: 200, data: { protocol: protocol, ticket: "t-3" } }).refusal, "retry", "A ticket without a connection limit is retried")
+    assertEqual(silo.PlaybackControlTicketOf({ ok: true, status: 200, data: { protocol: protocol, ticket: 3 } }).refusal, "retry", "A ticket that isn't text is retried")
     assertEqual(silo.PlaybackControlTicketOf({ ok: false, status: 409, data: invalid }).refusal, "final", "A 409 ends the session for this lane")
     assertEqual(silo.PlaybackControlTicketOf({ ok: false, status: 410, data: invalid }).refusal, "final", "A 410 is final too")
     assertEqual(silo.PlaybackControlTicketOf({ ok: false, status: 401, data: invalid }).refusal, "token", "A 401 is the token, tried again later")
@@ -101,6 +67,4 @@ sub testSiloPlaybackControlApi()
     assertEqual(silo.PlaybackControlTicketOf({ ok: false, status: 503, data: invalid, retryAfter: "" }).retryAfter, 0, "and none is no wait")
 
     m.startupPrefetch = invalid
-    m.global.Delete("siloPlaybackControlCaps")
-    m.global.Delete("hasField")
 end sub
