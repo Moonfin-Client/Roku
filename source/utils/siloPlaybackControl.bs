@@ -1,0 +1,118 @@
+import "pkg:/source/api/silo/SiloSession.bs"
+
+' The rules Silo's playback control lane follows, kept free of nodes and network so they can be tested. Times are
+' seconds.
+namespace siloPlaybackControl
+    const PROTOCOL = "silo.playback-control.v2"
+    const BACKOFF_CAP_SECONDS = 30
+    const MAX_JITTER_SECONDS = 0.5
+    ' A connection that stays up this long counts as working, so the next drop starts the backoff over
+    const STABLE_SECONDS = 30
+    const MAX_ATTEMPTS = 10
+    ' How long a lane let go of waits for a command still running (a stop ends its own session)
+    const GRACE_SECONDS = 5
+
+    ' The commands the hello lists. Silo sends terminate even to a client that doesn't list it.
+    function Commands() as object
+        return ["pause", "unpause", "play_pause", "stop", "display_message", "server_restarting", "server_shutting_down", "terminate"]
+    end function
+
+    ' http becomes ws and https becomes wss. There's no query string, since the credential goes in the protocols.
+    function SocketUrl(server as string, sessionId as string) as string
+        base = silo.ServerKey(server)
+        socketBase = "ws" + Mid(base, 5)
+        if Left(base, 5) = "https" then socketBase = "wss" + Mid(base, 6)
+        return socketBase + "/api/v2/playback/sessions/" + sessionId.EncodeUriComponent() + "/control/ws"
+    end function
+
+    ' The ticket goes in the protocols and not the URL, so it stays out of logs that show the address
+    function Protocols(ticket as string) as string
+        return siloPlaybackControl.PROTOCOL + ", silo.ticket." + ticket
+    end function
+
+    ' Waits double from 1 s up to 30 s, plus up to half a second of jitter so a server restart doesn't see every
+    ' client knock at once
+    function BackoffSeconds(attempt as integer, jitter as double) as double
+        base = BACKOFF_CAP_SECONDS * 1#
+        if attempt < 5 then base = 2# ^ attempt
+        if jitter < 0 then jitter = 0
+        if jitter > 1 then jitter = 1
+        return base + jitter * MAX_JITTER_SECONDS
+    end function
+
+    ' 409 and 410 mean the session is over, or its lane belongs to another installation: never ask again. 401 and 403
+    ' are the token. Anything else (404 while a server is settling, 503, no answer) is retried with backoff.
+    function TicketRefusal(status as integer) as string
+        if status = 409 or status = 410 then return "final"
+        if status = 401 or status = 403 then return "token"
+        return "retry"
+    end function
+
+    ' Whether the capability answer says the lane is usable here. allowed:false is per login, so it doesn't count.
+    function CapsUsable(answer as dynamic) as boolean
+        if type(answer) <> "roAssociativeArray" then return false
+        if toString(answer.allowed) = "false" then return false
+        return toString(answer.available) = "true" and toString(answer.protocol) = siloPlaybackControl.PROTOCOL
+    end function
+
+    ' A command frame from the lane's session, or invalid for any other frame
+    function ParseCommand(text as string, sessionId as string) as dynamic
+        if sessionId = "" then return invalid
+        ' Only an object can be a command, and ParseJson prints an error for anything that isn't JSON
+        if Left(text.Trim(), 1) <> "{" then return invalid
+        frame = ParseJson(text)
+        if type(frame) <> "roAssociativeArray" then return invalid
+        if toString(frame.type) <> "command" or toString(frame.session_id) <> sessionId then return invalid
+        if not isString(frame.command_id) or frame.command_id = "" then return invalid
+        payload = frame.payload
+        if type(payload) <> "roAssociativeArray" then payload = {}
+        return { id: frame.command_id, name: toString(frame.name), payload: payload, reason: toString(frame.reason).Trim() }
+    end function
+
+    ' What a command does on the player, or invalid for one the lane doesn't run. A message is shown over the video
+    ' without taking focus. Its title is a header only when the message has text too, a title-only notice shows the
+    ' title as its text, and a notice with neither is refused.
+    function ActionOf(name as string, payload as dynamic) as dynamic
+        kinds = { pause: "pause", unpause: "resume", play_pause: "toggle", stop: "stop", terminate: "terminate" }
+        if kinds.DoesExist(name) then return { kind: kinds[name] }
+        if name <> "display_message" and name <> "server_restarting" and name <> "server_shutting_down" then return invalid
+        if type(payload) <> "roAssociativeArray" then payload = {}
+        text = toString(payload.message).Trim()
+        title = toString(payload.title).Trim()
+        if text = ""
+            text = title
+            title = ""
+        end if
+        if text = "" then return invalid
+        return { kind: "message", title: title, text: text }
+    end function
+
+    ' The first frame on every connection
+    function Hello(sessionId as string, appVersion as string) as object
+        version = appVersion
+        if version = "" then version = "0"
+        return { "type": "hello", "session_id": sessionId, "client": { "name": "Moonfin", "version": version }, "capabilities": { "commands": siloPlaybackControl.Commands() } }
+    end function
+
+    function Ack(sessionId as string, commandId as string) as object
+        return { "type": "ack", "command_id": commandId, "session_id": sessionId, "status": "accepted" }
+    end function
+
+    ' A rejection names its reason, and no reason means the command completed
+    function Result(sessionId as string, commandId as string, rejection as dynamic) as object
+        out = { "type": "result", "command_id": commandId, "session_id": sessionId, "status": "completed" }
+        reason = toString(rejection)
+        if reason <> ""
+            out["status"] = "rejected"
+            out["error"] = reason
+        end if
+        return out
+    end function
+
+    ' Whether the player still plays the session the lane is for. Taking the lane, running a command and a replan
+    ' all ask this one question, so they can't disagree. Both halves must name a session, or nothing plays it.
+    function StillPlays(playerServerKey as string, playerSessionId as string, laneServerKey as string, laneSessionId as string) as boolean
+        if playerServerKey = "" or playerSessionId = "" or laneServerKey = "" or laneSessionId = "" then return false
+        return playerServerKey = laneServerKey and playerSessionId = laneSessionId
+    end function
+end namespace
