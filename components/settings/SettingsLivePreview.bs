@@ -310,7 +310,7 @@ function sceneConfig(state as object) as object
             tried[key] = values[key]
         end for
         saves = state.saves ?? 0
-        return { component: "SetupNavbarPreview", fields: navbarFields(values, state.avatar ?? ""), items: items, screen: view, calendarValues: tried, variant: view + saves.ToStr() + FormatJson(tried) }
+        return { component: "SetupNavbarPreview", fields: navbarFields(values, state.avatar ?? "", false, "calendar"), items: items, screen: view, calendarValues: tried, variant: view + saves.ToStr() + FormatJson(tried) }
     end if
     if state.scene = "library" then return libraryConfig(state)
     ' Hiding descriptions takes the overview off everything on Home, the way the real one does
@@ -335,7 +335,7 @@ function sceneConfig(state as object) as object
         return { component: "SetupMediaBarPreview", fields: fields, items: items, variant: variant + banner.ToStr() }
     end if
     ' The library order shows on the bar while it lists each library, and on My Media otherwise
-    librariesOnBar = focusKey = "libraries.order" and values["navbar.show_libraries_individually"] = "true"
+    librariesOnBar = focusKey = "libraries.order" and librariesIndividually(values)
     ownRows = drawsHomeRows(focusKey) and not librariesOnBar
     if focusKey = "ui.home.rowsStyle" or focusKey = "ui.home.rowInfoOverlay" or focusKey = "ui.home.hideMediaDescription" or focusKey = "ui.home.backdropStyle" or Left(focusKey, 16) = "ui.home.ratings." or focusKey = "colorCursor" or ownRows
         modern = values["ui.home.rowsStyle"] <> "v1"
@@ -675,7 +675,7 @@ function libraryConfig(state as object) as object
     }
     if showMusic then look.musicStyle = musicStyle
     ' Quick Access and Immersive keep the navigation bar on screen, drawn the way Home's is
-    if styledMusic then look.navbar = navbarFields(values, state.avatar ?? "")
+    if styledMusic then look.navbar = navbarFields(values, state.avatar ?? "", false, "lib_" + library.id)
     saves = state.saves ?? 0
     return { component: "SettingsLibraryPreview", fields: { look: look }, items: [], page: page, variant: isValid(page).ToStr() + saves.ToStr() }
 end function
@@ -747,9 +747,12 @@ sub onLibraryPageLoaded()
     redraw()
 end sub
 
-function navbarFields(values as object, avatar as string, railFocus = false as boolean) as object
+' The page is the one under the bar, which Tabline and Reel mark
+function navbarFields(values as object, avatar as string, railFocus = false as boolean, page = "home" as string) as object
     buttons = navbarButtons(values, navbarContext())
     position = values["navbar.position"] ?? "top"
+    styleKey = "navbar.topStyle"
+    if position = "left" then styleKey = "navbar.sidebarStyle"
     opacity = Val(values["navbar.opacity"] ?? "0.7")
     color = formatOverlayColor(values["navbar.color"], "0x475569FF")
     ' The sidebar never goes below 60 percent, and a theme paints the top bar in its own surface
@@ -765,22 +768,30 @@ function navbarFields(values as object, avatar as string, railFocus = false as b
         expanded: values["navbar.alwaysExpanded"] = "true",
         showClock: values["ui.showClock"] <> "false",
         clock24: values["playback.use24hourclock"] = "true",
-        barColor: Left(color, 8) + themeChrome.ByteToHex(Int(opacity * 255 + 0.5))
+        barColor: Left(color, 8) + themeChrome.ByteToHex(Int(opacity * 255 + 0.5)),
+        navStyle: values[styleKey] ?? "classic",
+        currentPage: page
     }
 end function
 
+' Reel and Mosaic list the libraries one by one whatever the switch says, the way the real sidebar does
+function librariesIndividually(values as object) as boolean
+    if values["navbar.show_libraries_individually"] = "true" then return true
+    return values["navbar.position"] = "left" and inArray(["reel", "mosaic"], LCase(values["navbar.sidebarStyle"] ?? ""))
+end function
+
 ' The bar's buttons in the order the real one builds them, each kept by its switch and the checks
-' the real bar makes. The sidebar puts Genres ahead of Favorites.
+' the real bar makes, with the real entry's id. The sidebar puts Genres ahead of Favorites.
 function navbarButtons(values as object, nav as object) as object
     buttons = [
-        { uri: "pkg:/images/icons/home.webp", label: tr("Home") },
-        { uri: "pkg:/images/icons/search-light.webp", label: tr("Search") }
+        { id: "home", uri: "pkg:/images/icons/home.webp", label: tr("Home") },
+        { id: "search", uri: "pkg:/images/icons/search-light.webp", label: tr("Search") }
     ]
-    if values["navbar.show_shuffle"] <> "false" then buttons.push({ uri: "pkg:/images/icons/shuffle.webp", label: tr("Shuffle") })
+    if values["navbar.show_shuffle"] <> "false" then buttons.push({ id: "shuffle", uri: "pkg:/images/icons/shuffle.webp", label: tr("Shuffle") })
     favorites = invalid
     genres = invalid
-    if values["navbar.show_favorites"] <> "false" then favorites = { uri: "pkg:/images/icons/heart.webp", label: tr("Favorites") }
-    if values["navbar.show_genres"] <> "false" then genres = { uri: "pkg:/images/icons/masks.webp", label: tr("Genres") }
+    if values["navbar.show_favorites"] <> "false" then favorites = { id: "favorites", uri: "pkg:/images/icons/heart.webp", label: tr("Favorites") }
+    if values["navbar.show_genres"] <> "false" then genres = { id: "genres", uri: "pkg:/images/icons/masks.webp", label: tr("Genres") }
     pair = [favorites, genres]
     if values["navbar.position"] = "left" then pair = [genres, favorites]
     for each button in pair
@@ -790,30 +801,30 @@ function navbarButtons(values as object, nav as object) as object
     kids = nav.kids = true
     libraries = inLibraryOrder(nav.libraries ?? [], values["libraries.order"] ?? "")
     showLiveTv = not kids and values["navbar.show_livetv"] <> "false" and libraryOrder.HasLiveTv(libraries)
-    if showLiveTv then buttons.push({ uri: "pkg:/images/icons/livetv.webp", label: tr("Live TV") })
-    if not kids and nav.seerr = true and values["navbar.show_seerr"] = "true" then buttons.push({ uri: "pkg:/images/icons/settings/seerr.webp", label: isSiloServer() ? tr("Requests") : GetSeerrDisplayName() })
-    if not kids and nav.calendar = true and values["navbar.show_calendar"] <> "false" then buttons.push({ uri: "pkg:/images/icons/calendar.webp", label: tr("Calendar") })
+    if showLiveTv then buttons.push({ id: "livetv", uri: "pkg:/images/icons/livetv.webp", label: tr("Live TV") })
+    if not kids and nav.seerr = true and values["navbar.show_seerr"] = "true" then buttons.push({ id: "seerr", uri: "pkg:/images/icons/settings/seerr.webp", label: isSiloServer() ? tr("Requests") : GetSeerrDisplayName() })
+    if not kids and nav.calendar = true and values["navbar.show_calendar"] <> "false" then buttons.push({ id: "calendar", uri: "pkg:/images/icons/calendar.webp", label: tr("Calendar") })
 
     if not kids and values["navbar.show_libraries"] <> "false"
-        if values["navbar.show_libraries_individually"] = "true"
+        if librariesIndividually(values)
             for each library in libraries
-                if not (showLiveTv and isStringEqual(library.collectionType, "livetv")) then buttons.push({ glyph: libraryOrder.Icon(library), label: (library.name ?? "") + (library.serverSuffix ?? "") })
+                if not (showLiveTv and isStringEqual(library.collectionType, "livetv")) then buttons.push({ id: "lib_" + library.id, glyph: libraryOrder.Icon(library), label: (library.name ?? "") + (library.serverSuffix ?? "") })
             end for
         else
-            buttons.push({ uri: "pkg:/images/icons/library.webp", label: tr("Libraries") })
+            buttons.push({ id: "libraries", uri: "pkg:/images/icons/library.webp", label: tr("Libraries") })
         end if
     end if
 
     ' The real bar only has Messages while the server has one up
-    if values["navbar.show_messages"] = "true" and nav.messages = true then buttons.push({ uri: "pkg:/images/icons/messages.webp", label: tr("Messages") })
-    if not kids and values["navbar.show_friends"] = "true" and nav.social = true then buttons.push({ uri: "pkg:/images/icons/friends.webp", label: tr("Friends") })
+    if values["navbar.show_messages"] = "true" and nav.messages = true then buttons.push({ id: "messages", uri: "pkg:/images/icons/messages.webp", label: tr("Messages") })
+    if not kids and values["navbar.show_friends"] = "true" and nav.social = true then buttons.push({ id: "friends", uri: "pkg:/images/icons/friends.webp", label: tr("Friends") })
     if not kids and nav.syncPlay = true and values["navbar.show_syncplay"] <> "false"
         ' Silo's button opens its Watch Parties, and the bar says so
         partyLabel = tr("SyncPlay")
         if isSiloServer() then partyLabel = tr("Watch Parties")
-        buttons.push({ uri: "pkg:/images/icons/userGroup.webp", label: partyLabel })
+        buttons.push({ id: "syncplay", uri: "pkg:/images/icons/userGroup.webp", label: partyLabel })
     end if
-    buttons.push({ uri: "pkg:/images/icons/settings.webp", label: tr("Settings") })
+    buttons.push({ id: "settings", uri: "pkg:/images/icons/settings.webp", label: tr("Settings") })
     return buttons
 end function
 

@@ -1,3 +1,4 @@
+import "pkg:/components/navStyles/navStyleLook.bs"
 import "pkg:/components/setup/setupPreviewDraw.bs"
 import "pkg:/source/utils/settingsGlyphs.bs"
 
@@ -46,9 +47,16 @@ sub redraw()
         end for
     end if
     expanded = m.top.expanded
+    styleName = LCase(m.top.navStyle)
 
     if leftNav and m.top.realRail
-        drawRail(buttons, expanded or m.top.railFocus, m.top.railFocus)
+        if styleName = "reel"
+            drawReelRest(buttons)
+        else if styleName = "mosaic"
+            mosaicRestDraw(m.top)
+        else
+            drawRail(buttons, expanded or m.top.railFocus, m.top.railFocus)
+        end if
         return
     end if
 
@@ -80,6 +88,15 @@ sub redraw()
             clock.height = 26
             clock.horizAlign = "center"
         end if
+        return
+    end if
+
+    if styleName = "tabline"
+        drawTabline(buttons, pal)
+        return
+    end if
+    if styleName = "atlas"
+        drawAtlas(buttons, pal)
         return
     end if
 
@@ -197,22 +214,90 @@ sub drawRail(buttons as object, open as boolean, focused as boolean)
     end if
 end sub
 
-sub drawButtonIcon(parent as object, button as object, x as float, y as float, size as float, color as string)
-    if not isValidAndNotEmpty(button.glyph)
-        setupPreviewDraw.Icon(parent, button.uri, x, y, size, color)
-        return
-    end if
-    glyph = parent.createChild("Label")
-    glyph.font = CreateObject("roSGNode", "Font")
-    glyph.font.uri = settingsGlyphs.FONT_URI
-    glyph.font.size = size
-    glyph.text = settingsGlyphs.Char(button.glyph)
+function drawButtonIcon(parent as object, button as object, x as float, y as float, size as float, color as string) as object
+    if not isValidAndNotEmpty(button.glyph) then return setupPreviewDraw.Icon(parent, button.uri, x, y, size, color)
+    glyph = navGlyph(parent, settingsGlyphs.Char(button.glyph), size, color)
     glyph.translation = [x, y]
-    glyph.width = size
-    glyph.height = size
-    glyph.horizAlign = "center"
-    glyph.vertAlign = "center"
-    glyph.color = color
+    return glyph
+end function
+
+' The entry the page under the bar belongs to, or -1. A library without a button of its own marks
+' Libraries.
+function previewMarkedButton(buttons as object, page as string) as integer
+    libraries = -1
+    for i = 0 to buttons.count() - 1
+        if buttons[i].id = page then return i
+        if buttons[i].id = "libraries" then libraries = i
+    end for
+    if Left(page, 4) = "lib_" then return libraries
+    return -1
+end function
+
+' Reel at rest is the circle with the current page's icon and its dots, with no avatar or clock
+sub drawReelRest(buttons as object)
+    rest = reelRestDraw(m.top)
+    marked = previewMarkedButton(buttons, m.top.currentPage)
+    if marked < 0 then marked = 0
+    drawButtonIcon(rest.icon, buttons[marked], 0, 0, REEL_REST_ICON, "#FFFFFFFF")
+end sub
+
+sub drawTabline(buttons as object, pal as object)
+    tablineScrim(m.top)
+    clip = m.top.createChild("Group")
+    clip.translation = [TABLINE_LEFT, TABLINE_TOP]
+    row = clip.createChild("Group")
+    marked = previewMarkedButton(buttons, m.top.currentPage)
+    accent = themeChrome.Accent()
+    x = 0
+    hasSearch = false
+    for i = 0 to buttons.count() - 1
+        if buttons[i].id = "search"
+            hasSearch = true
+        else
+            x += tablinePaintTab(tablineTab(row, buttons[i].label), x, false, i = marked, accent) + TABLINE_GAP
+        end if
+    end for
+    searchX = tablineSearchX(m.top.showClock)
+    if hasSearch then tablinePaintSearch(tablineSearchButton(m.top), searchX, false)
+    tablineClipRoom(clip, searchX)
+    drawStyleCorners(tablineAvatarSpot(), tablineClockSpot(), TABLINE_AVATAR, pal)
+end sub
+
+sub drawAtlas(buttons as object, pal as object)
+    bar = atlasBarBack(m.top)
+    bar.blendColor = Left(m.top.barColor, 8) + "FF"
+    bar.opacity = Val(Right(m.top.barColor, 2), 16) / 255
+    clip = m.top.createChild("Group")
+    clip.translation = [ATLAS_PAD + ATLAS_AVATAR + ATLAS_GAP, 0]
+    clip.clippingRect = [0, 0, atlasRoom(m.top.showClock), ATLAS_BAR_HEIGHT]
+    row = clip.createChild("Group")
+    inks = atlasInks()
+    x = 0
+    hasSettings = false
+    for each button in buttons
+        if button.id = "settings"
+            hasSettings = true
+        else
+            ' A library, Live TV, Seerr and the grouped Libraries drop a panel, so they carry a chevron
+            entry = atlasTab(row, button.label, inArray(["livetv", "seerr", "libraries"], button.id) or Left(button.id, 4) = "lib_")
+            entry.icon = drawButtonIcon(entry.group, button, 0, 0, ATLAS_ICON, "#FFFFFFFF")
+            x += atlasPaintTab(entry, x, false, false, inks)
+        end if
+    end for
+    if hasSettings then atlasPaintSettings(atlasSettingsButton(m.top), false, inks)
+    drawStyleCorners(atlasAvatarSpot(), atlasClockSpot(), ATLAS_AVATAR, pal)
+end sub
+
+' The bar's own avatar and clock, which Tabline and Atlas move to new spots
+sub drawStyleCorners(avatarSpot as object, clockSpot as object, avatarSize as integer, pal as object)
+    person = setupPreviewDraw.Icon(m.top, "pkg:/images/baseline_person_white_48dp.webp", avatarSpot[0], avatarSpot[1], avatarSize, "0xFFFFFFFF")
+    drawAvatar(person, avatarSpot[0], avatarSpot[1], avatarSize)
+    if not m.top.showClock then return
+    clock = setupPreviewDraw.TextLabel(m.top, clockText(m.top.clock24), clockSpot[0], clockSpot[1], 30, pal.onSurface, false)
+    clock.width = 200
+    clock.height = 64
+    clock.horizAlign = "right"
+    clock.vertAlign = "center"
 end sub
 
 ' The signed in user's picture over the stand in, which only goes once the picture has loaded, so

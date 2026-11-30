@@ -11342,5 +11342,104 @@
         <extracomment>Title of a row a Silo server offers for Home</extracomment>
         <translation>Trending This Week</translation>
     </message>
+    <message>
+        <source>Top Bar Style</source>
+        <extracomment>Setting name, how the navigation bar across the top is drawn</extracomment>
+        <translation>Top Bar Style</translation>
+    </message>
+    <message>
+        <source>Sidebar Style</source>
+        <extracomment>Setting name, how the navigation sidebar on the left is drawn</extracomment>
+        <translation>Sidebar Style</translation>
+    </message>
+    <message>
+        <source>Classic - The standard bar</source>
+        <translation>Classic - The standard bar</translation>
+    </message>
+    <message>
+        <source>Tabline - Text tabs with an underline, no pill</source>
+        <translation>Tabline - Text tabs with an underline, no pill</translation>
+    </message>
+    <message>
+        <source>Atlas - Tabs open a panel with shortcuts and artwork</source>
+        <translation>Atlas - Tabs open a panel with shortcuts and artwork</translation>
+    </message>
+    <message>
+        <source>Classic - The standard sidebar</source>
+        <translation>Classic - The standard sidebar</translation>
+    </message>
+    <message>
+        <source>Reel - A wheel that turns through the destinations</source>
+        <translation>Reel - A wheel that turns through the destinations</translation>
+    </message>
+    <message>
+        <source>Mosaic - A panel of tiles with library artwork</source>
+        <translation>Mosaic - A panel of tiles with library artwork</translation>
+    </message>
+    <message>
+        <source>Tabline</source>
+        <extracomment>Name of a top bar style</extracomment>
+        <translation>Tabline</translation>
+    </message>
+    <message>
+        <source>Atlas</source>
+        <extracomment>Name of a top bar style</extracomment>
+        <translation>Atlas</translation>
+    </message>
+    <message>
+        <source>Reel</source>
+        <extracomment>Name of a sidebar style</extracomment>
+        <translation>Reel</translation>
+    </message>
+    <message>
+        <source>Mosaic</source>
+        <extracomment>Name of a sidebar style</extracomment>
+        <translation>Mosaic</translation>
+    </message>
+    <message>
+        <source>Browse all</source>
+        <extracomment>Atlas top bar panel, the link that opens the whole library or section</extracomment>
+        <translation>Browse all</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <extracomment>Atlas top bar Live TV panel, the link that opens the TV guide</extracomment>
+        <translation>Guide</translation>
+    </message>
+    <message>
+        <source>Continue in {0}</source>
+        <extracomment>Atlas top bar panel heading over the items to resume. {0} is the library name</extracomment>
+        <translation>Continue in {0}</translation>
+    </message>
+    <message>
+        <source>Popular right now</source>
+        <extracomment>Atlas top bar Seerr panel heading over trending posters</extracomment>
+        <translation>Popular right now</translation>
+    </message>
+    <message>
+        <source>Featured: {0}</source>
+        <extracomment>Mosaic sidebar Home tile, under Home. {0} is the title the media bar shows</extracomment>
+        <translation>Featured: {0}</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <extracomment>Atlas top bar Seerr panel, the link that opens the popular movies</extracomment>
+        <translation>Popular Movies</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <extracomment>Atlas top bar Seerr panel, the link that opens the popular series</extracomment>
+        <translation>Popular Series</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <extracomment>Atlas top bar Seerr panel, the link that opens the request list. Also the name of the Seerr button on a Silo server</extracomment>
+        <translation>Requests</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <extracomment>Atlas top bar Seerr panel heading over the trending titles</extracomment>
+        <translation>Trending</translation>
+    </message>
 </context>
 </TS>

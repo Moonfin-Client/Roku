@@ -103,11 +103,12 @@ const selections = {
     'source/utils/watchPartyModel.bs': null,
     'source/utils/recentRows.bs': null,
     'source/utils/homeCache.bs': null,
-    'components/settings/SettingsLivePreview.bs': ['headerLayout', 'navbarButtons', 'inLibraryOrder', 'optionRange', 'optionsFit', 'playerMoment', 'drawsHomeRows', 'sampleReleaseShows', 'seerrStyleOf', 'homeBlur', 'followerTarget'],
+    'components/settings/SettingsLivePreview.bs': ['headerLayout', 'navbarButtons', 'librariesIndividually', 'inLibraryOrder', 'optionRange', 'optionsFit', 'playerMoment', 'drawsHomeRows', 'sampleReleaseShows', 'seerrStyleOf', 'homeBlur', 'followerTarget'],
     'components/settings/SettingsPlayerPreview.bs': ['arrangedOsdButtons', 'osdTimeText', 'clockAt', 'subtitleBottom', 'seekBarY', 'timeRowShows', 'promptAt', 'segmentSpan', 'scrubPauses'],
     'components/calendar/calendarHost.bs': ['calendarUsePrefs'],
     'components/settings/settingsEditors.bs': ['editorArrangement'],
     'components/settings/settings.bs': ['settingPath', 'previewSceneTable'],
+    'components/setup/SetupNavbarPreview.bs': ['previewMarkedButton'],
     'components/details/stage/StageChipRow.bs': ['columnShares'],
     'components/details/QuickLookItemDetails.bs': ['buttonCap'],
     'source/utils/playbackOverlay.bs': null,
@@ -280,7 +281,7 @@ source += '\nend namespace\n';
 source += '\n' + await readFile('test/minimalist-extras.bs', 'utf8');
 const settingsSyncFile = await readFile('source/utils/settingsSync.bs', 'utf8');
 source += '\nnamespace settingsSync\n' + settingsSyncFile.match(/^    const .+$/gm).join('\n') + '\n';
-for (const name of ['SubtitleModes', 'MediaBarSource', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue']) {
+for (const name of ['SubtitleModes', 'MediaBarSource', 'NavStyle', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue']) {
     source += '\n' + settingsSyncFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'))[0];
 }
 source += '\nend namespace\n';
@@ -688,6 +689,16 @@ const enTemplate = await readFile('locale/en_US/translations.ts', 'utf8');
 assert.match(enTemplate, /<source>Server Recommends<\/source>/, 'Translation template has the Server Recommends label');
 assert.doesNotMatch(enTemplate, jellyfinOnlyWording, 'Translation template has no stale Jellyfin-only settings wording');
 process.stdout.write('PASS: server-neutral settings labels (5 checks)\n');
+// Every word the nav styles pass to tr() needs an English entry so it can be translated
+const navStyleDir = 'components/navStyles';
+const navStyleWords = new Set();
+for (const name of await readdir(navStyleDir)) {
+    const code = await readFile(`${navStyleDir}/${name}`, 'utf8');
+    for (const match of code.matchAll(/\btr\("([^"]+)"\)/g)) navStyleWords.add(match[1]);
+}
+assert.ok(navStyleWords.size > 0, 'The nav styles name their words');
+for (const word of navStyleWords) assert.ok(enTemplate.includes(`<source>${word}</source>`), `${word} has an English entry`);
+process.stdout.write(`PASS: nav style words (${navStyleWords.size} checks)\n`);
 
 // Names that share a glyph share one file, so every alias needs its target and no file of its own.
 const achievementIcons = await readFile('source/utils/achievementsIcons.bs', 'utf8');

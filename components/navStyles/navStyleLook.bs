@@ -1,0 +1,333 @@
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/fontApply.bs"
+import "pkg:/source/utils/fontRegistry.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/settingsGlyphs.bs"
+import "pkg:/source/utils/themeChrome.bs"
+
+' How the Tabline, Atlas, Reel and Mosaic styles draw, kept apart from the bars' focus and actions
+' so the settings preview draws them with the same pieces.
+
+' Room kept for the clock's text, which the Clock node doesn't measure
+const NAV_CLOCK_ROOM = 130
+
+const TABLINE_LEFT = 96
+const TABLINE_RIGHT = 1824
+const TABLINE_TOP = 33
+const TABLINE_HEIGHT = 72
+const TABLINE_GAP = 45
+const TABLINE_TEXT = 24
+const TABLINE_ICON_BOX = 51
+const TABLINE_AVATAR = 64
+const TABLINE_GROUP_GAP = 33
+
+const ATLAS_BAR_HEIGHT = 96
+const ATLAS_PAD = 60
+const ATLAS_AVATAR = 64
+const ATLAS_GAP = 42
+const ATLAS_TAB_PAD = 27
+const ATLAS_ICON = 30
+const ATLAS_ICON_GAP = 12
+const ATLAS_TEXT = 23
+const ATLAS_CHEVRON = 24
+const ATLAS_SETTINGS_BOX = 54
+const ATLAS_PANEL_FILL = "#1B1F26FF"
+
+const REEL_CENTER_Y = 540
+const REEL_REST_SIZE = 66
+const REEL_REST_X = 18
+const REEL_REST_ICON = 36
+
+const MOSAIC_BUTTON = 66
+
+' The font family is read once and kept until the host's session changes, and the key carries it,
+' so a theme picked while the app runs gets its own font
+function navFont(size as integer, bold = false as boolean) as object
+    if not isValid(m.navFonts) then m.navFonts = {}
+    if not isString(m.navFontFamily) then m.navFontFamily = toString(fontApply.ActiveFamily())
+    family = m.navFontFamily
+    key = "f" + family + size.toStr()
+    if bold then key += "b"
+    if m.navFonts.doesExist(key) then return m.navFonts[key]
+
+    font = invalid
+    if fontRegistry.HasFamily(family) then font = fontRegistry.GetFont(family, size)
+    if not isValid(font)
+        font = CreateObject("roSGNode", "Font")
+        font.uri = bold ? "font:BoldSystemFontFile" : "font:SystemFontFile"
+        font.size = size
+    end if
+    m.navFonts[key] = font
+    return font
+end function
+
+function navLabel(parent as object, text as string, size as integer, bold = false as boolean, color = "#FFFFFFFF" as string) as object
+    label = parent.createChild("Label")
+    label.font = navFont(size, bold)
+    label.text = text
+    label.color = color
+    return label
+end function
+
+' The empty themeBaseFont keeps the theme font off the glyph, which would draw letters instead
+function navGlyph(parent as object, glyphChar as string, size as integer, color = "#FFFFFFFF" as string) as object
+    if not isValid(m.navFonts) then m.navFonts = {}
+    key = "g" + size.toStr()
+    if not m.navFonts.doesExist(key)
+        font = CreateObject("roSGNode", "Font")
+        font.uri = settingsGlyphs.FONT_URI
+        font.size = size
+        m.navFonts[key] = font
+    end if
+
+    glyph = parent.createChild("Label")
+    glyph.font = m.navFonts[key]
+    glyph.text = glyphChar
+    glyph.width = size
+    glyph.height = size
+    glyph.horizAlign = "center"
+    glyph.vertAlign = "center"
+    glyph.color = color
+    glyph.addField("themeBaseFont", "node", false)
+    return glyph
+end function
+
+sub navTint(icon as object, color as string)
+    if icon.subtype() = "Label" then icon.color = color else icon.blendColor = color
+end sub
+
+' With no width or height set, boundingRect reports the text's own size
+function navTextSize(label as object) as object
+    label.width = 0
+    label.height = 0
+    bounds = label.boundingRect()
+    return [bounds.width, bounds.height]
+end function
+
+function navPoster(parent as object, uri as string, x as float, y as float, width as float, height as float, color = "#FFFFFFFF" as string) as object
+    poster = parent.createChild("Poster")
+    poster.uri = uri
+    poster.translation = [x, y]
+    poster.width = width
+    poster.height = height
+    poster.blendColor = color
+    return poster
+end function
+
+function navRect(parent as object, x as float, y as float, width as float, height as float, color as string) as object
+    rect = parent.createChild("Rectangle")
+    rect.translation = [x, y]
+    rect.width = width
+    rect.height = height
+    rect.color = color
+    return rect
+end function
+
+function tablineAvatarSpot() as object
+    return [TABLINE_RIGHT - TABLINE_AVATAR, TABLINE_TOP + (TABLINE_HEIGHT - TABLINE_AVATAR) / 2]
+end function
+
+function tablineClockSpot() as object
+    ' The clock's text is right aligned in a 200 wide box
+    return [TABLINE_RIGHT - TABLINE_AVATAR - TABLINE_GROUP_GAP - 200, TABLINE_TOP + (TABLINE_HEIGHT - 64) / 2]
+end function
+
+sub tablineScrim(layer as object)
+    scrim = navPoster(layer, "pkg:/images/playback/fadedown.webp", 0, 0, 1920, 225)
+    ' The art starts 87 percent black, so this brings its top to about 75 percent
+    scrim.opacity = 0.86
+end sub
+
+function tablineTab(row as object, text as string) as object
+    group = row.createChild("Group")
+    return { group: group, label: navLabel(group, text, TABLINE_TEXT), line: navRect(group, 0, 0, 0, 4, "#FFFFFFFF") }
+end function
+
+' Lays a tab out at x and returns its text's width. The focused tab grows over a white line, and
+' the current page's tab keeps an accent one.
+function tablinePaintTab(entry as object, x as float, focused as boolean, marked as boolean, accent as string) as float
+    entry.label.font = navFont(TABLINE_TEXT, focused or marked)
+    size = navTextSize(entry.label)
+    entry.label.translation = [0, (TABLINE_HEIGHT - size[1]) / 2]
+    entry.label.opacity = 0.68
+    if focused or marked then entry.label.opacity = 1.0
+
+    entry.group.translation = [x, 0]
+    entry.group.scaleRotateCenter = [size[0] / 2, TABLINE_HEIGHT / 2]
+    entry.group.scale = focused ? [1.12, 1.12] : [1.0, 1.0]
+
+    entry.line.visible = focused or marked
+    if focused
+        entry.line.color = "#FFFFFFFF"
+        entry.line.width = size[0] + 18
+        entry.line.translation = [-9, TABLINE_HEIGHT - 10]
+    else
+        entry.line.color = accent
+        entry.line.width = size[0]
+        entry.line.translation = [0, TABLINE_HEIGHT - 13]
+    end if
+    return size[0]
+end function
+
+function tablineSearchButton(layer as object) as object
+    group = layer.createChild("Group")
+    disc = navPoster(group, "pkg:/images/icons/circle.webp", 0, 0, TABLINE_ICON_BOX, TABLINE_ICON_BOX)
+    icon = navPoster(group, "pkg:/images/icons/search-light.webp", 7.5, 7.5, 36, 36)
+    icon.loadDisplayMode = "scaleToFit"
+    return { group: group, disc: disc, icon: icon }
+end function
+
+' Search sits left of the avatar, and of the clock while it shows
+function tablineSearchX(clockShown as boolean) as float
+    searchX = TABLINE_RIGHT - TABLINE_AVATAR - TABLINE_GROUP_GAP - TABLINE_ICON_BOX
+    if clockShown then searchX -= NAV_CLOCK_ROOM + TABLINE_GROUP_GAP
+    return searchX
+end function
+
+sub tablinePaintSearch(search as object, x as float, focused as boolean)
+    search.group.translation = [x, TABLINE_TOP + (TABLINE_HEIGHT - TABLINE_ICON_BOX) / 2]
+    search.disc.visible = focused
+    search.icon.blendColor = focused ? "#101010FF" : "#FFFFFFFF"
+    search.icon.opacity = focused ? 1.0 : 0.85
+end sub
+
+' Clips the tabs short of Search and returns the room they have. The clip reaches a little past
+' the row so the focused tab's bigger text and its line aren't cut off.
+function tablineClipRoom(clip as object, searchX as float) as float
+    room = searchX - TABLINE_GAP - TABLINE_LEFT
+    clip.clippingRect = [-24, -12, room + 48, TABLINE_HEIGHT + 24]
+    return room
+end function
+
+function atlasAvatarSpot() as object
+    return [ATLAS_PAD, (ATLAS_BAR_HEIGHT - ATLAS_AVATAR) / 2]
+end function
+
+function atlasClockSpot() as object
+    return [1920 - ATLAS_PAD - ATLAS_SETTINGS_BOX - ATLAS_GAP - 200, (ATLAS_BAR_HEIGHT - 64) / 2]
+end function
+
+' What a focused tab fills with and writes in, a theme's own colors or white and black
+function atlasInks() as object
+    inks = { focusFill: "#FFFFFFFF", ink: "#000000FF", accent: themeChrome.Accent() }
+    if themeChrome.IsActive()
+        inks.focusFill = themeChrome.OnSurface()
+        inks.ink = themeChrome.Surface()
+    end if
+    return inks
+end function
+
+' The solid bar with its hairline, which the host tints the way it would tint the classic pill
+function atlasBarBack(back as object) as object
+    bar = navPoster(back, "pkg:/images/white.webp", 0, 0, 1920, ATLAS_BAR_HEIGHT)
+    hairline = navRect(back, 0, ATLAS_BAR_HEIGHT - 2, 1920, 2, "#FFFFFFFF")
+    hairline.opacity = 0.06
+    return bar
+end function
+
+' A tab's fills, name and chevron. The caller draws its icon, since only it knows what the entry is.
+function atlasTab(row as object, text as string, hasPanel as boolean) as object
+    group = row.createChild("Group")
+    entry = {
+        group: group,
+        openFill: navPoster(group, "pkg:/images/playback/surface26.9.png", 0, 0, 0, ATLAS_BAR_HEIGHT + 40, ATLAS_PANEL_FILL),
+        focusFill: navPoster(group, pillUri(ATLAS_BAR_HEIGHT - 30), 0, 15, 0, ATLAS_BAR_HEIGHT - 30),
+        icon: invalid,
+        label: navLabel(group, text, ATLAS_TEXT),
+        chevron: invalid
+    }
+    if hasPanel then entry.chevron = navGlyph(group, settingsGlyphs.Char("expand_more"), ATLAS_CHEVRON)
+    return entry
+end function
+
+' Lays a tab out at x and returns its width. The focused tab fills with the focus color, and the
+' open one joins its panel.
+function atlasPaintTab(entry as object, x as float, focused as boolean, open as boolean, inks as object) as float
+    entry.label.font = navFont(ATLAS_TEXT, focused or open)
+    size = navTextSize(entry.label)
+    width = ATLAS_TAB_PAD * 2 + ATLAS_ICON + ATLAS_ICON_GAP + size[0]
+    if isValid(entry.chevron) then width += 6 + ATLAS_CHEVRON
+
+    entry.group.translation = [x, 0]
+    entry.openFill.width = width
+    entry.openFill.visible = open
+    entry.focusFill.width = width
+    entry.focusFill.visible = focused
+    entry.focusFill.blendColor = inks.focusFill
+
+    color = focused ? inks.ink : "#FFFFFFFF"
+    opacity = 0.72
+    if focused or open then opacity = 1.0
+    entry.icon.translation = [ATLAS_TAB_PAD, (ATLAS_BAR_HEIGHT - ATLAS_ICON) / 2]
+    navTint(entry.icon, color)
+    entry.icon.opacity = opacity
+    labelX = ATLAS_TAB_PAD + ATLAS_ICON + ATLAS_ICON_GAP
+    entry.label.translation = [labelX, (ATLAS_BAR_HEIGHT - size[1]) / 2]
+    entry.label.color = color
+    entry.label.opacity = opacity
+
+    if isValid(entry.chevron)
+        entry.chevron.translation = [labelX + size[0] + 6, (ATLAS_BAR_HEIGHT - ATLAS_CHEVRON) / 2]
+        entry.chevron.text = settingsGlyphs.Char(open ? "expand_less" : "expand_more")
+        entry.chevron.color = open ? inks.accent : color
+        entry.chevron.opacity = (open or focused) ? 1.0 : 0.6
+    end if
+    return width
+end function
+
+' How wide the tabs may run, from the avatar to Settings, or to the clock while it shows
+function atlasRoom(clockShown as boolean) as float
+    clipLeft = ATLAS_PAD + ATLAS_AVATAR + ATLAS_GAP
+    clipRight = 1920 - ATLAS_PAD - ATLAS_SETTINGS_BOX - ATLAS_GAP
+    if clockShown then clipRight -= NAV_CLOCK_ROOM + ATLAS_GAP
+    return clipRight - clipLeft
+end function
+
+function atlasSettingsButton(back as object) as object
+    group = back.createChild("Group")
+    group.translation = [1920 - ATLAS_PAD - ATLAS_SETTINGS_BOX, (ATLAS_BAR_HEIGHT - ATLAS_SETTINGS_BOX) / 2]
+    disc = navPoster(group, "pkg:/images/icons/circle.webp", 0, 0, ATLAS_SETTINGS_BOX, ATLAS_SETTINGS_BOX)
+    icon = navPoster(group, "pkg:/images/icons/settings.webp", 9, 9, 36, 36)
+    icon.loadDisplayMode = "scaleToFit"
+    return { group: group, disc: disc, icon: icon }
+end function
+
+sub atlasPaintSettings(settings as object, focused as boolean, inks as object)
+    settings.disc.visible = focused
+    settings.disc.blendColor = inks.focusFill
+    settings.icon.blendColor = focused ? inks.ink : "#FFFFFFFF"
+    settings.icon.opacity = focused ? 1.0 : 0.8
+end sub
+
+' The circle that stands in for the rail, with dots hinting at the wheel. The current page's icon
+' goes in the returned icon group.
+function reelRestDraw(parent as object) as object
+    rest = parent.createChild("Group")
+    disc = navPoster(rest, "pkg:/images/icons/circle.webp", REEL_REST_X, REEL_CENTER_Y - REEL_REST_SIZE / 2, REEL_REST_SIZE, REEL_REST_SIZE)
+    disc.opacity = 0.14
+    icon = rest.createChild("Group")
+    icon.translation = [REEL_REST_X + (REEL_REST_SIZE - REEL_REST_ICON) / 2, REEL_CENTER_Y - REEL_REST_ICON / 2]
+    dotX = REEL_REST_X + REEL_REST_SIZE / 2 - 3
+    fades = [0.5, 0.32, 0.18]
+    for i = 0 to 2
+        gap = REEL_REST_SIZE / 2 + 22.5 + i * 16.5
+        above = navPoster(rest, "pkg:/images/icons/circle.webp", dotX, REEL_CENTER_Y - gap, 6, 6)
+        above.opacity = fades[i]
+        below = navPoster(rest, "pkg:/images/icons/circle.webp", dotX, REEL_CENTER_Y + gap - 6, 6, 6)
+        below.opacity = fades[i]
+    end for
+    return { group: rest, icon: icon }
+end function
+
+' The menu button that stands in for the rail
+function mosaicRestDraw(parent as object) as object
+    rest = parent.createChild("Group")
+    rest.translation = [30, 33]
+    button = navPoster(rest, "pkg:/images/icons/circle.webp", 0, 0, MOSAIC_BUTTON, MOSAIC_BUTTON, "#14161AFF")
+    button.opacity = 0.72
+    ring = navPoster(rest, "pkg:/images/icons/circleRing.webp", 0, 0, MOSAIC_BUTTON, MOSAIC_BUTTON)
+    ring.opacity = 0.14
+    apps = navGlyph(rest, settingsGlyphs.Char("grid_view"), 33)
+    apps.translation = [16.5, 16.5]
+    return rest
+end function
