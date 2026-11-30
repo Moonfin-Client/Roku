@@ -1,4 +1,3 @@
-import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/misc.bs"
@@ -64,11 +63,6 @@ sub init()
     m.loadGeneration = 0
     m.listTask.addField("generation", "integer", false)
     m.staleListTasks = []
-    ' While a cancel or remove waits on Silo, the start of the earliest page that landed meanwhile,
-    ' or -1. Silo may have dropped the request before that page read the list
-    m.removalOut = false
-    m.pageDuringRemoval = -1
-    m.pageSkip = 0
     ' Each title's queue, kept across reloads, as "movie:603" or "tv:1399"
     m.arrQueues = {}
     m.arrPending = []
@@ -228,9 +222,6 @@ sub reload()
     m.gridStop = 0
     m.hasMore = true
     m.loadingMore = false
-    ' A removal still out belongs to the old list, whose pages are gone
-    m.removalOut = false
-    m.pageDuringRemoval = -1
     activeList().content = invalid
 
     showState(tr("Loading requests..."), false)
@@ -259,7 +250,6 @@ sub requestPage(skip as integer)
     m.listTask = CreateObject("roSGNode", "SeerrAPITask")
     m.listTask.addField("generation", "integer", false)
     m.listTask.generation = m.loadGeneration
-    m.pageSkip = skip
     m.listTask.request = { method: "GET", endpoint: endpoint, queryParams: params }
     m.listTask.observeField("response", "onPageLoaded")
     m.listTask.control = TaskControl.RUN
@@ -371,7 +361,6 @@ sub settleHydration()
 end sub
 
 sub finishPage()
-    if m.removalOut and m.pageSkip > 0 and (m.pageDuringRemoval < 0 or m.pageSkip < m.pageDuringRemoval) then m.pageDuringRemoval = m.pageSkip
     m.hydrationExpected = 0
     m.hydrationTasks = []
 
@@ -682,50 +671,32 @@ sub confirmRemove()
     ' An admin can remove anyone's failed request, so the confirm says whose it is when it isn't theirs
     message = Substitute(tr("Your failed request for ^0 will be deleted. You can request it again later."), title)
     if chainLookupReturn(m.activeItem, "requestedByViewer", true) = false
-        name = SeerrRequesterName(m.activeItem)
-        if name = tr("Unknown")
-            message = Substitute(tr("Another user's failed request for ^0 will be deleted. They can request it again later."), title)
-        else
-            message = Substitute(tr("The failed request for ^0 by ^1 will be deleted. They can request it again later."), title, name)
-        end if
+        message = Substitute(tr("The failed request for ^0 by ^1 will be deleted. They can request it again later."), title, SeerrRequesterName(m.activeItem))
     end if
-    m.removeDialog = CreateObject("roSGNode", "StandardMessageDialog")
-    ' The user's dialog colors, as SceneManager's optionDialog sets them
-    palette = CreateObject("roSGNode", "RSGPalette")
-    palette.colors = {
-        DialogBackgroundColor: chainLookupReturn(m.global.session, "user.settings.colorDialogBackground", ColorPalette.ELEMENTBACKGROUND),
-        DialogFocusColor: chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT),
-        DialogFocusItemColor: chainLookupReturn(m.global.session, "user.settings.colorDialogSelectedText", ColorPalette.WHITE),
-        DialogSecondaryItemColor: chainLookupReturn(m.global.session, "user.settings.colorDialogBorderLine", ColorPalette.LIGHTBLUE),
-        DialogTextColor: chainLookupReturn(m.global.session, "user.settings.colorDialogText", ColorPalette.WHITE)
-    }
-    m.removeDialog.palette = palette
-    m.removeDialog.title = tr("Remove Request")
-    m.removeDialog.message = [message]
-    m.removeDialog.buttons = [tr("Keep"), tr("Remove Request")]
-    m.removeDialog.observeField("buttonSelected", "onRemoveDialogButton")
-    m.removeDialog.observeField("wasClosed", "onRemoveDialogClosed")
-    m.top.getScene().dialog = m.removeDialog
+    m.removePrompt = CreateObject("roSGNode", "ListPromptDialog")
+    m.removePrompt.dialogTitle = tr("Remove Request")
+    m.removePrompt.message = message
+    m.removePrompt.options = [tr("Keep"), tr("Remove Request")]
+    m.removePrompt.returnFocus = m.gridFocus
+    m.removePrompt.observeField("optionSelected", "onRemoveChosen")
+    m.top.getScene().appendChild(m.removePrompt)
+    m.removePrompt.callFunc("showDialog")
 end sub
 
-sub onRemoveDialogButton(event as object)
-    confirmed = event.getData() = 1
-    m.removeDialog.close = true
-    if confirmed then sendRequestAction("remove")
-end sub
-
-sub onRemoveDialogClosed()
-    m.removeDialog = invalid
-    m.gridFocus.setFocus(true)
+' The prompt hands focus back to the grid before it says what was chosen, and the grid may have
+' redrawn its tiles unlit while the prompt had focus
+sub onRemoveChosen(event as object)
+    m.removePrompt.unobserveField("optionSelected")
+    m.top.getScene().removeChild(m.removePrompt)
+    m.removePrompt = invalid
     lightTile(true)
+    if event.getData() = 1 then sendRequestAction("remove")
 end sub
 
 sub sendRequestAction(action as string)
     requestId = chainLookupReturn(m.activeItem, "id", invalid)
 
     m.pendingAction = action
-    m.removalOut = action = "cancel" or action = "remove"
-    m.pageDuringRemoval = -1
     endpoint = `/api/v1/request/${requestId.toStr()}`
     request = { method: "DELETE", endpoint: endpoint }
     if action <> "cancel" then request = { method: "POST", endpoint: `${endpoint}/${action}` }
@@ -739,9 +710,6 @@ end sub
 
 sub onRequestActionDone(event as object)
     response = event.getData()
-    landed = m.pageDuringRemoval
-    m.removalOut = false
-    m.pageDuringRemoval = -1
 
     if not isValid(response) or not response.success
         ' Silo refuses a failed request that was retried or got a copy meanwhile, so the tile is
@@ -772,13 +740,10 @@ sub onRequestActionDone(event as object)
 
     stopLoadingSpinner()
     if action = "cancel" or action = "remove"
-        removedBefore = landed > 0 and m.activeIndex < landed
         dropActiveItem()
-        if m.loadingMore
-            restartPendingPage()
-        else if removedBefore
-            rereadLandedPages(landed)
-        end if
+        ' Silo keeps a canceled request in the list but deletes a removed one, so only a removal moves
+        ' where the next page starts
+        if action = "remove" then restartPendingPage()
         return
     end if
     patchActiveStatus(action = "decline" ? SEERR_REQUEST_DECLINED : SEERR_REQUEST_APPROVED)
@@ -841,34 +806,12 @@ sub dropActiveItem()
     renderItems()
 end sub
 
-' A page read that was already out started at the old item count, one past where the server's
-' list now starts after a removal, so it is dropped and read again from the new count on a task
-' of its own
+' A page read still out started one past where the list now starts, so it is read again from the
+' new count
 sub restartPendingPage()
     if not m.loadingMore then return
 
     m.loadGeneration++
-    requestPage(m.items.count())
-end sub
-
-' A page that landed while the removal was out may have read the list after Silo dropped the
-' request, so it started one past where it should and missed one. Its tiles and any after them are
-' dropped and read again from one before where it started
-sub rereadLandedPages(start as integer)
-    if start - 1 <= 0
-        reload()
-        return
-    end if
-
-    kept = []
-    for i = 0 to start - 2
-        if i < m.items.count() then kept.push(m.items[i])
-    end for
-    m.items = kept
-    m.loadGeneration++
-    m.hasMore = true
-    m.loadingMore = true
-    renderItems()
     requestPage(m.items.count())
 end sub
 
