@@ -152,13 +152,10 @@ sub SignOut(deleteSavedEntry = true as boolean)
     group = m.global.sceneManager.callFunc("getActiveScene")
     if isValid(group) then group.optionsAvailable = false
 
-    ' The logins signed out above end on the server last, a moment later, so the SyncPlay leave and
-    ' the playback stop that went out with the token still get through
-    if isValid(m.pendingEndLogins) then endLoginsInBackground(m.pendingEndLogins, SIGN_OUT_LOGOUT_DELAY_MS)
+    ' The logins signed out above end on the server once the app is through with them
+    if isValid(m.pendingEndLogins) then endLoginsInBackground(m.pendingEndLogins)
     m.pendingEndLogins = invalid
 end sub
-
-const SIGN_OUT_LOGOUT_DELAY_MS = 3000
 
 ' Signing out of a server lets go of a playback control lane on it, while another server's title
 ' keeps its own
@@ -289,7 +286,7 @@ sub ForgetServerLogins(url as string)
     remaining = []
     kept = {}
     removed = {}
-    for each user in AvailableUsers() ?? []
+    for each user in AvailableUsers()
         savedUrl = registry_read("serverUrl", user.id)
         if not isValidAndNotEmpty(savedUrl) then savedUrl = user.server ?? ""
         if serverIdentityKey(savedUrl) = key
@@ -340,9 +337,10 @@ function sessionLoginOf(userId as string) as dynamic
     token = registry_read("token", userId)
     serverUrl = registry_read("serverUrl", userId)
     ' Without saved credentials the signed-in user's token is only in the session
-    if userId <> "" and userId = currentSessionUserId()
-        if not isValidAndNotEmpty(token) then token = sessionNow().user.authToken
-        if not isValidAndNotEmpty(serverUrl) and isChainValid(m.global, "session.server.url") then serverUrl = m.global.session.server.url
+    active = activeServerContext()
+    if isValid(active) and active.userId = userId
+        if not isValidAndNotEmpty(token) then token = active.authToken
+        if not isValidAndNotEmpty(serverUrl) then serverUrl = active.serverUrl
     end if
     if not isValidAndNotEmpty(token) or not isValidAndNotEmpty(serverUrl) then return invalid
     if isSiloServer(serverUrl) or isPlexServer(serverUrl) then return invalid
@@ -360,7 +358,7 @@ function tokensElsewhere(skipIds as object) as object
         skip[id] = true
     end for
     held = {}
-    for each user in AvailableUsers() ?? []
+    for each user in AvailableUsers()
         if not skip.DoesExist(user.id)
             token = registry_read("token", user.id)
             if isValidAndNotEmpty(token) then held[token] = true
@@ -378,14 +376,13 @@ end function
 
 ' Ends logins the app has already forgotten without holding up the screen. The task is kept until
 ' it finishes so it isn't let go of part way
-sub endLoginsInBackground(logins as object, delayMs = 0 as integer)
+sub endLoginsInBackground(logins as object)
     if logins.Count() = 0 then return
     running = []
     for each task in m.endLoginTasks ?? []
         if task.state <> "done" and task.state <> "stop" then running.push(task)
     end for
     task = CreateObject("roSGNode", "EndLoginsTask")
-    task.delayMs = delayMs
     task.logins = logins
     task.control = "RUN"
     running.push(task)
@@ -402,7 +399,8 @@ sub SignOutAllUsers()
 end sub
 
 function AvailableUsers()
-    users = parseJson(get_setting("available_users", "[]"))
+    users = parseJson(get_setting("available_users", "[]") ?? "[]")
+    if type(users) <> "roArray" then return []
     return users
 end function
 

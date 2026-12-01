@@ -305,27 +305,44 @@ end sub
 
 sub DeleteFromServerList(urlToDelete)
     saved = get_setting("saved_servers")
+    plexMachineId = ""
     if isValid(urlToDelete)
         urlToDelete = LCase(urlToDelete)
         ForgetServerLogins(urlToDelete)
         registry_delete(serverIdentityKey(urlToDelete), "ServerTypes")
+        plexMachineId = plexServers.MachineIdAt(urlToDelete)
     end if
-    plexMachineId = ""
-    if isValid(urlToDelete) then plexMachineId = plexServers.MachineIdAt(urlToDelete)
-    plexStillSaved = false
+    plexEntry = plexServers.Find(plexMachineId)
+    plexStillAt = ""
     if isValid(saved)
         savedServers = ParseJson(saved)
         newServers = { serverList: [] }
         for each item in savedServers.serverList
             if item.baseUrl <> urlToDelete
                 newServers.serverList.Push(item)
-                if plexMachineId <> "" and plexServers.HasAddress(plexMachineId, item.baseUrl ?? "") then plexStillSaved = true
+                if plexStillAt = "" and isValid(plexEntry)
+                    for each candidate in plexEntry.candidates ?? []
+                        if serverIdentityKey(plexUrls.Str(candidate)) = serverIdentityKey(item.baseUrl ?? "") then plexStillAt = item.baseUrl
+                    end for
+                end if
             end if
         end for
         set_setting("saved_servers", FormatJson(newServers))
     end if
-    ' A Plex server's other addresses go with it, unless it's still saved under one of them
-    if plexMachineId <> "" and not plexStillSaved then registry_delete(plexMachineId, PLEX_SERVERS_SECTION)
+    ' A Plex server's addresses go with it, unless it's still saved under another one, which it
+    ' then answers at
+    if isValid(plexEntry)
+        if plexStillAt = ""
+            registry_delete(plexMachineId, PLEX_SERVERS_SECTION)
+        else
+            candidates = [plexStillAt]
+            for each candidate in plexEntry.candidates ?? []
+                key = serverIdentityKey(plexUrls.Str(candidate))
+                if key <> serverIdentityKey(urlToDelete) and key <> serverIdentityKey(plexStillAt) then candidates.push(candidate)
+            end for
+            plexServers.Save(plexMachineId, plexStillAt, candidates)
+        end if
+    end if
 end sub
 
 ' Roku Performance monitoring
