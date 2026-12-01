@@ -5362,5 +5362,25 @@
         <source>Top Rated TV</source>
         <translation>Séries com melhor classificação</translation>
     </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guia</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Filmes populares</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Séries populares</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Pedidos</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Tendências</translation>
+    </message>
 </context>
 </TS>
