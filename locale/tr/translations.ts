@@ -6509,5 +6509,149 @@
         <source>Recently Released Episodes</source>
         <translation>Son Yayınlanan Bölümler</translation>
     </message>
+    <message>
+        <source>Instant Mix</source>
+        <translation>Anlık Karışım</translation>
+    </message>
+    <message>
+        <source>Remove Request</source>
+        <translation>İsteği Kaldır</translation>
+    </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>Üst Çubuk Stili</translation>
+    </message>
+    <message>
+        <source>Sidebar Style</source>
+        <translation>Kenar Çubuğu Stili</translation>
+    </message>
+    <message>
+        <source>Tabline</source>
+        <translation>Tabline</translation>
+    </message>
+    <message>
+        <source>Atlas</source>
+        <translation>Atlas</translation>
+    </message>
+    <message>
+        <source>Reel</source>
+        <translation>Reel</translation>
+    </message>
+    <message>
+        <source>Mosaic</source>
+        <translation>Mosaic</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Rehber</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Popüler Filmler</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Popüler Diziler</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>İstekler</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Trend olan</translation>
+    </message>
+    <message>
+        <source>Because You Watched</source>
+        <translation>İzlediklerinize Göre</translation>
+    </message>
+    <message>
+        <source>Hidden Gems</source>
+        <translation>Gizli Cevherler</translation>
+    </message>
+    <message>
+        <source>Next in Your Series</source>
+        <translation>Serilerinizde Sıradakiler</translation>
+    </message>
+    <message>
+        <source>Profiles Like You Enjoyed</source>
+        <translation>Sizin Gibi Profillerin Beğendikleri</translation>
+    </message>
+    <message>
+        <source>Random Picks</source>
+        <translation>Rastgele Seçimler</translation>
+    </message>
+    <message>
+        <source>Recently Added Audiobooks</source>
+        <translation>Son Eklenen Sesli Kitaplar</translation>
+    </message>
+    <message>
+        <source>Recently Added Ebooks</source>
+        <translation>Son Eklenen E-Kitaplar</translation>
+    </message>
+    <message>
+        <source>Recently Added Manga</source>
+        <translation>Son Eklenen Mangalar</translation>
+    </message>
+    <message>
+        <source>Recently Added Movies</source>
+        <translation>Son Eklenen Filmler</translation>
+    </message>
+    <message>
+        <source>Recently Added TV</source>
+        <translation>Son Eklenen Diziler</translation>
+    </message>
+    <message>
+        <source>Recently Released Audiobooks</source>
+        <translation>Son Çıkan Sesli Kitaplar</translation>
+    </message>
+    <message>
+        <source>Recently Released Ebooks</source>
+        <translation>Son Çıkan E-Kitaplar</translation>
+    </message>
+    <message>
+        <source>Recently Released Manga</source>
+        <translation>Son Çıkan Mangalar</translation>
+    </message>
+    <message>
+        <source>Recently Released Movies</source>
+        <translation>Son Çıkan Filmler</translation>
+    </message>
+    <message>
+        <source>Recommended for You</source>
+        <translation>Size Önerilenler</translation>
+    </message>
+    <message>
+        <source>Returning Shows</source>
+        <translation>Geri Dönen Diziler</translation>
+    </message>
+    <message>
+        <source>Seasonal Picks</source>
+        <translation>Mevsimlik Seçimler</translation>
+    </message>
+    <message>
+        <source>Top Picks Today</source>
+        <translation>Bugünün En İyi Seçimleri</translation>
+    </message>
+    <message>
+        <source>Top Rated</source>
+        <translation>En Yüksek Puanlılar</translation>
+    </message>
+    <message>
+        <source>Top Rated Movies</source>
+        <translation>En Yüksek Puanlı Filmler</translation>
+    </message>
+    <message>
+        <source>Top Rated TV</source>
+        <translation>En Yüksek Puanlı Diziler</translation>
+    </message>
+    <message>
+        <source>Trending on Server</source>
+        <translation>Sunucuda Trend Olanlar</translation>
+    </message>
+    <message>
+        <source>Trending This Week</source>
+        <translation>Bu Hafta Trend Olanlar</translation>
+    </message>
 </context>
 </TS>
