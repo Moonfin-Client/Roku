@@ -9844,7 +9844,7 @@
     </message>
     <message>
         <source>Because You Watched</source>
-        <translation type="unfinished">Perquè vas veure</translation>
+        <translation>Perquè vas veure</translation>
     </message>
     <message>
         <source>Hidden Gems</source>
@@ -9884,7 +9884,7 @@
     </message>
     <message>
         <source>Recently Added TV</source>
-        <translation type="unfinished">TV afegida recentment</translation>
+        <translation>TV afegida recentment</translation>
     </message>
     <message>
         <source>Recently Released Audiobooks</source>
@@ -9908,7 +9908,7 @@
     </message>
     <message>
         <source>Recently Released Movies</source>
-        <translation type="unfinished">Pel·lícules publicades recentment</translation>
+        <translation>Pel·lícules publicades recentment</translation>
     </message>
     <message>
         <source>Recommended for You</source>
@@ -9937,6 +9937,58 @@
     <message>
         <source>Trending This Week</source>
         <translation>Tendències d&apos;aquesta setmana</translation>
+    </message>
+    <message>
+        <source>Remove Request</source>
+        <translation>Elimina la sol·licitud</translation>
+    </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>Estil de la barra superior</translation>
+    </message>
+    <message>
+        <source>Sidebar Style</source>
+        <translation>Estil de la barra lateral</translation>
+    </message>
+    <message>
+        <source>Tabline</source>
+        <translation>Tabline</translation>
+    </message>
+    <message>
+        <source>Atlas</source>
+        <translation>Atlas</translation>
+    </message>
+    <message>
+        <source>Reel</source>
+        <translation>Bobina</translation>
+    </message>
+    <message>
+        <source>Mosaic</source>
+        <translation>Mosaic</translation>
+    </message>
+    <message>
+        <source>Browse all</source>
+        <translation>Explora-ho tot</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guia</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Pel·lícules populars</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Sèrie Popular</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Sol·licituds</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Tendències</translation>
     </message>
 </context>
 </TS>
