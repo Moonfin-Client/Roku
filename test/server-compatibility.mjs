@@ -522,6 +522,9 @@ assert.match(await readFile('components/video/VideoPlayerView.bs', 'utf8'), /sen
 
 const signOut = (await readFile('source/api/userauth.bs', 'utf8')).match(/sub SignOut\([^]*?end sub/)[0];
 assert.match(signOut, /m\.global\.removeField\("collectionOwners"\)/, 'Signing out drops the collections the last account was told about');
+assert.match(showScenes.match(/sub DeleteFromServerList\([^]*?end sub/)[0], /ForgetServerLogins\(urlToDelete\)[^]*?registry_delete\(serverIdentityKey\(urlToDelete\), "ServerTypes"\)/, 'Removing a server ends its logins before its type, which their sign-out headers need, is forgotten');
+assert.match((await readFile('source/api/userauth.bs', 'utf8')).match(/sub DeleteUserRegistrySection\([^]*?end sub/)[0], /login = sessionLoginOf\(userId\)\s+endSiloLoginIfLast\(userId\)[^]*?endLoginsInBackground\(\[login\]\)/, 'A Jellyfin or Emby user who signs out is signed out on the server too');
+assert.match(await readFile('components/tasks/EndLoginsTask.bs', 'utf8'), /if status <> 401 or not isValidAndNotEmpty\(login\.refresh\) then return[^]*?\/api\/v2\/auth\/refresh/, 'A removed Silo login whose access token expired is renewed once to end it');
 const handlers = await readFile('source/MainEventHandlers.bs', 'utf8');
 assert.equal(handlers.match(/isLiveTvChannel\((selectedItemType|node\.type)\)/g).length, 3, 'Quick play and both selection paths tune either channel type');
 assert.match(await readFile('components/home/HomeRows.bs', 'utf8'), /tr\("Since you watched %1"\)\.Replace\("%1", seedName\)/, 'The Since you watched title is translated whole, so a language can put the title where it reads right');
