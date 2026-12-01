@@ -2694,5 +2694,25 @@
         <source>Recently Released Episodes</source>
         <translation>الحلقات التي تم إصدارها مؤخرًا</translation>
     </message>
+    <message>
+        <source>Guide</source>
+        <translation>مرشد</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>أفلام شعبية</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>سلسلة شعبية</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>الطلبات</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>تتجه</translation>
+    </message>
 </context>
 </TS>
