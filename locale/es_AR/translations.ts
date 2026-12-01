@@ -9645,5 +9645,57 @@
         <source>Trending This Week</source>
         <translation>Tendencia esta semana</translation>
     </message>
+    <message>
+        <source>Remove Request</source>
+        <translation>Eliminar solicitud</translation>
+    </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>Estilo de barra superior</translation>
+    </message>
+    <message>
+        <source>Sidebar Style</source>
+        <translation>Estilo de barra lateral</translation>
+    </message>
+    <message>
+        <source>Tabline</source>
+        <translation>Tabline</translation>
+    </message>
+    <message>
+        <source>Atlas</source>
+        <translation>Atlas</translation>
+    </message>
+    <message>
+        <source>Reel</source>
+        <translation>Reel</translation>
+    </message>
+    <message>
+        <source>Mosaic</source>
+        <translation>Mosaic</translation>
+    </message>
+    <message>
+        <source>Browse all</source>
+        <translation>Explorar todo</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guía</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Películas populares</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Series populares</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Solicitudes</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Tendencias</translation>
+    </message>
 </context>
 </TS>
