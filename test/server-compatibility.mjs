@@ -524,7 +524,7 @@ const signOut = (await readFile('source/api/userauth.bs', 'utf8')).match(/sub Si
 assert.match(signOut, /m\.global\.removeField\("collectionOwners"\)/, 'Signing out drops the collections the last account was told about');
 assert.match(showScenes.match(/sub DeleteFromServerList\([^]*?end sub/)[0], /ForgetServerLogins\(urlToDelete\)[^]*?registry_delete\(serverIdentityKey\(urlToDelete\), "ServerTypes"\)/, 'Removing a server ends its logins before its type, which their sign-out headers need, is forgotten');
 assert.match((await readFile('source/api/userauth.bs', 'utf8')).match(/sub DeleteUserRegistrySection\([^]*?end sub/)[0], /login = sessionLoginOf\(userId\)\s+endSiloLoginIfLast\(userId\)[^]*?m\.pendingEndLogins\.push\(login\)/, 'A Jellyfin or Emby user who signs out is signed out on the server too');
-assert.match(signOut, /syncPlayManager\.callFunc\("disable"\)[^]*?endLoginsInBackground\(m\.pendingEndLogins, SIGN_OUT_LOGOUT_DELAY_MS\)/, 'The server logout of a sign out comes after the SyncPlay leave, which still needs the token');
+assert.match(signOut, /session\.user\.Logout\(\)[^]*?endLoginsInBackground\(m\.pendingEndLogins\)/, 'A sign out ends the login on the server once the app is through with it');
 assert.match(await readFile('components/tasks/EndLoginsTask.bs', 'utf8'), /if status <> 401 or not isValidAndNotEmpty\(login\.refresh\) then return[^]*?\/api\/v2\/auth\/refresh/, 'A removed Silo login whose access token expired is renewed once to end it');
 const handlers = await readFile('source/MainEventHandlers.bs', 'utf8');
 assert.equal(handlers.match(/isLiveTvChannel\((selectedItemType|node\.type)\)/g).length, 3, 'Quick play and both selection paths tune either channel type');
