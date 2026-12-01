@@ -6908,5 +6908,49 @@
         <source>Recently Released Episodes</source>
         <translation>Episodios lanzados recientemente</translation>
     </message>
+    <message>
+        <source>Filler</source>
+        <translation>Relleno</translation>
+    </message>
+    <message>
+        <source>Anime Canon</source>
+        <translation>Canon del Anime</translation>
+    </message>
+    <message>
+        <source>Because You Watched</source>
+        <translation>Porque viste</translation>
+    </message>
+    <message>
+        <source>Hidden Gems</source>
+        <translation>Joyas ocultas</translation>
+    </message>
+    <message>
+        <source>Next in Your Series</source>
+        <translation>Siguiente en tu Serie</translation>
+    </message>
+    <message>
+        <source>Random Picks</source>
+        <translation>Selecciones Aleatorias</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guía</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Películas populares</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Series populares</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Solicitudes</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>En tendencia</translation>
+    </message>
 </context>
 </TS>
