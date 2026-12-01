@@ -9990,5 +9990,49 @@
         <source>Trending</source>
         <translation>Tendències</translation>
     </message>
+    <message>
+        <source>Your failed request for ^0 will be deleted. You can request it again later.</source>
+        <translation>La teva sol·licitud fallida de ^0 s&apos;eliminarà. La pots tornar a sol·licitar més tard.</translation>
+    </message>
+    <message>
+        <source>The failed request for ^0 by ^1 will be deleted. They can request it again later.</source>
+        <translation>La sol·licitud fallida de ^0 feta per ^1 s&apos;eliminarà. La podrà tornar a sol·licitar més tard.</translation>
+    </message>
+    <message>
+        <source>Classic - The standard bar</source>
+        <translation>Clàssic - La barra estàndard</translation>
+    </message>
+    <message>
+        <source>Tabline - Text tabs with an underline, no pill</source>
+        <translation type="unfinished">Tabline - Pestanyes de text amb un subratllat, sense píndola</translation>
+    </message>
+    <message>
+        <source>Atlas - Tabs open a panel with shortcuts and artwork</source>
+        <translation type="unfinished">Atlas - Les pestanyes obren un panell amb dreceres i il·lustracions</translation>
+    </message>
+    <message>
+        <source>Classic - The standard sidebar</source>
+        <translation>Clàssic - La barra lateral estàndard</translation>
+    </message>
+    <message>
+        <source>Reel - A wheel that turns through the destinations</source>
+        <translation type="unfinished">Reel - Una roda que gira entre les destinacions</translation>
+    </message>
+    <message>
+        <source>Mosaic - A panel of tiles with library artwork</source>
+        <translation type="unfinished">Mosaic - Un panell de requadres amb il·lustracions de les biblioteques</translation>
+    </message>
+    <message>
+        <source>Continue in {0}</source>
+        <translation>Continua a {0}</translation>
+    </message>
+    <message>
+        <source>Popular right now</source>
+        <translation>Populars ara mateix</translation>
+    </message>
+    <message>
+        <source>Featured: {0}</source>
+        <translation>Destacat: {0}</translation>
+    </message>
 </context>
 </TS>
