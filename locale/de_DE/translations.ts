@@ -5878,23 +5878,23 @@
     </message>
     <message>
         <source>Could not buy that.</source>
-        <translation type="unfinished">Das konnte nicht gekauft werden.</translation>
+        <translation>Kauf fehlgeschlagen.</translation>
     </message>
     <message>
         <source>Could not change how the profile looks.</source>
-        <translation type="unfinished">Das Aussehen des Profils konnte nicht geändert werden.</translation>
+        <translation>Profil konnte nicht angepasst werden.</translation>
     </message>
     <message>
         <source>Could not load your achievements.</source>
-        <translation type="unfinished">Deine Erfolge konnten nicht geladen werden.</translation>
+        <translation>Deine Erfolge konnten nicht geladen werden.</translation>
     </message>
     <message>
         <source>Could not use that power-up.</source>
-        <translation type="unfinished">Dieses Power-up konnte nicht verwendet werden.</translation>
+        <translation>Dieses Power-up konnte nicht verwendet werden.</translation>
     </message>
     <message>
         <source>Could not reroll those quests.</source>
-        <translation type="unfinished">Diese Quests konnten nicht neu ausgewürfelt werden.</translation>
+        <translation>Diese Quests konnten nicht neu gewürfelt werden.</translation>
     </message>
     <message>
         <source>Covers one missed day. Only one can be banked.</source>
@@ -6278,7 +6278,7 @@
     </message>
     <message>
         <source>Hero-first, with pop-up cards for cast and extras.</source>
-        <translation type="unfinished">Titelbild im Vordergrund, mit Pop-up-Karten für Besetzung und Extras.</translation>
+        <translation>Großes Titelbild zuerst, mit Pop-up-Karten für Besetzung und Extras.</translation>
     </message>
     <message>
         <source>Full-screen, with sections stacked instead of tabs.</source>
@@ -10087,6 +10087,26 @@
     <message>
         <source>Syncing playback to {0}</source>
         <translation type="unfinished">Wiedergabe wird mit {0} synchronisiert</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>TV-Programminfo</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Beliebte Filme</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Beliebte Serien</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Anfragen</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Im Trend</translation>
     </message>
 </context>
 </TS>
