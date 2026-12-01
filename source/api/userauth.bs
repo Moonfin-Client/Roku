@@ -177,9 +177,16 @@ end sub
 
 ' Each signed in user gets its own registry section keyed by their id
 sub DeleteUserRegistrySection(userId as string)
+    ' Jellyfin and Emby keep the token valid until it's signed out there, as Moonfin Core does
+    login = sessionLoginOf(userId)
     endSiloLoginIfLast(userId)
     serverUrl = registry_read("serverUrl", userId)
     forgetServerIdentity(serverUrl, userId)
+    deleteUserEntry(userId)
+    if isValid(login) and not tokensElsewhere([userId]).DoesExist(login.token) then endLoginsInBackground([login])
+end sub
+
+sub deleteUserEntry(userId as string)
     registry_delete("token", userId)
     registry_delete("username", userId)
     registry_delete("serverId", userId)
@@ -258,6 +265,113 @@ sub ForgetSavedUser(userId as string)
         if not isStringEqual(user.id, userId) then remaining.push(user)
     end for
     set_setting("available_users", FormatJson(remaining))
+end sub
+
+' Removing a server forgets its saved users and their logins here at once, and ends the logins on
+' the server in the background. Plex has none to end. A login another saved server still holds (the
+' same server under a second address) is left alone. Ported from Moonfin Core (removeServer).
+' Runs before the server's type is forgotten: the Jellyfin and Emby sign-out headers depend on it
+sub ForgetServerLogins(url as string)
+    key = serverIdentityKey(url)
+    if key = "" then return
+    logins = []
+
+    remaining = []
+    removed = {}
+    for each user in AvailableUsers()
+        savedUrl = registry_read("serverUrl", user.id)
+        if not isValidAndNotEmpty(savedUrl) then savedUrl = user.server ?? ""
+        if serverIdentityKey(savedUrl) = key
+            removed[user.id] = true
+            login = sessionLoginOf(user.id)
+            if isValid(login) then logins.push(login)
+            silo.ForgetProfile(user.id)
+            deleteUserEntry(user.id)
+        else
+            remaining.push(user)
+        end if
+    end for
+    set_setting("available_users", FormatJson(remaining))
+    if removed.DoesExist(get_setting("active_user") ?? "") then unset_setting("active_user")
+
+    ' A Silo account's profiles share one login, kept once per account
+    siloKey = silo.ServerKey(url)
+    accounts = []
+    for each sessionKey in CreateObject("roRegistrySection", silo.SESSIONS_SECTION).GetKeyList()
+        if sessionKey.Left(siloKey.Len() + 1) = siloKey + "|" then accounts.push(sessionKey.Mid(siloKey.Len() + 1))
+    end for
+    for each account in accounts
+        tokens = silo.LoadTokens(siloKey, account)
+        if isValid(tokens) then logins.push({ kind: "silo", server: siloKey, access: tokens.access, refresh: tokens.refresh ?? "", token: tokens.refresh ?? "" })
+        silo.CloseSession(siloKey, account)
+    end for
+    for each profileId in CreateObject("roRegistrySection", silo.PROFILES_SECTION).GetKeyList()
+        entry = silo.ProfileEntry(profileId)
+        if isValid(entry) and entry.server = siloKey then silo.ForgetProfile(profileId)
+    end for
+
+    elsewhere = tokensElsewhere([])
+    toEnd = []
+    for each login in logins
+        if login.token = "" or not elsewhere.DoesExist(login.token)
+            toEnd.push(login)
+            elsewhere[login.token] = true
+        end if
+    end for
+    endLoginsInBackground(toEnd)
+end sub
+
+' A saved Jellyfin or Emby user's login, ready to sign out once the user is forgotten. Invalid for
+' Silo, which ends its logins per account, and Plex, which has no sign-out on the server
+function sessionLoginOf(userId as string) as dynamic
+    if isValid(silo.ProfileEntry(userId)) then return invalid
+    token = registry_read("token", userId)
+    serverUrl = registry_read("serverUrl", userId)
+    if not isValidAndNotEmpty(token) or not isValidAndNotEmpty(serverUrl) then return invalid
+    if isSiloServer(serverUrl) or isPlexServer(serverUrl) then return invalid
+    server = serverUrl
+    while server.Right(1) = "/"
+        server = server.Left(server.Len() - 1)
+    end while
+    return { kind: "session", server: server, token: token, authorization: buildAuthHeaderForServer({ serverUrl: serverUrl, userId: userId, authToken: token }) }
+end function
+
+' The tokens the saved users other than [skipIds] still hold, and every saved Silo refresh token
+function tokensElsewhere(skipIds as object) as object
+    skip = {}
+    for each id in skipIds
+        skip[id] = true
+    end for
+    held = {}
+    for each user in AvailableUsers()
+        if not skip.DoesExist(user.id)
+            token = registry_read("token", user.id)
+            if isValidAndNotEmpty(token) then held[token] = true
+        end if
+    end for
+    section = CreateObject("roRegistrySection", silo.SESSIONS_SECTION)
+    for each sessionKey in section.GetKeyList()
+        if sessionKey.Left(5) <> "lock|"
+            tokens = ParseJson(section.Read(sessionKey) ?? "")
+            if type(tokens) = "roAssociativeArray" and isValidAndNotEmpty(tokens.refresh) then held[tokens.refresh] = true
+        end if
+    end for
+    return held
+end function
+
+' Ends logins the app has already forgotten without holding up the screen. The task is kept until
+' it finishes so it isn't let go of part way
+sub endLoginsInBackground(logins as object)
+    if logins.Count() = 0 then return
+    running = []
+    for each task in m.endLoginTasks ?? []
+        if task.state = "run" then running.push(task)
+    end for
+    task = CreateObject("roSGNode", "EndLoginsTask")
+    task.logins = logins
+    task.control = "RUN"
+    running.push(task)
+    m.endLoginTasks = running
 end sub
 
 sub SignOutAllUsers()
