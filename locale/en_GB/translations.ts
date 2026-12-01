@@ -4923,5 +4923,25 @@
         <source>Dialog Popups</source>
         <translation>Dialogue Popups</translation>
     </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guide</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Popular Movies</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Popular Series</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Requests</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Trending</translation>
+    </message>
 </context>
 </TS>
