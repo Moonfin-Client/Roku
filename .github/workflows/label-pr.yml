@@ -15,13 +15,13 @@ jobs:
   label:
     runs-on: ubuntu-26.04
     steps:
-      - name: Apply type labels
+      - name: Apply type and server labels
         uses: actions/github-script@v8
         with:
           script: |
-            // Only the Type of Change section is read. Scanning the whole body would
-            // match the option names the template prints beside its unticked boxes,
-            // which would put every label on every pull request.
+            // Only the Type of Change and Server sections are read. Scanning the whole
+            // body would match the option names the template prints beside its unticked
+            // boxes, which would put every label on every pull request.
 
             const body = context.payload.pull_request.body || '';
             const number = context.payload.pull_request.number;
@@ -67,20 +67,35 @@ jobs:
               ['Build', /\bBuild\s*\/\s*CI\b/i]
             ];
 
+            const SERVERS = [
+              ['Jellyfin', /\bJellyfin\b/i],
+              ['Emby', /\bEmby\b/i],
+              ['Plex', /\bPlex\b/i],
+              ['Silo', /\bSilo\b/i]
+            ];
+
             const typeLines = section(body, /^type of change\b/i);
-            if (!typeLines) {
-              core.info('No Type of Change section found, leaving labels alone.');
+            const serverLines = section(body, /^server$/i);
+            if (!typeLines && !serverLines) {
+              core.info('No Type of Change or Server section found, leaving labels alone.');
               return;
             }
 
+            // A group is reconciled only when its own section is present.
             const wanted = new Set();
-            // "Other" carries whatever the author typed after it, which would otherwise
-            // match the categories by accident.
-            for (const item of ticked(typeLines).filter(i => !/^other\b/i.test(i))) {
-              for (const [label, regex] of TYPES) {
-                if (regex.test(item)) wanted.add(label);
+            const managed = [];
+            function apply(table, items) {
+              for (const [label] of table) managed.push(label);
+              for (const item of items) {
+                for (const [label, regex] of table) {
+                  if (regex.test(item)) wanted.add(label);
+                }
               }
             }
+            // "Other" carries whatever the author typed after it, which would otherwise
+            // match the categories by accident.
+            if (typeLines) apply(TYPES, ticked(typeLines).filter(i => !/^other\b/i.test(i)));
+            if (serverLines) apply(SERVERS, ticked(serverLines));
 
             const { data: existing } = await github.rest.issues.listLabelsOnIssue({
               owner: context.repo.owner,
@@ -91,9 +106,7 @@ jobs:
             const current = new Set(existing.map(l => l.name));
 
             const addLabels = [...wanted].filter(l => !current.has(l));
-            const removeLabels = TYPES
-              .map(([label]) => label)
-              .filter(l => current.has(l) && !wanted.has(l));
+            const removeLabels = managed.filter(l => current.has(l) && !wanted.has(l));
 
             if (addLabels.length) {
               await github.rest.issues.addLabels({
