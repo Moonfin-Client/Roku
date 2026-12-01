@@ -7880,5 +7880,25 @@
         <source>Top Rated TV</source>
         <translation>Serie TV Più Votate</translation>
     </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guida</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Film Popolari</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Serie Popolari</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Richieste</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Di Tendenza</translation>
+    </message>
 </context>
 </TS>
