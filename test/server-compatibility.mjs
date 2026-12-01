@@ -1821,7 +1821,7 @@ for await (const file of glob('images/**/*.9.png')) {
     assert.equal(stretchRuns(hd, true), stretchRuns(source, true), `${file} keeps its stretch columns`);
     assert.equal(stretchRuns(hd, false), stretchRuns(source, false), `${file} keeps its stretch rows`);
 }
-const hdPill = readPng(ninePatchHd(await readFile('images/settings/pill26.9.png')));
+const hdPill = readPng(ninePatchHd(await readFile('images/pill/fill26.9.png')));
 assert.equal(hdPill.width, 37, 'A pill cut for 53 is cut again for 35');
 assert.equal(hdPill.rgba[18 * 4 + 3], 255, 'with its one stretch column still in the middle');
 assert.equal(hdPill.rgba[(18 * hdPill.width + 18) * 4 + 3], 255, 'and solid there');
