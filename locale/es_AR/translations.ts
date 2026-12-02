@@ -9697,5 +9697,49 @@
         <source>Trending</source>
         <translation>Tendencias</translation>
     </message>
+    <message>
+        <source>Your failed request for ^0 will be deleted. You can request it again later.</source>
+        <translation>Se eliminará tu solicitud fallida de ^0. Podés volver a pedirla más tarde.</translation>
+    </message>
+    <message>
+        <source>The failed request for ^0 by ^1 will be deleted. They can request it again later.</source>
+        <translation>Se eliminará la solicitud fallida de ^0 de ^1. Podrán volver a pedirla más tarde.</translation>
+    </message>
+    <message>
+        <source>Classic - The standard bar</source>
+        <translation>Clásica - La barra estándar</translation>
+    </message>
+    <message>
+        <source>Tabline - Text tabs with an underline, no pill</source>
+        <translation>Tabline - Pestañas de texto con subrayado, sin píldora</translation>
+    </message>
+    <message>
+        <source>Atlas - Tabs open a panel with shortcuts and artwork</source>
+        <translation>Atlas - Las pestañas abren un panel con accesos directos y arte</translation>
+    </message>
+    <message>
+        <source>Classic - The standard sidebar</source>
+        <translation>Clásica - La barra lateral estándar</translation>
+    </message>
+    <message>
+        <source>Reel - A wheel that turns through the destinations</source>
+        <translation>Reel - Una rueda que gira entre los destinos</translation>
+    </message>
+    <message>
+        <source>Mosaic - A panel of tiles with library artwork</source>
+        <translation>Mosaico - Un panel de mosaicos con arte de la biblioteca</translation>
+    </message>
+    <message>
+        <source>Continue in {0}</source>
+        <translation>Continuar en {0}</translation>
+    </message>
+    <message>
+        <source>Popular right now</source>
+        <translation>Popular ahora mismo</translation>
+    </message>
+    <message>
+        <source>Featured: {0}</source>
+        <translation>Destacado: {0}</translation>
+    </message>
 </context>
 </TS>
