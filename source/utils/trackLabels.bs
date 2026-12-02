@@ -293,6 +293,63 @@ namespace trackLabels
         return readable
     end function
 
+    ' Best track for a quick toggle when no subtitle was active yet: prefers full (non-forced)
+    ' tracks matching configured -> fallback -> UI -> active audio -> English/default via ForcedRank,
+    ' falling back to forced tracks only when no full track exists.
+    function QuickToggleSubtitleIndex(streams as object, settings as object, uiLanguage as string, audioLanguage as string, secondaryIndex = -1 as integer) as integer
+        usable = []
+        full = []
+        for each item in streams ?? []
+            stream = trackLabels.SubtitleJson(item)
+            idxStr = trackLabels.Field(stream, "Index")
+            if idxStr = "" then continue for
+            idx = idxStr.ToInt()
+            if idx < 0 or idx = secondaryIndex then continue for
+            entry = { index: idx, stream: stream }
+            usable.push(entry)
+            if not trackLabels.IsForced(stream) then full.push(entry)
+        end for
+
+        pool = full.count() > 0 ? full : usable
+        if pool.count() = 0 then return -1
+
+        wanted = trackLabels.LanguageKey(toString(trackLabels.Setting(settings, "playback.subs.language", "")))
+        fallback = trackLabels.LanguageKey(toString(trackLabels.Setting(settings, "playback.subs.fallbackLanguage", "")))
+        uiBase = uiLanguage.Trim()
+        sepPos = Instr(1, uiBase, "_")
+        if sepPos = 0 then sepPos = Instr(1, uiBase, "-")
+        if sepPos > 1 then uiBase = Left(uiBase, sepPos - 1)
+        uiKey = trackLabels.LanguageKey(uiBase)
+        audioKey = trackLabels.LanguageKey(audioLanguage)
+
+        ' Explicit priority: configured -> fallback -> UI -> active audio
+        targetLang = ""
+        for each candidate in [wanted, fallback, uiKey, audioKey]
+            if not trackLabels.NamesLanguage(candidate) then continue for
+            for each entry in pool
+                if trackLabels.LanguageKey(trackLabels.Field(entry.stream, "Language")) = candidate
+                    targetLang = candidate
+                    exit for
+                end if
+            end for
+            if targetLang <> "" then exit for
+        end for
+
+        bestIndex = pool[0].index
+        bestRank = -1
+        for each entry in pool
+            rank = trackLabels.ForcedRank(entry.stream, settings)
+            if targetLang <> "" and trackLabels.LanguageKey(trackLabels.Field(entry.stream, "Language")) = targetLang
+                rank += 512
+            end if
+            if rank > bestRank
+                bestRank = rank
+                bestIndex = entry.index
+            end if
+        end for
+        return bestIndex
+    end function
+
     ' A two or three letter code, which leaves out und and the any language setting
     function NamesLanguage(spoken as string) as boolean
         return (Len(spoken) = 2 or Len(spoken) = 3) and spoken <> "und"
