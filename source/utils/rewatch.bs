@@ -1,0 +1,52 @@
+import "pkg:/source/utils/misc.bs"
+
+namespace rewatch
+
+    ' Whether a title was left part way through, watched before or not. A rewatch keeps the watched flag
+    ' and has a position again. A position at or past the runtime leaves nothing to resume.
+    function HasResumePosition(json as dynamic) as boolean
+        position = chainLookupReturn(json, "UserData.PlaybackPositionTicks", 0)
+        if position <= 0 then return false
+        runtime = chainLookupReturn(json, "RunTimeTicks", 0)
+        return runtime <= 0 or position < runtime
+    end function
+
+    ' Where the title being rewatched that was played last sits in a run, or -1 when none is. Only for a
+    ' run watched all the way through. When either has no date (Silo's episode lists carry none) the
+    ' earlier one wins.
+    function LatestIndex(titles as object) as integer
+        best = -1
+        bestAt = ""
+        for i = 0 to titles.count() - 1
+            json = titles[i]
+            if rewatch.HasResumePosition(json) and rewatch.isPlayable(json)
+                at = Left(toString(chainLookupReturn(json, "UserData.LastPlayedDate", "")), 19)
+                if best < 0 or (at <> "" and bestAt <> "" and at > bestAt)
+                    best = i
+                    bestAt = at
+                end if
+            end if
+        end for
+        return best
+    end function
+
+    function isPlayable(json as object) as boolean
+        if chainLookupReturn(json, "IsMissing", false) = true then return false
+        return LCase(toString(chainLookupReturn(json, "LocationType", ""))) <> "virtual"
+    end function
+
+    ' Where a run picks up: a title left part way through its first watch, else the first unwatched one,
+    ' else the one being rewatched. -1 when all of it is watched and none is being rewatched.
+    function ResumeIndex(titles as object) as integer
+        firstUnplayed = -1
+        for i = 0 to titles.count() - 1
+            if not chainLookupReturn(titles[i], "UserData.Played", false)
+                if rewatch.HasResumePosition(titles[i]) then return i
+                if firstUnplayed < 0 then firstUnplayed = i
+            end if
+        end for
+        if firstUnplayed >= 0 then return firstUnplayed
+        return rewatch.LatestIndex(titles)
+    end function
+
+end namespace

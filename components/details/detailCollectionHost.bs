@@ -1,6 +1,7 @@
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/collectionSort.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/rewatch.bs"
 import "pkg:/source/utils/seerrMissingCollection.bs"
 
 ' A collection's action row and how it plays, shared by every details screen that draws one.
@@ -85,13 +86,9 @@ sub onCollectionSortPicked()
     m.collectionSortTimer.control = "start"
 end sub
 
-function isPartWatched(item as object) as boolean
-    return chainLookupReturn(item, "json.UserData.PlaybackPositionTicks", 0) > 0 and not chainLookupReturn(item, "json.UserData.Played", false)
-end function
-
 ' One left part way through carries on, otherwise the first unwatched, so a run through a set
-' of films picks up where it was. A collection watched all the way through starts over. Play takes in
-' the whole collection, so the titles not loaded yet are fetched first.
+' of films picks up where it was. A collection watched all the way through carries on with a
+' rewatch, or starts over. Play takes in the whole collection, so the titles not loaded yet are fetched first.
 sub playCollection(shuffle as boolean)
     if fetchingRestFor({ shuffle: shuffle }) then return
 
@@ -108,21 +105,11 @@ sub playCollection(shuffle as boolean)
         end while
         queue = shuffled
     else
-        start = -1
-        for i = 0 to queue.count() - 1
-            if isPartWatched(queue[i])
-                start = i
-                exit for
-            end if
+        titles = []
+        for each item in queue
+            titles.push(item.json)
         end for
-        if start < 0
-            for i = 0 to queue.count() - 1
-                if not chainLookupReturn(queue[i], "json.UserData.Played", false)
-                    start = i
-                    exit for
-                end if
-            end for
-        end if
+        start = rewatch.ResumeIndex(titles)
         if start < 0 then start = 0
     end if
 
@@ -134,7 +121,7 @@ sub playCollectionFrom(index as integer)
     queue = collectionQueue()
     if index < 0 or index >= queue.count() then return
     if fetchingRestFor({ fromId: chainLookupReturn(queue[index], "json.Id", "") }) then return
-    startCollectionQueue(queue, index, true)
+    startCollectionQueue(queue, index, not chainLookupReturn(queue[index], "json.UserData.Played", false))
 end sub
 
 ' A run takes in the whole collection, so the titles not loaded yet are fetched first and the press
@@ -169,7 +156,7 @@ sub startCollectionQueue(queue as object, start as integer, resume as boolean)
         item.startingPoint = 0
     end for
     target = queue[start]
-    if resume and isPartWatched(target) then target.startingPoint = chainLookupReturn(target, "json.UserData.PlaybackPositionTicks", 0)
+    if resume and rewatch.HasResumePosition(target.json) then target.startingPoint = chainLookupReturn(target, "json.UserData.PlaybackPositionTicks", 0)
 
     m.global.queueManager.callFunc("clear")
     ' Cinema mode intros are left out of a collection run
