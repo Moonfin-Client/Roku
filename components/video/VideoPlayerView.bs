@@ -1403,8 +1403,6 @@ sub closeEndedOnServer(endedSession = "" as string, reason = "" as string)
     m.global.unobserveFieldScoped("siloPlaybackEnded")
     abandonLoad(true)
     m.bufferCheckTimer.control = "stop"
-    ' A reload held by the start delay would otherwise play the ended stream behind the message
-    m.startDelayTimer.control = "stop"
     ' Next Up's countdown would otherwise start the next episode behind the message. Only the
     ' countdown: letting go of holdAtEnd would close a finished player behind the dialog too
     m.nextUp.visible = false
@@ -1593,9 +1591,6 @@ function runControlAction(action as object) as string
         return ""
     end if
     if action.kind = "stop"
-        ' A reload still under way would otherwise play behind the screen the player closes to
-        abandonLoad()
-        m.startDelayTimer.control = "stop"
         ' Back cancels Next Up before it closes the player; a stop from Silo has no key, so it does it here
         m.nextUp.visible = false
         m.nextUpTimer.control = TimerControl.STOP
@@ -1725,13 +1720,17 @@ end sub
 ' load also stops the Silo playing it opened, and whose start delay is called off; a load a newer
 ' one replaces leaves the playing to that one
 sub abandonLoad(closing = false as boolean)
-    if closing then m.startDelayTimer.control = "stop"
+    if closing
+        m.startDelayTimer.control = "stop"
+        m.startHeld = false
+    end if
     if not m.loadInFlight then return
     m.loadInFlight = false
 
     previous = m.LoadMetaDataTask
     previous.unobserveField("content")
     previous.unobserveField("state")
+    previous.releaseTicks = closing ? queuedStartTicks() : 0&
     previous.releaseSession = closing
     previous.abandoned = true
     previous.observeField("state", "onAbandonedLoadState")
@@ -1741,6 +1740,24 @@ sub abandonLoad(closing = false as boolean)
     scene = m.top.getScene()
     if closing and isValid(scene) and not inArray(["stop", "done"], previous.state) then scene.appendChild(previous)
 end sub
+
+' Calls off everything that could still start playback in a player that is closing: a load under
+' way, a start the delay holds, and a channel switch, whose timeout would tune the old channel
+' back in. Runs before the queue is cleared, since the start point is read from it
+sub dropPendingPlayback()
+    stopHeldStart()
+    abandonLoad(true)
+    m.top.findNode("switchTimer").control = TimerControl.STOP
+    m.channelSwitch = invalid
+end sub
+
+' Where on the title the queue's item starts, before any resume rewind
+function queuedStartTicks() as longinteger
+    item = m.global.queueManager.callFunc("getCurrentItem")
+    if not isValid(item) then return 0&
+    if isValid(item.startingPoint) then return item.startingPoint
+    return chainLookupReturn(item, "json.UserData.PlaybackPositionTicks", 0&)
+end function
 
 sub onAbandonedLoadState(event as object)
     task = event.getRoSGNode()
@@ -2102,7 +2119,7 @@ sub stopHeldStart()
     if not playsFromSilo() or not isValid(m.top.content) or m.top.content.live = true then return
     restoreCaptionMode()
     params = playbackReportParams()
-    params.PositionTicks = Int(m.top.content.PlayStart ?? 0) * 10000000&
+    params.PositionTicks = silo.UnplayedStopTicks(m.top.PlaySessionId, queuedStartTicks())
     sendPlaystate("stop", params, true)
     m.suppressStopReport = true
 end sub
@@ -2119,6 +2136,8 @@ function getVideoStartDelaySeconds() as integer
 end function
 
 sub onStartDelayElapsed()
+    ' A fire already queued when the player closed starts nothing
+    if not m.startHeld then return
     m.startHeld = false
     if m.endedOnServer then return
     m.top.control = VideoControl.PLAY
@@ -2970,6 +2989,9 @@ sub onState()
             ReportPlayback()
         end if
         m.playbackTimer.control = "start"
+        ' Playing by another way than the delay running out leaves nothing held
+        m.startHeld = false
+        m.startDelayTimer.control = "stop"
         syncControlLane()
 
         ' The stop from a channel switch always lands before the next channel plays, so one that
@@ -4743,7 +4765,7 @@ sub openGuide()
     ' still plays that session
     letGoControlLane()
     releaseLiveSessions()
-    abandonLoad(true)
+    dropPendingPlayback()
     m.top.findNode("liveProgramTimer").control = TimerControl.STOP
     m.top.findNode("recordStateTimer").control = TimerControl.STOP
     m.global.queueManager.callFunc("clear")
@@ -4933,12 +4955,7 @@ sub stopAsViewer()
     ' a load still under way included
     abandonLiveRecovery("the viewer left the channel")
     releaseLiveSessions()
-    ' A load still under way, or one held by the start delay, would otherwise play behind the
-    ' closed player, and a channel switch's timeout would tune the old channel back into it
-    stopHeldStart()
-    abandonLoad(true)
-    m.top.findNode("switchTimer").control = TimerControl.STOP
-    m.channelSwitch = invalid
+    dropPendingPlayback()
 
     wpDetach(true)
     m.global.syncPlayManager.callFunc("unregisterVideoView", m.top, "closed")
