@@ -1132,6 +1132,7 @@ assert.match(itemMenuTask, /taskRequest\(`Playlists\/\$\{request\.playlistId\}\/
 const itemMenuHostSource = await readFile('components/itemMenu/itemMenuHost.bs', 'utf8');
 assert.match(itemMenuHostSource.match(/sub itemMenuChangePlaylist\([^]*?end sub/)[0], /rows\.removeChildIndex\(from\)[^]*?m\.top\.callFunc\("playlistRowsChanged", target\)[^]*?runItemMenuTask/, 'The row goes before the server answers');
 assert.match(itemMenuHostSource.match(/sub onItemMenuPlaylistChanged\([^]*?end sub/)[0], /rows\.insertChild\(row, request\.from\)/, 'And comes back if the server refuses');
+assert.deepEqual([...itemMenuHostSource.match(/sub itemMenuHide\([^]*?end sub/)[0].matchAll(/itemMenuPushSettings\((.*)\)/g)].map((match) => match[1]), ['{ "hiddenNextUpSeries": nextUpMap, "hiddenContinueWatchingItems": watchingMap }', '{ "hiddenContinueWatchingItems": watchingMap }'], 'Hiding quotes the setting names, since a bare key reaches the server lowercased on the device');
 assert.match(mainActions, /APIRequest\(`\/Playlists\/\$\{playlistID\}\/Items`, \{ EntryIds: entryID \}\)[^]*?requestResponse\(req, "DELETE"\)/, 'The delete names the entry id');
 assert.match(mainActions.match(/sub removeItemFromMyList\([^]*?end sub/)[0], /MainAction\.removeItemFromPlaylist\(playlistID, MainAction\.playlistEntryId\(playlistID, itemID\)\)/, 'My List takes a title out by its entry id too');
 const playlistViewHost = await readFile('components/music/playlistViewHost.bs', 'utf8');
