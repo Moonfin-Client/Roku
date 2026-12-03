@@ -164,6 +164,7 @@ sub init()
     m.abandonedLoads = []
     m.startHeld = false
     m.closed = false
+    m.loadClaim = currentItem.id + "|" + CreateObject("roDeviceInfo").GetRandomUUID()
     runLoad()
 
     m.PreloadTrickplayImagesTask = CreateObject("roSGNode", "PreloadTrickplayImagesTask")
@@ -1694,6 +1695,8 @@ sub runLoad()
     m.controlReplan = true
     if m.loadInFlight then replaceLoadTask()
     m.loadInFlight = true
+    m.LoadMetaDataTask.loadClaim = m.loadClaim
+    m.global.siloLoadClaim = m.loadClaim
     m.LoadMetaDataTask.observeField("content", "onVideoContentLoaded")
     m.LoadMetaDataTask.control = TaskControl.RUN
 end sub
@@ -1719,6 +1722,11 @@ sub replaceLoadTask()
     m.LoadMetaDataTask = fresh
 end sub
 
+' The session the load took is told apart from older ones by its plan number from here on
+sub dropLoadClaim()
+    if m.global.siloLoadClaim = m.loadClaim then m.global.siloLoadClaim = ""
+end sub
+
 ' Stops waiting on the load that is out. It still finishes its request, then lets go of the live
 ' stream that opened rather than handing it over. It is held until then, since a task nothing
 ' references can be collected mid flight. [closing] is for a player that is going away, whose
@@ -1729,6 +1737,7 @@ sub abandonLoad(closing = false as boolean)
         m.closed = true
         m.startDelayTimer.control = "stop"
         m.startHeld = false
+        dropLoadClaim()
         ' A load replaced earlier counted on the newer one to take over its playing
         for each replaced in m.abandonedLoads
             releaseLoadOnClose(replaced)
@@ -1871,6 +1880,7 @@ sub onVideoContentLoaded(event as object)
     ' Only the load the player still waits on may hand it a stream
     if not m.loadInFlight or not event.getRoSGNode().isSameNode(m.LoadMetaDataTask) then return
     m.loadInFlight = false
+    dropLoadClaim()
     m.LoadMetaDataTask.unobserveField("content")
     m.LoadMetaDataTask.control = TaskControl.STOP
 
@@ -2123,18 +2133,21 @@ sub onVideoContentLoaded(event as object)
     m.top.control = VideoControl.PLAY
 end sub
 
-' A stream the start delay holds never played, so stopping the player reports nothing. Its Silo
-' playing is stopped here, at the place the viewer played to
+' A stream the start delay holds never played, so stopping the player reports nothing: a stop at 0
+' would clear the resume point. What was played before a reload is stopped here, at the place the
+' viewer played to, and a Silo playing is stopped either way
 sub stopHeldStart()
     if not m.startHeld then return
     m.startHeld = false
     m.startDelayTimer.control = "stop"
     restoreCaptionMode()
-    if not playsFromSilo() or not isValid(m.top.content) or m.top.content.live = true then return
-    params = playbackReportParams()
-    params.PositionTicks = silo.UnplayedStopTicks(m.top.PlaySessionId, m.playedTo)
-    sendPlaystate("stop", params, true)
+    if not isValid(m.top.content) or m.top.content.live = true then return
     m.suppressStopReport = true
+    onSilo = playsFromSilo()
+    if not onSilo and m.playedTo <= 0 then return
+    params = playbackReportParams()
+    params.PositionTicks = onSilo ? silo.UnplayedStopTicks(m.top.PlaySessionId, m.playedTo) : Int(m.playedTo) * 10000000&
+    sendPlaystate("stop", params, true)
 end sub
 
 function getVideoStartDelaySeconds() as integer

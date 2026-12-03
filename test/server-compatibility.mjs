@@ -815,7 +815,7 @@ process.stdout.write('PASS: subtitle burn-in wiring (2 checks)\n');
 const playerView = await readFile('components/video/VideoPlayerView.bs', 'utf8');
 assert.equal(playerView.match(/m\.LoadMetaDataTask\.control = TaskControl\.RUN/g).length, 1, 'Only runLoad starts the load task');
 assert.match(playerView, /isValid\(m\.liveChannel\) and isStringEqual\(m\.liveChannel\.id, m\.channelSwitch\.target\.Id\)/, 'A channel switch succeeds on the channel that came back');
-assert.match(videoLoader, /if m\.top\.abandoned\s+releaseAbandonedLiveStream\(loaded\)\s+if m\.top\.releaseSession then releaseAbandonedSiloSession\(loaded\)[^]*?holder\.removeChild\(m\.top\)\s+return\s+end if\s+m\.top\.content = \[loaded\]/, 'A load the player set aside closes its stream instead of handing it over');
+assert.match(videoLoader, /if m\.top\.abandoned\s+releaseAbandonedLiveStream\(loaded\)\s+if m\.top\.releaseSession then releaseAbandonedSiloSession\(loaded\)[^]*?holder\.removeChild\(m\.top\)\s+end if/, 'A load the player set aside closes its stream instead of handing it over');
 process.stdout.write('PASS: live load wiring (3 checks)\n');
 
 // Back sets aside a load still out, and one held by the start delay, so neither plays behind the
@@ -833,11 +833,13 @@ assert.match(playerView, /if closing then releaseLoadOnClose\(previous\)\s+previ
 const releaseSilo = videoLoader.match(/sub releaseAbandonedSiloSession\([^]*?end sub/)[0];
 assert.match(releaseSilo, /if not isSiloServer\(server\.serverUrl\) then return[^]*?else\s+if not isSiloServer\(\) then return/, 'Only a Silo playing is stopped, on the server the stop goes to');
 assert.match(releaseSilo, /silo\.UnplayedStopTicks\(sessionId, m\.top\.playedTo\)/, 'The stop keeps the place played to');
-assert.match(playerView, /sub stopHeldStart\(\)[^]*?if not playsFromSilo\(\)[^]*?silo\.UnplayedStopTicks\(m\.top\.PlaySessionId, m\.playedTo\)/, 'A start the delay held is stopped on Silo');
+assert.match(playerView, /sub stopHeldStart\(\)[^]*?m\.suppressStopReport = true[^]*?if not onSilo and m\.playedTo <= 0 then return[^]*?silo\.UnplayedStopTicks\(m\.top\.PlaySessionId, m\.playedTo\)/, 'A start the delay held is stopped on Silo');
 assert.match(playerView.match(/sub runLoad\(\)[^]*?end sub/)[0], /if m\.endedOnServer or m\.closed then return/, 'Nothing loads into a closed player');
-assert.match(videoLoader, /getAdditionalPartsForPlayback\(video\.id, serverData\)\s+'[^\n]*\s+if m\.top\.abandoned/, 'A load set aside edits no queue');
+assert.match(videoLoader, /getAdditionalPartsForPlayback\(video\.id, serverData\)\s+'[^\n]*\s+if m\.top\.abandoned\s+video\.content = invalid\s+return\s+end if/, 'A load set aside edits no queue');
 assert.match(videoLoader, /if m\.top\.abandoned\s+video\.content = invalid\s+return\s+end if\s+m\.playbackInfo = getPlaybackInfo\(/, 'nor asks for playback');
-process.stdout.write('PASS: closing player sets its load aside (14 checks)\n');
+assert.match(videoLoader, /if not m\.top\.abandoned then m\.top\.content = \[loaded\]\s+'[^]*?if m\.top\.abandoned\s+releaseAbandonedLiveStream/, 'A player that closed as the content came still has it released');
+assert.match(releaseSilo, /if claim <> m\.top\.loadClaim and claim\.Split\("\|"\)\[0\] = m\.top\.loadClaim\.Split\("\|"\)\[0\] then return/, 'A new player of the title keeps the session it is replanning');
+process.stdout.write('PASS: closing player sets its load aside (16 checks)\n');
 
 // Picking an episode from the player's browser reports the old one stopped and resumes the pick
 const episodePick = playerView.match(/sub onEpisodePicked\([^]*?end sub/)[0];
