@@ -369,6 +369,14 @@ namespace silo
         return invalid
     end function
 
+    ' Silo's combined index of a subtitle it keeps beside the file, which no plan has listed yet
+    function StoredCombinedIndex(r as object, source as dynamic, index as dynamic) as dynamic
+        if type(source) <> "roAssociativeArray" or index = invalid then return invalid
+        place = index - siloMap.NextStreamIndex(source)
+        if place < 0 or place >= silo.StoredSubtitles(r, source.SiloFileId).Count() then return invalid
+        return silo.SubtitleOrder(source).Count() + place
+    end function
+
     ' Silo's combined subtitle index to the app's stream index, including downloaded subtitles the
     ' plan adds. Keys are the combined index as text
     function SubtitleIndexByCombined(plan as object, source as dynamic) as object
@@ -824,7 +832,9 @@ namespace silo
             track = siloMap.TrackForStreamIndex(file.source, audioIndex)
             if track <> invalid and track.Kind = "audio" then startBody.audio_track_index = track.Ordinal
         end if
-        subtitle = silo.SubtitleCombinedIndex(file.source, silo.QueryIndex(q, "SubtitleStreamIndex"))
+        subtitleAsked = silo.QueryIndex(q, "SubtitleStreamIndex")
+        subtitle = silo.SubtitleCombinedIndex(file.source, subtitleAsked)
+        if subtitle = invalid then subtitle = silo.StoredCombinedIndex(r, file.source, subtitleAsked)
         if subtitle <> invalid then startBody.subtitle_track_index = subtitle
         cap = silo.KbpsOf(q.LookupCI("MaxStreamingBitrate"))
         if cap <> invalid then startBody.bandwidth_cap_kbps = cap
@@ -946,9 +956,13 @@ namespace silo
                 tracks.Delete("subtitle")
             else if subtitleAsked <> invalid
                 byCombined = silo.SubtitleIndexByCombined(plan, playing.source)
+                wanted = invalid
                 for each combined in byCombined
-                    if byCombined[combined] = subtitleAsked then tracks.subtitle = { id: "file:" + fileId + ":subtitle:" + combined, index: combined.ToInt() }
+                    if byCombined[combined] = subtitleAsked then wanted = combined.ToInt()
                 end for
+                ' One downloaded while this plays isn't in its plan yet
+                if wanted = invalid and siloMap.TextOf(chainLookup(playing.source, "SiloFileId")) = fileId then wanted = silo.StoredCombinedIndex(r, playing.source, subtitleAsked)
+                if wanted <> invalid then tracks.subtitle = { id: "file:" + fileId + ":subtitle:" + wanted.ToStr(), index: wanted }
             end if
         end if
         first = playing.startBody
