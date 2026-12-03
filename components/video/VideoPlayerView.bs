@@ -163,6 +163,7 @@ sub init()
     m.loadInFlight = false
     m.abandonedLoads = []
     m.startHeld = false
+    m.closed = false
     runLoad()
 
     m.PreloadTrickplayImagesTask = CreateObject("roSGNode", "PreloadTrickplayImagesTask")
@@ -1684,7 +1685,13 @@ end sub
 ' still running, and would answer with what it was first asked, so a load still out is set aside
 ' and a fresh task carries this one.
 sub runLoad()
-    if m.endedOnServer then return
+    ' Nothing loads into a player that closed, such as a seek that settles after Back
+    if m.endedOnServer or m.closed then return
+    ' A start the delay holds is of the stream this load replaces
+    if m.startHeld
+        m.startHeld = false
+        m.startDelayTimer.control = "stop"
+    end if
     ' A load is a replan or a reload once the lane exists; the next playing state says whether the lane holds
     m.controlReplan = true
     if m.loadInFlight then replaceLoadTask()
@@ -1721,6 +1728,7 @@ end sub
 ' one replaces leaves the playing to that one
 sub abandonLoad(closing = false as boolean)
     if closing
+        m.closed = true
         m.startDelayTimer.control = "stop"
         m.startHeld = false
     end if
@@ -1730,7 +1738,6 @@ sub abandonLoad(closing = false as boolean)
     previous = m.LoadMetaDataTask
     previous.unobserveField("content")
     previous.unobserveField("state")
-    previous.releaseTicks = closing ? queuedStartTicks() : 0&
     previous.releaseSession = closing
     previous.abandoned = true
     previous.observeField("state", "onAbandonedLoadState")
@@ -1743,21 +1750,13 @@ end sub
 
 ' Calls off everything that could still start playback in a player that is closing: a load under
 ' way, a start the delay holds, and a channel switch, whose timeout would tune the old channel
-' back in. Runs before the queue is cleared, since the start point is read from it
+' back in
 sub dropPendingPlayback()
     stopHeldStart()
     abandonLoad(true)
     m.top.findNode("switchTimer").control = TimerControl.STOP
     m.channelSwitch = invalid
 end sub
-
-' Where on the title the queue's item starts, before any resume rewind
-function queuedStartTicks() as longinteger
-    item = m.global.queueManager.callFunc("getCurrentItem")
-    if not isValid(item) then return 0&
-    if isValid(item.startingPoint) then return item.startingPoint
-    return chainLookupReturn(item, "json.UserData.PlaybackPositionTicks", 0&)
-end function
 
 sub onAbandonedLoadState(event as object)
     task = event.getRoSGNode()
@@ -2111,15 +2110,15 @@ sub onVideoContentLoaded(event as object)
 end sub
 
 ' A stream the start delay holds never played, so stopping the player reports nothing. Its Silo
-' playing is stopped here, at where it would have started so the viewer's place is kept
+' playing is stopped here, at the last place the viewer's play reported
 sub stopHeldStart()
     if not m.startHeld then return
     m.startHeld = false
     m.startDelayTimer.control = "stop"
-    if not playsFromSilo() or not isValid(m.top.content) or m.top.content.live = true then return
     restoreCaptionMode()
+    if not playsFromSilo() or not isValid(m.top.content) or m.top.content.live = true then return
     params = playbackReportParams()
-    params.PositionTicks = silo.UnplayedStopTicks(m.top.PlaySessionId, queuedStartTicks())
+    params.PositionTicks = silo.UnplayedStopTicks(m.top.PlaySessionId)
     sendPlaystate("stop", params, true)
     m.suppressStopReport = true
 end sub

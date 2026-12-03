@@ -589,7 +589,10 @@ namespace silo
         else
             ' A replan holds its copy through a slow request while progress reports number on, so
             ' saving it never takes the count back
-            if type(stored) = "roAssociativeArray" and siloMap.IsNumber(stored.sequence) and stored.sequence > playing.sequence then playing.sequence = stored.sequence
+            if type(stored) = "roAssociativeArray" and siloMap.IsNumber(stored.sequence) and stored.sequence > playing.sequence
+                playing.sequence = stored.sequence
+                playing.lastSeconds = stored.lastSeconds
+            end if
             ' nor brings back a playing an administrator ended meanwhile
             if type(stored) = "roAssociativeArray" and stored.endedByServer = true
                 playing.ended = true
@@ -1022,15 +1025,16 @@ namespace silo
         return seconds
     end function
 
-    ' The position a stop gives for a stream that never played. A playing that never reported one gives
-    ' none, so a canceled start leaves the viewer's place alone. One that did keeps [startTicks], a
-    ' place on the title, counted from where its stream starts
-    function UnplayedStopTicks(reportedId as dynamic, startTicks as longinteger) as longinteger
+    ' The position a stop gives for a stream that never played: the last one the playing reported, counted
+    ' from where its stream starts. A playing that never reported one gives none, so a canceled start
+    ' leaves the viewer's place alone
+    function UnplayedStopTicks(reportedId as dynamic) as longinteger
         if not isString(reportedId) or reportedId = "" then return 0&
         playing = silo.PlaybackSessions()[reportedId.Split("~")[0]]
-        if playing = invalid or (playing.sequence ?? 0) = 0 then return 0&
+        if playing = invalid or playing.lastSeconds = invalid then return 0&
+        ticks = playing.lastSeconds * 10000000#
         offset = playing.offsetTicks ?? 0
-        return startTicks - offset
+        return ticks - offset
     end function
 
     ' The id the player reports under: the Silo session, and after a replan the plan's number too, so a
@@ -1061,8 +1065,9 @@ namespace silo
         answer = silo.Failed(0)
         for attempt = 1 to 2
             playing.sequence = playing.sequence + 1
+            playing.lastSeconds = silo.TitleSeconds(playing, r.body.LookupCI("PositionTicks"))
             silo.SavePlaybackSession(playing, playing.sessionId)
-            sample = { installation_id: playing.installationId, sequence: playing.sequence, position: silo.TitleSeconds(playing, r.body.LookupCI("PositionTicks")), is_paused: r.body.LookupCI("IsPaused") = true }
+            sample = { installation_id: playing.installationId, sequence: playing.sequence, position: playing.lastSeconds, is_paused: r.body.LookupCI("IsPaused") = true }
             answer = silo.Call(r.server, path, { method: "POST", body: sample, account: r.account, profileId: r.profileId })
             if answer.ok then return silo.NoContent()
             if not (answer.status = 409 and isValid(answer.problem) and answer.problem.code = "progress_conflict") then exit for
