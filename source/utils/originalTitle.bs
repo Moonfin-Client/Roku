@@ -1,0 +1,106 @@
+import "pkg:/source/utils/accentFolding.bs"
+import "pkg:/source/utils/misc.bs"
+
+namespace originalTitle
+
+    function DetailMode() as string
+        raw = toString(chainLookupReturn(m.global.session, "user.settings.`ui.itemdetail.originalTitleMode`", "off"))
+        if raw = "replace" or raw = "subtitle" or raw = "parentheses" then return raw
+        return "off"
+    end function
+
+    function LibraryMode() as string
+        raw = toString(chainLookupReturn(m.global.session, "user.settings.`ui.library.originalTitleMode`", "off"))
+        if raw = "replace" or raw = "parentheses" then return raw
+        return "off"
+    end function
+
+    function IsDetailExcluded(itemType as string) as boolean
+        t = LCase(itemType)
+        return t = "episode" or t = "season"
+    end function
+
+    function FromItem(itemData as dynamic) as string
+        if not isValid(itemData) then return ""
+        val = itemData.LookupCI("OriginalTitle")
+        if not isValid(val) then return ""
+        return toString(val)
+    end function
+
+    ' Fold Latin accents and case while keeping non-Latin scripts and non-Latin combining marks distinct
+    function foldForCompare(value as string) as string
+        folded = accentFolding.ForSearch(value)
+        if Len(folded) = 0 then return ""
+
+        out = ""
+        prevIsLatin = false
+        for i = 1 to Len(folded)
+            ch = Mid(folded, i, 1)
+            code = Asc(ch)
+            if code >= &h0300 and code <= &h036F and prevIsLatin
+                ' Drop combining diacritical marks attached to a Latin letter
+            else
+                out += ch
+                prevIsLatin = (code >= 97 and code <= 122)
+            end if
+        end for
+        return out
+    end function
+
+    function Distinct(title as dynamic, orig as dynamic) as string
+        if not isValid(title) or not isValid(orig) then return ""
+        t = toString(title).Trim()
+        o = toString(orig).Trim()
+        if t = "" or o = "" then return ""
+        if originalTitle.foldForCompare(t) = originalTitle.foldForCompare(o) then return ""
+        return o
+    end function
+
+    function FormatInline(title as dynamic, orig as dynamic, mode as string) as string
+        base = isValid(title) ? toString(title) : ""
+        if mode <> "replace" and mode <> "parentheses" then return base
+        d = originalTitle.Distinct(base, orig)
+        if d = "" then return base
+        if mode = "replace" then return d
+        return `${base} (${d})`
+    end function
+
+    function DetailTitle(title as dynamic, orig as dynamic, mode as string, hasLogo as boolean) as string
+        base = isValid(title) ? toString(title) : ""
+        if hasLogo then return base
+        return originalTitle.FormatInline(base, orig, mode)
+    end function
+
+    function DetailSubtitle(title as dynamic, orig as dynamic, mode as string, hasLogo as boolean) as string
+        if mode = "off" then return ""
+        d = originalTitle.Distinct(title, orig)
+        if d = "" then return ""
+        if hasLogo
+            if mode = "parentheses" then return `(${d})`
+            return d
+        end if
+        if mode = "subtitle" then return d
+        return ""
+    end function
+
+    sub ApplyToDetail(titleNode as dynamic, subtitleNode as dynamic, baseTitle as dynamic, itemData as dynamic, itemType as string, hasLogo as boolean)
+        base = isValid(baseTitle) ? toString(baseTitle) : ""
+        if originalTitle.IsDetailExcluded(itemType) or LCase(itemType) = "person"
+            if isValid(titleNode) then titleNode.text = base
+            if isValid(subtitleNode)
+                subtitleNode.text = ""
+                subtitleNode.visible = false
+            end if
+            return
+        end if
+        mode = originalTitle.DetailMode()
+        orig = originalTitle.FromItem(itemData)
+        if isValid(titleNode) then titleNode.text = originalTitle.DetailTitle(base, orig, mode, hasLogo)
+        if isValid(subtitleNode)
+            subText = originalTitle.DetailSubtitle(base, orig, mode, hasLogo)
+            subtitleNode.text = subText
+            subtitleNode.visible = subText <> ""
+        end if
+    end sub
+
+end namespace
