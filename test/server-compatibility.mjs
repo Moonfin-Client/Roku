@@ -833,12 +833,12 @@ assert.match(playerView, /if closing then releaseLoadOnClose\(previous\)\s+previ
 const releaseSilo = videoLoader.match(/sub releaseAbandonedSiloSession\([^]*?end sub/)[0];
 assert.match(releaseSilo, /if not isSiloServer\(server\.serverUrl\) then return[^]*?else\s+if not isSiloServer\(\) then return/, 'Only a Silo playing is stopped, on the server the stop goes to');
 assert.match(releaseSilo, /silo\.UnplayedStopTicks\(sessionId, m\.top\.playedTo\)/, 'The stop keeps the place played to');
-assert.match(playerView, /sub stopHeldStart\(\)[^]*?m\.suppressStopReport = true[^]*?if not onSilo and m\.playedTo <= 0 then return[^]*?silo\.UnplayedStopTicks\(m\.top\.PlaySessionId, m\.playedTo\)/, 'A start the delay held is stopped on Silo');
+assert.match(playerView, /sub stopHeldStart\(\)[^]*?m\.suppressStopReport = true[^]*?if not playsFromSilo\(\) then return[^]*?silo\.UnplayedStopTicks\(m\.top\.PlaySessionId, m\.playedTo\)/, 'A start the delay held is stopped on Silo');
 assert.match(playerView.match(/sub runLoad\(\)[^]*?end sub/)[0], /if m\.endedOnServer or m\.closed then return/, 'Nothing loads into a closed player');
 assert.match(videoLoader, /getAdditionalPartsForPlayback\(video\.id, serverData\)\s+'[^\n]*\s+if m\.top\.abandoned\s+video\.content = invalid\s+return\s+end if/, 'A load set aside edits no queue');
 assert.match(videoLoader, /if m\.top\.abandoned\s+video\.content = invalid\s+return\s+end if\s+m\.playbackInfo = getPlaybackInfo\(/, 'nor asks for playback');
 assert.match(videoLoader, /if not m\.top\.abandoned then m\.top\.content = \[loaded\]\s+'[^]*?if m\.top\.abandoned\s+releaseAbandonedLiveStream/, 'A player that closed as the content came still has it released');
-assert.match(releaseSilo, /if claim <> m\.top\.loadClaim and claim\.Split\("\|"\)\[0\] = m\.top\.loadClaim\.Split\("\|"\)\[0\] then return/, 'A new player of the title keeps the session it is replanning');
+assert.match(releaseSilo, /if silo\.TakenOver\(sessionId, m\.top\.loadClaim\) then return/, 'A new player keeps the session it replans');
 process.stdout.write('PASS: closing player sets its load aside (16 checks)\n');
 
 // Picking an episode from the player's browser reports the old one stopped and resumes the pick

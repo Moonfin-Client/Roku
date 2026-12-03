@@ -574,7 +574,7 @@ namespace silo
         return sessions
     end function
 
-    sub SavePlaybackSession(playing as dynamic, sessionId as string)
+    sub SavePlaybackSession(playing as dynamic, sessionId as string, claiming = false as boolean)
         sessions = silo.PlaybackSessions()
         stored = sessions[sessionId]
         if playing = invalid
@@ -589,6 +589,8 @@ namespace silo
         else
             ' A replan holds its copy through a slow request while progress reports number on, so
             ' saving it never takes the count back
+            ' nor gives back a session another player replanned meanwhile
+            if type(stored) = "roAssociativeArray" and not claiming then playing.owner = stored.owner ?? playing.owner
             if type(stored) = "roAssociativeArray" and siloMap.IsNumber(stored.sequence) and stored.sequence > playing.sequence then playing.sequence = stored.sequence
             ' nor brings back a playing an administrator ended meanwhile
             if type(stored) = "roAssociativeArray" and stored.endedByServer = true
@@ -867,6 +869,7 @@ namespace silo
             plan: plan,
             startBody: startBody,
             source: source,
+            owner: silo.LoadClaim(),
             sequence: 0,
             stopId: silo.NewUuid(),
             ended: false,
@@ -905,6 +908,11 @@ namespace silo
     ' A new request for the title already playing changes the session's plan: another track, a
     ' quality, a retry after the original file failed, or the place to start from
     function Replan(r as object, playing as object) as object
+        claim = silo.LoadClaim()
+        if claim <> "" and playing.owner <> claim
+            playing.owner = claim
+            silo.SavePlaybackSession(playing, playing.sessionId, true)
+        end if
         q = r.query
         plan = playing.plan
         ' The app's retry after a failed stream turns direct play off, and after a failed server stream
@@ -1039,6 +1047,20 @@ namespace silo
     function PlayerSessionId(playing as object) as string
         if (playing.planNumber ?? 0) = 0 then return playing.sessionId
         return playing.sessionId + "~" + playing.planNumber.ToStr()
+    end function
+
+    ' The mark of the player this task loads for, none outside a load
+    function LoadClaim() as string
+        if not isValid(m.top) then return ""
+        return m.top.loadClaim ?? ""
+    end function
+
+    ' Whether a session belongs to another player than the one with this mark
+    function TakenOver(reportedId as string, claim as string) as boolean
+        playing = silo.PlaybackSessions()[reportedId.Split("~")[0]]
+        if playing = invalid then return false
+        owner = playing.owner ?? ""
+        return owner <> "" and owner <> claim
     end function
 
     function SessionOfReport(r as object) as dynamic
