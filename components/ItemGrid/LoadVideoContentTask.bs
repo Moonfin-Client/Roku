@@ -218,7 +218,7 @@ sub loadItems()
         ' Prerolls not allowed if we're resuming video
         if isValid(currentItem) and currentItem.startingPoint = 0
             preRoll = getIntroVideosForPlayback(m.top.itemId, playbackServerData())
-            if isValid(preRoll) and preRoll.TotalRecordCount > 0 and isValid(preRoll.items[0])
+            if not m.top.abandoned and isValid(preRoll) and preRoll.TotalRecordCount > 0 and isValid(preRoll.items[0])
                 ' If an error is thrown in the Intros plugin, instead of passing the error they pass the entire rick roll music video.
                 ' Bypass the music video and treat it as an error message
                 if lcase(preRoll.items[0].name) <> "rick roll'd"
@@ -275,6 +275,8 @@ end sub
 ' is asked for, and Jellyfin takes a stop it never saw start as the title played to its end
 sub releaseAbandonedSiloSession(loaded as dynamic)
     sessionId = chainLookupReturn(loaded, "PlaySessionId", "")
+    ' A load that stopped early, or failed, leaves the session it would have replanned
+    if not isValidAndNotEmpty(sessionId) then sessionId = m.top.playerSessionId
     if not isValidAndNotEmpty(sessionId) then return
 
     ' The server asked is the one checked: the item's own, or the signed in one without its details
@@ -288,8 +290,8 @@ sub releaseAbandonedSiloSession(loaded as dynamic)
     end if
     if not isValid(req) then return
     siloTrace("load: abandoned, stopping its playing " + sessionId)
-    position = silo.UnplayedStopTicks(sessionId)
-    postJson(req, FormatJson({ ItemId: loaded.id, PlaySessionId: sessionId, PositionTicks: position, IsPaused: false }))
+    position = silo.UnplayedStopTicks(sessionId, m.top.playedTo)
+    postJson(req, FormatJson({ ItemId: m.top.itemId, PlaySessionId: sessionId, PositionTicks: position, IsPaused: false }))
 end sub
 
 function LoadItems_VideoPlayer(id as string, mediaSourceId = invalid as dynamic, audio_stream_idx = 1 as integer) as dynamic
@@ -501,13 +503,12 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
         video.logoImage = api.items.GetImageURL(logoLookupID, logoSource, 0, logoParams)
     end if
 
+    additionalParts = getAdditionalPartsForPlayback(video.id, serverData)
     ' Nothing waits on a load set aside, and the queue may be another title's by now
     if m.top.abandoned
         video.content = invalid
         return
     end if
-
-    additionalParts = getAdditionalPartsForPlayback(video.id, serverData)
     additionalPartsCount = 0
     if isValidAndNotEmpty(chainLookup(additionalParts, "Items"))
         additionalPartsCount = additionalParts.Items.Count()
@@ -1173,6 +1174,7 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
     data = getShowEpisodesForPlayback(showID, urlParams, serverData)
 
     if not isChainValid(data, "Items") or data.Items.Count() = 0 then return
+    if m.top.abandoned then return
     episodes = data.Items
 
     targetIndex = -1
@@ -1252,6 +1254,7 @@ sub addEpisodeToShowAtFinish(showID, serverData = invalid as dynamic)
     data = getShowEpisodesForPlayback(showID, urlParams, serverData)
 
     if isValid(data) and isValid(data.Items) and data.Items.Count() > 1
+        if m.top.abandoned then return
         m.global.queueManager.callFunc("setEpisodeToShowAtFinish", data.Items[1])
     end if
 end sub

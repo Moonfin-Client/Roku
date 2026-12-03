@@ -1687,11 +1687,9 @@ end sub
 sub runLoad()
     ' Nothing loads into a player that closed, such as a seek that settles after Back
     if m.endedOnServer or m.closed then return
-    ' A start the delay holds is of the stream this load replaces
-    if m.startHeld
-        m.startHeld = false
-        m.startDelayTimer.control = "stop"
-    end if
+    ' A start the delay holds is of the stream this load replaces. It stays marked held, so closing the
+    ' player still stops its session and restores the captions
+    if m.startHeld then m.startDelayTimer.control = "stop"
     ' A load is a replan or a reload once the lane exists; the next playing state says whether the lane holds
     m.controlReplan = true
     if m.loadInFlight then replaceLoadTask()
@@ -1731,6 +1729,10 @@ sub abandonLoad(closing = false as boolean)
         m.closed = true
         m.startDelayTimer.control = "stop"
         m.startHeld = false
+        ' A load replaced earlier counted on the newer one to take over its playing
+        for each replaced in m.abandonedLoads
+            releaseLoadOnClose(replaced)
+        end for
     end if
     if not m.loadInFlight then return
     m.loadInFlight = false
@@ -1738,24 +1740,36 @@ sub abandonLoad(closing = false as boolean)
     previous = m.LoadMetaDataTask
     previous.unobserveField("content")
     previous.unobserveField("state")
-    previous.releaseSession = closing
+    if closing then releaseLoadOnClose(previous)
     previous.abandoned = true
     previous.observeField("state", "onAbandonedLoadState")
     m.abandonedLoads.push(previous)
-    ' The closing player can be let go before the load comes back, so the scene holds the load
-    ' until it has stopped what it opened, and it then lets itself go
+end sub
+
+' The closing player can be let go before the load comes back, so the scene holds the load until it has
+' stopped what it opened, and it then lets itself go
+sub releaseLoadOnClose(task as object)
+    task.playerSessionId = m.top.PlaySessionId ?? ""
+    task.playedTo = m.playedTo
+    task.releaseSession = true
     scene = m.top.getScene()
-    if closing and isValid(scene) and not inArray(["stop", "done"], previous.state) then scene.appendChild(previous)
+    if isValid(scene) and not inArray(["stop", "done"], task.state) then scene.appendChild(task)
 end sub
 
 ' Calls off everything that could still start playback in a player that is closing: a load under
 ' way, a start the delay holds, and a channel switch, whose timeout would tune the old channel
 ' back in
 sub dropPendingPlayback()
+    ' Closed before its first stream came, so there is nothing to report stopped, and Jellyfin can take a
+    ' stop it never saw start as the title played
+    if m.loadInFlight and not isValidAndNotEmpty(m.top.PlaySessionId) then m.suppressStopReport = true
     stopHeldStart()
     abandonLoad(true)
     m.top.findNode("switchTimer").control = TimerControl.STOP
     m.channelSwitch = invalid
+    ' A seek still settling would otherwise move the next title's start
+    m.seekSettleTimer.control = "stop"
+    m.pendingSeek = invalid
 end sub
 
 sub onAbandonedLoadState(event as object)
@@ -2110,7 +2124,7 @@ sub onVideoContentLoaded(event as object)
 end sub
 
 ' A stream the start delay holds never played, so stopping the player reports nothing. Its Silo
-' playing is stopped here, at the last place the viewer's play reported
+' playing is stopped here, at the place the viewer played to
 sub stopHeldStart()
     if not m.startHeld then return
     m.startHeld = false
@@ -2118,7 +2132,7 @@ sub stopHeldStart()
     restoreCaptionMode()
     if not playsFromSilo() or not isValid(m.top.content) or m.top.content.live = true then return
     params = playbackReportParams()
-    params.PositionTicks = silo.UnplayedStopTicks(m.top.PlaySessionId)
+    params.PositionTicks = silo.UnplayedStopTicks(m.top.PlaySessionId, m.playedTo)
     sendPlaystate("stop", params, true)
     m.suppressStopReport = true
 end sub
@@ -2136,7 +2150,7 @@ end function
 
 sub onStartDelayElapsed()
     ' A fire already queued when the player closed starts nothing
-    if not m.startHeld then return
+    if not m.startHeld or m.loadInFlight then return
     m.startHeld = false
     if m.endedOnServer then return
     m.top.control = VideoControl.PLAY
