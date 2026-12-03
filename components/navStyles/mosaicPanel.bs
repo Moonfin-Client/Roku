@@ -1,0 +1,356 @@
+import "pkg:/components/navStyles/navStyleParts.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/multiserver.bs"
+import "pkg:/source/utils/themeChrome.bs"
+
+' Mosaic swaps the rail for a menu button that opens a panel of tiles, big ones for Home, the
+' libraries, Live TV and Seerr and small ones for the rest. It runs in the Sidebar's scope, and a
+' picked tile's entry becomes m.selectedIndex so the sidebar's own action runs for it.
+
+const MOSAIC_WIDTH = 840
+const MOSAIC_PAD = 42
+const MOSAIC_TOP = 117
+const MOSAIC_GAP = 18
+const MOSAIC_WIDE = 756
+const MOSAIC_TILE_WIDTH = 369
+const MOSAIC_TILE_HEIGHT = 144
+const MOSAIC_SMALL_COLUMNS = 6
+const MOSAIC_SMALL_GAP = 15
+const MOSAIC_SMALL_HEIGHT = 90
+' Tiles scroll under the header, from here down
+const MOSAIC_VIEW_TOP = 100
+
+sub mosaicBuild()
+    back = m.styleBack
+    front = m.styleFront
+    themed = themeChrome.IsActive()
+    m.mosaicAccent = themeChrome.Accent()
+
+    m.mosaicShade = back.createChild("Group")
+    veil = navRect(m.mosaicShade, 0, 0, 1920, 1080, "#000000FF")
+    veil.opacity = 0.55
+    navRect(m.mosaicShade, 0, 0, MOSAIC_WIDTH, 1080, themed ? themeChrome.Background() : "#0E0F12FF")
+    shadow = navPoster(m.mosaicShade, "pkg:/images/sidebar-edge-gradient.webp", MOSAIC_WIDTH, 0, 90, 1080, "#000000FF")
+    shadow.opacity = 0.55
+
+    m.mosaicRest = mosaicRestDraw(front)
+
+    m.mosaicOpen = front.createChild("Group")
+    view = m.mosaicOpen.createChild("Group")
+    view.clippingRect = [0, MOSAIC_VIEW_TOP, MOSAIC_WIDTH, 1080 - MOSAIC_VIEW_TOP]
+    m.mosaicScroller = view.createChild("Group")
+    m.mosaicFallbacks = {}
+
+    ' The avatar in the header takes focus too, for switching account
+    m.mosaicTiles = [{ index: -1, x: MOSAIC_PAD, y: 38, w: 50, h: 50, kind: "avatar" }]
+
+    home = 0
+    big = []
+    liveTv = invalid
+    seerr = invalid
+    rest = []
+    for i = 0 to m.navItems.count() - 1
+        item = m.navItems[i]
+        if item.id = "home"
+            home = i
+        else if item.id = "livetv"
+            liveTv = i
+        else if item.id = "seerr"
+            seerr = i
+        else if isValid(item.lib)
+            big.push(i)
+        else
+            rest.push(i)
+        end if
+    end for
+
+    y = MOSAIC_TOP
+    mosaicAddTile(mosaicHomeTile(home, y), home, MOSAIC_PAD, y, MOSAIC_WIDE, MOSAIC_TILE_HEIGHT, "big")
+    y += MOSAIC_TILE_HEIGHT + MOSAIC_GAP
+
+    if isValid(liveTv) then big.push(liveTv)
+    if isValid(seerr) then big.push(seerr)
+    for n = 0 to big.count() - 1
+        x = MOSAIC_PAD + (n mod 2) * (MOSAIC_TILE_WIDTH + MOSAIC_GAP)
+        tileY = y + (n \ 2) * (MOSAIC_TILE_HEIGHT + MOSAIC_GAP)
+        i = big[n]
+        mosaicAddTile(mosaicBigTile(i, x, tileY), i, x, tileY, MOSAIC_TILE_WIDTH, MOSAIC_TILE_HEIGHT, "big")
+    end for
+    y += ((big.count() + 1) \ 2) * (MOSAIC_TILE_HEIGHT + MOSAIC_GAP)
+
+    smallWidth = (MOSAIC_WIDE - (MOSAIC_SMALL_COLUMNS - 1) * MOSAIC_SMALL_GAP) / MOSAIC_SMALL_COLUMNS
+    for n = 0 to rest.count() - 1
+        x = MOSAIC_PAD + (n mod MOSAIC_SMALL_COLUMNS) * (smallWidth + MOSAIC_SMALL_GAP)
+        tileY = y + (n \ MOSAIC_SMALL_COLUMNS) * (MOSAIC_SMALL_HEIGHT + MOSAIC_SMALL_GAP)
+        i = rest[n]
+        mosaicAddTile(mosaicSmallTile(i, x, tileY, smallWidth), i, x, tileY, smallWidth, MOSAIC_SMALL_HEIGHT, "small")
+    end for
+
+    m.mosaicScroll = 0
+    mosaicClose()
+end sub
+
+sub mosaicAddTile(parts as object, index as integer, x as float, y as float, width as float, height as float, kind as string)
+    parts.append({ index: index, x: x, y: y, w: width, h: height, kind: kind })
+    parts.group.scaleRotateCenter = [width / 2, height / 2]
+    m.mosaicTiles.push(parts)
+end sub
+
+function mosaicFrame(x as float, y as float, width as float, height as float, baseColor as string) as object
+    group = m.mosaicScroller.createChild("Group")
+    group.translation = [x, y]
+    clip = group.createChild("ScreenMask")
+    clip.maskUri = width > MOSAIC_TILE_WIDTH ? "pkg:/images/nav/wideTileMask.webp" : "pkg:/images/nav/tileMask.webp"
+    clip.size = [width, height]
+    navPoster(clip, "pkg:/images/white.webp", 0, 0, width, height, baseColor)
+    return { group: group, clip: clip }
+end function
+
+sub mosaicRings(parts as object, width as float, height as float)
+    parts.outline = navPoster(parts.group, "pkg:/images/playback/outline17.9.png", -3, -3, width + 6, height + 6, m.mosaicAccent)
+    parts.ring = navPoster(parts.group, "pkg:/images/details/cardborderfocus.9.png", -8, -8, width + 16, height + 16)
+end sub
+
+function mosaicHomeTile(index as integer, y as float) as object
+    parts = mosaicFrame(MOSAIC_PAD, y, MOSAIC_WIDE, MOSAIC_TILE_HEIGHT, "#1A1A1AFF")
+    m.mosaicHomeArt = navPoster(parts.clip, "", 0, 0, MOSAIC_WIDE, MOSAIC_TILE_HEIGHT)
+    m.mosaicHomeArt.loadDisplayMode = "scaleToZoom"
+    shade = navPoster(parts.clip, "pkg:/images/details/nouveau/scrim_left.webp", 0, 0, MOSAIC_WIDE, MOSAIC_TILE_HEIGHT, "#000000FF")
+    shade.opacity = 0.84
+
+    icon = navIcon(parts.group, m.navItems[index], 45)
+    icon.translation = [27, (MOSAIC_TILE_HEIGHT - 45) / 2]
+    m.mosaicHomeTitle = navLabel(parts.group, m.navItems[index].label.text, 30, true)
+    m.mosaicHomeSubtitle = navLabel(parts.group, "", 20)
+    m.mosaicHomeSubtitle.width = MOSAIC_WIDE - 120
+    m.mosaicHomeSubtitle.opacity = 0.75
+    parts.dot = navPoster(parts.group, "pkg:/images/icons/circle.webp", 0, 0, 14, 14, m.mosaicAccent)
+    m.mosaicHomeDot = parts.dot
+    mosaicRings(parts, MOSAIC_WIDE, MOSAIC_TILE_HEIGHT)
+    ' The Home tile marks the current page with its dot instead of an outline
+    parts.outline.visible = false
+    return parts
+end function
+
+' The media bar moves on while the panel is closed, so the Home tile catches up each time it opens
+sub mosaicShowFeatured()
+    if not isValid(m.mosaicHomeArt) then return
+    featured = mosaicFeatured()
+    m.mosaicHomeArt.uri = featured.backdropUrl ?? ""
+    hasTitle = isValidAndNotEmpty(featured.title)
+    m.mosaicHomeSubtitle.visible = hasTitle
+    if hasTitle then m.mosaicHomeSubtitle.text = Substitute(tr("Featured: {0}"), featured.title)
+
+    size = navTextSize(m.mosaicHomeTitle)
+    textTop = (MOSAIC_TILE_HEIGHT - size[1]) / 2
+    if hasTitle then textTop -= 15
+    m.mosaicHomeTitle.translation = [90, textTop]
+    m.mosaicHomeSubtitle.translation = [90, textTop + size[1] + 2]
+    m.mosaicHomeDot.translation = [90 + size[0] + 12, textTop + size[1] / 2 - 7]
+end sub
+
+' What the media bar has on show, kept from the last time Home was up
+function mosaicFeatured() as object
+    bar = m.top.getScene().findNode("mediaBar")
+    if isValid(bar)
+        featured = bar.featured
+        if isValid(featured) and isValidAndNotEmpty(featured.backdropUrl) then m.mosaicFeaturedItem = featured
+    end if
+    return m.mosaicFeaturedItem ?? {}
+end function
+
+function mosaicBigTile(index as integer, x as float, y as float) as object
+    item = m.navItems[index]
+    width = MOSAIC_TILE_WIDTH
+    height = MOSAIC_TILE_HEIGHT
+
+    if item.id = "livetv"
+        parts = mosaicFrame(x, y, width, height, "#121A2BFF")
+        navPoster(parts.clip, "pkg:/images/details/nouveau/scrim_left.webp", 0, 0, width, height, "#22314FFF")
+        navPoster(parts.group, "pkg:/images/icons/circle.webp", 24, 26, 10, 10, "#FF5A5AFF")
+        chip = navLabel(parts.group, tr("LIVE"), 16, true, "#FFB4B4FF")
+        chip.translation = [42, 20]
+        mosaicCaption(parts, item, 39, height)
+    else if item.id = "seerr"
+        parts = mosaicFrame(x, y, width, height, "#23245EFF")
+        navPoster(parts.clip, "pkg:/images/details/nouveau/scrim_left.webp", 0, 0, width, height, "#4B4FD1FF")
+        ' The mask leaves anything past its own bounds unclipped, so the mark has to stay inside the tile
+        mark = navIcon(parts.clip, item, 132)
+        mark.translation = [width - 150, 6]
+        mark.opacity = 0.35
+        caption = navLabel(parts.group, item.label.text, 27, true)
+        caption.translation = [24, height - 21 - navTextSize(caption)[1]]
+    else
+        ' A library shows its own cover, or its icon and name when it has none
+        parts = mosaicFrame(x, y, width, height, "#1A1A1AFF")
+        lib = item.lib
+        cover = getImageURL(lib.id, "Primary", { "maxWidth": width, "maxHeight": height }, lib) ?? ""
+        art = navPoster(parts.clip, cover, 0, 0, width, height)
+        art.loadDisplayMode = "scaleToZoom"
+        fallback = parts.group.createChild("Group")
+        mosaicCaption({ group: fallback }, item, 39, height)
+        fallback.visible = cover = ""
+        if cover <> ""
+            art.id = "mosaicArt" + index.toStr()
+            m.mosaicFallbacks[art.id] = fallback
+            art.observeField("loadStatus", "mosaicArtStatus")
+        end if
+    end if
+
+    mosaicRings(parts, width, height)
+    return parts
+end function
+
+sub mosaicCaption(parts as object, item as object, iconSize as integer, height as integer)
+    icon = navIcon(parts.group, item, iconSize)
+    icon.translation = [24, height - 21 - iconSize]
+    label = navLabel(parts.group, item.label.text, 27, true)
+    label.translation = [24 + iconSize + 15, height - 21 - iconSize / 2 - navTextSize(label)[1] / 2]
+    label.width = MOSAIC_TILE_WIDTH - 48 - iconSize - 15
+end sub
+
+sub mosaicArtStatus(event as object)
+    art = event.getRoSGNode()
+    status = art.loadStatus
+    if status = "loading" then return
+    art.unobserveField("loadStatus")
+    fallback = m.mosaicFallbacks[art.id]
+    if isValid(fallback) then fallback.visible = status <> "ready"
+end sub
+
+function mosaicSmallTile(index as integer, x as float, y as float, width as float) as object
+    item = m.navItems[index]
+    group = m.mosaicScroller.createChild("Group")
+    group.translation = [x, y]
+    fill = navPoster(group, "pkg:/images/playback/surface17.9.png", 0, 0, width, MOSAIC_SMALL_HEIGHT)
+    icon = navIcon(group, item, 33)
+    icon.translation = [(width - 33) / 2, 16]
+    label = navLabel(group, item.label.text, 16, true)
+    label.width = width - 12
+    label.horizAlign = "center"
+    label.translation = [6, 58]
+    outline = navPoster(group, "pkg:/images/playback/outline17.9.png", -3, -3, width + 6, MOSAIC_SMALL_HEIGHT + 6, m.mosaicAccent)
+    return { group: group, fill: fill, icon: icon, label: label, outline: outline }
+end function
+
+sub mosaicOpenPanel(snap as boolean)
+    if snap or not isValid(m.mosaicFocus) or m.mosaicFocus >= m.mosaicTiles.count()
+        m.mosaicFocus = 1
+        current = navCurrentIndex()
+        for t = 1 to m.mosaicTiles.count() - 1
+            if m.mosaicTiles[t].index = current then m.mosaicFocus = t
+        end for
+    end if
+    mosaicShowFeatured()
+    m.mosaicShade.visible = true
+    m.mosaicOpen.visible = true
+    m.mosaicRest.visible = false
+    m.userSection.visible = true
+    m.userName.visible = true
+    m.musicCard.opacity = 0
+    applyClockSetting()
+end sub
+
+sub mosaicClose()
+    m.mosaicShade.visible = false
+    m.mosaicOpen.visible = false
+    m.mosaicRest.visible = true
+    m.userSection.visible = false
+    m.sidebarClock.visible = false
+    m.musicCard.opacity = 1
+    dehighlightUser()
+end sub
+
+sub mosaicLayout()
+    if not m.mosaicOpen.visible then return
+
+    current = navCurrentIndex()
+    for t = 1 to m.mosaicTiles.count() - 1
+        tile = m.mosaicTiles[t]
+        focused = t = m.mosaicFocus
+        marked = tile.index = current
+        tile.group.scale = focused ? [1.04, 1.04] : [1.0, 1.0]
+        if tile.kind = "small"
+            tile.fill.opacity = focused ? 1.0 : 0.07
+            ink = focused ? "#101010FF" : "#FFFFFFFF"
+            navTint(tile.icon, ink)
+            tile.icon.opacity = focused ? 1.0 : 0.8
+            tile.label.color = ink
+            tile.label.opacity = focused ? 1.0 : 0.8
+            tile.outline.visible = marked and not focused
+        else
+            tile.ring.visible = focused
+            if isValid(tile.dot)
+                tile.dot.visible = marked
+            else
+                tile.outline.visible = marked and not focused
+            end if
+        end if
+    end for
+
+    tile = m.mosaicTiles[m.mosaicFocus]
+    if tile.kind <> "avatar"
+        viewBottom = 1080 - 33
+        if tile.y + tile.h + m.mosaicScroll > viewBottom then m.mosaicScroll = viewBottom - tile.y - tile.h
+        if tile.y + m.mosaicScroll < MOSAIC_TOP then m.mosaicScroll = MOSAIC_TOP - tile.y
+    else
+        m.mosaicScroll = 0
+    end if
+    m.mosaicScroller.translation = [0, m.mosaicScroll]
+
+    if m.mosaicFocus = 0 then highlightUser() else dehighlightUser()
+end sub
+
+' The nearest tile in a direction. Left and Right stay on the same row.
+function mosaicNeighbor(dx as integer, dy as integer) as integer
+    from = m.mosaicTiles[m.mosaicFocus]
+    fromX = from.x + from.w / 2
+    fromY = from.y + from.h / 2
+    best = -1
+    bestScore = 100000
+    for t = 0 to m.mosaicTiles.count() - 1
+        tile = m.mosaicTiles[t]
+        centerX = tile.x + tile.w / 2
+        centerY = tile.y + tile.h / 2
+        ahead = dx * (centerX - fromX) + dy * (centerY - fromY)
+        sameRow = tile.y < from.y + from.h and tile.y + tile.h > from.y
+        if t <> m.mosaicFocus and ahead > 1 and (dy <> 0 or sameRow)
+            across = Abs(centerY - fromY)
+            if dy <> 0 then across = Abs(centerX - fromX)
+            score = ahead + across * 2
+            if score < bestScore
+                best = t
+                bestScore = score
+            end if
+        end if
+    end for
+    return best
+end function
+
+function mosaicKey(key as string) as boolean
+    moves = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
+    if moves.doesExist(key)
+        move = moves[key]
+        target = mosaicNeighbor(move[0], move[1])
+        if target >= 0
+            m.mosaicFocus = target
+            mosaicLayout()
+            return true
+        end if
+        ' Right from the right column closes the panel, like Right from the classic rail
+        if key = KeyCode.RIGHT then return handleRightKey()
+        return true
+    end if
+
+    if key = KeyCode.BACK then return handleRightKey()
+    if key = KeyCode.OK
+        tile = m.mosaicTiles[m.mosaicFocus]
+        m.avatarSelected = tile.index < 0
+        if not m.avatarSelected then m.selectedIndex = tile.index
+        handleOKKey()
+        m.avatarSelected = false
+        if m.top.isInFocusChain() and tile.index >= 0 then handleRightKey()
+        return true
+    end if
+    return false
+end function

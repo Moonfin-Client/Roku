@@ -8600,7 +8600,7 @@
     </message>
     <message>
         <source>Instant Mix</source>
-        <translation type="unfinished">Mescla instantània</translation>
+        <translation>Mescla instantània</translation>
     </message>
     <message>
         <source>Mark Watched</source>
@@ -9825,6 +9825,214 @@
     <message>
         <source>Hide the badge showing how many episodes are left to watch.</source>
         <translation>Amaga la insígnia que mostra quants episodis queden per veure.</translation>
+    </message>
+    <message>
+        <source>Continue Reading</source>
+        <translation>Continuar llegint</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes</source>
+        <translation>Episodis publicats recentment</translation>
+    </message>
+    <message>
+        <source>Top Rated Movies</source>
+        <translation>Pel·lícules més valorades</translation>
+    </message>
+    <message>
+        <source>Top Rated TV</source>
+        <translation>Sèries més valorades</translation>
+    </message>
+    <message>
+        <source>Because You Watched</source>
+        <translation>Perquè vas veure</translation>
+    </message>
+    <message>
+        <source>Hidden Gems</source>
+        <translation>Joies amagades</translation>
+    </message>
+    <message>
+        <source>Next in Your Series</source>
+        <translation>El següent de les teves sèries</translation>
+    </message>
+    <message>
+        <source>Profiles Like You Enjoyed</source>
+        <translation>Han agradat a perfils com el teu</translation>
+    </message>
+    <message>
+        <source>Random Picks</source>
+        <translation>Seleccions aleatòries</translation>
+    </message>
+    <message>
+        <source>Recently Added Audiobooks</source>
+        <translation>Audiollibres afegits recentment</translation>
+    </message>
+    <message>
+        <source>Recently Added Ebooks</source>
+        <translation>Llibres electrònics afegits recentment</translation>
+    </message>
+    <message>
+        <source>Recently Added in %1</source>
+        <translation>Afegit recentment a %1</translation>
+    </message>
+    <message>
+        <source>Recently Added Manga</source>
+        <translation>Manga afegit recentment</translation>
+    </message>
+    <message>
+        <source>Recently Added Movies</source>
+        <translation>Pel·lícules afegides recentment</translation>
+    </message>
+    <message>
+        <source>Recently Added TV</source>
+        <translation>TV afegida recentment</translation>
+    </message>
+    <message>
+        <source>Recently Released Audiobooks</source>
+        <translation>Audiollibres publicats recentment</translation>
+    </message>
+    <message>
+        <source>Recently Released Ebooks</source>
+        <translation>Llibres electrònics publicats recentment</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes in %1</source>
+        <translation>Episodis publicats recentment a %1</translation>
+    </message>
+    <message>
+        <source>Recently Released in %1</source>
+        <translation>Publicat recentment a %1</translation>
+    </message>
+    <message>
+        <source>Recently Released Manga</source>
+        <translation>Manga publicat recentment</translation>
+    </message>
+    <message>
+        <source>Recently Released Movies</source>
+        <translation>Pel·lícules publicades recentment</translation>
+    </message>
+    <message>
+        <source>Recommended for You</source>
+        <translation>Recomanat per a tu</translation>
+    </message>
+    <message>
+        <source>Returning Shows</source>
+        <translation>Sèries en emissió</translation>
+    </message>
+    <message>
+        <source>Seasonal Picks</source>
+        <translation>Seleccions de temporada</translation>
+    </message>
+    <message>
+        <source>Top Picks Today</source>
+        <translation>Millors recomanacions d&apos;avui</translation>
+    </message>
+    <message>
+        <source>Top Rated</source>
+        <translation>Els més valorats</translation>
+    </message>
+    <message>
+        <source>Trending on Server</source>
+        <translation>Tendències al servidor</translation>
+    </message>
+    <message>
+        <source>Trending This Week</source>
+        <translation>Tendències d&apos;aquesta setmana</translation>
+    </message>
+    <message>
+        <source>Remove Request</source>
+        <translation>Elimina la sol·licitud</translation>
+    </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>Estil de la barra superior</translation>
+    </message>
+    <message>
+        <source>Sidebar Style</source>
+        <translation>Estil de la barra lateral</translation>
+    </message>
+    <message>
+        <source>Tabline</source>
+        <translation>Tabline</translation>
+    </message>
+    <message>
+        <source>Atlas</source>
+        <translation>Atlas</translation>
+    </message>
+    <message>
+        <source>Reel</source>
+        <translation>Bobina</translation>
+    </message>
+    <message>
+        <source>Mosaic</source>
+        <translation>Mosaic</translation>
+    </message>
+    <message>
+        <source>Browse all</source>
+        <translation>Explora-ho tot</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guia</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Pel·lícules populars</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Sèrie Popular</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Sol·licituds</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Tendències</translation>
+    </message>
+    <message>
+        <source>Your failed request for ^0 will be deleted. You can request it again later.</source>
+        <translation>La teva sol·licitud fallida de ^0 s&apos;eliminarà. La pots tornar a sol·licitar més tard.</translation>
+    </message>
+    <message>
+        <source>The failed request for ^0 by ^1 will be deleted. They can request it again later.</source>
+        <translation>La sol·licitud fallida de ^0 feta per ^1 s&apos;eliminarà. La podrà tornar a sol·licitar més tard.</translation>
+    </message>
+    <message>
+        <source>Classic - The standard bar</source>
+        <translation>Clàssic - La barra estàndard</translation>
+    </message>
+    <message>
+        <source>Tabline - Text tabs with an underline, no pill</source>
+        <translation type="unfinished">Tabline - Pestanyes de text amb un subratllat, sense píndola</translation>
+    </message>
+    <message>
+        <source>Atlas - Tabs open a panel with shortcuts and artwork</source>
+        <translation type="unfinished">Atlas - Les pestanyes obren un panell amb dreceres i il·lustracions</translation>
+    </message>
+    <message>
+        <source>Classic - The standard sidebar</source>
+        <translation>Clàssic - La barra lateral estàndard</translation>
+    </message>
+    <message>
+        <source>Reel - A wheel that turns through the destinations</source>
+        <translation type="unfinished">Reel - Una roda que gira entre les destinacions</translation>
+    </message>
+    <message>
+        <source>Mosaic - A panel of tiles with library artwork</source>
+        <translation type="unfinished">Mosaic - Un panell de requadres amb il·lustracions de les biblioteques</translation>
+    </message>
+    <message>
+        <source>Continue in {0}</source>
+        <translation>Continua a {0}</translation>
+    </message>
+    <message>
+        <source>Popular right now</source>
+        <translation>Populars ara mateix</translation>
+    </message>
+    <message>
+        <source>Featured: {0}</source>
+        <translation>Destacat: {0}</translation>
     </message>
 </context>
 </TS>

@@ -3,6 +3,7 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import JSZip from 'jszip';
+import { ninePatchHd } from './ninePatchHd.mjs';
 
 const stagingDir = 'build/staging';
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
@@ -41,12 +42,22 @@ const files = entries.filter((entry) => entry.isFile())
     .filter((file) => !file.startsWith('locale/') || deviceLocales.has(file.split('/')[1]))
     .sort();
 
+// Every 9-patch ships as name.fhd.9.png and a 720p name.hd.9.png, and its references gain the
+// placeholder the manifest's uri_resolution_autosub swaps for the device's UI resolution
+const resolutionAware = (text) => text.replaceAll('.9.png', () => '.$$RES$$.9.png');
+
 for (const file of files) {
     let data = await readFile(path.join(stagingDir, file));
-    if (file.endsWith('.brs')) data = trimScript(data.toString('utf8'));
+    if (file.endsWith('.brs')) data = resolutionAware(trimScript(data.toString('utf8')));
     else if (file.endsWith('.ts')) data = trimTranslations(data.toString('utf8'));
-    else if (file.endsWith('.xml')) data = trimMarkup(data.toString('utf8'));
+    else if (file.endsWith('.xml')) data = resolutionAware(trimMarkup(data.toString('utf8')));
     else if (file.endsWith('.json')) data = JSON.stringify(JSON.parse(data.toString('utf8')));
+    else if (file === 'manifest') data = `${data.toString('utf8').trimEnd()}\nuri_resolution_autosub=$$RES$$,hd,hd,fhd\n`;
+    else if (file.endsWith('.9.png')) {
+        zip.file(file.replace(/\.9\.png$/, '.hd.9.png'), ninePatchHd(data), { createFolders: false });
+        zip.file(file.replace(/\.9\.png$/, '.fhd.9.png'), data, { createFolders: false });
+        continue;
+    }
     zip.file(file, data, { createFolders: false });
 }
 

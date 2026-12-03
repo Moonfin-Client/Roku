@@ -4,7 +4,7 @@
 Provide a brief description of what this PR changes and why.
 
 ## Related Issues
-Link related issues or tickets separated by commas.
+Link related issues if there are any. You don't need to open one just for this PR.
 
 - Closes #
 - Fixes #
@@ -27,6 +27,13 @@ List the key changes included in this PR.
 - 
 - 
 
+## Server
+- [ ] Jellyfin
+- [ ] Emby
+- [ ] Plex
+- [ ] Silo
+- [ ] Not server-specific
+
 ## Testing
 Describe how this change was tested.
 
@@ -45,6 +52,8 @@ Include screenshots or recordings for UI changes.
 
 ## Checklist
 - [ ] Code builds successfully
+- [ ] `npm run lint` is clean and `npm test` passes
 - [ ] Code follows project style and conventions
 - [ ] No unnecessary commented-out code
-- [ ] No new warnings introduced
+- [ ] No hand edits under `locale/`, Weblate owns those files
+- [ ] If an AI assistant helped, the description says so

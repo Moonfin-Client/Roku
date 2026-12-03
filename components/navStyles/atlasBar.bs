@@ -1,0 +1,572 @@
+import "pkg:/components/navStyles/navStyleParts.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/multiserver.bs"
+import "pkg:/source/utils/musicLibraryStyle.bs"
+import "pkg:/source/utils/seerrBrowseRows.bs"
+import "pkg:/source/utils/themeChrome.bs"
+
+' Atlas draws a solid bar of icon tabs, and a library, Live TV, Seerr or the grouped Libraries tab
+' drops a panel of shortcuts and artwork. It runs in JFOverhang's scope and shares the bar's focus
+' state, while the open panel keeps its own.
+
+const ATLAS_PANEL_WIDTH = 1800
+const ATLAS_PANEL_HEIGHT = 495
+const ATLAS_PANEL_MAX_HEIGHT = 948
+const ATLAS_LINK_WIDTH = 330
+const ATLAS_LINK_HEIGHT = 60
+const ATLAS_LINK_STEP = 66
+const ATLAS_LINKS_TOP = 81
+const ATLAS_COLUMN_GAP = 48
+const ATLAS_CARD_WIDTH = 300
+const ATLAS_CARD_HEIGHT = 168
+const ATLAS_CARD_GAP = 24
+const ATLAS_POSTER_WIDTH = 138
+const ATLAS_POSTER_HEIGHT = 207
+const ATLAS_POSTER_GAP = 18
+const ATLAS_CARDS = 2
+const ATLAS_POSTERS = 4
+
+sub atlasBuild()
+    back = m.styleBack
+    front = m.styleFront
+    if not isValid(m.atlasCache) then m.atlasCache = {}
+    if not isValid(m.atlasTasks) then m.atlasTasks = []
+
+    m.atlasBar = atlasBarBack(back)
+    applyOverlaySettings()
+
+    m.atlasClip = back.createChild("Group")
+    m.atlasClip.translation = [ATLAS_PAD + ATLAS_AVATAR + ATLAS_GAP, 0]
+    m.atlasRow = m.atlasClip.createChild("Group")
+
+    ' Settings moves to an icon on the right, and every other entry is a tab
+    m.atlasTabs = []
+    m.atlasOrder = [-1]
+    for i = 0 to m.navItems.count() - 1
+        item = m.navItems[i]
+        if item.id = "settings"
+            m.atlasSettingsIndex = i
+        else
+            panel = atlasPanelFor(item)
+            entry = atlasTab(m.atlasRow, item.label.text, isValid(panel))
+            entry.icon = navIcon(entry.group, item, ATLAS_ICON)
+            entry.index = i
+            entry.panel = panel
+            m.atlasTabs.push(entry)
+            m.atlasOrder.push(i)
+        end if
+    end for
+    m.atlasOrder.push(m.atlasSettingsIndex)
+
+    m.atlasSettings = atlasSettingsButton(back)
+
+    veil = navRect(front, 0, ATLAS_BAR_HEIGHT, 1920, 1080 - ATLAS_BAR_HEIGHT, "#000000FF")
+    veil.opacity = 0.55
+    m.atlasPanel = front.createChild("Group")
+    m.atlasPanel.translation = [ATLAS_PAD, ATLAS_BAR_HEIGHT]
+
+    m.atlasScroll = 0
+    atlasClosePanel()
+end sub
+
+function atlasGroupedLibraries() as object
+    liveTvShown = false
+    for each item in m.navItems
+        if item.id = "livetv" then liveTvShown = true
+    end for
+
+    found = []
+    for i = 0 to m.libraryData.count() - 1
+        lib = m.libraryData[i]
+        if not (liveTvShown and isLiveTvLibrary(lib)) then found.push({ lib: lib, name: m.libraryItems[i].label.text })
+    end for
+    return found
+end function
+
+function atlasBoxsetsLibrary() as dynamic
+    for each lib in m.libraryData
+        if isStringEqual(lib.collectionType, "boxsets") then return lib
+    end for
+    return invalid
+end function
+
+' What a tab's panel holds, or invalid for a tab that only goes somewhere
+function atlasPanelFor(item as object) as dynamic
+    if item.id = "livetv" then return atlasLiveTvPanel(item.label.text)
+
+    if item.id = "seerr"
+        return {
+            key: "seerr",
+            title: item.label.text,
+            links: [
+                { label: tr("Browse all"), screen: "SeerrDiscoveryScreen" },
+                { label: tr("Popular Movies"), seerrBrowse: "movie" },
+                { label: tr("Popular Series"), seerrBrowse: "tv" },
+                { label: tr("Requests"), screen: "SeerrRequestsScreen" }
+            ],
+            cardsTitle: tr("Trending"),
+            postersTitle: tr("Popular right now"),
+            load: "seerr"
+        }
+    end if
+
+    if item.id = "libraries"
+        links = []
+        for each found in atlasGroupedLibraries()
+            links.push({ label: found.name, lib: found.lib, entry: "" })
+        end for
+        return { key: "libraries", title: item.label.text, links: links, cardsTitle: tr("Libraries"), load: "covers" }
+    end if
+
+    if not isValid(item.lib) then return invalid
+    lib = item.lib
+    kind = LCase(lib.collectionType ?? "")
+    if kind = "livetv" then return atlasLiveTvPanel(item.label.text)
+
+    links = [{ label: tr("Browse all"), lib: lib, entry: "" }]
+    if kind = "music"
+        ' The classic music grid has no category screens to open
+        if not musicLibraryStyle.OpensGrid(lib)
+            links.push({ label: tr("Albums"), lib: lib, entry: "albums" })
+            links.push({ label: tr("Artists"), lib: lib, entry: "artists" })
+            links.push({ label: tr("Playlists"), lib: lib, entry: "playlists" })
+            links.push({ label: tr("Genres"), lib: lib, entry: "genres" })
+            links.push({ label: tr("Songs"), lib: lib, entry: "songs" })
+        end if
+    else if kind <> "books" and kind <> "mylist"
+        collections = atlasBoxsetsLibrary()
+        if kind = "movies" and isValid(collections) then links.push({ label: tr("Collections"), lib: collections, entry: "" })
+        links.push({ label: tr("Favorites"), lib: lib, entry: "favorites" })
+    end if
+
+    return {
+        key: item.id + (lib.serverId ?? ""),
+        title: item.label.text,
+        links: links,
+        cardsTitle: Substitute(tr("Continue in {0}"), item.label.text),
+        postersTitle: tr("Recently Added"),
+        square: kind = "music",
+        load: "library",
+        lib: lib
+    }
+end function
+
+' Recordings open through the recordings screen's own dialog, so the panel only links there
+function atlasLiveTvPanel(title as string) as object
+    return { key: "livetv", title: title, links: [{ label: tr("Guide"), screen: "LiveTvGuide" }, { label: tr("Recordings"), screen: "LiveTvRecordings" }] }
+end function
+
+' The panel's cards and posters load the first time it opens and are kept until Home reloads
+sub atlasLoad(spec as object)
+    if m.atlasCache.doesExist(spec.key) then return
+    cached = { cards: [], posters: [] }
+    m.atlasCache[spec.key] = cached
+
+    if spec.load = "covers"
+        for each link in spec.links
+            if cached.cards.count() < 4
+                cover = getImageURL(link.lib.id, "Primary", { "maxWidth": 600, "maxHeight": 336 }, link.lib)
+                cached.cards.push({ art: cover ?? "", title: link.label, subtitle: "", progress: 0, lib: link.lib })
+            end if
+        end for
+    else if spec.load = "seerr"
+        atlasRunTask(spec.key, "both", "seerr_trending", invalid, 0)
+    else if spec.load = "library"
+        atlasRunTask(spec.key, "cards", "continue", spec.lib, ATLAS_CARDS)
+        atlasRunTask(spec.key, "posters", "latest", spec.lib, ATLAS_POSTERS)
+    end if
+end sub
+
+sub atlasRunTask(key as string, role as string, itemsToLoad as string, lib as dynamic, limit as integer)
+    task = CreateObject("roSGNode", "LoadItemsTask")
+    task.itemsToLoad = itemsToLoad
+    task.limit = limit
+    if isValid(lib)
+        task.itemId = lib.id
+        task.metadata = { contentType: lib.collectionType ?? "" }
+    end if
+    task.observeFieldScoped("content", "atlasOnLoaded")
+    m.atlasTasks.push({ task: task, key: key, role: role })
+    task.control = "RUN"
+end sub
+
+sub atlasOnLoaded(msg as object)
+    task = msg.getRoSGNode()
+    for i = 0 to m.atlasTasks.count() - 1
+        job = m.atlasTasks[i]
+        if job.task.isSameNode(task)
+            m.atlasTasks.delete(i)
+            task.unobserveFieldScoped("content")
+            cached = m.atlasCache[job.key]
+            if not isValid(cached) then return
+
+            found = []
+            for each node in msg.getData() ?? []
+                if type(node) = "roSGNode" then found.push(atlasItemFrom(node))
+            end for
+            if job.role = "cards" then cached.cards = atlasSlice(found, 0, ATLAS_CARDS)
+            if job.role = "posters" then cached.posters = atlasSlice(found, 0, ATLAS_POSTERS)
+            if job.role = "both"
+                cached.cards = atlasSlice(found, 0, ATLAS_CARDS)
+                cached.posters = atlasSlice(found, ATLAS_CARDS, ATLAS_POSTERS)
+            end if
+
+            if m.atlasOpen >= 0 and m.atlasTabs[m.atlasOpen].panel.key = job.key then atlasDrawPanel()
+            return
+        end if
+    end for
+end sub
+
+function atlasSlice(list as object, first as integer, count as integer) as object
+    part = []
+    for i = first to first + count - 1
+        if i < list.count() then part.push(list[i])
+    end for
+    return part
+end function
+
+function atlasItemFrom(node as object) as object
+    json = node.json ?? {}
+    art = ""
+    for each candidate in [node.thumbnailURL, node.widePosterURL, node.backdropURL]
+        if art = "" and isValidAndNotEmpty(candidate) then art = candidate
+    end for
+
+    title = node.name ?? ""
+    subtitle = ""
+    if isStringEqual(json.Type, "Episode")
+        title = json.SeriesName ?? title
+        subtitle = node.name ?? ""
+    else if isValid(json.ProductionYear)
+        subtitle = json.ProductionYear.toStr()
+    end if
+
+    progress = chainLookupReturn(json, "UserData.PlayedPercentage", 0)
+    return { art: art, poster: node.posterURL ?? "", title: title, subtitle: subtitle, progress: progress, node: node }
+end function
+
+sub atlasOpenPanel(position as integer)
+    m.atlasOpen = position
+    m.atlasZone = "links"
+    m.atlasItem = 0
+    m.atlasLinkItem = 0
+    m.atlasLinkScroll = 0
+    atlasLoad(m.atlasTabs[position].panel)
+    atlasDrawPanel()
+    m.styleFront.visible = true
+    atlasLayout()
+end sub
+
+sub atlasClosePanel()
+    m.atlasOpen = -1
+    m.styleFront.visible = false
+end sub
+
+sub atlasDrawPanel()
+    if m.atlasOpen < 0 then return
+    spec = m.atlasTabs[m.atlasOpen].panel
+    cached = m.atlasCache[spec.key] ?? { cards: [], posters: [] }
+    m.atlasCardData = cached.cards
+    m.atlasPosterData = cached.posters
+
+    panel = m.atlasPanel
+    panel.removeChildrenIndex(panel.getChildCount(), 0)
+    themed = themeChrome.IsActive()
+    fill = themed ? themeChrome.Surface() : ATLAS_PANEL_FILL
+
+    ' A panel with art keeps its full height, and one with only links shrinks to fit them. A long
+    ' list of libraries scrolls inside a panel that stops at the bottom of the screen.
+    height = 0
+    if isValidAndNotEmpty(spec.load) then height = ATLAS_PANEL_HEIGHT
+    linksBottom = ATLAS_LINKS_TOP + spec.links.count() * ATLAS_LINK_STEP + 42
+    if linksBottom > height then height = linksBottom
+    if height > ATLAS_PANEL_MAX_HEIGHT then height = ATLAS_PANEL_MAX_HEIGHT
+
+    shadow = navPoster(panel, "pkg:/images/playback/fadedown.webp", 24, height - 6, ATLAS_PANEL_WIDTH - 48, 54)
+    shadow.opacity = 0.7
+    navPoster(panel, "pkg:/images/playback/surface26.9.png", 0, 0, ATLAS_PANEL_WIDTH, height, fill)
+    ' The top joins the bar, so only the bottom corners are rounded
+    navRect(panel, 0, 0, ATLAS_PANEL_WIDTH, 40, fill)
+
+    heading = navLabel(panel, UCase(spec.title), 18, true)
+    heading.translation = [48, 42]
+    heading.opacity = 0.55
+
+    m.atlasLinkView = height - ATLAS_LINKS_TOP - 36
+    list = panel.createChild("Group")
+    list.translation = [48, ATLAS_LINKS_TOP]
+    list.clippingRect = [0, 0, ATLAS_LINK_WIDTH, m.atlasLinkView]
+    m.atlasLinkList = list.createChild("Group")
+    m.atlasLinkNodes = []
+    for i = 0 to spec.links.count() - 1
+        group = m.atlasLinkList.createChild("Group")
+        group.translation = [0, i * ATLAS_LINK_STEP]
+        pill = navPoster(group, pillUri(ATLAS_LINK_HEIGHT), 0, 0, ATLAS_LINK_WIDTH, ATLAS_LINK_HEIGHT)
+        label = navLabel(group, spec.links[i].label, ATLAS_TEXT)
+        label.width = ATLAS_LINK_WIDTH - 72
+        label.height = ATLAS_LINK_HEIGHT
+        label.vertAlign = "center"
+        label.translation = [24, 0]
+        chevron = navGlyph(group, settingsGlyphs.Char("chevron_right"), 27, "#101010FF")
+        chevron.translation = [ATLAS_LINK_WIDTH - 45, (ATLAS_LINK_HEIGHT - 27) / 2]
+        m.atlasLinkNodes.push({ pill: pill, label: label, chevron: chevron })
+    end for
+
+    x = 48 + ATLAS_LINK_WIDTH + ATLAS_COLUMN_GAP
+    if m.atlasCardData.count() > 0 or m.atlasPosterData.count() > 0
+        divider = navRect(panel, x, 42, 2, height - 84, "#FFFFFFFF")
+        divider.opacity = 0.08
+        x += 2 + ATLAS_COLUMN_GAP
+    end if
+
+    m.atlasCardRings = []
+    if m.atlasCardData.count() > 0
+        cardsHeading = navLabel(panel, spec.cardsTitle, ATLAS_TEXT, true)
+        cardsHeading.translation = [x, 42]
+        for i = 0 to m.atlasCardData.count() - 1
+            m.atlasCardRings.push(atlasArt(panel, x + i * (ATLAS_CARD_WIDTH + ATLAS_CARD_GAP), 94, m.atlasCardData[i], true, false))
+        end for
+        x += m.atlasCardData.count() * (ATLAS_CARD_WIDTH + ATLAS_CARD_GAP) - ATLAS_CARD_GAP + ATLAS_COLUMN_GAP
+    end if
+
+    m.atlasPosterRings = []
+    if m.atlasPosterData.count() > 0
+        postersHeading = navLabel(panel, spec.postersTitle, ATLAS_TEXT, true)
+        postersHeading.translation = [x, 42]
+        for i = 0 to m.atlasPosterData.count() - 1
+            m.atlasPosterRings.push(atlasArt(panel, x + i * (ATLAS_POSTER_WIDTH + ATLAS_POSTER_GAP), 94, m.atlasPosterData[i], false, spec.square = true))
+        end for
+    end if
+
+    atlasPaintPanel()
+end sub
+
+' Draws a 16:9 card with its progress, title and subtitle, or a poster, and returns its focus ring
+function atlasArt(parent as object, x as integer, y as integer, data as object, wide as boolean, square as boolean) as object
+    width = ATLAS_POSTER_WIDTH
+    height = square ? ATLAS_POSTER_WIDTH : ATLAS_POSTER_HEIGHT
+    maskUri = square ? "pkg:/images/posterSquareMask.webp" : "pkg:/images/posterVertMask.webp"
+    uri = data.poster ?? ""
+    if wide
+        width = ATLAS_CARD_WIDTH
+        height = ATLAS_CARD_HEIGHT
+        maskUri = "pkg:/images/livetv/cardmask.webp"
+        uri = data.art
+    end if
+
+    group = parent.createChild("Group")
+    group.translation = [x, y]
+    clip = group.createChild("ScreenMask")
+    clip.maskUri = maskUri
+    clip.size = [width, height]
+    navPoster(clip, "pkg:/images/white.webp", 0, 0, width, height, "#2A2F38FF")
+    art = navPoster(clip, uri, 0, 0, width, height)
+    art.loadDisplayMode = "scaleToZoom"
+
+    if wide and data.progress > 0
+        track = navPoster(clip, "pkg:/images/white.webp", 0, height - 6, width, 6)
+        track.opacity = 0.18
+        navPoster(clip, "pkg:/images/white.webp", 0, height - 6, width * data.progress / 100, 6, themeChrome.Accent())
+    end if
+
+    if wide
+        title = navLabel(group, data.title, 21, true)
+        title.width = width
+        title.translation = [0, height + 12]
+        if data.subtitle <> ""
+            subtitle = navLabel(group, data.subtitle, 18)
+            subtitle.width = width
+            subtitle.opacity = 0.6
+            subtitle.translation = [0, height + 42]
+        end if
+    end if
+
+    ring = navPoster(group, "pkg:/images/details/cardborderfocus.9.png", -8, -8, width + 16, height + 16)
+    ring.visible = false
+    return ring
+end function
+
+sub atlasPaintPanel()
+    inks = atlasInks()
+    for i = 0 to m.atlasLinkNodes.count() - 1
+        node = m.atlasLinkNodes[i]
+        focused = m.atlasZone = "links" and m.atlasItem = i
+        node.pill.visible = focused
+        node.pill.blendColor = inks.focusFill
+        node.chevron.visible = focused
+        node.chevron.color = inks.ink
+        node.label.font = navFont(ATLAS_TEXT, focused)
+        node.label.color = focused ? inks.ink : "#FFFFFFFF"
+        node.label.opacity = focused ? 1.0 : 0.82
+    end for
+    if m.atlasZone = "links"
+        top = m.atlasItem * ATLAS_LINK_STEP
+        if top < m.atlasLinkScroll then m.atlasLinkScroll = top
+        if top + ATLAS_LINK_HEIGHT > m.atlasLinkScroll + m.atlasLinkView then m.atlasLinkScroll = top + ATLAS_LINK_HEIGHT - m.atlasLinkView
+    end if
+    m.atlasLinkList.translation = [0, -m.atlasLinkScroll]
+
+    for i = 0 to m.atlasCardRings.count() - 1
+        m.atlasCardRings[i].visible = m.atlasZone = "cards" and m.atlasItem = i
+    end for
+    for i = 0 to m.atlasPosterRings.count() - 1
+        m.atlasPosterRings[i].visible = m.atlasZone = "posters" and m.atlasItem = i
+    end for
+end sub
+
+sub atlasFocusAt(position as integer)
+    if navFocusPlace(m.atlasOrder, position) then atlasLayout()
+end sub
+
+sub atlasLayout()
+    if not isValid(m.atlasTabs) then return
+    ' A screen opened from the panel takes the focus, which closes it
+    if not m.navHasFocus and m.atlasOpen >= 0 then atlasClosePanel()
+
+    if themeChrome.IsActive() then m.atlasBar.blendColor = themeChrome.Surface()
+    inks = atlasInks()
+
+    focusAt = -1
+    if m.navHasFocus and m.atlasOpen < 0 then focusAt = navOrderPosition(m.atlasOrder)
+
+    x = 0
+    keepLeft = 0
+    keepRight = 0
+    for p = 0 to m.atlasTabs.count() - 1
+        focused = focusAt = p + 1
+        open = m.atlasOpen = p
+        width = atlasPaintTab(m.atlasTabs[p], x, focused, open, inks)
+        if focused or open
+            keepLeft = x
+            keepRight = x + width
+        end if
+        x += width
+    end for
+    total = x
+
+    room = atlasRoom(m.clock.visible)
+    m.atlasClip.clippingRect = [0, 0, room, ATLAS_BAR_HEIGHT]
+    m.atlasScroll = navRowScroll(m.atlasScroll, keepLeft, keepRight, total, room)
+    m.atlasRow.translation = [-m.atlasScroll, 0]
+
+    atlasPaintSettings(m.atlasSettings, focusAt >= 0 and m.atlasOrder[focusAt] = m.atlasSettingsIndex, inks)
+
+    if m.avatarSelected and m.navHasFocus and m.atlasOpen < 0 then highlightUser() else dehighlightUser()
+end sub
+
+function atlasKey(key as string) as boolean
+    if m.atlasOpen >= 0 then return atlasPanelKey(key)
+
+    position = navOrderPosition(m.atlasOrder)
+    tabAt = position - 1
+    panelTab = tabAt >= 0 and tabAt < m.atlasTabs.count()
+    if panelTab then panelTab = isValid(m.atlasTabs[tabAt].panel)
+
+    if key = KeyCode.LEFT
+        atlasFocusAt(position - 1)
+        return true
+    else if key = KeyCode.RIGHT
+        atlasFocusAt(position + 1)
+        return true
+    else if key = KeyCode.DOWN
+        if panelTab
+            atlasOpenPanel(tabAt)
+            return true
+        end if
+        return handleDownKey()
+    else if key = KeyCode.OK
+        ' The grouped Libraries entry has no page of its own, so it opens its panel
+        if panelTab and m.navItems[m.atlasTabs[tabAt].index].id = "libraries"
+            atlasOpenPanel(tabAt)
+            return true
+        end if
+        return handleOKKey()
+    end if
+    return false
+end function
+
+function atlasPanelKey(key as string) as boolean
+    links = m.atlasLinkNodes.count()
+    cards = m.atlasCardRings.count()
+    posters = m.atlasPosterRings.count()
+    zone = m.atlasZone
+    at = m.atlasItem
+
+    if key = KeyCode.BACK or (key = KeyCode.UP and (zone <> "links" or at = 0))
+        atlasClosePanel()
+        atlasLayout()
+        return true
+    end if
+
+    if key = KeyCode.UP
+        m.atlasItem = at - 1
+    else if key = KeyCode.DOWN
+        if zone = "links" and at < links - 1 then m.atlasItem = at + 1
+    else if key = KeyCode.RIGHT
+        if zone = "links"
+            m.atlasLinkItem = at
+            if cards > 0
+                atlasFocusZone("cards", 0)
+            else if posters > 0
+                atlasFocusZone("posters", 0)
+            end if
+        else if zone = "cards"
+            if at < cards - 1
+                m.atlasItem = at + 1
+            else if posters > 0
+                atlasFocusZone("posters", 0)
+            end if
+        else if at < posters - 1
+            m.atlasItem = at + 1
+        end if
+    else if key = KeyCode.LEFT
+        if zone = "links" then return true
+        if at > 0
+            m.atlasItem = at - 1
+        else if zone = "posters" and cards > 0
+            atlasFocusZone("cards", cards - 1)
+        else
+            atlasFocusZone("links", m.atlasLinkItem)
+        end if
+    else if key = KeyCode.OK
+        spec = m.atlasTabs[m.atlasOpen].panel
+        atlasClosePanel()
+        atlasLayout()
+        if zone = "links" and at < spec.links.count() then atlasRunLink(spec.links[at])
+        if zone = "cards" then atlasPick(m.atlasCardData[at])
+        if zone = "posters" then atlasPick(m.atlasPosterData[at])
+        return true
+    else
+        return false
+    end if
+
+    atlasPaintPanel()
+    return true
+end function
+
+sub atlasFocusZone(zone as string, at as integer)
+    m.atlasZone = zone
+    m.atlasItem = at
+end sub
+
+sub atlasRunLink(link as object)
+    if isValid(link.lib)
+        node = libraryNodeFor(link.lib)
+        node.navEntry = link.entry
+        m.top.librarySelected = node
+    else if isValid(link.seerrBrowse)
+        m.global.sceneManager.callFunc("pushScene", seerrBrowseRows.BrowseScreenFor("all", 0, link.label, link.seerrBrowse))
+    else
+        m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", link.screen))
+    end if
+end sub
+
+' Cards open the way a Home card does, through the main loop
+sub atlasPick(data as object)
+    if isValid(data.lib)
+        m.top.librarySelected = libraryNodeFor(data.lib)
+        return
+    end if
+    m.global.seerrPagePick = data.node
+    m.global.seerrPagePick = invalid
+end sub

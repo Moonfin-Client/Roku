@@ -9533,5 +9533,213 @@
         <source>Syncing playback to {0}</source>
         <translation>Sincronizando reproducción con {0}</translation>
     </message>
+    <message>
+        <source>Continue Reading</source>
+        <translation>Seguir leyendo</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes</source>
+        <translation>Episodios estrenados recientemente</translation>
+    </message>
+    <message>
+        <source>Top Rated Movies</source>
+        <translation>Películas mejor puntuadas</translation>
+    </message>
+    <message>
+        <source>Top Rated TV</source>
+        <translation>Series mejor puntuadas</translation>
+    </message>
+    <message>
+        <source>Because You Watched</source>
+        <translation>Porque viste</translation>
+    </message>
+    <message>
+        <source>Hidden Gems</source>
+        <translation>Joyas ocultas</translation>
+    </message>
+    <message>
+        <source>Next in Your Series</source>
+        <translation>Siguiente en tus series</translation>
+    </message>
+    <message>
+        <source>Profiles Like You Enjoyed</source>
+        <translation>Perfiles como el tuyo disfrutaron</translation>
+    </message>
+    <message>
+        <source>Random Picks</source>
+        <translation>Selección al azar</translation>
+    </message>
+    <message>
+        <source>Recently Added Audiobooks</source>
+        <translation>Audiolibros agregados recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added Ebooks</source>
+        <translation>Libros electrónicos agregados recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added in %1</source>
+        <translation>Agregado recientemente en %1</translation>
+    </message>
+    <message>
+        <source>Recently Added Manga</source>
+        <translation>Manga agregado recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added Movies</source>
+        <translation>Películas agregadas recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added TV</source>
+        <translation>Series agregadas recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Audiobooks</source>
+        <translation>Audiolibros estrenados recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Ebooks</source>
+        <translation>Libros electrónicos publicados recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes in %1</source>
+        <translation>Episodios estrenados recientemente en %1</translation>
+    </message>
+    <message>
+        <source>Recently Released in %1</source>
+        <translation>Estrenado recientemente en %1</translation>
+    </message>
+    <message>
+        <source>Recently Released Manga</source>
+        <translation>Manga publicado recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Movies</source>
+        <translation>Películas estrenadas recientemente</translation>
+    </message>
+    <message>
+        <source>Recommended for You</source>
+        <translation>Recomendado para vos</translation>
+    </message>
+    <message>
+        <source>Returning Shows</source>
+        <translation>Series que regresan</translation>
+    </message>
+    <message>
+        <source>Seasonal Picks</source>
+        <translation>Selección de temporada</translation>
+    </message>
+    <message>
+        <source>Top Picks Today</source>
+        <translation>Las mejores elecciones de hoy</translation>
+    </message>
+    <message>
+        <source>Top Rated</source>
+        <translation>Mejor calificadas</translation>
+    </message>
+    <message>
+        <source>Trending on Server</source>
+        <translation>Tendencia en el servidor</translation>
+    </message>
+    <message>
+        <source>Trending This Week</source>
+        <translation>Tendencia esta semana</translation>
+    </message>
+    <message>
+        <source>Remove Request</source>
+        <translation>Eliminar solicitud</translation>
+    </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>Estilo de barra superior</translation>
+    </message>
+    <message>
+        <source>Sidebar Style</source>
+        <translation>Estilo de barra lateral</translation>
+    </message>
+    <message>
+        <source>Tabline</source>
+        <translation>Tabline</translation>
+    </message>
+    <message>
+        <source>Atlas</source>
+        <translation>Atlas</translation>
+    </message>
+    <message>
+        <source>Reel</source>
+        <translation>Reel</translation>
+    </message>
+    <message>
+        <source>Mosaic</source>
+        <translation>Mosaic</translation>
+    </message>
+    <message>
+        <source>Browse all</source>
+        <translation>Explorar todo</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guía</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Películas populares</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Series populares</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Solicitudes</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Tendencias</translation>
+    </message>
+    <message>
+        <source>Your failed request for ^0 will be deleted. You can request it again later.</source>
+        <translation>Se eliminará tu solicitud fallida de ^0. Podés volver a pedirla más tarde.</translation>
+    </message>
+    <message>
+        <source>The failed request for ^0 by ^1 will be deleted. They can request it again later.</source>
+        <translation>Se eliminará la solicitud fallida de ^0 de ^1. Podrán volver a pedirla más tarde.</translation>
+    </message>
+    <message>
+        <source>Classic - The standard bar</source>
+        <translation>Clásica - La barra estándar</translation>
+    </message>
+    <message>
+        <source>Tabline - Text tabs with an underline, no pill</source>
+        <translation>Tabline - Pestañas de texto con subrayado, sin píldora</translation>
+    </message>
+    <message>
+        <source>Atlas - Tabs open a panel with shortcuts and artwork</source>
+        <translation>Atlas - Las pestañas abren un panel con accesos directos y arte</translation>
+    </message>
+    <message>
+        <source>Classic - The standard sidebar</source>
+        <translation>Clásica - La barra lateral estándar</translation>
+    </message>
+    <message>
+        <source>Reel - A wheel that turns through the destinations</source>
+        <translation>Reel - Una rueda que gira entre los destinos</translation>
+    </message>
+    <message>
+        <source>Mosaic - A panel of tiles with library artwork</source>
+        <translation>Mosaico - Un panel de mosaicos con arte de la biblioteca</translation>
+    </message>
+    <message>
+        <source>Continue in {0}</source>
+        <translation>Continuar en {0}</translation>
+    </message>
+    <message>
+        <source>Popular right now</source>
+        <translation>Popular ahora mismo</translation>
+    </message>
+    <message>
+        <source>Featured: {0}</source>
+        <translation>Destacado: {0}</translation>
+    </message>
 </context>
 </TS>

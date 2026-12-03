@@ -6747,5 +6747,41 @@
         <source>Hide Unwatched Count</source>
         <translation>Ocultar contagem de não assistidos</translation>
     </message>
+    <message>
+        <source>Continue Reading</source>
+        <translation>Continuar lendo</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes</source>
+        <translation>Episódios lançados recentemente</translation>
+    </message>
+    <message>
+        <source>Top Rated Movies</source>
+        <translation>Filmes mais bem avaliados</translation>
+    </message>
+    <message>
+        <source>Top Rated TV</source>
+        <translation>TV mais bem avaliada</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Guia</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Filmes populares</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Séries populares</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Solicitações</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Tendências</translation>
+    </message>
 </context>
 </TS>

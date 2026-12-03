@@ -319,7 +319,7 @@
     </message>
     <message>
         <source>Live</source>
-        <translation>BO</translation>
+        <translation>Live</translation>
         <extracomment>If TV Show is being broadcast live (not pre-recorded)</extracomment>
     </message>
     <message>
@@ -848,7 +848,7 @@
     </message>
     <message>
         <source>Show Technical Details</source>
-        <translation>Visa tekniska detaljer?</translation>
+        <translation>Visa tekniska detaljer</translation>
     </message>
     <message>
         <source>Show codec, resolution, and stream information in banner summary</source>
@@ -1088,7 +1088,7 @@
     </message>
     <message>
         <source>Unwatched</source>
-        <translation>Osedda</translation>
+        <translation>Ospelad</translation>
     </message>
     <message>
         <source>Up Next</source>
@@ -3156,7 +3156,7 @@
     </message>
     <message>
         <source>Show a second subtitle track at the same time. The subtitle menu then asks for the primary or secondary track first</source>
-        <translation>Visa ett andra undertextspår samtidigt. I undertextmenyn frågas man då först vilket spår som ska vara det primära och vilket det sekundära.</translation>
+        <translation>Visa ett andra undertextspår samtidigt. I undertextmenyn frågas man då först vilket spår som ska vara det primära och vilket det sekundära</translation>
     </message>
     <message>
         <source>New Release Banner</source>
@@ -3620,7 +3620,7 @@
     </message>
     <message>
         <source>How long after an episode airs it still counts as new.</source>
-        <translation>Hur länge efter att ett avsnitt har sänts räknas det fortfarande som nytt?</translation>
+        <translation>Hur länge efter att ett avsnitt har sänts räknas det fortfarande som nytt.</translation>
     </message>
     <message>
         <source>New Series</source>
@@ -3725,6 +3725,2695 @@
     <message>
         <source>Critic Rating</source>
         <translation>Kritikerbetyg</translation>
+    </message>
+    <message>
+        <source>Enter your PIN to restore the full app</source>
+        <translation>Ange din PIN-kod för att återställa hela appen</translation>
+    </message>
+    <message>
+        <source>Exit Kids Mode</source>
+        <translation>Avsluta barnläget</translation>
+    </message>
+    <message>
+        <source>Kids Mode</source>
+        <translation>Barnläge</translation>
+    </message>
+    <message>
+        <source>Simplify the app and lock the way out with a PIN</source>
+        <translation>Förenkla appen och lås utgången med en PIN-kod</translation>
+    </message>
+    <message>
+        <source>Direct playing</source>
+        <translation>Direktuppspelning</translation>
+    </message>
+    <message>
+        <source>Writer</source>
+        <translation>Författare</translation>
+    </message>
+    <message>
+        <source>Remove from Collection</source>
+        <translation>Ta bort från samlingen</translation>
+    </message>
+    <message>
+        <source>Remove {item} from {collection}? The item stays in your library.</source>
+        <translation>Ta bort {item} från {collection}? Objektet finns kvar i ditt bibliotek.</translation>
+    </message>
+    <message>
+        <source>Blocking a rating also blocks everything stronger than it.</source>
+        <translation>Om man blockerar ett betyg blockeras även alla betyg som är högre än det.</translation>
+    </message>
+    <message>
+        <source>Only blocks itself</source>
+        <translation>Blockerar endast sig själv</translation>
+    </message>
+    <message>
+        <source>This isn&apos;t available</source>
+        <translation>Det här finns inte tillgängligt</translation>
+    </message>
+    <message>
+        <source>Show the Live TV button in the navigation bar when the server has a Live TV library</source>
+        <translation>Visa knappen ”Live-TV” i navigeringsfältet när servern har ett Live-TV-bibliotek</translation>
+    </message>
+    <message>
+        <source>Absolute</source>
+        <translation>Absolut</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Du</translation>
+    </message>
+    <message>
+        <source>Auto Hide Skip Button</source>
+        <translation>Dölj knappen ”Hoppa över” automatiskt</translation>
+    </message>
+    <message>
+        <source>Automatically dismiss the skip intro and outro button after a few seconds.</source>
+        <translation>Dölj automatiskt knappen för att hoppa över intro och outro efter några sekunder.</translation>
+    </message>
+    <message>
+        <source>Choose how many Since You Watched rows to display (1-5)</source>
+        <translation>Välj hur många rader från ”Sedan du tittade på” som ska visas (1–5)</translation>
+    </message>
+    <message>
+        <source>Choose type of items to recommend</source>
+        <translation>Välj vilken typ av artiklar som ska rekommenderas</translation>
+    </message>
+    <message>
+        <source>Choose which source item to base recommendations on</source>
+        <translation>Välj vilket källobjekt rekommendationerna ska baseras på</translation>
+    </message>
+    <message>
+        <source>Display Studio Row</source>
+        <translation>Display Studio-rad</translation>
+    </message>
+    <message>
+        <source>Display customizable posters that expand on focus. Disable to always show landscape thumbnail.</source>
+        <translation>Visa anpassningsbara affischer som fördjupar fokusområdet. Inaktivera för att alltid visa miniatyrbilder i liggande format.</translation>
+    </message>
+    <message>
+        <source>Expand TV shows to display each episode separately.</source>
+        <translation>Visa TV-serier i utökat läge för att visa varje avsnitt separat.</translation>
+    </message>
+    <message>
+        <source>Include Previously Watched</source>
+        <translation>Inkludera tidigare visade</translation>
+    </message>
+    <message>
+        <source>Include watched items in recommendations</source>
+        <translation>Inkludera titlar som du har sett i rekommendationerna</translation>
+    </message>
+    <message>
+        <source>Number of Rows to Add</source>
+        <translation>Antal rader som ska läggas till</translation>
+    </message>
+    <message>
+        <source>Recommendation Source</source>
+        <translation>Källa till rekommendationen</translation>
+    </message>
+    <message>
+        <source>Show Individual Episodes</source>
+        <translation>Visa enskilda avsnitt</translation>
+    </message>
+    <message>
+        <source>Show Studio row in Home Sections.</source>
+        <translation>Visa raden ”Studio” under ”Hem”-avsnitten.</translation>
+    </message>
+    <message>
+        <source>Sort Collections rows in ascending or descending order.</source>
+        <translation>Sortera raderna i samlingarna i stigande eller fallande ordning.</translation>
+    </message>
+    <message>
+        <source>Source Item</source>
+        <translation>Källobjekt</translation>
+    </message>
+    <message>
+        <source>Source Type</source>
+        <translation>Källtyp</translation>
+    </message>
+    <message>
+        <source>Titles Under Posters</source>
+        <translation>Rubriker under affischer</translation>
+    </message>
+    <message>
+        <source>Show each item&apos;s title and details below its artwork in library grids.</source>
+        <translation>Visa varje objekts titel och information under dess omslagsbild i bibliotekets rutnät.</translation>
+    </message>
+    <message>
+        <source>Date Format</source>
+        <translation>Datumformat</translation>
+    </message>
+    <message>
+        <source>Choose between month-day, day-month, or locale default for calendar and release dates</source>
+        <translation>Välj mellan månad-dag, dag-månad eller lokala standardinställningar för kalender- och utgivningsdatum</translation>
+    </message>
+    <message>
+        <source>Locale Default</source>
+        <translation>Standardinställning för språk</translation>
+    </message>
+    <message>
+        <source>Month / Day (Nov 10)</source>
+        <translation>Månad / Dag (10 nov)</translation>
+    </message>
+    <message>
+        <source>Day / Month (10 Nov)</source>
+        <translation>Dag / Månad (10 nov)</translation>
+    </message>
+    <message>
+        <source>Continue Reading</source>
+        <translation>Fortsätt läsa</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes</source>
+        <translation>Nyligen släppta avsnitt</translation>
+    </message>
+    <message>
+        <source>No one left to add.</source>
+        <translation>Det finns ingen kvar att lägga till.</translation>
+    </message>
+    <message>
+        <source>Achievement Badges</source>
+        <translation>Prestationsmärken</translation>
+    </message>
+    <message>
+        <source>Adds a button to the menu for messages sent by your server admin</source>
+        <translation>Lägger till en knapp i menyn för meddelanden som skickats av din serveradministratör</translation>
+    </message>
+    <message>
+        <source>And plenty more</source>
+        <translation>Och mycket mer</translation>
+    </message>
+    <message>
+        <source>Artwork, one play button and the episodes.</source>
+        <translation>Omslagsbild, en uppspelningsknapp och avsnitten.</translation>
+    </message>
+    <message>
+        <source>Avatars</source>
+        <translation>Avatarer</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Märken</translation>
+    </message>
+    <message>
+        <source>Badges unlocked</source>
+        <translation>Upplåsta märken</translation>
+    </message>
+    <message>
+        <source>Badges, ranks and quests earned from what you watch</source>
+        <translation>Märken, rangar och uppdrag som du tjänar in genom det du tittar på</translation>
+    </message>
+    <message>
+        <source>Best combo</source>
+        <translation>Bästa kombinationen</translation>
+    </message>
+    <message>
+        <source>Best login streak</source>
+        <translation>Längsta inloggningssviten</translation>
+    </message>
+    <message>
+        <source>Best watch streak</source>
+        <translation>Längsta raden av tittande</translation>
+    </message>
+    <message>
+        <source>Bests</source>
+        <translation>Bäst</translation>
+    </message>
+    <message>
+        <source>Buy this?</source>
+        <translation>Ska jag köpa den här?</translation>
+    </message>
+    <message>
+        <source>Cinematic, with tabs for cast and extras.</source>
+        <translation>Filmisk, med flikar för skådespelare och statister.</translation>
+    </message>
+    <message>
+        <source>Compact. More rows on screen at once.</source>
+        <translation>Kompakt. Fler rader syns på skärmen samtidigt.</translation>
+    </message>
+    <message>
+        <source>Could not buy that.</source>
+        <translation>Det kunde jag inte gå med på.</translation>
+    </message>
+    <message>
+        <source>Days signed in</source>
+        <translation>Antal inloggningsdagar</translation>
+    </message>
+    <message>
+        <source>Days watched</source>
+        <translation>Antal visningsdagar</translation>
+    </message>
+    <message>
+        <source>Decades watched</source>
+        <translation>Årtionden har gått</translation>
+    </message>
+    <message>
+        <source>Double Credit</source>
+        <translation>Dubbel poäng</translation>
+    </message>
+    <message>
+        <source>Doubles score for an hour. Using it again restarts the hour.</source>
+        <translation>Poängen i dubbelspel räknas under en timme. Om du använder funktionen igen startar timmen om från början.</translation>
+    </message>
+    <message>
+        <source>Early morning sessions</source>
+        <translation>Träningspass tidigt på morgonen</translation>
+    </message>
+    <message>
+        <source>Habits</source>
+        <translation>Vanor</translation>
+    </message>
+    <message>
+        <source>Hours</source>
+        <translation>Öppettider</translation>
+    </message>
+    <message>
+        <source>Hidden achievement</source>
+        <translation>Dold prestation</translation>
+    </message>
+    <message>
+        <source>Hours watched</source>
+        <translation>Antal timmar som tittats på</translation>
+    </message>
+    <message>
+        <source>How should a movie or show look when you open it?</source>
+        <translation>Hur ska en film eller en serie se ut när man öppnar den?</translation>
+    </message>
+    <message>
+        <source>Libraries visited</source>
+        <translation>Besökta bibliotek</translation>
+    </message>
+    <message>
+        <source>Library completion</source>
+        <translation>Bibliotekets färdigställande</translation>
+    </message>
+    <message>
+        <source>Loadout</source>
+        <translation>Utrustning</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>Låst</translation>
+    </message>
+    <message>
+        <source>Longest single item</source>
+        <translation>Den längsta enskilda artikeln</translation>
+    </message>
+    <message>
+        <source>Mark all as read</source>
+        <translation>Markera alla som lästa</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Meddelanden</translation>
+    </message>
+    <message>
+        <source>Month</source>
+        <translation>Månad</translation>
+    </message>
+    <message>
+        <source>Most common badge</source>
+        <translation>Vanligaste märket</translation>
+    </message>
+    <message>
+        <source>Most episodes in a day</source>
+        <translation>Flest avsnitt per dag</translation>
+    </message>
+    <message>
+        <source>Most films in a day</source>
+        <translation>Flest filmer på en dag</translation>
+    </message>
+    <message>
+        <source>Score bank</source>
+        <translation>Poängbank</translation>
+    </message>
+    <message>
+        <source>Score earned</source>
+        <translation>Uppnått poängantal</translation>
+    </message>
+    <message>
+        <source>Score to spend and the boosts you hold</source>
+        <translation>Poäng att spendera och de förstärkningar du har</translation>
+    </message>
+    <message>
+        <source>Smart Search</source>
+        <translation>Smart sökning</translation>
+    </message>
+    <message>
+        <source>Add as friend</source>
+        <translation>Lägg till som vän</translation>
+    </message>
+    <message>
+        <source>Input</source>
+        <translation>Inmatning</translation>
+    </message>
+    <message>
+        <source>Points, and two more segments.</source>
+        <translation>Poäng och ytterligare två avsnitt.</translation>
+    </message>
+    <message>
+        <source>Remove Request</source>
+        <translation>Begäran om borttagning</translation>
+    </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>Topp Barstil</translation>
+    </message>
+    <message>
+        <source>Sidebar Style</source>
+        <translation>Sidfältets utseende</translation>
+    </message>
+    <message>
+        <source>Tabline</source>
+        <translation>Tabellrubrik</translation>
+    </message>
+    <message>
+        <source>Atlas</source>
+        <translation>Atlas</translation>
+    </message>
+    <message>
+        <source>Reel</source>
+        <translation>Reel</translation>
+    </message>
+    <message>
+        <source>Mosaic</source>
+        <translation>Mosaic</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>Tablå</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>Populära filmer</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>Populär serie</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>Förfrågningar</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>Trendigt</translation>
+    </message>
+    <message>
+        <source>Score</source>
+        <translation>Poäng</translation>
+    </message>
+    <message>
+        <source>The avatar and title on your profile</source>
+        <translation>Avataren och titeln på din profil</translation>
+    </message>
+    <message>
+        <source>Your records and how the server is doing</source>
+        <translation>Dina loggar och hur servern fungerar</translation>
+    </message>
+    <message>
+        <source>When you watch</source>
+        <translation>När du tittar på</translation>
+    </message>
+    <message>
+        <source>Weekend sessions</source>
+        <translation>Helgkurser</translation>
+    </message>
+    <message>
+        <source>Variety</source>
+        <translation>Variation</translation>
+    </message>
+    <message>
+        <source>This server</source>
+        <translation>Den här servern</translation>
+    </message>
+    <message>
+        <source>Suggested items to watch</source>
+        <translation>Förslag på saker att titta på</translation>
+    </message>
+    <message>
+        <source>The next thing you finish counts twice towards badges.</source>
+        <translation>Nästa uppgift du slutför räknas dubbelt när det gäller märken.</translation>
+    </message>
+    <message>
+        <source>Top actors</source>
+        <translation>Toppskådespelare</translation>
+    </message>
+    <message>
+        <source>Top directors</source>
+        <translation>Toppregissörer</translation>
+    </message>
+    <message>
+        <source>Top rank reached</source>
+        <translation>Högsta nådda placering</translation>
+    </message>
+    <message>
+        <source>Unlocked</source>
+        <translation>Upplåst</translation>
+    </message>
+    <message>
+        <source>Use this power-up?</source>
+        <translation>Ska jag använda den här power-upen?</translation>
+    </message>
+    <message>
+        <source>Used this week, comes back Monday UTC</source>
+        <translation>Används den här veckan, kommer tillbaka på måndag (UTC)</translation>
+    </message>
+    <message>
+        <source>Used today, comes back at midnight UTC</source>
+        <translation>Används idag, återlämnas vid midnatt UTC</translation>
+    </message>
+    <message>
+        <source>Audio &amp; Subtitles</source>
+        <translation>Ljud och undertexter</translation>
+    </message>
+    <message>
+        <comment>Title of Tab for options to filter library content</comment>
+        <source>TAB_FILTER</source>
+        <translation>Filter</translation>
+    </message>
+    <message>
+        <source>Week</source>
+        <translation>Vecka</translation>
+    </message>
+    <message>
+        <source>What the server has unlocked lately</source>
+        <translation>Vad servern har låst upp på sistone</translation>
+    </message>
+    <message>
+        <source>What you watched recently</source>
+        <translation>Vad du har tittat på nyligen</translation>
+    </message>
+    <message>
+        <source>Where should navigation go?</source>
+        <translation>Var ska navigeringsknappen placeras?</translation>
+    </message>
+    <message>
+        <source>Up and down to preview · OK to choose · Back twice to skip</source>
+        <translation>Upp och ner för att förhandsgranska · OK för att välja · Två gånger tillbaka för att hoppa över</translation>
+    </message>
+    <message>
+        <source>Navigation Bar</source>
+        <translation>Navigeringsfält</translation>
+    </message>
+    <message>
+        <source>Details Page</source>
+        <translation>Detaljsida</translation>
+    </message>
+    <message>
+        <source>Tabs across the top of the screen.</source>
+        <translation>Flikar längst upp på skärmen.</translation>
+    </message>
+    <message>
+        <source>A slim rail of icons down the left side.</source>
+        <translation>En smal rad med ikoner längs vänster sida.</translation>
+    </message>
+    <message>
+        <source>Large artwork with the title, details and overview laid over it.</source>
+        <translation>Ett stort konstverk med titel, detaljer och översikt placerade ovanpå det.</translation>
+    </message>
+    <message>
+        <source>Large artwork led by a big title logo.</source>
+        <translation>Ett stort konstverk med en stor titellogotyp i centrum.</translation>
+    </message>
+    <message>
+        <source>Titles shelved as book spines, with the featured one face out.</source>
+        <translation>Titlarna är placerade på hyllan med bokryggarna utåt, och den utvalda boken är vänd med framsidan utåt.</translation>
+    </message>
+    <message>
+        <source>The featured title opened up, with the next few lined up beside it.</source>
+        <translation>Den utvalda titeln öppnades, och de följande stod uppradade bredvid den.</translation>
+    </message>
+    <message>
+        <source>A shorter banner above your rows, so more of them fit on screen.</source>
+        <translation>En smalare banner ovanför raderna, så att fler av dem får plats på skärmen.</translation>
+    </message>
+    <message>
+        <source>Artwork first in a framed panel, with your rows right underneath.</source>
+        <translation>Konstverket placeras först i en inramad panel, med dina rader direkt under.</translation>
+    </message>
+    <message>
+        <source>No featured area. Home opens straight onto your rows.</source>
+        <translation>Inget särskilt utrymme. Från hallen kommer man direkt ut till raderna.</translation>
+    </message>
+    <message>
+        <source>Everything centred in one stack.</source>
+        <translation>Allt samlat i en enda stapel.</translation>
+    </message>
+    <message>
+        <source>Hero-first, with pop-up cards for cast and extras.</source>
+        <translation>Hjälten i fokus, med popup-kort för skådespelare och statister.</translation>
+    </message>
+    <message>
+        <source>Full-screen, with sections stacked instead of tabs.</source>
+        <translation>Helskärm, där avsnitten visas staplade istället för som flikar.</translation>
+    </message>
+    <message>
+        <source>The title centered over a full screen backdrop, with everything else down the page.</source>
+        <translation>Rubriken var centrerad mot en bakgrund som sträckte sig över hela skärmen, medan allt annat var placerat längre ner på sidan.</translation>
+    </message>
+    <message>
+        <source>A drawer over the screen you were on, with play and the basics, and the full page a press away.</source>
+        <translation>En meny ovanför den skärm du befann dig på, med uppspelningsknappen och de grundläggande funktionerna, och hela sidan bara ett tryck bort.</translation>
+    </message>
+    <message>
+        <source>The title in a glass window over its blurred art, with tabs under the buttons.</source>
+        <translation>Titeln i ett glasfönster ovanför den suddiga konstbilden, med flikar under knapparna.</translation>
+    </message>
+    <message>
+        <source>The poster up front, with play under it and the details beside it.</source>
+        <translation>Affischen längst fram, med programmet under och informationen bredvid.</translation>
+    </message>
+    <message>
+        <source>Year</source>
+        <translation>År</translation>
+    </message>
+    <message>
+        <source>Ends at</source>
+        <translation>Slutar vid</translation>
+    </message>
+    <message>
+        <source>Released</source>
+        <translation>Släppt</translation>
+    </message>
+    <message>
+        <source>min</source>
+        <translation>min</translation>
+    </message>
+    <message>
+        <source>Bold Text</source>
+        <translation>Fet text</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Aktuell</translation>
+    </message>
+    <message>
+        <source>Skip Intro</source>
+        <translation>Hoppa över introduktionen</translation>
+    </message>
+    <message>
+        <source>Server Order</source>
+        <translation>Serverbeställning</translation>
+    </message>
+    <message>
+        <source>You&apos;re set. Here&apos;s what else is in here.</source>
+        <translation>Nu är du klar. Här är vad mer som finns här inne.</translation>
+    </message>
+    <message>
+        <source>{rating} / 10</source>
+        <translation>{rating} / 10</translation>
+    </message>
+    <message>
+        <source>ASS/SSA subtitles require transcoding because direct play is turned off.</source>
+        <translation>Undertexter i ASS/SSA-format måste omkodas eftersom direktuppspelning är inaktiverad.</translation>
+    </message>
+    <message>
+        <source>Video dynamic range (e.g. Dolby Vision / HDR) is not supported by this display.</source>
+        <translation>Dynamiskt omfång för video (t.ex. Dolby Vision/HDR) stöds inte av denna skärm.</translation>
+    </message>
+    <message>
+        <source>Audio sample rate is not supported.</source>
+        <translation>Ljudsamplingsfrekvens stöds inte.</translation>
+    </message>
+    <message>
+        <source>Audio bit depth is not supported.</source>
+        <translation>Ljudets bitdjup stöds inte.</translation>
+    </message>
+    <message>
+        <source>Video reference frames exceed player limits.</source>
+        <translation>Antalet referensramar i videon överskrider spelarens gränser.</translation>
+    </message>
+    <message>
+        <source>Anamorphic video is not supported.</source>
+        <translation>Anamorfisk video stöds inte.</translation>
+    </message>
+    <message>
+        <source>Interlaced video is not supported.</source>
+        <translation>Interlaced-video stöds inte.</translation>
+    </message>
+    <message>
+        <source>Secondary audio stream requires transcoding.</source>
+        <translation>Den sekundära ljudströmmen måste omkodas.</translation>
+    </message>
+    <message>
+        <source>Direct play is not supported for this media format.</source>
+        <translation>Direktuppspelning stöds inte för detta medieformat.</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Lås upp</translation>
+    </message>
+    <message>
+        <source>Choose how you&apos;d like to connect.</source>
+        <translation>Välj hur du vill ansluta.</translation>
+    </message>
+    <message>
+        <source>Jellyfin, Emby or Silo on your network or online</source>
+        <translation>Jellyfin, Emby eller Silo i ditt nätverk eller online</translation>
+    </message>
+    <message>
+        <source>The same address you&apos;d open in a browser, including the port.</source>
+        <translation>Samma adress som du skulle öppna i en webbläsare, inklusive portnumret.</translation>
+    </message>
+    <message>
+        <source>Check the address and port, and that the server is running.</source>
+        <translation>Kontrollera adressen och porten, samt att servern är igång.</translation>
+    </message>
+    <message>
+        <source>Server found</source>
+        <translation>Servern hittades</translation>
+    </message>
+    <message>
+        <source>Continue to choose who&apos;s signing in.</source>
+        <translation>Fortsätt att välja vem som ska logga in.</translation>
+    </message>
+    <message>
+        <source>Use a different address</source>
+        <translation>Använd en annan adress</translation>
+    </message>
+    <message>
+        <source>Separate HDR Style</source>
+        <translation>Separat HDR-stil</translation>
+    </message>
+    <message>
+        <source>Music Video Playlists</source>
+        <translation>Spellistor med musikvideor</translation>
+    </message>
+    <message>
+        <source>Search using OpenSubtitles</source>
+        <translation>Sök med OpenSubtitles</translation>
+    </message>
+    <message>
+        <source>SDH</source>
+        <translation>SDH</translation>
+    </message>
+    <message>
+        <source>Subtitled</source>
+        <translation>Med undertexter</translation>
+    </message>
+    <message>
+        <source>More episodes</source>
+        <translation>Fler avsnitt</translation>
+    </message>
+    <message>
+        <source>Playback languages</source>
+        <translation>Språk för uppspelning</translation>
+    </message>
+    <message>
+        <source>Optional</source>
+        <translation>Valfritt</translation>
+    </message>
+    <message>
+        <source>Show a notification when you unlock a badge</source>
+        <translation>Visa ett meddelande när du låser upp en utmärkelse</translation>
+    </message>
+    <message>
+        <source>Could not save your settings.</source>
+        <translation>Det gick inte att spara dina inställningar.</translation>
+    </message>
+    <message>
+        <source>Achievement unlocked</source>
+        <translation>Prestation upplåst</translation>
+    </message>
+    <message>
+        <source>Friends and chat from the Achievement Badges plugin</source>
+        <translation>Vänner och chatt – från tillägget ”Achievement Badges”</translation>
+    </message>
+    <message>
+        <source>Add friends</source>
+        <translation>Lägg till vänner</translation>
+    </message>
+    <message>
+        <source>Privacy</source>
+        <translation>Integritet</translation>
+    </message>
+    <message>
+        <source>New group</source>
+        <translation>Ny grupp</translation>
+    </message>
+    <message>
+        <source>Add people</source>
+        <translation>Lägg till personer</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t work. Try again in a moment.</source>
+        <translation>Det gick inte. Försök igen om en stund.</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <source>Could not load this. Check your connection and try again.</source>
+        <translation>Det gick inte att ladda detta. Kontrollera din anslutning och försök igen.</translation>
+    </message>
+    <message>
+        <source>Find people on this server</source>
+        <translation>Hitta personer på den här servern</translation>
+    </message>
+    <message>
+        <source>What your friends can see</source>
+        <translation>Vad dina vänner kan se</translation>
+    </message>
+    <message>
+        <source>No friends yet. Add people from this server to see them here.</source>
+        <translation>Inga vänner än. Lägg till personer från den här servern för att se dem här.</translation>
+    </message>
+    <message>
+        <source>Showcase</source>
+        <translation>Utställning</translation>
+    </message>
+    <message>
+        <source>Remove friend</source>
+        <translation>Ta bort vän</translation>
+    </message>
+    <message>
+        <source>Unblock</source>
+        <translation>Avblockera</translation>
+    </message>
+    <message>
+        <source>No friend requests.</source>
+        <translation>Inga vänförfrågningar.</translation>
+    </message>
+    <message>
+        <source>Waiting for you</source>
+        <translation>Väntar på dig</translation>
+    </message>
+    <message>
+        <source>Accept</source>
+        <translation>Godkänn</translation>
+    </message>
+    <message>
+        <source>Sent by you</source>
+        <translation>Skickat av dig</translation>
+    </message>
+    <message>
+        <source>Cancel request</source>
+        <translation>Avbryt begäran</translation>
+    </message>
+    <message>
+        <source>Search people</source>
+        <translation>Sök efter personer</translation>
+    </message>
+    <message>
+        <source>No one matches that name.</source>
+        <translation>Det finns ingen som heter så.</translation>
+    </message>
+    <message>
+        <source>Blocked users</source>
+        <translation>Blockerade användare</translation>
+    </message>
+    <message>
+        <source>Friends always see you as offline</source>
+        <translation>Dina vänner ser dig alltid som offline</translation>
+    </message>
+    <message>
+        <source>Friends still see you online, but not what&apos;s playing</source>
+        <translation>Dina vänner ser fortfarande att du är online, men inte vad du spelar</translation>
+    </message>
+    <message>
+        <source>Friends won&apos;t see what you watched last while you&apos;re offline</source>
+        <translation>Dina vänner kommer inte att kunna se vad du tittade på senast när du är offline</translation>
+    </message>
+    <message>
+        <source>Show a banner when a friend messages you</source>
+        <translation>Visa en banner när en vän skickar ett meddelande till dig</translation>
+    </message>
+    <message>
+        <source>Start a chat with a friend</source>
+        <translation>Starta en chatt med en vän</translation>
+    </message>
+    <message>
+        <source>Chat with several friends at once</source>
+        <translation>Chatta med flera vänner samtidigt</translation>
+    </message>
+    <message>
+        <source>No messages yet.</source>
+        <translation>Inga meddelanden än.</translation>
+    </message>
+    <message>
+        <source>Pick at least two friends</source>
+        <translation>Välj minst två vänner</translation>
+    </message>
+    <message>
+        <source>edited</source>
+        <translation>redigerad</translation>
+    </message>
+    <message>
+        <source>Seen</source>
+        <translation>Sett</translation>
+    </message>
+    <message>
+        <source>Sent</source>
+        <translation>Skickat</translation>
+    </message>
+    <message>
+        <source>Delete this message for everyone?</source>
+        <translation>Ska det här meddelandet raderas för alla?</translation>
+    </message>
+    <message>
+        <source>Editing message</source>
+        <translation>Redigera meddelande</translation>
+    </message>
+    <message>
+        <source>Write a message</source>
+        <translation>Skriv ett meddelande</translation>
+    </message>
+    <message>
+        <source>Owner</source>
+        <translation>Ägare</translation>
+    </message>
+    <message>
+        <source>Remove admin</source>
+        <translation>Ta bort administratör</translation>
+    </message>
+    <message>
+        <source>Make admin</source>
+        <translation>Skapa administratör</translation>
+    </message>
+    <message>
+        <source>Remove from group</source>
+        <translation>Ta bort från gruppen</translation>
+    </message>
+    <message>
+        <source>Clear conversation</source>
+        <translation>Tydlig konversation</translation>
+    </message>
+    <message>
+        <source>Leave this group? Someone will have to add you back to rejoin.</source>
+        <translation>Vill du lämna den här gruppen? Då måste någon lägga till dig igen för att du ska kunna gå med igen.</translation>
+    </message>
+    <message>
+        <source>Delete every message in this chat for everyone in it?</source>
+        <translation>Vill du radera alla meddelanden i den här chatten för alla deltagare?</translation>
+    </message>
+    <message>
+        <source>Cinema Mode Skip Button</source>
+        <translation>Knapp för att hoppa över i biografläge</translation>
+    </message>
+    <message>
+        <source>Show a Skip button during Cinema Mode trailers, commercials, and other pre-rolls.</source>
+        <translation>Visa en ”Hoppa över”-knapp under trailrar, reklamfilmer och andra pre-rolls i biografläge.</translation>
+    </message>
+    <message>
+        <source>Settings Sync</source>
+        <translation>Synkronisering av inställningar</translation>
+    </message>
+    <message>
+        <source>Above bar, center</source>
+        <translation>Ovanför stapeln, i mitten</translation>
+    </message>
+    <message>
+        <source>Above bar, left</source>
+        <translation>Ovanför stapeln, till vänster</translation>
+    </message>
+    <message>
+        <source>Above bar, right</source>
+        <translation>Ovanför stapeln, till höger</translation>
+    </message>
+    <message>
+        <source>Audio Stream</source>
+        <translation>Ljudström</translation>
+    </message>
+    <message>
+        <source>Below bar, center</source>
+        <translation>Under stapeln, i mitten</translation>
+    </message>
+    <message>
+        <source>Below bar, left</source>
+        <translation>Under stapeln, till vänster</translation>
+    </message>
+    <message>
+        <source>Below bar, right</source>
+        <translation>Under stapeln, till höger</translation>
+    </message>
+    <message>
+        <source>Choose what is shown here, or hide it.</source>
+        <translation>Välj vad som ska visas här, eller dölj det.</translation>
+    </message>
+    <message>
+        <source>Choose what is shown on the right side of the music progress bar.</source>
+        <translation>Välj vad som ska visas till höger om musikens förloppsindikator.</translation>
+    </message>
+    <message>
+        <source>Choose which time labels appear around the playback progress bar.</source>
+        <translation>Välj vilka tidsmarkeringar som ska visas runt uppspelningsindikatorn.</translation>
+    </message>
+    <message>
+        <source>Controls, seeking, player buttons, and trick play</source>
+        <translation>Kontroller, sökning, spelarknappar och trickspel</translation>
+    </message>
+    <message>
+        <source>Details Screen Backdrop</source>
+        <translation>Bakgrund på detaljsidan</translation>
+    </message>
+    <message>
+        <source>Hide Media Description</source>
+        <translation>Dölj mediebeskrivningen</translation>
+    </message>
+    <message>
+        <source>Hide the movie or episode descriptive text.</source>
+        <translation>Dölj beskrivningen av filmen eller avsnittet.</translation>
+    </message>
+    <message>
+        <source>Home Screen Backdrop</source>
+        <translation>Bakgrund på startskärmen</translation>
+    </message>
+    <message>
+        <source>Corner</source>
+        <translation>Hörn</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Topp</translation>
+    </message>
+    <message>
+        <source>Library Backdrops</source>
+        <translation>Biblioteksbakgrunder</translation>
+    </message>
+    <message>
+        <source>Moonbase plugin sync and customization profiles</source>
+        <translation>Synkroniserings- och anpassningsprofiler för Moonbase-tillägget</translation>
+    </message>
+    <message>
+        <source>Music Player</source>
+        <translation>Musikspelare</translation>
+    </message>
+    <message>
+        <source>Navigation, home screen, libraries, details page, and themes</source>
+        <translation>Navigering, startskärm, bibliotek, informationssida och teman</translation>
+    </message>
+    <message>
+        <source>Run setup again</source>
+        <translation>Kör installationsprogrammet igen</translation>
+    </message>
+    <message>
+        <source>Show Friends Button</source>
+        <translation>Knappen ”Visa vänner”</translation>
+    </message>
+    <message>
+        <source>Show Messages Button</source>
+        <translation>Knappen ”Visa meddelanden”</translation>
+    </message>
+    <message>
+        <source>Sign-in, PIN code, Kids Mode, parental controls, and settings sync</source>
+        <translation>Inloggning, PIN-kod, barnläge, föräldrakontroll och synkronisering av inställningar</translation>
+    </message>
+    <message>
+        <source>Sort Audio rows in ascending or descending order.</source>
+        <translation>Sortera ljudraderna i stigande eller fallande ordning.</translation>
+    </message>
+    <message>
+        <source>Turn rows on or off and change their order</source>
+        <translation>Aktivera eller inaktivera rader och ändra deras ordning</translation>
+    </message>
+    <message>
+        <source>Rows</source>
+        <translation>Rader</translation>
+    </message>
+    <message>
+        <source>Channel</source>
+        <translation>Kanal</translation>
+    </message>
+    <message>
+        <source>Program</source>
+        <translation>Program</translation>
+    </message>
+    <message>
+        <source>Why</source>
+        <translation>Varför</translation>
+    </message>
+    <message>
+        <source>Quality Limit</source>
+        <translation>Kvalitetsgräns</translation>
+    </message>
+    <message>
+        <source>Frame Rate</source>
+        <translation>Bildfrekvens</translation>
+    </message>
+    <message>
+        <source>Delivery</source>
+        <translation>Leverans</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Fil</translation>
+    </message>
+    <message>
+        <source>Technical</source>
+        <translation>Tekniskt</translation>
+    </message>
+    <message>
+        <source>Device</source>
+        <translation>Enhet</translation>
+    </message>
+    <message>
+        <source>5.1 surround</source>
+        <translation>5.1 surround</translation>
+    </message>
+    <message>
+        <source>7.1 surround</source>
+        <translation>7.1 surround</translation>
+    </message>
+    <message>
+        <source>{count} channels</source>
+        <translation>{count} kanaler</translation>
+    </message>
+    <message>
+        <source>Burned in by the server</source>
+        <translation>Inbränt av servern</translation>
+    </message>
+    <message>
+        <source>{value} (original {original})</source>
+        <translation>{value} (original {original})</translation>
+    </message>
+    <message>
+        <source>{value} (converted from {source})</source>
+        <translation>{value} (omräknat från {source})</translation>
+    </message>
+    <message>
+        <source>Playing the original file as is.</source>
+        <translation>Spelar upp originalfilen som den är.</translation>
+    </message>
+    <message>
+        <source>The server is repackaging the file without converting it.</source>
+        <translation>Servern packar om filen utan att konvertera den.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video so this device can play it.</source>
+        <translation>Servern konverterar videon så att den här enheten kan spela upp den.</translation>
+    </message>
+    <message>
+        <source>The server is converting the audio so this device can play it.</source>
+        <translation>Servern omvandlar ljudet så att den här enheten kan spela upp det.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video and audio so this device can play it.</source>
+        <translation>Servern konverterar video- och ljudfilen så att den här enheten kan spela upp den.</translation>
+    </message>
+    <message>
+        <source>The server is converting this file so this device can play it.</source>
+        <translation>Servern konverterar den här filen så att den här enheten kan spela upp den.</translation>
+    </message>
+    <message>
+        <source>Transcoding is forced in settings</source>
+        <translation>Omkodning tvingas fram i inställningarna</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play this file type</source>
+        <translation>Den här enheten kan inte spela upp den här filtypen</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play this video format</source>
+        <translation>Den här enheten kan inte spela upp det här videoformatet</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t display this HDR format</source>
+        <translation>Den här enheten kan inte visa det här HDR-formatet</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play this audio format</source>
+        <translation>Den här enheten kan inte spela upp det här ljudformatet</translation>
+    </message>
+    <message>
+        <source>Subtitles are being burned into the video</source>
+        <translation>Undertexterna bränns in i videon</translation>
+    </message>
+    <message>
+        <source>The file couldn&apos;t be played directly</source>
+        <translation>Filen kunde inte spelas upp direkt</translation>
+    </message>
+    <message>
+        <source>{bitrate} is above the {limit} streaming limit</source>
+        <translation>{bitrate} överskrider strömningsgränsen {limit}</translation>
+    </message>
+    <message>
+        <source>The bitrate is above the streaming limit</source>
+        <translation>Bithastigheten överskrider gränsen för strömning</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t open {container} files</source>
+        <translation>Den här enheten kan inte öppna {container}-filer</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {codec} video</source>
+        <translation>Den här enheten kan inte spela upp video i {codec}</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {codec} {profile} video</source>
+        <translation>Den här enheten kan inte spela upp video i {codec} {profile}</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {codec} level {level} video</source>
+        <translation>Den här enheten kan inte spela upp video med {codec} på nivå {level}</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {bits}-bit video</source>
+        <translation>Den här enheten kan inte spela upp {bits}-bitars video</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {resolution} video</source>
+        <translation>Den här enheten kan inte spela upp {resolution} video</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t display {range}</source>
+        <translation>Den här enheten kan inte visa {range}</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {format} audio</source>
+        <translation>Den här enheten kan inte spela upp ljud i {format}</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {fullFormat}</source>
+        <translation>Den här enheten kan inte spela upp {fullFormat}</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {channels} audio</source>
+        <translation>Den här enheten kan inte spela upp {channels} ljud</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {rate} kHz audio</source>
+        <translation>Den här enheten kan inte spela upp ljud med {rate} kHz</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {bits}-bit audio</source>
+        <translation>Den här enheten kan inte spela upp {bits}-bitars ljud</translation>
+    </message>
+    <message>
+        <source>The audio track is in a separate file</source>
+        <translation>Ljudspåret finns i en separat fil</translation>
+    </message>
+    <message>
+        <source>This device can only play the first audio track</source>
+        <translation>Den här enheten kan endast spela upp det första ljudspåret</translation>
+    </message>
+    <message>
+        <source>{format} subtitles are being burned into the video</source>
+        <translation>{format} undertexter bränns in i videon</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filter</translation>
+    </message>
+    <message>
+        <source>In Progress</source>
+        <translation>Pågår</translation>
+    </message>
+    <message>
+        <source>Clear Filters</source>
+        <translation>Rensa filter</translation>
+    </message>
+    <message>
+        <source>No tracks match the active filters</source>
+        <translation>Inga spår matchar de aktiva filtren</translation>
+    </message>
+    <message>
+        <source>Live TV Direct Play</source>
+        <translation>Direktsänd TV – direktuppspelning</translation>
+    </message>
+    <message>
+        <source>Group By</source>
+        <translation>Gruppera efter</translation>
+    </message>
+    <message>
+        <source>Music Video</source>
+        <translation>Musikvideo</translation>
+    </message>
+    <message>
+        <source>Folder View</source>
+        <translation>Mappvy</translation>
+    </message>
+    <message>
+        <source>Hide Watch Progress</source>
+        <translation>Dölj framstegsindikatorn</translation>
+    </message>
+    <message>
+        <source>Hide the progress bar on posters you&apos;ve started watching.</source>
+        <translation>Dölj förloppsindikatorn på affischer som du har börjat titta på.</translation>
+    </message>
+    <message>
+        <source>Hide Unwatched Count</source>
+        <translation>Dölj antalet icke-visade</translation>
+    </message>
+    <message>
+        <source>Hide the badge showing how many episodes are left to watch.</source>
+        <translation>Dölj ikonen som visar hur många avsnitt som återstår att titta på.</translation>
+    </message>
+    <message>
+        <source>Length</source>
+        <translation>Längd</translation>
+    </message>
+    <message>
+        <source>Track Number</source>
+        <translation>Spårnummer</translation>
+    </message>
+    <message>
+        <source>Folders First</source>
+        <translation>Mappar först</translation>
+    </message>
+    <message>
+        <source>All Artists</source>
+        <translation>Alla artister</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>Z till A</translation>
+    </message>
+    <message>
+        <source>Filter by Genre</source>
+        <translation>Filtrera efter genre</translation>
+    </message>
+    <message>
+        <source>Open Album</source>
+        <translation>Öppna albumet</translation>
+    </message>
+    <message>
+        <source>All Songs A to Z</source>
+        <translation>Alla låtar från A till Z</translation>
+    </message>
+    <message>
+        <source>Everything</source>
+        <translation>Allt</translation>
+    </message>
+    <message>
+        <source>300 songs at random</source>
+        <translation>300 slumpmässigt valda låtar</translation>
+    </message>
+    <message>
+        <source>Mix</source>
+        <translation>Mix</translation>
+    </message>
+    <message>
+        <source>Most Played</source>
+        <translation>Mest spelade</translation>
+    </message>
+    <message>
+        <source>Your top 100</source>
+        <translation>Dina 100 bästa</translation>
+    </message>
+    <message>
+        <source>Fresh Arrivals</source>
+        <translation>Nyheter</translation>
+    </message>
+    <message>
+        <source>The newest 100 songs</source>
+        <translation>De 100 senaste låtarna</translation>
+    </message>
+    <message>
+        <source>Rediscover</source>
+        <translation>Upptäck på nytt</translation>
+    </message>
+    <message>
+        <source>Favorites you haven&apos;t played lately</source>
+        <translation>Favoriter som du inte har spelat på sistone</translation>
+    </message>
+    <message>
+        <source>Open Playlist</source>
+        <translation>Öppna spellistan</translation>
+    </message>
+    <message>
+        <source>Most Albums</source>
+        <translation>Flest album</translation>
+    </message>
+    <message>
+        <source>Keep as Complete</source>
+        <translation>Håll så komplett som möjligt</translation>
+    </message>
+    <message>
+        <source>Marked as complete</source>
+        <translation>Markerad som slutförd</translation>
+    </message>
+    <message>
+        <source>Unable to mark as complete</source>
+        <translation>Det går inte att markera som slutfört</translation>
+    </message>
+    <message>
+        <source>Incomplete</source>
+        <translation>Ofullständig</translation>
+    </message>
+    <message>
+        <source>No complete showing found</source>
+        <translation>Inga fullständiga visningar hittades</translation>
+    </message>
+    <message>
+        <source>Record {name}</source>
+        <translation>Lagring {name}</translation>
+    </message>
+    <message>
+        <source>Future showing</source>
+        <translation>Kommande föreställningar</translation>
+    </message>
+    <message>
+        <source>Already set to record</source>
+        <translation>Redan inställd på inspelning</translation>
+    </message>
+    <message>
+        <source>Matched by title and description only. Check it&apos;s the same program.</source>
+        <translation>Sökningen baseras endast på titel och beskrivning. Kontrollera att det är samma program.</translation>
+    </message>
+    <message>
+        <source>The descriptions differ, so this may be a different program.</source>
+        <translation>Beskrivningarna skiljer sig åt, så det kan röra sig om ett annat program.</translation>
+    </message>
+    <message>
+        <source>Same episode (S{season}E{episode})</source>
+        <translation>Samma avsnitt (S{season}E{episode})</translation>
+    </message>
+    <message>
+        <source>Also record the future showing to get a complete recording?</source>
+        <translation>Ska man även spela in den kommande visningen för att få en fullständig inspelning?</translation>
+    </message>
+    <message>
+        <source>Record {when} Only</source>
+        <translation>Spara {when} Endast</translation>
+    </message>
+    <message>
+        <source>Record Future Showing Only</source>
+        <translation>Visa endast framtida program</translation>
+    </message>
+    <message>
+        <source>Record Now and {when}</source>
+        <translation>Spela in nu och {when}</translation>
+    </message>
+    <message>
+        <source>Record Now and Future Showing</source>
+        <translation>Spela in nu och framtida visningar</translation>
+    </message>
+    <message>
+        <source>Recording started. A future showing will be recorded too.</source>
+        <translation>Inspelningen har börjat. En framtida visning kommer också att spelas in.</translation>
+    </message>
+    <message>
+        <source>Recording started, but couldn&apos;t request a future showing.</source>
+        <translation>Inspelningen startade, men det gick inte att boka en senare visning.</translation>
+    </message>
+    <message>
+        <source>The future showing will be recorded.</source>
+        <translation>Den kommande visningen kommer att spelas in.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t request the future showing, so nothing will be recorded.</source>
+        <translation>Det gick inte att boka den kommande visningen, så inget kommer att spelas in.</translation>
+    </message>
+    <message>
+        <source>Sorting</source>
+        <translation>Sortering</translation>
+    </message>
+    <message>
+        <source>IMDb Row Sorting</source>
+        <translation>Sortering av rader på IMDb</translation>
+    </message>
+    <message>
+        <source>Sort IMDb rows by name, release date, rating, and more.</source>
+        <translation>Sortera raderna på IMDb efter namn, utgivningsdatum, betyg och annat.</translation>
+    </message>
+    <message>
+        <source>Sort IMDb rows in ascending or descending order.</source>
+        <translation>Sortera IMDb-raderna i stigande eller fallande ordning.</translation>
+    </message>
+    <message>
+        <source>TMDB Row Sorting</source>
+        <translation>Sortering av rader i TMDB</translation>
+    </message>
+    <message>
+        <source>Sort TMDB rows by name, release date, rating, and more.</source>
+        <translation>Sortera TMDB-rader efter namn, utgivningsdatum, betyg och mer.</translation>
+    </message>
+    <message>
+        <source>Sort TMDB rows in ascending or descending order.</source>
+        <translation>Sortera TMDB-raderna i stigande eller fallande ordning.</translation>
+    </message>
+    <message>
+        <source>Seerr Row Sorting</source>
+        <translation>Seerr-radsortering</translation>
+    </message>
+    <message>
+        <source>Sort Seerr rows by name, release date, rating, and more.</source>
+        <translation>Sortera raderna i Seerr efter namn, utgivningsdatum, betyg och mer.</translation>
+    </message>
+    <message>
+        <source>Sort Seerr rows in ascending or descending order.</source>
+        <translation>Sortera Seerr-raderna i stigande eller fallande ordning.</translation>
+    </message>
+    <message>
+        <source>Default (List Order)</source>
+        <translation>Standard (lista)</translation>
+    </message>
+    <message>
+        <source>Rating</source>
+        <translation>Betyg</translation>
+    </message>
+    <message>
+        <source>Popularity</source>
+        <translation>Popularitet</translation>
+    </message>
+    <message>
+        <source>By address, or with a Plex or Emby Connect account</source>
+        <translation>Via adress eller med ett Plex- eller Emby Connect-konto</translation>
+    </message>
+    <message>
+        <source>PIN</source>
+        <translation>PIN-kod</translation>
+    </message>
+    <message>
+        <source>Use your Plex account to find its servers</source>
+        <translation>Använd ditt Plex-konto för att hitta dess servrar</translation>
+    </message>
+    <message>
+        <source>Works with Jellyfin, Emby and Silo. A Plex address opens the Plex sign-in.</source>
+        <translation>Fungerar med Jellyfin, Emby och Silo. En Plex-adress öppnar inloggningssidan för Plex.</translation>
+    </message>
+    <message>
+        <source>Live preview</source>
+        <translation>Förhandsgranskning i realtid</translation>
+    </message>
+    <message>
+        <source>Not shown in the preview</source>
+        <translation>Visas inte i förhandsvisningen</translation>
+    </message>
+    <message>
+        <source>Card Size</source>
+        <translation>Kortstorlek</translation>
+    </message>
+    <message>
+        <source>Image Type per Row</source>
+        <translation>Bildtyp per rad</translation>
+    </message>
+    <message>
+        <source>Calendar</source>
+        <translation>Kalender</translation>
+    </message>
+    <message>
+        <source>Full calendar</source>
+        <translation>Fullständig kalender</translation>
+    </message>
+    <message>
+        <source>Upcoming</source>
+        <translation>Kommande</translation>
+    </message>
+    <message>
+        <source>Recently aired</source>
+        <translation>Nyligen sända</translation>
+    </message>
+    <message>
+        <source>Ready to watch</source>
+        <translation>Redo att titta</translation>
+    </message>
+    <message>
+        <source>Coming up this week</source>
+        <translation>På programmet den här veckan</translation>
+    </message>
+    <message>
+        <source>Nothing coming up</source>
+        <translation>Inga träffar</translation>
+    </message>
+    <message>
+        <source>Nothing aired recently</source>
+        <translation>Inget har sänts på sistone</translation>
+    </message>
+    <message>
+        <source>Nothing on this day</source>
+        <translation>Inget denna dag</translation>
+    </message>
+    <message>
+        <source>Starts in</source>
+        <translation>Börjar om</translation>
+    </message>
+    <message>
+        <source>days</source>
+        <translation>dagar</translation>
+    </message>
+    <message>
+        <source>hr</source>
+        <translation>hr</translation>
+    </message>
+    <message>
+        <source>{day} at {time}</source>
+        <translation>{day} vid {time}</translation>
+    </message>
+    <message>
+        <source>All day</source>
+        <translation>Hela dagen</translation>
+    </message>
+    <message>
+        <source>Series premiere</source>
+        <translation>Seriens premiär</translation>
+    </message>
+    <message>
+        <source>New season</source>
+        <translation>Ny säsong</translation>
+    </message>
+    <message>
+        <source>Finale</source>
+        <translation>Final</translation>
+    </message>
+    <message>
+        <source>Midseason finale</source>
+        <translation>Säsongsavslutning i mitten av säsongen</translation>
+    </message>
+    <message>
+        <source>Series finale</source>
+        <translation>Säsongsfinal</translation>
+    </message>
+    <message>
+        <source>NEW</source>
+        <translation>NYTT</translation>
+    </message>
+    <message>
+        <source>In library</source>
+        <translation>I biblioteket</translation>
+    </message>
+    <message>
+        <source>Not monitored</source>
+        <translation>Övervakas inte</translation>
+    </message>
+    <message>
+        <source>Movie details</source>
+        <translation>Filmuppgifter</translation>
+    </message>
+    <message>
+        <source>The calendar is limited to admins on this server.</source>
+        <translation>Kalendern är endast tillgänglig för administratörer på denna server.</translation>
+    </message>
+    <message>
+        <source>An admin needs to sign in to Seerr in Moonfin before the calendar can load.</source>
+        <translation>En administratör måste logga in på Seerr i Moonfin innan kalendern kan laddas.</translation>
+    </message>
+    <message>
+        <source>No Sonarr or Radarr server is linked yet.</source>
+        <translation>Ingen Sonarr- eller Radarr-server är kopplad ännu.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load the calendar.</source>
+        <translation>Det gick inte att ladda kalendern.</translation>
+    </message>
+    <message>
+        <source>Show Calendar Button</source>
+        <translation>Knapp för att visa kalendern</translation>
+    </message>
+    <message>
+        <source>Show the calendar of upcoming episodes and movies in the navigation bar</source>
+        <translation>Visa kalendern med kommande avsnitt och filmer i navigeringsfältet</translation>
+    </message>
+    <message>
+        <source>See All card</source>
+        <translation>Visa alla kort</translation>
+    </message>
+    <message>
+        <source>End the upcoming rows with a card that opens the calendar</source>
+        <translation>Avsluta de kommande raderna med ett kort som öppnar kalendern</translation>
+    </message>
+    <message>
+        <source>Next air date at the end</source>
+        <translation>Nästa sändningsdatum anges i slutet</translation>
+    </message>
+    <message>
+        <source>When the next episode isn&apos;t in your library yet, the end of episode card says when it airs</source>
+        <translation>Om nästa avsnitt inte finns i ditt bibliotek ännu står det på kortet med avsnittets slut när det sänds</translation>
+    </message>
+    <message>
+        <source>Style, filters and actions for the calendar</source>
+        <translation>Stil, filter och åtgärder för kalendern</translation>
+    </message>
+    <message>
+        <source>What shows</source>
+        <translation>Vilka program</translation>
+    </message>
+    <message>
+        <source>Looks</source>
+        <translation>Utseende</translation>
+    </message>
+    <message>
+        <source>Calendar style</source>
+        <translation>Kalenderstil</translation>
+    </message>
+    <message>
+        <source>What the Calendar button opens. The full month is one button away in both.</source>
+        <translation>Vad som öppnas när man klickar på kalenderknappen. I båda fallen är det bara ett klick bort till hela månaden.</translation>
+    </message>
+    <message>
+        <source>Agenda</source>
+        <translation>Dagordning</translation>
+    </message>
+    <message>
+        <source>Countdown</source>
+        <translation>Nedräkning</translation>
+    </message>
+    <message>
+        <source>Week starts on</source>
+        <translation>Veckan börjar den</translation>
+    </message>
+    <message>
+        <source>My shows keeps the series you favorited or started watching</source>
+        <translation>I ”Mina program” sparas de serier som du har lagt till som favoriter eller börjat titta på</translation>
+    </message>
+    <message>
+        <source>My shows</source>
+        <translation>Mina föreställningar</translation>
+    </message>
+    <message>
+        <source>Include unmonitored</source>
+        <translation>Inkludera icke-övervakade</translation>
+    </message>
+    <message>
+        <source>Also list episodes and movies Sonarr and Radarr aren&apos;t set to download</source>
+        <translation>Ange även avsnitt och filmer som Sonarr och Radarr inte är inställda på att ladda ner</translation>
+    </message>
+    <message>
+        <source>Season 0 episodes, like extras and holiday specials</source>
+        <translation>Avsnitt från säsong 0, till exempel extramaterial och julspecialer</translation>
+    </message>
+    <message>
+        <source>Premiere and finale tags</source>
+        <translation>Taggar för premiär och final</translation>
+    </message>
+    <message>
+        <source>Mark premieres, finales and new seasons</source>
+        <translation>Premiärer, säsongsavslutningar och nya säsonger av ”Mark”</translation>
+    </message>
+    <message>
+        <source>Color by</source>
+        <translation>Färglägg efter</translation>
+    </message>
+    <message>
+        <source>Type tells episodes from movies. Status shows what&apos;s in your library, coming up or missing.</source>
+        <translation>I fältet ”Typ” anges om det rör sig om avsnitt eller filmer. I fältet ”Status” visas vad som finns i ditt bibliotek, vad som är på gång eller vad som saknas.</translation>
+    </message>
+    <message>
+        <source>Card image</source>
+        <translation>Kortbild</translation>
+    </message>
+    <message>
+        <source>The artwork on the Countdown rows</source>
+        <translation>Illustrationerna i raderna med nedräkningen</translation>
+    </message>
+    <message>
+        <source>Spoiler safe</source>
+        <translation>Spoilerfritt</translation>
+    </message>
+    <message>
+        <source>Hide episode titles and stills for shows you&apos;re behind on</source>
+        <translation>Dölj avsnittstitlar och stillbilder för serier som du ligger efter med</translation>
+    </message>
+    <message>
+        <source>Selecting an item</source>
+        <translation>Välja en artikel</translation>
+    </message>
+    <message>
+        <source>What OK or a tap does on something that&apos;s already in your library</source>
+        <translation>Vad knappen ”OK” eller ett tryck gör med något som redan finns i ditt bibliotek</translation>
+    </message>
+    <message>
+        <source>Open details</source>
+        <translation>Visa detaljer</translation>
+    </message>
+    <message>
+        <source>Play when in library</source>
+        <translation>Spela upp när du är i biblioteket</translation>
+    </message>
+    <message>
+        <source>Request button</source>
+        <translation>Knappen ”Begär”</translation>
+    </message>
+    <message>
+        <source>Show the Seerr request button on missing movies and seasons</source>
+        <translation>Visa knappen ”Begär Seerr” för filmer och säsonger som saknas</translation>
+    </message>
+    <message>
+        <source>Add Moonbase to your server</source>
+        <translation>Lägg till Moonbase på din server</translation>
+    </message>
+    <message>
+        <source>A free server plugin that unlocks more of Moonfin</source>
+        <translation>Ett kostnadsfritt serverplugin som ger tillgång till fler funktioner i Moonfin</translation>
+    </message>
+    <message>
+        <source>Moonbase is free and runs on your server. With it, Moonfin gets:</source>
+        <translation>Moonbase är gratis och körs på din server. Med det får Moonfin:</translation>
+    </message>
+    <message>
+        <source>It takes a few steps on your server to install. They&apos;re all at this link.</source>
+        <translation>Det krävs några steg på din server för att installera programmet. Du hittar dem alla via den här länken.</translation>
+    </message>
+    <message>
+        <source>Installing Moonbase...</source>
+        <translation>Installerar Moonbase...</translation>
+    </message>
+    <message>
+        <source>Settings synced across your devices</source>
+        <translation>Inställningarna synkroniseras mellan dina enheter</translation>
+    </message>
+    <message>
+        <source>Extra ratings and TMDB reviews</source>
+        <translation>Ytterligare betyg och recensioner på TMDB</translation>
+    </message>
+    <message>
+        <source>Custom rows from your favorite lists</source>
+        <translation>Anpassade rader från dina favoritlistor</translation>
+    </message>
+    <message>
+        <source>Retro games with synced saves</source>
+        <translation>Retrospel med synkroniserade sparade spel</translation>
+    </message>
+    <message>
+        <source>A calendar of what&apos;s coming up</source>
+        <translation>En kalender över kommande evenemang</translation>
+    </message>
+    <message>
+        <source>Your own order for each collection</source>
+        <translation>Din egen beställning för varje kollektion</translation>
+    </message>
+    <message>
+        <source>Messages from your server admin</source>
+        <translation>Meddelanden från din serveradministratör</translation>
+    </message>
+    <message>
+        <source>After Hours unlocked</source>
+        <translation>”After Hours” har låsts upp</translation>
+    </message>
+    <message>
+        <source>Endless runner with a gravity flip</source>
+        <translation>Endless runner med ett gravitationshopp</translation>
+    </message>
+    <message>
+        <source>Three-lane runner</source>
+        <translation>Trefältslöpare</translation>
+    </message>
+    <message>
+        <source>Grid crawler</source>
+        <translation>Grid crawler</translation>
+    </message>
+    <message>
+        <source>One-button stacker</source>
+        <translation>Staplare med en knapp</translation>
+    </message>
+    <message>
+        <source>Paddle breaker</source>
+        <translation>Paddle breaker</translation>
+    </message>
+    <message>
+        <source>Leaderboards</source>
+        <translation>Topplistor</translation>
+    </message>
+    <message>
+        <source>No scores yet</source>
+        <translation>Inga resultat ännu</translation>
+    </message>
+    <message>
+        <source>Game over</source>
+        <translation>Game over</translation>
+    </message>
+    <message>
+        <source>Play again</source>
+        <translation>Spela igen</translation>
+    </message>
+    <message>
+        <source>Back to the arcade</source>
+        <translation>Tillbaka till spelhallen</translation>
+    </message>
+    <message>
+        <source>Scores on this device</source>
+        <translation>Poäng på den här enheten</translation>
+    </message>
+    <message>
+        <source>PERFECT</source>
+        <translation>PERFEKT</translation>
+    </message>
+    <message>
+        <source>BOX SET</source>
+        <translation>BOX-SET</translation>
+    </message>
+    <message>
+        <source>How to play</source>
+        <translation>Hur man spelar</translation>
+    </message>
+    <message>
+        <source>Enemies</source>
+        <translation>Fiender</translation>
+    </message>
+    <message>
+        <source>Obstacles</source>
+        <translation>Hinder</translation>
+    </message>
+    <message>
+        <source>Powerups</source>
+        <translation>Powerups</translation>
+    </message>
+    <message>
+        <source>Back to the game</source>
+        <translation>Tillbaka till spelet</translation>
+    </message>
+    <message>
+        <source>OK jumps, again mid-air to flip sides. Down slides. On the ceiling Up and Down swap.</source>
+        <translation>OK, hopp – återigen i luften för att byta sida. Glider ner. På taket byter man upp och ner.</translation>
+    </message>
+    <message>
+        <source>Up and Down change lanes. OK jumps.</source>
+        <translation>Upp och ner för att byta fil. OK för hopp.</translation>
+    </message>
+    <message>
+        <source>Arrows turn. The cable never stops.</source>
+        <translation>Pilarna vänder. Kabeln stannar aldrig.</translation>
+    </message>
+    <message>
+        <source>OK drops the case.</source>
+        <translation>OK lägger ner ärendet.</translation>
+    </message>
+    <message>
+        <source>Left and Right slide the scrubber.</source>
+        <translation>Dra skrubben åt vänster och höger.</translation>
+    </message>
+    <message>
+        <source>Lag Bat</source>
+        <translation>Lag Bat</translation>
+    </message>
+    <message>
+        <source>Swoops in at head height. Slide under it.</source>
+        <translation>Den dyker ner i huvudhöjd. Glid under den.</translation>
+    </message>
+    <message>
+        <source>Static Gremlin</source>
+        <translation>Static Gremlin</translation>
+    </message>
+    <message>
+        <source>Hops along the floor or the ceiling toward you. Jump it.</source>
+        <translation>Hoppar längs golvet eller taket mot dig. Hoppa över den.</translation>
+    </message>
+    <message>
+        <source>Cable Coil</source>
+        <translation>Cable Coil</translation>
+    </message>
+    <message>
+        <source>Low on the floor or the ceiling. Jump it.</source>
+        <translation>Lågt på golvet eller i taket. Hoppa över det.</translation>
+    </message>
+    <message>
+        <source>Buffering Banner</source>
+        <translation>Buffringsbanner</translation>
+    </message>
+    <message>
+        <source>Slide under the sign. Its pole is a wall on the other side.</source>
+        <translation>Kryp in under skylten. Stolpen fungerar som en vägg på andra sidan.</translation>
+    </message>
+    <message>
+        <source>A shield that takes one hit.</source>
+        <translation>Ett sköld som tål ett slag.</translation>
+    </message>
+    <message>
+        <source>Three seconds of dash that smashes anything.</source>
+        <translation>Tre sekunders sprint som krossar allt.</translation>
+    </message>
+    <message>
+        <source>Popcorn</source>
+        <translation>Popcorn</translation>
+    </message>
+    <message>
+        <source>25 points a piece.</source>
+        <translation>25 poäng vardera.</translation>
+    </message>
+    <message>
+        <source>Loose Reel</source>
+        <translation>Loose Reel</translation>
+    </message>
+    <message>
+        <source>Rolls down your lane faster than you run. Jump it.</source>
+        <translation>Den rullar längs din fil snabbare än du springer. Hoppa över den.</translation>
+    </message>
+    <message>
+        <source>Usher</source>
+        <translation>Usher</translation>
+    </message>
+    <message>
+        <source>Walks toward you and changes lanes once.</source>
+        <translation>Går mot dig och byter fil en gång.</translation>
+    </message>
+    <message>
+        <source>Velvet Rope</source>
+        <translation>Velvet Rope</translation>
+    </message>
+    <message>
+        <source>Low. Jump it or change lanes.</source>
+        <translation>Lågt. Hoppa över det eller byt fil.</translation>
+    </message>
+    <message>
+        <source>Popcorn Cart</source>
+        <translation>Popcorn Varukorg</translation>
+    </message>
+    <message>
+        <source>Too tall to jump. Change lanes.</source>
+        <translation>För högt för att hoppa. Byt fil.</translation>
+    </message>
+    <message>
+        <source>Front Row Pass</source>
+        <translation>Biljett till första raden</translation>
+    </message>
+    <message>
+        <source>Magnet</source>
+        <translation>Magnet</translation>
+    </message>
+    <message>
+        <source>Pulls in tickets from every lane for eight seconds.</source>
+        <translation>Hämtar biljetter från alla filer under åtta sekunder.</translation>
+    </message>
+    <message>
+        <source>Ticket</source>
+        <translation>Biljett</translation>
+    </message>
+    <message>
+        <source>Wanders at random.</source>
+        <translation>Vandrar omkring på måfå.</translation>
+    </message>
+    <message>
+        <source>Tangle</source>
+        <translation>Tangle</translation>
+    </message>
+    <message>
+        <source>Slowly chases your plug.</source>
+        <translation>Den jagar långsamt din plugg.</translation>
+    </message>
+    <message>
+        <source>A dead cell. One appears every third signal.</source>
+        <translation>En död cell. En dyker upp var tredje signal.</translation>
+    </message>
+    <message>
+        <source>Power Brick</source>
+        <translation>Power Brick</translation>
+    </message>
+    <message>
+        <source>A 2 by 2 block every fifth signal.</source>
+        <translation>A 2 by 2 block every fifth signal.</translation>
+    </message>
+    <message>
+        <source>Five seconds of passing through everything but the edge.</source>
+        <translation>Fem sekunder då man passerar genom allt utom kanten.</translation>
+    </message>
+    <message>
+        <source>Cuts the cable in half for bonus points.</source>
+        <translation>Skär av kabeln på mitten för extrapoäng.</translation>
+    </message>
+    <message>
+        <source>Signal</source>
+        <translation>Signal</translation>
+    </message>
+    <message>
+        <source>Shelf Cat</source>
+        <translation>Hyllkatten</translation>
+    </message>
+    <message>
+        <source>Bats a case as it comes in, so that one slides faster.</source>
+        <translation>Slag på bollen när den kommer, så att den glider snabbare.</translation>
+    </message>
+    <message>
+        <source>Blu-ray Case</source>
+        <translation>Blu-ray-fodral</translation>
+    </message>
+    <message>
+        <source>A title from your library. The overhang gets trimmed off.</source>
+        <translation>En titel från ditt bibliotek. Det överhängande avsnittet klipps bort.</translation>
+    </message>
+    <message>
+        <source>Steelbook</source>
+        <translation>Steelbook</translation>
+    </message>
+    <message>
+        <source>Every tenth case. Slides much faster.</source>
+        <translation>Vart tionde fall. Går mycket snabbare.</translation>
+    </message>
+    <message>
+        <source>Perfect Drop</source>
+        <translation>Perfekt kast</translation>
+    </message>
+    <message>
+        <source>Land it dead on and the stack grows a little wider.</source>
+        <translation>Träffar du precis rätt blir stapeln lite bredare.</translation>
+    </message>
+    <message>
+        <source>Box Set</source>
+        <translation>Box-set</translation>
+    </message>
+    <message>
+        <source>Three perfect drops in a row grow it a lot wider.</source>
+        <translation>Tre perfekta kast i rad gör att det blir betydligt bredare.</translation>
+    </message>
+    <message>
+        <source>Dead Pixel</source>
+        <translation>Död pixel</translation>
+    </message>
+    <message>
+        <source>Falls from cleared blocks. Catching it shrinks the scrubber.</source>
+        <translation>Faller från rensade block. När man fångar upp det krymper skrubbern.</translation>
+    </message>
+    <message>
+        <source>Macroblock</source>
+        <translation>Makroblock</translation>
+    </message>
+    <message>
+        <source>One hit clears it.</source>
+        <translation>Ett träff räcker för att rensa bort det.</translation>
+    </message>
+    <message>
+        <source>Keyframe</source>
+        <translation>Nyckelbild</translation>
+    </message>
+    <message>
+        <source>Takes three hits and drops a powerup.</source>
+        <translation>Tar emot tre träffar och släpper en power-up.</translation>
+    </message>
+    <message>
+        <source>A scrubber twice as wide for eight seconds.</source>
+        <translation>En skrubb som är dubbelt så bred i åtta sekunder.</translation>
+    </message>
+    <message>
+        <source>Buffer</source>
+        <translation>Buffert</translation>
+    </message>
+    <message>
+        <source>A net under the scrubber that saves one miss.</source>
+        <translation>Ett nät under skrubbern som räddar en miss.</translation>
+    </message>
+    <message>
+        <source>In sync</source>
+        <translation>I synk</translation>
+    </message>
+    <message>
+        <source>Catching up</source>
+        <translation>Att komma ikapp</translation>
+    </message>
+    <message>
+        <source>Buffering</source>
+        <translation>Buffring</translation>
+    </message>
+    <message>
+        <source>Not watching</source>
+        <translation>Tittar inte</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Klar</translation>
+    </message>
+    <message>
+        <source>Joining</source>
+        <translation>Ansluta sig till</translation>
+    </message>
+    <message>
+        <source>In the lobby</source>
+        <translation>I foajén</translation>
+    </message>
+    <message>
+        <source>Everyone controls</source>
+        <translation>Alla bestämmer</translation>
+    </message>
+    <message>
+        <source>That PIN didn&apos;t work. Try again.</source>
+        <translation>Den PIN-koden fungerade inte. Försök igen.</translation>
+    </message>
+    <message>
+        <source>This party is full.</source>
+        <translation>Det här kalaset är fullbokat.</translation>
+    </message>
+    <message>
+        <source>No room has that code.</source>
+        <translation>Inget rum har den koden.</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have access to what they&apos;re watching.</source>
+        <translation>Du har inte tillgång till det de tittar på.</translation>
+    </message>
+    <message>
+        <source>You&apos;re the host now</source>
+        <translation>Nu är det du som är värd</translation>
+    </message>
+    <message>
+        <source>Everyone can control playback now</source>
+        <translation>Nu kan alla styra uppspelningen</translation>
+    </message>
+    <message>
+        <source>It&apos;s first in Watch Parties on Home</source>
+        <translation>Det är först i Watch Parties på startsidan</translation>
+    </message>
+    <message>
+        <source>Reconnecting to the party...</source>
+        <translation>Återansluter till festen...</translation>
+    </message>
+    <message>
+        <source>Back in the party</source>
+        <translation>Tillbaka på festen</translation>
+    </message>
+    <message>
+        <source>Room PIN</source>
+        <translation>Rums-PIN-kod</translation>
+    </message>
+    <message>
+        <source>Watch Parties need Moonbase on this server</source>
+        <translation>Watch-grupper behöver Moonbase på den här servern</translation>
+    </message>
+    <message>
+        <source>Watch Parties</source>
+        <translation>Watch Parties</translation>
+    </message>
+    <message>
+        <source>Start a watch party</source>
+        <translation>Starta en watch party</translation>
+    </message>
+    <message>
+        <source>Join with a code</source>
+        <translation>Registrera dig med en kod</translation>
+    </message>
+    <message>
+        <source>Parties you can watch show up here. Got a code from someone? Pick Join with a code.</source>
+        <translation>Parties Du kan se programmet här. Har du fått en kod av någon? Välj ”Gå med en kod”.</translation>
+    </message>
+    <message>
+        <source>Your watch party</source>
+        <translation>Din watch party</translation>
+    </message>
+    <message>
+        <source>Send the invite</source>
+        <translation>Skicka inbjudan</translation>
+    </message>
+    <message>
+        <source>Play waits for everyone&apos;s player, 10 seconds at most, then counts down 3, 2, 1.</source>
+        <translation>Spelet väntar på att alla spelare ska vara klara, högst 10 sekunder, och räknar sedan ned 3, 2, 1.</translation>
+    </message>
+    <message>
+        <source>Search movies</source>
+        <translation>Sök efter filmer</translation>
+    </message>
+    <message>
+        <source>Back to the lobby</source>
+        <translation>Tillbaka till lobbyn</translation>
+    </message>
+    <message>
+        <source>Up next</source>
+        <translation>Nästa</translation>
+    </message>
+    <message>
+        <source>Start for everyone</source>
+        <translation>Start för alla</translation>
+    </message>
+    <message>
+        <source>Waiting for the host to pick something.</source>
+        <translation>Väntar på att värden ska välja något.</translation>
+    </message>
+    <message>
+        <source>Let everyone vote on movies</source>
+        <translation>Låt alla rösta om filmer</translation>
+    </message>
+    <message>
+        <source>No movies to vote on yet.</source>
+        <translation>Det finns inga filmer att rösta på än.</translation>
+    </message>
+    <message>
+        <source>Leave</source>
+        <translation>Ledighet</translation>
+    </message>
+    <message>
+        <source>End for everyone</source>
+        <translation>Slut för alla</translation>
+    </message>
+    <message>
+        <source>Room code or invite link</source>
+        <translation>Rumskod eller inbjudningslänk</translation>
+    </message>
+    <message>
+        <source>Starting together</source>
+        <translation>Att börja tillsammans</translation>
+    </message>
+    <message>
+        <source>Haha</source>
+        <translation>Haha</translation>
+    </message>
+    <message>
+        <source>No way</source>
+        <translation>No way</translation>
+    </message>
+    <message>
+        <source>Pause please</source>
+        <translation>Vänta lite, tack</translation>
+    </message>
+    <message>
+        <source>Brb</source>
+        <translation>Brb</translation>
+    </message>
+    <message>
+        <source>Again!</source>
+        <translation>Again!</translation>
+    </message>
+    <message>
+        <source>Send to the party</source>
+        <translation>Skicka till festen</translation>
+    </message>
+    <message>
+        <source>Room settings</source>
+        <translation>Rumsinställningar</translation>
+    </message>
+    <message>
+        <source>Everyone can control playback</source>
+        <translation>Alla kan styra uppspelningen</translation>
+    </message>
+    <message>
+        <source>4 to 8 digits</source>
+        <translation>4 till 8 siffror</translation>
+    </message>
+    <message>
+        <source>Host</source>
+        <translation>Värd</translation>
+    </message>
+    <message>
+        <source>Make host</source>
+        <translation>Skapa värd</translation>
+    </message>
+    <message>
+        <source>Only the host can control playback.</source>
+        <translation>Endast värden kan styra uppspelningen.</translation>
+    </message>
+    <message>
+        <source>Watch with friends on this server, everyone in step</source>
+        <translation>Spela med vännerna på den här servern – alla i samma takt</translation>
+    </message>
+    <message>
+        <source>Open Watch Parties</source>
+        <translation>Öppna Watch Parties</translation>
+    </message>
+    <message>
+        <source>Start one or join one in progress</source>
+        <translation>Starta en eller gå med i en som redan pågår</translation>
+    </message>
+    <message>
+        <source>Show chat over the video</source>
+        <translation>Visa chatten över videon</translation>
+    </message>
+    <message>
+        <source>New messages show for a few seconds</source>
+        <translation>Nya meddelanden visas i några sekunder</translation>
+    </message>
+    <message>
+        <source>Party alerts</source>
+        <translation>Partivarningar</translation>
+    </message>
+    <message>
+        <source>Start from the beginning</source>
+        <translation>Börja från början</translation>
+    </message>
+    <message>
+        <source>Guests can play and pause</source>
+        <translation>Gästerna kan spela upp och pausa</translation>
+    </message>
+    <message>
+        <source>Picked for the Watch Party</source>
+        <translation>Utvald till Watch Party</translation>
+    </message>
+    <message>
+        <source>Added to the Watch Party vote</source>
+        <translation>Lagt till i omröstningen för Watch Party</translation>
+    </message>
+    <message>
+        <source>Vote for what you want to watch. The host plays one.</source>
+        <translation>Rösta på det du vill se. Programledaren spelar upp ett av dem.</translation>
+    </message>
+    <message>
+        <source>Add movies for everyone to vote on, then play the one you want. TV episodes are still your pick.</source>
+        <translation>Lägg till filmer som alla kan rösta på, och spela sedan upp den du vill se. TV-avsnitt väljer du fortfarande själv.</translation>
+    </message>
+    <message>
+        <source>Show the Watch Parties button on the navigation bar</source>
+        <translation>Visa Watch Parties knappen i navigeringsfältet</translation>
+    </message>
+    <message>
+        <source>Subtitles for everyone</source>
+        <translation>Undertexter för alla</translation>
+    </message>
+    <message>
+        <source>Each person&apos;s choice</source>
+        <translation>Varje persons val</translation>
+    </message>
+    <message>
+        <source>Because You Watched</source>
+        <translation>Eftersom du tittade</translation>
+    </message>
+    <message>
+        <source>Hidden Gems</source>
+        <translation>Dolda pärlor</translation>
+    </message>
+    <message>
+        <source>Next in Your Series</source>
+        <translation>Nästa del i din serie</translation>
+    </message>
+    <message>
+        <source>Profiles Like You Enjoyed</source>
+        <translation>Profiler som du har gillat</translation>
+    </message>
+    <message>
+        <source>Random Picks</source>
+        <translation>Slumpmässiga val</translation>
+    </message>
+    <message>
+        <source>Recently Added Audiobooks</source>
+        <translation>Nyligen tillagda ljudböcker</translation>
+    </message>
+    <message>
+        <source>Recently Added Ebooks</source>
+        <translation>Nyligen tillagda e-böcker</translation>
+    </message>
+    <message>
+        <source>Recently Added Manga</source>
+        <translation>Nyligen tillagda mangor</translation>
+    </message>
+    <message>
+        <source>Recently Added Movies</source>
+        <translation>Nyligen tillagda filmer</translation>
+    </message>
+    <message>
+        <source>Recently Added TV</source>
+        <translation>Nyligen tillagda TV-program</translation>
+    </message>
+    <message>
+        <source>Recently Released Audiobooks</source>
+        <translation>Nyligen utgivna ljudböcker</translation>
+    </message>
+    <message>
+        <source>Recently Released Ebooks</source>
+        <translation>Nyligen utgivna e-böcker</translation>
+    </message>
+    <message>
+        <source>Recently Released Manga</source>
+        <translation>Nyligen utgivna mangor</translation>
+    </message>
+    <message>
+        <source>Recently Released Movies</source>
+        <translation>Nyligen släppta filmer</translation>
+    </message>
+    <message>
+        <source>Recommended for You</source>
+        <translation>Rekommendationer för dig</translation>
+    </message>
+    <message>
+        <source>Returning Shows</source>
+        <translation>Serier som återkommer</translation>
+    </message>
+    <message>
+        <source>Seasonal Picks</source>
+        <translation>Säsongens favoriter</translation>
+    </message>
+    <message>
+        <source>Top Picks Today</source>
+        <translation>Dagens bästa val</translation>
+    </message>
+    <message>
+        <source>Top Rated</source>
+        <translation>Högst rankade</translation>
+    </message>
+    <message>
+        <source>Top Rated Movies</source>
+        <translation>De högst rankade filmerna</translation>
+    </message>
+    <message>
+        <source>Top Rated TV</source>
+        <translation>Högst rankade TV-apparater</translation>
+    </message>
+    <message>
+        <source>Trending on Server</source>
+        <translation>Trender på servern</translation>
+    </message>
+    <message>
+        <source>Trending This Week</source>
+        <translation>Veckans trender</translation>
+    </message>
+    <message>
+        <source>Carousel</source>
+        <translation>Karusell</translation>
+    </message>
+    <message>
+        <source>Could not change how the profile looks.</source>
+        <translation>Det gick inte att ändra profilens utseende.</translation>
+    </message>
+    <message>
+        <source>Could not load your achievements.</source>
+        <translation>Det gick inte att ladda dina prestationer.</translation>
+    </message>
+    <message>
+        <source>Could not use that power-up.</source>
+        <translation>Det gick inte att använda den där power-upen.</translation>
+    </message>
+    <message>
+        <source>Could not reroll those quests.</source>
+        <translation>Det gick inte att göra om de där uppdragen.</translation>
+    </message>
+    <message>
+        <source>Countries watched</source>
+        <translation>Länder som övervakades</translation>
+    </message>
+    <message>
+        <source>Covers one missed day. Only one can be banked.</source>
+        <translation>Gäller för en förlorad dag. Endast en dag kan sparas.</translation>
+    </message>
+    <message>
+        <source>Custom themes</source>
+        <translation>Anpassade teman</translation>
+    </message>
+    <message>
+        <source>Equipped</source>
+        <translation>Utrustad</translation>
+    </message>
+    <message>
+        <source>Films watched</source>
+        <translation>Filmer jag har sett</translation>
+    </message>
+    <message>
+        <source>Genres watched</source>
+        <translation>Genrer jag har tittat på</translation>
+    </message>
+    <message>
+        <source>How should the top of your Home screen look?</source>
+        <translation>Hur ska den övre delen av din startskärm se ut?</translation>
+    </message>
+    <message>
+        <source>How should your rows look?</source>
+        <translation>Hur ska dina rader se ut?</translation>
+    </message>
+    <message>
+        <source>How you compare with other users on this server</source>
+        <translation>Hur du ligger till jämfört med andra användare på den här servern</translation>
+    </message>
+    <message>
+        <source>It comes straight out of your score bank.</source>
+        <translation>Det dras direkt från din poängbank.</translation>
+    </message>
+    <message>
+        <source>Items watched</source>
+        <translation>Bevakade objekt</translation>
+    </message>
+    <message>
+        <source>Languages watched</source>
+        <translation>Språk som följs</translation>
+    </message>
+    <message>
+        <source>Larger cards with titles underneath.</source>
+        <translation>Större kort med rubriker under.</translation>
+    </message>
+    <message>
+        <source>Late night sessions</source>
+        <translation>Sena kvällssessioner</translation>
+    </message>
+    <message>
+        <source>Leaderboard</source>
+        <translation>Resultatlista</translation>
+    </message>
+    <message>
+        <source>No messages from your server yet</source>
+        <translation>Inga meddelanden från din server ännu</translation>
+    </message>
+    <message>
+        <source>Nothing for sale right now.</source>
+        <translation>Det finns inget till salu just nu.</translation>
+    </message>
+    <message>
+        <source>Nothing here yet.</source>
+        <translation>Det finns inget här än.</translation>
+    </message>
+    <message>
+        <source>Nothing to suggest for this badge.</source>
+        <translation>Inget att föreslå för den här utmärkelsen.</translation>
+    </message>
+    <message>
+        <source>Nouveau</source>
+        <translation>Nouveau</translation>
+    </message>
+    <message>
+        <source>Owned</source>
+        <translation>Ägs</translation>
+    </message>
+    <message>
+        <source>Power-ups</source>
+        <translation>Power-ups</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>Framsteg</translation>
+    </message>
+    <message>
+        <source>Rewatches</source>
+        <translation>Omtittningar</translation>
+    </message>
+    <message>
+        <source>Running now</source>
+        <translation>Pågår just nu</translation>
+    </message>
+    <message>
+        <source>Quests</source>
+        <translation>Uppdrag</translation>
+    </message>
+    <message>
+        <source>Reroll daily quests</source>
+        <translation>Spela om dagliga uppdrag</translation>
+    </message>
+    <message>
+        <source>Reroll these quests?</source>
+        <translation>Ska jag göra om dessa uppdrag?</translation>
+    </message>
+    <message>
+        <source>Reroll weekly quests</source>
+        <translation>Gör om veckouppdragen</translation>
+    </message>
+    <message>
+        <source>Seerr requests</source>
+        <translation>Seerr-förfrågningar</translation>
+    </message>
+    <message>
+        <source>Series finished</source>
+        <translation>Serien är avslutad</translation>
+    </message>
+    <message>
+        <source>Skip setup</source>
+        <translation>Hoppa över installationen</translation>
+    </message>
+    <message>
+        <source>Streak</source>
+        <translation>Streak</translation>
+    </message>
+    <message>
+        <source>Streak Freeze</source>
+        <translation>Streak Freeze</translation>
+    </message>
+    <message>
+        <source>Swap this set for a different one</source>
+        <translation>Byt ut den här uppsättningen mot en annan</translation>
+    </message>
+    <message>
+        <source>There is more waiting in Settings</source>
+        <translation>Det finns mer att upptäcka under Inställningar</translation>
+    </message>
+    <message>
+        <source>XP Boost</source>
+        <translation>XP Boost</translation>
+    </message>
+    <message>
+        <source>You get one daily and one weekly reroll, and this spends it.</source>
+        <translation>Du får en omstart per dag och en per vecka, och den här använder upp den.</translation>
+    </message>
+    <message>
+        <source>It&apos;s spent as soon as you confirm.</source>
+        <translation>Beloppet dras så fort du bekräftar.</translation>
+    </message>
+    <message>
+        <source>Shop</source>
+        <translation>Butik</translation>
+    </message>
+    <message>
+        <source>Spend score on more boosts</source>
+        <translation>Använd poängen till fler förstärkningar</translation>
+    </message>
+    <message>
+        <source>Friends</source>
+        <translation>Vänner</translation>
+    </message>
+    <message>
+        <source>See who&apos;s online and chat with people on this server</source>
+        <translation>Se vilka som är online och chatta med användarna på den här servern</translation>
+    </message>
+    <message>
+        <source>Friend requests</source>
+        <translation>Vänförfrågningar</translation>
+    </message>
+    <message>
+        <source>New message</source>
+        <translation>Nytt meddelande</translation>
+    </message>
+    <message>
+        <source>Group info</source>
+        <translation>Gruppinformation</translation>
+    </message>
+    <message>
+        <source>Block</source>
+        <translation>Blockera</translation>
+    </message>
+    <message>
+        <source>Send message</source>
+        <translation>Skicka meddelande</translation>
+    </message>
+    <message>
+        <source>Use Series Thumbnails</source>
+        <translation>Använd miniatyrbilder för serier</translation>
+    </message>
+    <message>
+        <source>Video Player</source>
+        <translation>Videospelare</translation>
+    </message>
+    <message>
+        <source>White is much brighter in HDR than in SDR, so a dimmer style here avoids the glare</source>
+        <translation>Vitt är betydligt ljusare i HDR än i SDR, så en mörkare inställning här förhindrar bländning</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play {fps} fps video</source>
+        <translation>Den här enheten kan inte spela upp video med {fps} fps</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play interlaced video</source>
+        <translation>Den här enheten kan inte spela upp interlaced-video</translation>
+    </message>
+    <message>
+        <source>This device can&apos;t play anamorphic video</source>
+        <translation>Den här enheten kan inte spela upp anamorfisk video</translation>
+    </message>
+    <message>
+        <source>Also record a future showing automatically once one is found, to get a complete recording?</source>
+        <translation>Kan man också spela in ett kommande avsnitt automatiskt så snart det hittas, för att få en komplett inspelning?</translation>
+    </message>
+    <message>
+        <source>Record Now Only</source>
+        <translation>Endast spela in nu</translation>
+    </message>
+    <message>
+        <source>Only a server admin can install it. Send them this link.</source>
+        <translation>Endast en serveradministratör kan installera det. Skicka den här länken till dem.</translation>
+    </message>
+    <message>
+        <source>Moonbase is installed. It turns on when the server restarts, which stops anything playing right now.</source>
+        <translation>Moonbase är installerat. Det startas när servern startas om, vilket gör att allt som spelas upp just nu avbryts.</translation>
+    </message>
+    <message>
+        <source>The server is restarting. Moonbase turns on once it&apos;s back.</source>
+        <translation>Servern startas om. Moonbase startas när den är igång igen.</translation>
+    </message>
+    <message>
+        <source>Interference Bug</source>
+        <translation>Avlyssningsenhet</translation>
+    </message>
+    <message>
+        <source>Ghost</source>
+        <translation>Spöke</translation>
+    </message>
+    <message>
+        <source>Snip</source>
+        <translation>Snip</translation>
+    </message>
+    <message>
+        <source>Too many tries. Wait a minute.</source>
+        <translation>För många försök. Vänta lite.</translation>
     </message>
 </context>
 </TS>

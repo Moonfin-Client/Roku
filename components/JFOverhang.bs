@@ -1,3 +1,6 @@
+import "pkg:/components/navStyles/atlasBar.bs"
+import "pkg:/components/navStyles/navStyleParts.bs"
+import "pkg:/components/navStyles/tablineBar.bs"
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/api/sdk.bs"
@@ -92,6 +95,8 @@ sub init()
     m.librariesExpanded = false
     m.multiServerTask = invalid
     m.lastNavbarSettings = { shuffle: invalid, favorites: invalid, genres: invalid, libraries: invalid, seerr: invalid, showSeerr: invalid, showMessages: invalid, alwaysExpanded: invalid }
+    m.style = "classic"
+    m.currentPage = "home"
 
     m.homeItem = createNavItem("home", "pkg:/images/icons/home.webp", "Home")
     m.searchItem = createNavItem("search", "pkg:/images/icons/search-light.webp", "Search")
@@ -118,6 +123,53 @@ sub init()
     rebuildNavItems()
     applyOverlaySettings()
     applyNavColorCycle()
+    applyTopStyle()
+end sub
+
+' Tabline and Atlas hide the classic bar but keep its focus holder, its list and its actions, and
+' draw the same entries their own way.
+sub applyTopStyle()
+    style = LCase(toString(sessionNow().user.settings["navbar.topStyle"]))
+    if style <> "tabline" and style <> "atlas" then style = "classic"
+    if style = m.style then return
+
+    m.style = style
+    navStyleLayers(m.top.findNode("overhangContent"))
+    m.atlasBar = invalid
+    m.atlasTabs = invalid
+    m.atlasOpen = -1
+    m.tlTabs = invalid
+
+    classic = style = "classic"
+    m.navContainer.opacity = classic ? 1.0 : 0.0
+    m.navbarBg.visible = classic
+    avatarSpot = [48, 33]
+    clockSpot = [1672, 33]
+    if style = "tabline"
+        avatarSpot = tablineAvatarSpot()
+        clockSpot = tablineClockSpot()
+    else if style = "atlas"
+        avatarSpot = atlasAvatarSpot()
+        clockSpot = atlasClockSpot()
+    end if
+    m.top.findNode("avatarSection").translation = avatarSpot
+    m.overlayCurrentUserSelection.translation = avatarSpot
+    m.clock.translation = clockSpot
+    m.librariesExpanded = false
+    m.firstFocusShow = true
+    if not classic then m.top.focusRect = []
+    rebuildNavItems()
+end sub
+
+sub navStyleBuild()
+    navStyleClear()
+    if m.style = "tabline" then tablineBuild()
+    if m.style = "atlas" then atlasBuild()
+end sub
+
+sub navStyleRedraw()
+    if m.style = "tabline" then tablineLayout()
+    if m.style = "atlas" then atlasLayout()
 end sub
 
 function createNavItem(id as string, iconUri as string, labelText as string, blendColor = "" as string) as object
@@ -204,7 +256,7 @@ sub rebuildNavItems()
     seerrEnabled = parseBoolSetting(sessionNow().user.settings["seerr.enabled"])
     if not kids and seerrEnabled and m.seerrButtonEnabled
         ' Silo answers requests itself, so there it's Requests rather than the Seerr it stands in for
-        m.seerrItem.label.text = isSiloServer() ? tr("Requests") : "Seerr"
+        m.seerrItem.label.text = isSiloServer() ? tr("Requests") : GetSeerrDisplayName()
         m.navItems.push(m.seerrItem)
     end if
     if not kids and calendarButtonShown() then m.navItems.push(m.calendarItem)
@@ -249,6 +301,7 @@ sub rebuildNavItems()
 
     if m.selectedIndex >= m.navItems.count() then m.selectedIndex = m.navItems.count() - 1
     if m.selectedIndex < 0 then m.selectedIndex = 0
+    navStyleBuild()
     applyNavColorCycle()
     unreadBadge.Apply(m.messagesItem, ICON_SIZE, serverMessages.UnreadCount())
     applyFriendsBadge()
@@ -268,6 +321,11 @@ sub applyFriendsBadge()
 end sub
 
 sub layoutNavbar()
+    if m.style <> "classic"
+        navStyleRedraw()
+        return
+    end if
+
     themed = themeChrome.IsActive()
     ' Core and Smart-TV fill the focused button with the theme's on-surface colour rather than
     ' the accent the focus rings use. The ink is surface, the colour a theme pairs with it
@@ -473,6 +531,7 @@ sub positionFocusPill()
     pillWidth = itemPos.width
 
     m.focusPill.height = itemPos.height
+    m.focusPill.uri = pillUri(itemPos.height)
     container = m.navContainer.translation
     m.top.focusRect = [container[0] + pillX, container[1] + pillY, pillWidth, itemPos.height]
 
@@ -511,6 +570,7 @@ sub onFocusChanged()
 end sub
 
 sub loadLibraries()
+    m.atlasCache = {}
     m.libraryData = []
     m.libraryItems = []
     m.libraryButtons = []
@@ -535,6 +595,8 @@ sub onLoadLibrariesComplete(msg as object)
     node = msg.getRoSGNode()
     if not isValid(node) then return
     node.unobserveFieldScoped("result")
+    ' Two loads can overlap, and only the newest answer is used or every library would show twice
+    if not node.isSameNode(m.loadLibrariesTask) then return
 
     data = node.result
     if not isChainValid(data, "items") then return
@@ -726,6 +788,8 @@ sub onSessionChanged()
         rebuildNavItems()
     end if
     applyOverlaySettings()
+    m.navFontFamily = invalid
+    applyTopStyle()
 end sub
 
 sub onOverlaySettingsChanged(_event as object)
@@ -767,6 +831,12 @@ sub applyOverlaySettings()
 
     m.miniPlayerFill.opacity = opacity
     m.miniPlayerFill.blendColor = color
+
+    ' Atlas's bar takes the same color and opacity as the classic pill
+    if isValid(m.atlasBar)
+        m.atlasBar.opacity = opacity
+        m.atlasBar.blendColor = color
+    end if
 end sub
 
 ' The other clients hand each button its own colour from the cycle, in the order
@@ -879,6 +949,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if key = KeyCode.DOWN or key = KeyCode.REPLAY then return focusContent()
         return false
     end if
+
+    if m.style = "tabline" then return tablineKey(key)
+    if m.style = "atlas" then return atlasKey(key)
 
     maxIndex = m.navItems.count() - 1
 

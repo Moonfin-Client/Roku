@@ -1,3 +1,6 @@
+import "pkg:/components/navStyles/mosaicPanel.bs"
+import "pkg:/components/navStyles/navStyleParts.bs"
+import "pkg:/components/navStyles/reelWheel.bs"
 import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/KeyCode.bs"
@@ -61,6 +64,8 @@ sub init()
     m.slideDownAnim = m.top.findNode("slideDown")
     m.sidebarContent = m.top.findNode("sidebarContent")
 
+    m.userSection = m.top.findNode("userSection")
+    m.footerSection = m.top.findNode("footerSection")
     m.userAvatar = m.top.findNode("userAvatar")
     m.userHighlight = m.top.findNode("userHighlight")
     m.userName = m.top.findNode("userName")
@@ -90,6 +95,8 @@ sub init()
     m.librariesExpanded = false
     m.multiServerTask = invalid
     m.lastNavbarSettings = { shuffle: invalid, favorites: invalid, genres: invalid, libraries: invalid, seerr: invalid, showSeerr: invalid, showMessages: invalid, alwaysExpanded: invalid }
+    m.style = "classic"
+    m.currentPage = "home"
 
     m.bgOpacity = 0.88
     m.bgColor = "0x000000FF"
@@ -119,6 +126,61 @@ sub init()
     rebuildNavItems()
     if m.navbarAlwaysExpanded then expandSidebar()
     applyOverlaySettings()
+    applySideStyle()
+end sub
+
+' Reel and Mosaic hide the classic rail but keep its focus holder, its list and its actions, and
+' draw the same entries their own way. Neither stays pinned open.
+sub applySideStyle()
+    style = LCase(toString(sessionNow().user.settings["navbar.sidebarStyle"]))
+    if style <> "reel" and style <> "mosaic" then style = "classic"
+    if style = m.style then return
+
+    if style <> "classic" and m.isExpanded
+        m.isExpanded = false
+        m.bgSolid.opacity = 0
+        m.bgEdge.opacity = 0
+    end if
+    m.style = style
+    navStyleLayers(m.sidebarContent)
+
+    classic = style = "classic"
+    m.navScrollClip.opacity = classic ? 1.0 : 0.0
+    m.userSection.visible = classic
+    m.userName.visible = classic and m.isExpanded
+    m.userSection.translation = classic ? [0, 34] : [18, 38]
+    m.footerSection.translation = classic ? [0, 1022] : [MOSAIC_WIDTH - MOSAIC_PAD - SIDEBAR_EXPANDED_WIDTH, 36]
+    m.musicCard.opacity = 1
+    styleRail()
+    clockTime = m.sidebarClock.findNode("clockTime")
+    if not classic and isValid(clockTime) then clockTime.horizAlign = "right"
+    m.librariesExpanded = false
+    m.top.focusRect = []
+    rebuildNavItems()
+    if classic and m.navbarAlwaysExpanded then expandSidebar()
+end sub
+
+sub navStyleBuild()
+    navStyleClear()
+    if m.style = "reel" then reelBuild()
+    if m.style = "mosaic" then mosaicBuild()
+    ' A rebuild while the wheel or panel is open keeps the viewer's place
+    if m.sidebarHasFocus then sideStyleOpen(false)
+end sub
+
+sub navStyleRedraw()
+    if m.style = "reel" then reelLayout()
+    if m.style = "mosaic" then mosaicLayout()
+end sub
+
+sub sideStyleOpen(snap as boolean)
+    if m.style = "reel" then reelOpenWheel(snap)
+    if m.style = "mosaic" then mosaicOpenPanel(snap)
+end sub
+
+sub sideStyleClose()
+    if m.style = "reel" then reelClose()
+    if m.style = "mosaic" then mosaicClose()
 end sub
 
 ' The clock sits centred across the foot of the rail, so it only reads once the
@@ -240,12 +302,13 @@ sub rebuildNavItems()
     seerrEnabled = parseBoolSetting(sessionNow().user.settings["seerr.enabled"])
     if not kids and seerrEnabled and m.seerrButtonEnabled
         ' Silo answers requests itself, so there it's Requests rather than the Seerr it stands in for
-        m.seerrItem.label.text = isSiloServer() ? tr("Requests") : "Seerr"
+        m.seerrItem.label.text = isSiloServer() ? tr("Requests") : GetSeerrDisplayName()
         m.navItems.push(m.seerrItem)
     end if
     if not kids and calendarButtonShown() then m.navItems.push(m.calendarItem)
 
-    individually = not kids and m.librariesEnabled and m.librariesIndividually
+    ' OK closes Reel and Mosaic, so a grouped Libraries entry could never open there
+    individually = not kids and m.librariesEnabled and (m.librariesIndividually or m.style <> "classic")
     if not kids and m.librariesEnabled and not individually then m.navItems.push(m.librariesItem)
 
     if individually or m.librariesExpanded
@@ -282,6 +345,7 @@ sub rebuildNavItems()
     if m.selectedIndex >= m.navItems.count() then m.selectedIndex = m.navItems.count() - 1
     if m.selectedIndex < 0 then m.selectedIndex = 0
 
+    navStyleBuild()
     layoutSidebar()
     unreadBadge.Apply(m.messagesItem, ICON_SIZE, serverMessages.UnreadCount())
     applyFriendsBadge()
@@ -323,6 +387,12 @@ function navContentHeight() as integer
 end function
 
 sub layoutSidebar()
+    if m.style <> "classic"
+        navStyleRedraw()
+        paintMusicCard()
+        return
+    end if
+
     ' The rail holds its items in the middle, and only gives that up once there
     ' are more of them than the band can show
     total = navContentHeight()
@@ -424,6 +494,7 @@ sub positionFocusPill()
     pillY = m.scrollY + item.y
     pillWidth = railWidth - (SECTION_PAD * 2)
     pillHeight = itemHeight(item)
+    m.focusPill.uri = pillUri(pillHeight)
     m.top.focusRect = [pillX, m.navScrollClip.translation[1] + pillY, pillWidth, pillHeight]
 
     if m.firstFocusShow or not m.focusPill.visible
@@ -451,7 +522,7 @@ sub positionFocusPill()
 end sub
 
 sub expandSidebar()
-    if m.isExpanded then return
+    if m.isExpanded or m.style <> "classic" then return
     m.isExpanded = true
 
     m.collapseAnim.control = "stop"
@@ -471,7 +542,7 @@ sub expandSidebar()
 end sub
 
 sub collapseSidebar()
-    if m.navbarAlwaysExpanded then return
+    if m.navbarAlwaysExpanded or m.style <> "classic" then return
     if not m.isExpanded then return
     m.isExpanded = false
 
@@ -510,10 +581,10 @@ sub onFocusChanged()
                     group.lastFocus = focused
                 end if
             end if
-            expandSidebar()
+            if m.style = "classic" then expandSidebar() else sideStyleOpen(true)
         else
             m.cardFocus = -1
-            collapseSidebar()
+            if m.style = "classic" then collapseSidebar() else sideStyleClose()
             if m.librariesExpanded then collapseLibraries()
         end if
         layoutSidebar()
@@ -521,6 +592,8 @@ sub onFocusChanged()
 end sub
 
 sub loadLibraries()
+    ' Another user's or server's Home has its own featured title for Mosaic's Home tile
+    m.mosaicFeaturedItem = invalid
     m.libraryData = []
     m.libraryItems = []
     m.libraryButtons = []
@@ -544,6 +617,8 @@ sub onLoadLibrariesComplete(msg as object)
     node = msg.getRoSGNode()
     if not isValid(node) then return
     node.unobserveFieldScoped("result")
+    ' Two loads can overlap, and only the newest answer is used or every library would show twice
+    if not node.isSameNode(m.loadLibrariesTask) then return
 
     data = node.result
     if not isChainValid(data, "items") then return
@@ -727,6 +802,8 @@ sub onSessionChanged()
         calendar: m.lastNavbarSettings.calendar = true,
         alwaysExpanded: parseBoolSetting(m.lastNavbarSettings.alwaysExpanded)
     }
+    m.navFontFamily = invalid
+    applySideStyle()
     if currentSettings.shuffle <> lastSettings.shuffle or currentSettings.favorites <> lastSettings.favorites or currentSettings.genres <> lastSettings.genres or currentSettings.liveTv <> lastSettings.liveTv or currentSettings.libraries <> lastSettings.libraries or currentSettings.individually <> lastSettings.individually or currentSettings.seerr <> lastSettings.seerr or currentSettings.showSeerr <> lastSettings.showSeerr or currentSettings.showMessages <> lastSettings.showMessages or currentSettings.showFriends <> lastSettings.showFriends or currentSettings.showSyncPlay <> lastSettings.showSyncPlay or currentSettings.watchParties <> lastSettings.watchParties or currentSettings.social <> lastSettings.social or currentSettings.calendar <> lastSettings.calendar or currentSettings.alwaysExpanded <> lastSettings.alwaysExpanded
         loadNavbarSettings()
         rebuildNavItems()
@@ -746,7 +823,10 @@ end sub
 
 ' The clock only shows while the rail is open, and not at all with the setting off
 sub applyClockSetting()
-    m.sidebarClock.visible = m.isExpanded = true and get_user_setting_bool("ui.showClock", true)
+    shown = m.isExpanded = true
+    ' Mosaic's header carries the clock while the panel is open
+    if m.style = "mosaic" then shown = isValid(m.mosaicOpen) and m.mosaicOpen.visible
+    m.sidebarClock.visible = shown and get_user_setting_bool("ui.showClock", true)
 end sub
 
 sub applyOverlaySettings()
@@ -849,7 +929,10 @@ sub dehighlightUser()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    ' The wheel turns for as long as Up or Down is held, so it hears releases too
+    if m.style = "reel" then return reelKey(key, press)
     if not press then return false
+    if m.style = "mosaic" then return mosaicKey(key)
 
     if m.cardFocus >= 0 then return handleMusicCardKey(key)
 
@@ -1187,6 +1270,11 @@ end function
 ' The replay key's way into the card
 sub focusMusicPlayer()
     if not m.musicCard.visible then return
+    ' Reel and Mosaic only show the art, so the replay key opens the player itself
+    if m.style <> "classic"
+        m.top.musicPlayer.callFunc("runAction", "open")
+        return
+    end if
 
     m.avatarSelected = false
     m.cardFocus = 0

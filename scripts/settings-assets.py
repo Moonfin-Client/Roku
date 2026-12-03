@@ -289,21 +289,15 @@ def write_images():
     os.makedirs(IMAGES_OUT, exist_ok=True)
     dp = 1920 / 1150
     card = round(16 * dp)
-    write_fill(os.path.join(IMAGES_OUT, 'card27.9.png'), card)
+    # The plain card, tile, bubble and pill fills come from images/pill and images/login/fill13, which hold the same art
     write_stroke(os.path.join(IMAGES_OUT, 'card27s.9.png'), card, dp)
     write_stroke(os.path.join(IMAGES_OUT, 'card27s2.9.png'), card, 2 * dp)
     # A 14 unit blur is a Gaussian with a sigma of 0.57735 of it plus half a unit
     write_glow(os.path.join(IMAGES_OUT, 'glow.9.png'), card, (14 * 0.57735 + 0.5) * dp, 0.5 * dp, 44)
     tile = round(14 * dp)
-    write_fill(os.path.join(IMAGES_OUT, 'tile23.9.png'), tile)
     write_stroke(os.path.join(IMAGES_OUT, 'tile23s.9.png'), tile, dp)
     bubble = round(12 * dp)
-    write_fill(os.path.join(IMAGES_OUT, 'bubble20.9.png'), bubble)
     write_stroke(os.path.join(IMAGES_OUT, 'bubble20s.9.png'), bubble, dp)
-    # A checklist dialog's buttons: Save is 8 units round and the text buttons focus as a 40 unit pill, as in Core
-    write_fill(os.path.join(IMAGES_OUT, 'round13.9.png'), round(8 * dp))
-    write_fill(os.path.join(IMAGES_OUT, 'pill33.9.png'), round(20 * dp))
-    write_fill(os.path.join(IMAGES_OUT, 'pill26.9.png'), 26)
     write_stroke(os.path.join(IMAGES_OUT, 'pill26s3.9.png'), 26, 2 * dp)
     write_fill(os.path.join(IMAGES_OUT, 'round3.9.png'), 3)
     write_square(os.path.join(IMAGES_OUT, 'square.9.png'), 2)
@@ -320,6 +314,16 @@ def write_images():
     write_stroke(os.path.join(home, 'pill14s1.9.png'), 14, 1)
     write_setup_images()
     write_detail_button_images()
+    write_pill_images()
+
+
+def write_pill_images():
+    """A fill and a 4 px ring for each pill thickness from 33 to 81, picked by pillUri in source/utils/misc.bs."""
+    pill = os.path.join(ROOT, 'images/pill')
+    os.makedirs(pill, exist_ok=True)
+    for radius in range(16, 41):
+        write_fill(os.path.join(pill, f'fill{radius}.9.png'), radius)
+        write_stroke(os.path.join(pill, f'ring{radius}.9.png'), radius, 4)
 
 
 def write_detail_button_images():

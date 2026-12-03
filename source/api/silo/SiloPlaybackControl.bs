@@ -1,0 +1,48 @@
+import "pkg:/source/api/silo/SiloSession.bs"
+import "pkg:/source/api/silo/SiloPlayback.bs"
+import "pkg:/source/utils/siloPlaybackControl.bs"
+
+' The capability read and the single-use socket ticket of a playback session's control socket
+namespace silo
+    const PLAYBACK_CONTROL_BASE = "/api/v2/playback/sessions"
+
+    ' Whether this server lets the lane open: "yes", "no", or "error" for a read that failed (no answer, a timeout,
+    ' 429, a 5xx), which the lane retries with backoff instead of treating as off
+    function PlaybackControlAvailable(server as string, account as string, profileId as string) as string
+        answer = silo.Call(server, silo.PLAYBACK_CONTROL_BASE + "/control/capabilities", { account: account, profileId: profileId })
+        if answer.ok and siloPlaybackControl.CapsUsable(answer.data) then return "yes"
+        if silo.RetryableStart(answer) then return "error"
+        return "no"
+    end function
+
+    ' The installation is the session's own, not the device's
+    function PlaybackControlTicketBody(installationId as string) as object
+        return { "installation_id": installationId }
+    end function
+
+    ' A ticket answer as the lane needs it. A 200 without a ticket, or with another protocol, is a server to ask again
+    ' later, not one that refused.
+    function PlaybackControlTicketOf(answer as object) as object
+        result = { ok: false, ticket: "", refusal: "retry", retryAfter: 0 }
+        if answer.ok <> true
+            result.refusal = siloPlaybackControl.TicketRefusal(answer.status)
+            ' Silo asks never to be asked again sooner than its Retry-After (seconds)
+            if isValidAndNotEmpty(answer.retryAfter) then result.retryAfter = Val(toString(answer.retryAfter))
+            return result
+        end if
+        data = answer.data
+        if type(data) <> "roAssociativeArray" or toString(data.protocol) <> siloPlaybackControl.PROTOCOL then return result
+        if not isString(data.ticket) or data.ticket = "" then return result
+        result.ok = true
+        result.refusal = ""
+        result.ticket = data.ticket
+        return result
+    end function
+
+    ' Each connect needs its own ticket
+    function PlaybackControlTicket(server as string, account as string, profileId as string, sessionId as string, installationId as string) as object
+        path = silo.PLAYBACK_CONTROL_BASE + "/" + sessionId.EncodeUriComponent() + "/control/ws-ticket"
+        answer = silo.Call(server, path, { method: "POST", body: silo.PlaybackControlTicketBody(installationId), account: account, profileId: profileId })
+        return silo.PlaybackControlTicketOf(answer)
+    end function
+end namespace

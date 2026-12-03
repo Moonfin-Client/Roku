@@ -1,0 +1,114 @@
+import "pkg:/components/navStyles/navStyleLook.bs"
+import "pkg:/source/utils/libraryOrder.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/settingsGlyphs.bs"
+
+' What the Tabline, Atlas, Reel and Mosaic styles share in their hosts. Each style draws the host's
+' own m.navItems, so every style lists the same entries as the classic one.
+
+' The back layer sits under the host's avatar, clock and player, the front one over them
+sub navStyleLayers(content as object)
+    if isValid(m.styleBack) then return
+    m.styleBack = CreateObject("roSGNode", "Group")
+    content.insertChild(m.styleBack, 0)
+    m.styleFront = content.createChild("Group")
+end sub
+
+' Runs before every build, so Classic is left with nothing drawn
+sub navStyleClear()
+    if not isValid(m.styleBack) then return
+    m.styleBack.removeChildrenIndex(m.styleBack.getChildCount(), 0)
+    m.styleFront.removeChildrenIndex(m.styleFront.getChildCount(), 0)
+end sub
+
+function navIcon(parent as object, item as object, size as integer) as object
+    if isValid(item.icon) and item.icon.subtype() = "Poster"
+        icon = parent.createChild("Poster")
+        icon.uri = item.icon.uri
+        icon.width = size
+        icon.height = size
+        icon.loadDisplayMode = "scaleToFit"
+        return icon
+    end if
+
+    glyphChar = ""
+    if isValid(item.icon)
+        glyphChar = item.icon.text
+    else if isValid(item.lib)
+        glyphChar = settingsGlyphs.Char(libraryOrder.Icon(item.lib))
+    end if
+    return navGlyph(parent, glyphChar, size)
+end function
+
+' Which entry the screen on top belongs to. A screen that belongs to none, like a details page,
+' answers "" and the page it was opened from stays marked.
+function navPageFor(group as dynamic) as string
+    if type(group) <> "roSGNode" then return ""
+
+    kind = LCase(group.subtype())
+    pages = { home: "home", searchresults: "search", livetvguide: "livetv", livetvrecordings: "livetv", calendarscreen: "calendar", calendarmonthscreen: "calendar", favoritesscreen: "favorites", genresscreen: "genres" }
+    if pages.doesExist(kind) then return pages[kind]
+    if Left(kind, 5) = "seerr" then return "seerr"
+
+    if group.hasField("parentItem") and type(group.parentItem) = "roSGNode"
+        libraryId = group.parentItem.libraryId
+        if isValidAndNotEmpty(libraryId) then return "lib_" + libraryId
+    end if
+    return ""
+end function
+
+sub onCurrentSceneChanged()
+    page = navPageFor(m.top.currentScene)
+    if page = "" or page = m.currentPage then return
+    m.currentPage = page
+    navStyleRedraw()
+end sub
+
+' Where the marked page sits in m.navItems, or -1. A library inside the grouped Libraries entry
+' marks that entry, and the Live TV library marks the Live TV button.
+function navCurrentIndex() as integer
+    libraries = -1
+    for i = 0 to m.navItems.count() - 1
+        id = m.navItems[i].id
+        if id = m.currentPage then return i
+        if id = "libraries" then libraries = i
+    end for
+
+    if Left(m.currentPage, 4) <> "lib_" then return -1
+    for each lib in m.libraryData
+        if "lib_" + lib.id = m.currentPage and isLiveTvLibrary(lib)
+            for i = 0 to m.navItems.count() - 1
+                if m.navItems[i].id = "livetv" then return i
+            end for
+        end if
+    end for
+    return libraries
+end function
+
+' A bar's order holds m.navItems indexes, with -1 for the avatar
+function navOrderPosition(order as object) as integer
+    target = m.selectedIndex
+    if m.avatarSelected then target = -1
+    for p = 0 to order.count() - 1
+        if order[p] = target then return p
+    end for
+    return 0
+end function
+
+function navFocusPlace(order as object, position as integer) as boolean
+    if position < 0 or position >= order.count() then return false
+    m.avatarSelected = order[position] = -1
+    if not m.avatarSelected then m.selectedIndex = order[position]
+    return true
+end function
+
+' A row of tabs only slides once it runs out of room. keepRight is 0 when nothing has to stay in view.
+function navRowScroll(scroll as float, keepLeft as float, keepRight as float, total as float, room as float) as float
+    if total <= room then return 0
+    if keepRight <= 0 then return scroll
+    if keepLeft - scroll < 0 then scroll = keepLeft
+    if keepRight - scroll > room then scroll = keepRight - room
+    if scroll > total - room then scroll = total - room
+    if scroll < 0 then scroll = 0
+    return scroll
+end function

@@ -1,0 +1,204 @@
+import "pkg:/components/navStyles/navStyleParts.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/themeChrome.bs"
+
+' Reel swaps the rail for a circle with the current page's icon, and once open the destinations
+' turn past a fixed window like a wheel. It runs in the Sidebar's scope, and the entry in the window
+' is m.selectedIndex, so OK runs the sidebar's own action for it.
+
+const REEL_ICON = 51
+const REEL_TEXT = 48
+const REEL_TEXT_GAP = 24
+
+' Where an entry sits at each distance from the window, as its offset up or down, its inset, its
+' scale and its opacity. The last slot is where the hidden entries wait.
+function reelSlot(distance as integer) as object
+    if not isValid(m.reelSlots)
+        m.reelSlots = [
+            { dy: 0, x: 60, s: 1.0, o: 1.0 },
+            { dy: 111, x: 45, s: 0.72, o: 0.62 },
+            { dy: 201, x: 33, s: 0.56, o: 0.36 },
+            { dy: 273, x: 24, s: 0.46, o: 0.16 },
+            { dy: 330, x: 20, s: 0.4, o: 0.0 }
+        ]
+    end if
+    reach = Abs(distance)
+    if reach > 4 then reach = 4
+    slot = m.reelSlots[reach]
+    offset = slot.dy
+    if distance < 0 then offset = -offset
+    return { translation: [slot.x, REEL_CENTER_Y + offset], scale: [slot.s, slot.s], opacity: slot.o }
+end function
+
+function reelDistance(i as integer, center as integer) as integer
+    count = m.navItems.count()
+    distance = ((i - center) mod count + count) mod count
+    if distance > count / 2 then distance -= count
+    return distance
+end function
+
+sub reelBuild()
+    back = m.styleBack
+    front = m.styleFront
+    accent = themeChrome.Accent()
+
+    m.reelShade = back.createChild("Group")
+    veil = navRect(m.reelShade, 0, 0, 1920, 1080, "#000000FF")
+    veil.opacity = 0.3
+    navPoster(m.reelShade, "pkg:/images/nav/reelScrim.webp", 0, 0, 780, 1080, "#08090BFF")
+
+    rest = reelRestDraw(front)
+    m.reelRest = rest.group
+    m.reelRestIcon = rest.icon
+
+    m.reelOpen = front.createChild("Group")
+    for each y in [REEL_CENTER_Y - 57, REEL_CENTER_Y + 57]
+        hairline = navRect(m.reelOpen, 36, y, 600, 2, "#FFFFFFFF")
+        hairline.opacity = 0.16
+    end for
+    navPoster(m.reelOpen, "pkg:/images/nav/reelPointer.webp", 9, REEL_CENTER_Y - 13.5, 15, 27, accent)
+    upHint = navGlyph(m.reelOpen, settingsGlyphs.Char("expand_less"), 45)
+    upHint.translation = [60, 162]
+    upHint.opacity = 0.4
+    downHint = navGlyph(m.reelOpen, settingsGlyphs.Char("expand_more"), 45)
+    downHint.translation = [60, 870]
+    downHint.opacity = 0.4
+
+    if isValid(m.reelAnim) then m.top.removeChild(m.reelAnim)
+    m.reelAnim = m.top.createChild("Animation")
+    m.reelAnim.duration = 0.25
+    m.reelAnim.easeFunction = "outCubic"
+    m.reelAnim.repeat = false
+
+    m.reelRows = []
+    for i = 0 to m.navItems.count() - 1
+        item = m.navItems[i]
+        row = m.reelOpen.createChild("Group")
+        row.id = "reelRow" + i.toStr()
+        icon = navIcon(row, item, REEL_ICON)
+        icon.translation = [0, -REEL_ICON / 2]
+        label = navLabel(row, item.label.text, REEL_TEXT)
+        dot = navPoster(row, "pkg:/images/icons/circle.webp", 0, -7, 14, 14, accent)
+
+        motion = {}
+        for each part in [["translation", "Vector2DFieldInterpolator"], ["scale", "Vector2DFieldInterpolator"], ["opacity", "FloatFieldInterpolator"]]
+            interp = m.reelAnim.createChild(part[1])
+            interp.key = [0.0, 1.0]
+            interp.fieldToInterp = row.id + "." + part[0]
+            motion[part[0]] = interp
+        end for
+        m.reelRows.push({ row: row, label: label, dot: dot, motion: motion })
+    end for
+
+    if not isValid(m.reelHold)
+        m.reelHold = m.top.createChild("Timer")
+        m.reelHold.repeat = true
+        m.reelHold.observeField("fire", "reelOnHold")
+    end if
+
+    reelClose()
+end sub
+
+sub reelPlace(animate as boolean)
+    current = navCurrentIndex()
+    m.reelAnim.control = "stop"
+    for i = 0 to m.reelRows.count() - 1
+        entry = m.reelRows[i]
+        distance = reelDistance(i, m.selectedIndex)
+        slot = reelSlot(distance)
+        centered = distance = 0
+        entry.label.font = navFont(REEL_TEXT, centered)
+        size = navTextSize(entry.label)
+        entry.label.translation = [REEL_ICON + REEL_TEXT_GAP, -size[1] / 2]
+        entry.dot.visible = i = current
+        entry.dot.translation = [REEL_ICON + REEL_TEXT_GAP + size[0] + 18, -7]
+
+        ' An entry wrapping from one end of the wheel to the other jumps rather than sweeping past
+        row = entry.row
+        jumps = Abs(row.translation[1] - slot.translation[1]) > 140 and row.opacity > 0
+        if animate and not jumps
+            entry.motion.translation.keyValue = [row.translation, slot.translation]
+            entry.motion.scale.keyValue = [row.scale, slot.scale]
+            entry.motion.opacity.keyValue = [row.opacity, slot.opacity]
+        else
+            entry.motion.translation.keyValue = [slot.translation, slot.translation]
+            entry.motion.scale.keyValue = [slot.scale, slot.scale]
+            entry.motion.opacity.keyValue = [slot.opacity, slot.opacity]
+            row.translation = slot.translation
+            row.scale = slot.scale
+            row.opacity = slot.opacity
+        end if
+    end for
+    if animate then m.reelAnim.control = "start"
+end sub
+
+sub reelTurn(delta as integer)
+    count = m.navItems.count()
+    if count < 2 then return
+    m.selectedIndex = ((m.selectedIndex + delta) mod count + count) mod count
+    reelPlace(true)
+end sub
+
+sub reelOnHold()
+    reelTurn(m.reelHoldDelta)
+    m.reelHold.duration = 0.15
+end sub
+
+sub reelOpenWheel(snap as boolean)
+    if snap
+        current = navCurrentIndex()
+        if current >= 0 then m.selectedIndex = current
+    end if
+    m.reelShade.visible = true
+    m.reelOpen.visible = true
+    m.reelRest.visible = false
+    m.userSection.visible = true
+    m.userName.visible = true
+    m.musicCard.opacity = 0
+end sub
+
+sub reelClose()
+    if isValid(m.reelHold) then m.reelHold.control = "stop"
+    m.reelShade.visible = false
+    m.reelOpen.visible = false
+    m.reelRest.visible = true
+    m.userSection.visible = false
+    m.musicCard.opacity = 1
+end sub
+
+sub reelDrawRest()
+    m.reelRestIcon.removeChildrenIndex(m.reelRestIcon.getChildCount(), 0)
+    current = navCurrentIndex()
+    if current < 0 then current = 0
+    if current < m.navItems.count() then navIcon(m.reelRestIcon, m.navItems[current], REEL_REST_ICON)
+end sub
+
+sub reelLayout()
+    if m.reelOpen.visible then reelPlace(false) else reelDrawRest()
+end sub
+
+function reelKey(key as string, press as boolean) as boolean
+    if key = KeyCode.UP or key = KeyCode.DOWN
+        if not press
+            m.reelHold.control = "stop"
+            return true
+        end if
+        m.reelHoldDelta = 1
+        if key = KeyCode.UP then m.reelHoldDelta = -1
+        reelTurn(m.reelHoldDelta)
+        ' The first repeat waits longer so a quick press turns only one step
+        m.reelHold.duration = 0.4
+        m.reelHold.control = "start"
+        return true
+    end if
+    if not press then return false
+
+    if key = KeyCode.RIGHT or key = KeyCode.BACK then return handleRightKey()
+    if key = KeyCode.OK
+        handleOKKey()
+        ' Anything that doesn't open a screen of its own, like Home on Home, still closes the wheel
+        if m.top.isInFocusChain() then handleRightKey()
+        return true
+    end if
+    return key = KeyCode.LEFT
+end function

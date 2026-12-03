@@ -7757,5 +7757,33 @@
         <source>Hide watched content from Recently Added and Recently Released home rows.</source>
         <translation>从“最近添加”和“最近发布”首页栏目中隐藏已观看的内容。</translation>
     </message>
+    <message>
+        <source>Continue Reading</source>
+        <translation>继续阅读</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes</source>
+        <translation>最近发布的剧集</translation>
+    </message>
+    <message>
+        <source>Guide</source>
+        <translation>节目指南</translation>
+    </message>
+    <message>
+        <source>Popular Movies</source>
+        <translation>热门电影</translation>
+    </message>
+    <message>
+        <source>Popular Series</source>
+        <translation>热门剧集</translation>
+    </message>
+    <message>
+        <source>Requests</source>
+        <translation>媒体请求</translation>
+    </message>
+    <message>
+        <source>Trending</source>
+        <translation>趋势</translation>
+    </message>
 </context>
 </TS>

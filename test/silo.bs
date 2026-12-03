@@ -242,6 +242,35 @@ sub testSiloPlayback()
     assertEqual(caps.clientCapabilities.codecs_video.Join(","), "h264,hevc", "A codec the profile never plays is left out")
     assertEqual(caps.clientCapabilities.containers.Join(","), "mp4,mkv,matroska", "Matroska goes by both names")
     assertEqual(caps.clientCapabilities.max_resolution, "2160p", "Width limits give the resolution")
+    h264Decode = caps.clientCapabilities.video_decode
+    if type(h264Decode) <> "roArray" then h264Decode = [{}]
+    assertEqual(h264Decode.Count(), 1, "Only H.264 gets a decode limit")
+    assertEqual(h264Decode[0].codec, "h264", "The limit names H.264")
+    assertEqual(FormatJson(h264Decode[0].bit_depths), "[8]", "Silo copies only 8-bit H.264")
+    assertEqual(h264Decode[0].hardware, true, "The limit is the Roku's hardware decoder, as Silo's own Roku app sends it")
+    probed = {}
+    probed.Append(profile)
+    probed.DirectPlayProfiles = [{ Type: "Video", Container: "mp4,mkv", VideoCodec: "h264,hevc,vp9,av1", AudioCodec: "aac" }]
+    probed.CodecProfiles = [
+        { Type: "Video", Codec: "hevc", Conditions: [{ Condition: "EqualsAny", Property: "VideoProfile", Value: "main|main 10" }] },
+        { Type: "Video", Codec: "vp9", Conditions: [{ Condition: "EqualsAny", Property: "VideoProfile", Value: "profile 0|profile 2" }] },
+        { Type: "Video", Codec: "av1", Conditions: [{ Condition: "EqualsAny", Property: "VideoProfile", Value: "" }] }
+    ]
+    depths = []
+    for each entry in silo.ProfilesOf(silo.CapabilitiesOf(probed).clientCapabilities.video_decode)
+        depths.Push(entry.codec + FormatJson(entry.bit_depths))
+    end for
+    assertEqual(depths.Join(" "), "h264[8] hevc[8,10] vp9[8,10] av1[8,10]", "Each codec's bit depths follow the profiles the Roku probed")
+    probed.CodecProfiles = [
+        { Type: "Video", Codec: "hevc", Conditions: [{ Condition: "EqualsAny", Property: "VideoProfile", Value: "main" }] },
+        { Type: "Video", Codec: "vp9", Conditions: [{ Condition: "EqualsAny", Property: "VideoProfile", Value: "profile 0" }] }
+    ]
+    probed.SiloExcludedVideoCodecs = ["av1"]
+    depths = []
+    for each entry in silo.ProfilesOf(silo.CapabilitiesOf(probed).clientCapabilities.video_decode)
+        depths.Push(entry.codec + FormatJson(entry.bit_depths))
+    end for
+    assertEqual(depths.Join(" "), "h264[8] hevc[8] vp9[8]", "A Roku without Main 10 or Profile 2 gets 8-bit HEVC and VP9; a moved-off codec gets no limit")
     assertEqual(FormatJson(caps.clientCapabilities.hdr_details.dolby_vision_profiles), "[5,8]", "Dolby Vision profiles follow the allowed ranges")
     assertEqual(caps.clientCapabilities.hdr_details.hlg, false, "A range the profile doesn't list isn't played")
     assertEqual(caps.deliveries.progressive.supported_on_device, false, "Roku asks for HLS, not a progressive remux")
@@ -250,6 +279,7 @@ sub testSiloPlayback()
     offHevc.Append(profile)
     offHevc.SiloExcludedVideoCodecs = ["hevc"]
     assertEqual(silo.CapabilitiesOf(offHevc).clientCapabilities.codecs_video.Join(","), "h264", "A retry moving off HEVC leaves it out by every name")
+    assertEqual(FormatJson(silo.CapabilitiesOf(offHevc).clientCapabilities.video_decode[0].bit_depths), "[8]", "A retry moving off HEVC keeps the H.264 limit")
     offH264 = {}
     offH264.Append(profile)
     offH264.SiloExcludedVideoCodecs = ["h264"]
@@ -261,6 +291,7 @@ sub testSiloPlayback()
     h264Only.SiloExcludedVideoCodecs = ["h264"]
     onlyOffH264 = silo.CapabilitiesOf(h264Only)
     assertEqual(onlyOffH264.clientCapabilities.codecs_video.Count(), 0, "An H.264-only Roku moving off H.264 lets Silo copy nothing")
+    assertEqual(onlyOffH264.clientCapabilities.video_decode, invalid, "No decode limit for a codec Silo may not copy")
     assertEqual(onlyOffH264.deliveries.hls.supported_on_device, true, "An H.264-only Roku moving off H.264 still plays HLS")
     assertEqual(onlyOffH264.deliveries.hls.video_codecs.Join(","), "h264", "Silo can encode H.264 for an H.264-only Roku moving off it")
     mixed = {}
@@ -413,6 +444,30 @@ sub testSiloSeerr()
     assertEqual(mapped.type + " " + mapped.media.name + " " + mapped.seasonCount.ToStr(), "tv Show 2", "Silo requests read as Seerr's")
     assertEqual(mapped.status.ToStr() + "/" + mapped.media.status.ToStr(), "2/4", "Partly available is approved, partly there")
     assertEqual(mapped.requestedBy.id, 3, "The requester is the account")
+    m.siloRemoveFailed = true
+    assertEqual(silo.MapSeerrRequest({ id: "79", media_type: "movie", state: "processing", outcome: "active", targets: [] }).canRemove, false, "Only a failed request can be removed")
+    failed = { id: "78", media_type: "movie", state: "failed", outcome: "failed", tmdb_id: 6, title: "Film", targets: [{ status: "failed" }] }
+    assertEqual(silo.MapSeerrRequest(failed).canRemove, true, "A failed request that delivered nothing can be removed")
+    failed.targets.Push({ status: "completed" })
+    assertEqual(silo.MapSeerrRequest(failed).canRemove, false, "One that delivered a quality stays for an admin to retry")
+    m.siloRemoveFailed = false
+    failed.targets = []
+    assertEqual(silo.MapSeerrRequest(failed).canRemove, false, "An older Silo without the route offers no Remove")
+    m.siloRemoveFailed = invalid
+    removeCall = { query: {}, method: "POST", body: invalid, server: "http://silo.test", account: "a1", profileId: "p1" }
+    m.testSiloAnswer = { ok: true, status: 204 }
+    removed = silo.SeerrAnswer(removeCall, ["request", "78", "remove"])
+    assertEqual(m.testSiloCalls[0].method + " " + m.testSiloCalls[0].path, "DELETE /api/v2/requests/78", "Remove deletes that request on Silo")
+    assertEqual(m.testSiloCalls[0].account + " " + m.testSiloCalls[0].profileId, "a1 p1", "as the signed-in account and profile")
+    assertEqual(removed.status, 204, "A removed request answers like a Seerr delete")
+    m.testSiloAnswer = { ok: false, status: 404 }
+    assertEqual(silo.SeerrAnswer(removeCall, ["request", "78", "remove"]).status, 204, "One already gone counts as removed")
+    m.testSiloAnswer = { ok: false, status: 409 }
+    assertEqual(silo.SeerrAnswer(removeCall, ["request", "78", "remove"]).status, 409, "A refusal reaches the screen so it can read the request again")
+    m.testSiloAnswer = { ok: false, status: 503 }
+    assertEqual(silo.SeerrAnswer(removeCall, ["request", "78", "remove"]).status, 503, "Any other failure is passed on")
+    m.testSiloCalls = invalid
+    m.testSiloAnswer = invalid
     m.global.siloSeerrRequesters = CreateObject("roSGNode", "Node")
     r = { server: "http://silo.test:8090", profileId: "p1" }
     kept = silo.RequesterNamesOf(r)
@@ -446,6 +501,13 @@ end sub
 function RegistryReadAll(section as string) as dynamic
     if section = "ServerTypes" then return m.serverTypes
     return {}
+end function
+
+' Stands in for silo.Call on the Remove route (server-compatibility.mjs swaps it in)
+function testSiloCall(server as string, path as string, options = {} as object) as object
+    if m.testSiloCalls = invalid then m.testSiloCalls = []
+    m.testSiloCalls.Push({ server: server, path: path, method: options.method ?? "GET", account: options.account ?? "", profileId: options.profileId ?? "" })
+    return m.testSiloAnswer
 end function
 
 sub testSiloSectionTitles()
