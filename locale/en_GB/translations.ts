@@ -4943,5 +4943,41 @@
         <source>Trending</source>
         <translation>Trending</translation>
     </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Cinema Mode for episodes</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>Also play prerolls before TV episodes</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Personal rating style</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>Like / dislike</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 stars</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>Numeric score out of 10</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Theme Music on Home Rows</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Play when browsing home screen</translation>
+    </message>
 </context>
 </TS>
