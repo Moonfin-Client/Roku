@@ -10034,5 +10034,65 @@
         <source>Featured: {0}</source>
         <translation>Destacat: {0}</translation>
     </message>
+    <message>
+        <source>Show Full Date</source>
+        <translation>Mostra la data completa</translation>
+    </message>
+    <message>
+        <source>Show the full release or air date instead of only the year on details pages</source>
+        <translation>Mostra la data completa d&apos;estrena o d&apos;emissió en lloc de només l&apos;any a les pàgines de detalls</translation>
+    </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Mode Cinema per a episodis</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>També reprodueix prerolls abans dels episodis de televisió</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Estil de puntuació personal</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>M&apos;agrada / no m&apos;agrada</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 estrelles</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>Puntuació numèrica d&apos;1 a 10</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Vista prèvia</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Música temàtica a Home Rows</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Reprodueix quan navegues per la pantalla d&apos;inici</translation>
+    </message>
+    <message>
+        <source>Show Original Title</source>
+        <translation>Mostra el títol original</translation>
+    </message>
+    <message>
+        <source>Display the original title on detail pages when it differs from the localized title</source>
+        <translation>Mostra el títol original a les pàgines de detalls quan és diferent del títol localitzat</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <translation>Mostra com a subtítol</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <translation>Mostra entre parèntesis</translation>
+    </message>
 </context>
 </TS>
