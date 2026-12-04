@@ -76,6 +76,7 @@ const selections = {
     'source/utils/libraryOrder.bs': null,
     'source/utils/detailSectionLayout.bs': null,
     'source/utils/originalTitle.bs': null,
+    'source/utils/mediaDescription.bs': null,
     'source/utils/trackLabels.bs': null,
     'source/utils/fileFacts.bs': null,
     'components/personCreditsHost.bs': ['formatPersonDate', 'personAge'],
@@ -288,6 +289,7 @@ source += '\nnamespace settingsSync\n' + settingsSyncFile.match(/^    const .+$/
 for (const name of ['SubtitleModes', 'MediaBarSource', 'NavStyle', 'NavbarPosition', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue', 'VisualThemeId', 'VisualThemeName', 'GetMappings', 'FindMappingByRokuKey', 'StoredValue', 'IsSyncEnabled', 'PreparePush', 'LayoutKeys', 'LayoutChanges', 'LayoutValue', 'LayoutSnapshot', 'LayoutPush']) {
     source += '\n' + settingsSyncFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'))[0];
 }
+source += '\n' + settingsSyncFile.match(/^    sub ShowPickedTheme\([^]*?^    end sub/m)[0];
 source += '\nend namespace\n';
 source += '\n' + await readFile('test/settings-sync-values.bs', 'utf8');
 // The shared theme fixtures and the built in themes, handed to the theme test as text since it can't read files
@@ -307,7 +309,7 @@ source += '\n' + await readFile('test/theme-spec.bs', 'utf8');
 // A theme's layout, with the settings it reaches as settings.json offers them and the theme drawing the session can preview
 const themeApplyFile = await readFile('source/utils/themeApply.bs', 'utf8');
 source += '\nnamespace themeApply\n';
-for (const name of ['TokenMappings', 'DirectTokens', 'WriteTheme', 'Store', 'ScrimOpacity', 'NavColorCycleJson']) {
+for (const name of ['TokenMappings', 'DirectTokens', 'WriteTheme', 'Store', 'NavColorCycleJson']) {
     const match = themeApplyFile.match(new RegExp(`^    (?:function|sub) ${name}\\([^]*?^    end (?:function|sub)`, 'm'));
     assert.ok(match, `Missing themeApply.${name}`);
     source += '\n' + match[0];

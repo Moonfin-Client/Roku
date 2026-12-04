@@ -174,19 +174,25 @@ sub testThemeGeometry()
     savedGlobal = m.global
     builtIns = builtInThemeFiles()
 
-    ' What each built in draws today: each screen's own card growth, no card glow, rounded cards,
-    ' full bars with no nav border, and Glass's sheen. Their scrims take the theme's scrim color.
+    ' What each built in draws today: each screen's own card growth, no card glow, its own card
+    ' corners, nav bars and nav borders, and Glass's sheen. Their scrims take the theme's scrim color.
     scrims = { "moonfin": "#000000FF", "neon_pulse": "#0B0420FF", "glass": "#060810FF", "8bit_hero": "#1A1C2CFF" }
+    navFills = { "moonfin": 1.0, "neon_pulse": 0.0, "glass": 1.0, "8bit_hero": 1.0 }
+    navBorders = { "moonfin": invalid, "neon_pulse": "0xFF2E92CC", "glass": invalid, "8bit_hero": "0x566C86FF" }
     for each id in themeSpec.ReservedIds()
         themeDrawGeometry(themeSpec.ParseTheme(ParseJson(builtIns[id])), {})
         cards = themeChrome.CardLook()
+        square = id = "8bit_hero"
+        ring = "pkg:/images/posterFocus.9.png"
+        if square then ring = "pkg:/images/settings/square3s.9.png"
         assertEqual(cards.scale, invalid, id + " leaves card growth to each screen")
         assertEqual(themeHundredths(homeCards.GrowScale()) = 112 and themeHundredths(libraryCard.FocusScale()) = 105, true, id + " grows Home and library cards as before")
         assertEqual(cards.glow, invalid, id + " draws no card glow")
-        assertEqual(cards.square, false, id + " keeps its rounded cards")
-        assertEqual(cards.ring, "pkg:/images/posterFocus.9.png", id + " keeps its focus ring")
-        assertEqual(themeChrome.NavFill(), 1.0, id + " fills its bars")
-        assertEqual(themeChrome.NavBorder(), invalid, id + " draws no nav border")
+        assertEqual(cards.square, square, id + " squares its cards only if it's 8-bit Hero")
+        assertEqual(cards.ring, ring, id + " rings its cards to match their corners")
+        assertEqual(themeChrome.NavFill(), navFills[id], id + " fills its top bar for its nav surface")
+        assertEqual(themeChrome.NavFill(invalid, true), 1.0, id + " keeps its sidebar's backing")
+        assertEqual(themeChrome.NavBorder(), navBorders[id], id + " draws its own nav border")
         assertEqual(themeChrome.NavSheen(), id = "glass", id + " draws a sheen only if it's Glass")
         assertEqual(themeChrome.ScrimColor(), scrims[id], id + " tints its detail scrims with its scrim color")
     end for
@@ -211,6 +217,7 @@ sub testThemeGeometry()
     themeDrawGeometry(themeSpec.ParseTheme(community), {})
     cards = themeChrome.CardLook()
     assertEqual(themeChrome.NavFill(), 0.0, "A transparent bar has no fill")
+    assertEqual(themeChrome.NavFill(invalid, true), 1.0, "but a sidebar keeps its backing")
     assertEqual(cards.square or isValid(cards.glow) or isValid(cards.scale), false, "Rounder corners keep the rounded mask, the ring effect draws no glow, and no scale keeps the app's")
 
     neon = ParseJson(builtIns["neon_pulse"])
@@ -257,3 +264,36 @@ function themeActiveInk(raw as object) as string
     themeApply.WriteTheme(themeSpec.ParseTheme(raw), shown, "")
     return themeChrome.ActiveInk(themeChrome.Token("buttonActive", "#6366F1", shown), "#FFFFFF", shown)
 end function
+
+' A pull draws the pick, and with no pick the built in visualTheme names
+sub testShowPickedTheme()
+    savedGlobal = m.global
+    m.global = { session: { user: { id: "" } } }
+    shown = { "ui.theme.customThemeId": "", "ui.theme.visualTheme": "neonPulse" }
+    settingsSync.ShowPickedTheme(shown, "glass")
+    assertEqual(shown["ui.theme.drawnThemeId"], "neon_pulse", "No pick draws the theme visualTheme names")
+
+    shown = { "ui.theme.customThemeId": "gone_theme", "ui.theme.visualTheme": "glass" }
+    settingsSync.ShowPickedTheme(shown, "gone_theme")
+    assertEqual(shown["ui.theme.drawnThemeId"], invalid, "A pick that can't be found keeps the colors already drawn for it")
+    settingsSync.ShowPickedTheme(shown, "moonfin")
+    assertEqual(shown["ui.theme.drawnThemeId"], "glass", "and one never drawn here shows visualTheme")
+
+    shown = { "ui.theme.customThemeId": "8bit_hero", "ui.theme.visualTheme": "glass" }
+    settingsSync.ShowPickedTheme(shown, "moonfin")
+    assertEqual(shown["ui.theme.drawnThemeId"], "8bit_hero", "A pick that's found is drawn")
+    m.global = savedGlobal
+end sub
+
+' The built ins stand in for the registry, which reads the package's theme files
+namespace themeRegistry
+    function GetThemeById(themeId as dynamic) as dynamic
+        return themeRegistry.ReadBundledTheme(toString(themeId))
+    end function
+
+    function ReadBundledTheme(id as string) as dynamic
+        raw = builtInThemeFiles()[LCase(id)]
+        if not isValid(raw) then return invalid
+        return themeSpec.ParseTheme(ParseJson(raw))
+    end function
+end namespace
