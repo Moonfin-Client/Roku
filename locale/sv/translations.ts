@@ -6415,5 +6415,65 @@
         <source>Too many tries. Wait a minute.</source>
         <translation>För många försök. Vänta lite.</translation>
     </message>
+    <message>
+        <source>Show Full Date</source>
+        <translation>Visa hela datumet</translation>
+    </message>
+    <message>
+        <source>Show the full release or air date instead of only the year on details pages</source>
+        <translation>Visa det fullständiga utgivnings- eller sändningsdatumet istället för bara året på informationssidorna</translation>
+    </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Biografläge för avsnitt</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>Spela även prerolls innan TV-avsnitten</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Personlig betygsättningsstil</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>Gilla / ogilla</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 stjärnor</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>Betyg på en skala från 1 till 10</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Förhandsgranskning</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Temamusik på Home Rows</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Spela när du surfar på startskärmen</translation>
+    </message>
+    <message>
+        <source>Show Original Title</source>
+        <translation>Visa originaltitel</translation>
+    </message>
+    <message>
+        <source>Display the original title on detail pages when it differs from the localized title</source>
+        <translation>Visa den ursprungliga titeln på detaljsidorna när den skiljer sig från den lokaliserade titeln</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <translation>Visa som underrubrik</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <translation>Visa inom parentes</translation>
+    </message>
 </context>
 </TS>
