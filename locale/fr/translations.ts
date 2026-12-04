@@ -8585,5 +8585,41 @@
         <source>Trending</source>
         <translation>Tendances</translation>
     </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Mode cinéma pour les épisodes</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>Diffuser aussi les bandes-annonces avant les épisodes de série</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Style de notation</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>J&apos;aime / Je n&apos;aime pas</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 étoiles</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>Note sur 10</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Aperçu</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Thème musical sur les rangées d&apos;accueil</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Lire lors de la navigation sur l’écran d’accueil</translation>
+    </message>
 </context>
 </TS>
