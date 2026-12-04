@@ -2714,5 +2714,13 @@
         <source>Trending</source>
         <translation>تتجه</translation>
     </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>موضوع الموسيقى على الصفوف الرئيسية</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>العب عند تصفح الشاشة الرئيسية</translation>
+    </message>
 </context>
 </TS>
