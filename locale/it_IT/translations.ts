@@ -7900,5 +7900,41 @@
         <source>Trending</source>
         <translation>Di Tendenza</translation>
     </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Modalità cinema per gli episodi</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>Riproduci i preroll anche prima degli episodi TV</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Stile della valutazione personale</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>Mi piace / Non mi piace</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 stelle</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>Punteggio numerico su 10</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Anteprima</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Musica Tema nelle Righe Home</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Riproduci durante la navigazione della schermata home</translation>
+    </message>
 </context>
 </TS>
