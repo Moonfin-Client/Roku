@@ -6952,5 +6952,85 @@
         <source>Trending</source>
         <translation>En tendencia</translation>
     </message>
+    <message>
+        <source>Smart Search</source>
+        <translation>Búsqueda Inteligente</translation>
+    </message>
+    <message>
+        <source>Sort Collections rows in ascending or descending order.</source>
+        <translation>Ordenar filas de Colecciones en orden ascendente o descendente.</translation>
+    </message>
+    <message>
+        <source>Sort Audio rows in ascending or descending order.</source>
+        <translation>Ordenar filas de Audio en orden ascendente o descendente.</translation>
+    </message>
+    <message>
+        <source>Profiles Like You Enjoyed</source>
+        <translation>Perfiles como el tuyo disfrutaron</translation>
+    </message>
+    <message>
+        <source>Recently Added Audiobooks</source>
+        <translation>Audiolibros añadidos recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added Ebooks</source>
+        <translation>Libros electrónicos añadidos recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added Manga</source>
+        <translation>Manga recientemente añadido</translation>
+    </message>
+    <message>
+        <source>Recently Added Movies</source>
+        <translation>Películas añadidas recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added TV</source>
+        <translation>TV añadidos recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Audiobooks</source>
+        <translation>Audiolibros publicados recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Ebooks</source>
+        <translation>Libros electrónicos publicados recientemente</translation>
+    </message>
+    <message>
+        <source>Seasonal Picks</source>
+        <translation>Selecciones de Temporada</translation>
+    </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Modo cine para episodios</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>También reproduce anuncios previos a los episodios de televisión</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Estilo de calificación personal</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>Me gusta / No me gusta</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 estrellas</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Avance</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Música de tema en filas del inicio</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Reproducir al navegar por la pantalla de inicio</translation>
+    </message>
 </context>
 </TS>
