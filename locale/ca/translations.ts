@@ -10094,5 +10094,45 @@
         <source>Show in Parentheses</source>
         <translation>Mostra entre parèntesis</translation>
     </message>
+    <message>
+        <source>How the Rate button scores a title</source>
+        <translation>Com puntua un títol el botó «Valora»</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <translation>Stage mostra com a màxim 5 botons, i Quick Look i Frost, com a màxim 6. La resta són a «Més».</translation>
+    </message>
+    <message>
+        <source>^0 has its own layout</source>
+        <translation>^0 té el seu propi disseny</translation>
+    </message>
+    <message>
+        <source>Use its layout on this device too? It changes: ^0.</source>
+        <translation>Vols fer servir el seu disseny també en aquest dispositiu? Canviarà: ^0.</translation>
+    </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>Fes servir el seu disseny</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Mantén el meu</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>Restaura el meu disseny anterior</translation>
+    </message>
+    <message>
+        <source>Put back the layout settings a theme changed</source>
+        <translation>Restaura la configuració de disseny que ha canviat un tema</translation>
+    </message>
+    <message>
+        <source>Try a theme&apos;s colors and fonts without saving it</source>
+        <translation>Prova els colors i les fonts d&apos;un tema sense desar-lo</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Reverteix</translation>
+    </message>
 </context>
 </TS>
