@@ -9192,9 +9192,39 @@
         <translation>New Season</translation>
     </message>
     <message>
+        <source>New Episode</source>
+        <extracomment>Media bar label on a series with a single episode that aired recently</extracomment>
+        <translation>New Episode</translation>
+    </message>
+    <message>
         <source>New Episodes</source>
         <extracomment>Media bar label on a series with one or more episodes that aired recently</extracomment>
         <translation>New Episodes</translation>
+    </message>
+    <message>
+        <source>Hide Watched Library Items</source>
+        <extracomment>Setting to hide watched library movies and shows from the media bar</extracomment>
+        <translation>Hide Watched Library Items</translation>
+    </message>
+    <message>
+        <source>Hide watched movies and shows from your libraries in the media bar.</source>
+        <extracomment>Description of the Hide Watched Library Items media bar setting</extracomment>
+        <translation>Hide watched movies and shows from your libraries in the media bar.</translation>
+    </message>
+    <message>
+        <source>{0} Seasons</source>
+        <extracomment>Media bar season count detail for an unstarted multi-season series</extracomment>
+        <translation>{0} Seasons</translation>
+    </message>
+    <message>
+        <source>S{0}:E{1}</source>
+        <extracomment>Media bar season and episode detail label like S4:E3</extracomment>
+        <translation>S{0}:E{1}</translation>
+    </message>
+    <message>
+        <source>S{0}:E{1}–E{2}</source>
+        <extracomment>Media bar season and episode range detail label like S4:E2–E3</extracomment>
+        <translation>S{0}:E{1}–E{2}</translation>
     </message>
     <message>
         <source>7 days</source>
