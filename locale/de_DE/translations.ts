@@ -10348,5 +10348,45 @@
         <source>Show in Parentheses</source>
         <translation>In Klammern anzeigen</translation>
     </message>
+    <message>
+        <source>How the Rate button scores a title</source>
+        <translation>Wie die Bewerten-Schaltfläche einen Titel bewertet</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <translation>„Bühne“ zeigt höchstens 5 Schaltflächen, „Schnellansicht“ und „Frost“ höchstens 6. Die übrigen findest du unter „Mehr“.</translation>
+    </message>
+    <message>
+        <source>^0 has its own layout</source>
+        <translation>^0 hat ein eigenes Layout</translation>
+    </message>
+    <message>
+        <source>Use its layout on this device too? It changes: ^0.</source>
+        <translation>Sein Layout auch auf diesem Gerät verwenden? Folgendes ändert sich: ^0.</translation>
+    </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>Sein Layout verwenden</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Meins behalten</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>Mein vorheriges Layout wiederherstellen</translation>
+    </message>
+    <message>
+        <source>Put back the layout settings a theme changed</source>
+        <translation>Die Layout-Einstellungen wiederherstellen, die ein Theme geändert hat</translation>
+    </message>
+    <message>
+        <source>Try a theme&apos;s colors and fonts without saving it</source>
+        <translation>Farben und Schriftarten eines Themes ausprobieren, ohne es zu speichern</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Zurücksetzen</translation>
+    </message>
 </context>
 </TS>
