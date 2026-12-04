@@ -1645,7 +1645,7 @@ for (const file of ['components/JFOverhang.bs', 'components/Sidebar.bs']) {
 }
 assert.match(await readFile('components/home/Home.bs', 'utf8'), /selectedItem = "homeAgain"\s+m\.homeRows\.callFunc\("updateHomeRows"\)\s+if isValid\(m\.mediaBar\) then m\.mediaBar\.callFunc\("drawNewSet"\)/, 'Home pressed on Home draws a new media bar set');
 const mediaBarWiring = await readFile('components/home/MediaBar.bs', 'utf8');
-assert.match(mediaBarWiring, /if newSet and allItems\.count\(\) = 0 then return/, 'An empty new set keeps the one showing');
+assert.match(mediaBarWiring, /if allItems\.count\(\) = 0 and \(loadFailed or \(newSet and not get_user_setting_bool\("ui\.home\.mediaBarHideWatched", false\)\)\) then return/, 'An empty failed load or empty new set keeps the one showing unless hide-watched is on and the load succeeded');
 assert.match(mediaBarWiring, /if item\.id <> m\.failedBannerId then art = bannerArtUrl\(item\)/, 'Banner art that failed falls back to the backdrop');
 const homeRowsWiring = await readFile('components/home/HomeRows.bs', 'utf8');
 assert.match(homeRowsWiring, /m\.emptySections\[sectionTitle\] = true/, 'A section that comes back empty is remembered');
