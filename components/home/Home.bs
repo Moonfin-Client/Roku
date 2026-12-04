@@ -55,6 +55,8 @@ sub init()
     ' Classic rows can leave out the focused item's title and details above them, as Core does
     m.homeRowInfoOverlay = showsHomeRowInfoOverlay()
 
+    if isValid(m.homeRows) then m.homeRows.focusBitmapUri = themeChrome.CardLook().ring
+
     ' The overlay card is the focus indicator in modern rows, so the row list
     ' does not draw its own portrait focus border underneath it.
     ' A row still on landscape tiles wants it back, so the markup's image is kept.
@@ -97,6 +99,9 @@ sub init()
 
     ' Set up before the media bar below, since laying that out can hide the card and stop a preview
     previewInit()
+    m.themeMusicPlayer = m.top.findNode("themeMusicPlayer")
+    m.themeMusicTimer = m.top.findNode("themeMusicTimer")
+    m.themeMusicTimer.observeFieldScoped("fire", "onThemeMusicTimer")
 
     m.backdrop = m.top.findNode("backdrop")
     m.backdropPrev = m.top.findNode("backdropPrev")
@@ -744,12 +749,36 @@ sub onHomeRowsFocusChanged()
     ' the preview goes with it. Focus coming back starts the dwell over.
     if not m.homeRows.isInFocusChain()
         stopPreview()
+        stopHomeThemeMusic()
         return
     end if
     m.top.lastFocus = m.homeRows
 
     if isValid(m.mediaBar) and m.mediaBar.visible then applyMediaBarLayout(false)
     previewOnFocus(getRowListItemAt(m.homeRows, m.homeRows.rowItemFocused))
+    queueHomeThemeMusic()
+end sub
+
+' Theme Music on Home Rows plays the settled card's theme song while the rows have focus. A
+' card's preview and music the viewer started come first, since each needs the media pipeline.
+sub queueHomeThemeMusic()
+    m.themeMusicTimer.control = "stop"
+    m.themeMusicTimer.control = "start"
+end sub
+
+sub onThemeMusicTimer()
+    themeId = ""
+    if m.homeRows.isInFocusChain() and m.previewPhase = "idle" and get_user_setting_bool("playback.thememusic.homeRows", false) and isThemeMusicEnabled() and chainLookupReturn(m.global, "audioPlayer.state", "") <> "playing" and previewScreenFree()
+        card = getRowListItemAt(m.homeRows, m.homeRows.rowItemFocused)
+        if isValid(card) and homePreview.IsLibraryItem(card.json) then themeId = homePreview.TrailerItemId(card.json)
+    end if
+    ' The same song carries on from one episode of a show to the next
+    m.themeMusicPlayer.itemId = themeId
+end sub
+
+sub stopHomeThemeMusic()
+    m.themeMusicTimer.control = "stop"
+    m.themeMusicPlayer.itemId = ""
 end sub
 
 sub onMediaBarFocusChanged()
@@ -1095,6 +1124,7 @@ sub OnScreenHidden()
 
     ' A preview or trailer has to let go of the media pipeline before the next screen starts its own
     stopPreview()
+    stopHomeThemeMusic()
     if isValid(m.mediaBar) then m.mediaBar.callFunc("setTrailerCovered", true)
     m.seasonalEffects.callFunc("halt")
 end sub
@@ -1305,6 +1335,7 @@ sub onItemFocusChanged()
 
     ' A Recently Added row nearing its end asks for more
     m.homeRows.callFunc("loadMoreNearRowEnd")
+    queueHomeThemeMusic()
 
     if m.modernHomeRows
         ' focusBitmapUri is set on the whole row list, so it has to follow the focus

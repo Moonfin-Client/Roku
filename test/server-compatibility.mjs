@@ -75,6 +75,8 @@ const selections = {
     'source/utils/SeerrUtils.bs': ['SeerrEscapeJsonString', 'SeerrJsonFromPairs', 'SeerrFormatJson', 'SeerrFormatJsonValue', 'SeerrStreamingRegion', 'SeerrStreamingProviders', 'SeerrRequestDownloadSummary', 'SeerrDownloadEntryState', 'SeerrDownloadStateRank', 'SeerrParseTimeLeft', 'SeerrTimeLeftText', 'SeerrDownloadLabel', 'SeerrDownloadLabelParts', 'SeerrDownloadStateWord', 'SeerrDownloadBarColor', 'SeerrDownloadSizeText', 'SeerrByteUnit', 'SeerrScaleBytes', 'SeerrQueueHasWork', 'SeerrDownloadKey', 'SeerrIsNumber', 'isValidStringValue', 'IsSeerrSeriesPart', 'SeerrDownloadIsStuck', 'SeerrArrEntryKey', 'SeerrArrGoneFromQueue', 'SeerrArrQueueHasTitle', 'SeerrArrFlagIs', 'SeerrArrQueueForSeasons', 'SeerrArrNotFoundYet', 'SeerrRequestNotFoundYet', 'SeerrArrReason', 'SeerrArrHealthy', 'SeerrArrServiceName', 'SeerrArrQueuePath', 'SeerrArrRemovePath', 'SeerrIdText', 'SeerrLower', 'SeerrArrQueuePathForDetails', 'SeerrDetailDownload', 'SeerrMediaNotFoundYet', 'SeerrReplaceableDownload', 'GetSeerrDisplayName'],
     'source/utils/libraryOrder.bs': null,
     'source/utils/detailSectionLayout.bs': null,
+    'source/utils/originalTitle.bs': null,
+    'source/utils/mediaDescription.bs': null,
     'source/utils/trackLabels.bs': null,
     'source/utils/fileFacts.bs': null,
     'components/personCreditsHost.bs': ['formatPersonDate', 'personAge'],
@@ -83,6 +85,8 @@ const selections = {
     'source/utils/playbackFacts.bs': null,
     'source/utils/mediaBadges.bs': null,
     'source/utils/themeChrome.bs': null,
+    'source/utils/themeSpec.bs': null,
+    'source/api/ThemeStore.bs': null,
     'source/utils/librarySorts.bs': null,
     'source/utils/libraryGroupBy.bs': null,
     'source/utils/libraryCard.bs': null,
@@ -108,6 +112,7 @@ const selections = {
     'components/calendar/calendarHost.bs': ['calendarUsePrefs'],
     'components/settings/settingsEditors.bs': ['editorArrangement'],
     'components/settings/settings.bs': ['settingPath', 'previewSceneTable'],
+    'components/settings/settingsStyle.bs': ['settingsLook', 'settingsTitleGlow', 'settingsArgb', 'settingsColor', 'settingsTint', 'settingsImages'],
     'components/setup/SetupNavbarPreview.bs': ['previewMarkedButton'],
     'components/details/stage/StageChipRow.bs': ['columnShares'],
     'components/details/QuickLookItemDetails.bs': ['buttonCap'],
@@ -132,8 +137,8 @@ const selections = {
     'components/ItemGrid/LoadVideoContentTask.bs': ['playbackResourceURL', 'resolvePlaybackURL', 'playbackPort', 'normalizedPlaybackPort', 'playbackUsesServerAuth', 'isHTTPStream', 'getTranscodeReasons', 'addVideoContentURL', 'addSourceCodecs', 'shouldBurnInSubtitle', 'transcodeCopiesVideo', 'audioPlaysDirect', 'containersOverlap', 'liveDirectStreamFormat'],
     'components/ItemGrid/LoadItemsTask2.bs': ['getTargetImageURL', 'getTargetServerUrl', 'isUsingRemoteServer'],
     'source/api/userauth.bs': ['passwordLoginRequest', 'validPasswordLogin', 'passwordLoginError', 'signInRefusedMessage', 'AuthenticateViaQuickConnect'],
-    'source/utils/config.bs': ['current_user_id', 'get_user_setting', 'settingOr', 'getSavedUsers', 'savedUserFirst'],
-    'source/utils/misc.bs': ['normalizeDetailScreenStyleToken', 'sessionNow', 'storeSession', 'serverIdentityNow', 'reusableOnTask', 'onTaskThread', 'startupPrefetchAnswer', 'isLocalhost', 'isSupportedMediaServer', 'isSiloSystemInfo', 'urlCandidates', 'isValid', 'isAllValid', 'isStringEqual', 'isChainValid', 'chainLookupReturn', 'chainLookup', 'isValidAndNotEmpty', 'serverVersionMeetsMinimumRequirements', 'playlistRenumbersAfterDelete', 'toString', 'isSeerrFilterRow', 'getHomeBackdropBlurAmount', 'getHomeBackdropStyle', 'inArray', 'guidKey', 'isString', 'toBoolean', 'leftPad', 'secondsToHuman', 'isServerDate', 'releaseDay', 'stableSorted', 'arrangeByStoredOrder', 'collectionPlaylist', 'collectionGroups', 'collectionLabel', 'nearsCollectionEnd', 'collectionPeople', 'shuffleArray'],
+    'source/utils/config.bs': ['current_user_id', 'get_user_setting', 'settingOr', 'getSavedUsers', 'savedUserFirst', 'findConfigTreeKey'],
+    'source/utils/misc.bs': ['normalizeDetailScreenStyleToken', 'coreFocusColor', 'focusColorIn', 'formatSceneGraphColor', 'normalizeSceneGraphColorString', 'sessionNow', 'storeSession', 'serverIdentityNow', 'reusableOnTask', 'onTaskThread', 'startupPrefetchAnswer', 'isLocalhost', 'isSupportedMediaServer', 'isSiloSystemInfo', 'urlCandidates', 'isValid', 'isAllValid', 'isStringEqual', 'isChainValid', 'chainLookupReturn', 'chainLookup', 'isValidAndNotEmpty', 'serverVersionMeetsMinimumRequirements', 'playlistRenumbersAfterDelete', 'toString', 'isSeerrFilterRow', 'getHomeBackdropBlurAmount', 'getHomeBackdropStyle', 'inArray', 'guidKey', 'isString', 'toBoolean', 'leftPad', 'secondsToHuman', 'isServerDate', 'releaseDay', 'stableSorted', 'arrangeByStoredOrder', 'collectionPlaylist', 'collectionGroups', 'collectionLabel', 'nearsCollectionEnd', 'collectionPeople', 'shuffleArray'],
     'source/ShowScenes.bs': ['ServerVersionCheck', 'startDetailExtras', 'isSeerrCastMember'],
     'source/utils/multiserver.bs': ['buildURLForSession', 'buildImageURLForServer', 'librariesByServer'],
     'source/api/Items.bs': ['ItemMetaData', 'playbackDeviceProfile', 'asksForServerStream', 'asksToEncodeVideo', 'audioQualityLabel'],
@@ -281,11 +286,48 @@ source += '\nend namespace\n';
 source += '\n' + await readFile('test/minimalist-extras.bs', 'utf8');
 const settingsSyncFile = await readFile('source/utils/settingsSync.bs', 'utf8');
 source += '\nnamespace settingsSync\n' + settingsSyncFile.match(/^    const .+$/gm).join('\n') + '\n';
-for (const name of ['SubtitleModes', 'MediaBarSource', 'NavStyle', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue']) {
+for (const name of ['SubtitleModes', 'MediaBarSource', 'NavStyle', 'NavbarPosition', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue', 'VisualThemeId', 'VisualThemeName', 'GetMappings', 'FindMappingByRokuKey', 'StoredValue', 'IsSyncEnabled', 'PreparePush', 'LayoutKeys', 'LayoutChanges', 'LayoutValue', 'LayoutSnapshot', 'LayoutPush']) {
     source += '\n' + settingsSyncFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'))[0];
 }
+source += '\n' + settingsSyncFile.match(/^    sub ShowPickedTheme\([^]*?^    end sub/m)[0];
 source += '\nend namespace\n';
 source += '\n' + await readFile('test/settings-sync-values.bs', 'utf8');
+// The shared theme fixtures and the built in themes, handed to the theme test as text since it can't read files
+const brsString = (text) => '"' + text.replaceAll('"', '""') + '"';
+const brsThemeTable = (name, entries) => `\nfunction ${name}() as object\n    return {\n${entries.map(([key, text]) => `        ${brsString(key)}: ${brsString(JSON.stringify(JSON.parse(text)))}`).join(',\n')}\n    }\nend function\n`;
+const themeFixtureEntries = [];
+for (const folder of ['good', 'warn']) {
+    const dir = `test/fixtures/themes/${folder}`;
+    const names = await readdir(dir);
+    for (const name of names.filter((file) => file.endsWith('.theme.json')).sort()) themeFixtureEntries.push([`${folder}/${name}`, await readFile(`${dir}/${name}`, 'utf8')]);
+}
+source += brsThemeTable('themeFixtures', themeFixtureEntries);
+const builtInThemeEntries = [];
+for (const name of (await readdir('settings/themes')).filter((file) => file.endsWith('.json')).sort()) builtInThemeEntries.push([name.replace(/\.json$/, ''), await readFile(`settings/themes/${name}`, 'utf8')]);
+source += brsThemeTable('builtInThemeFiles', builtInThemeEntries);
+source += '\n' + await readFile('test/theme-spec.bs', 'utf8');
+// A theme's layout, with the settings it reaches as settings.json offers them and the theme drawing the session can preview
+const themeApplyFile = await readFile('source/utils/themeApply.bs', 'utf8');
+source += '\nnamespace themeApply\n';
+for (const name of ['TokenMappings', 'DirectTokens', 'WriteTheme', 'Store', 'NavColorCycleJson']) {
+    const match = themeApplyFile.match(new RegExp(`^    (?:function|sub) ${name}\\([^]*?^    end (?:function|sub)`, 'm'));
+    assert.ok(match, `Missing themeApply.${name}`);
+    source += '\n' + match[0];
+}
+source += '\nend namespace\n';
+const layoutKeysSource = settingsSyncFile.match(/function LayoutKeys\(\)[^\]]*\]/)[0];
+const layoutRokuKeys = new Set([...settingsSyncFile.matchAll(/pluginKey: "(\w+)", rokuKey: "([\w.]+)"/g)].filter(([, pluginKey]) => layoutKeysSource.includes(`"${pluginKey}"`)).map(([, , rokuKey]) => rokuKey));
+const layoutItems = [];
+const collectLayoutItems = (items) => {
+    for (const item of items ?? []) {
+        if (layoutRokuKeys.has(item.settingName)) layoutItems.push({ settingName: item.settingName, title: item.title, options: item.options });
+        collectLayoutItems(item.children);
+    }
+};
+collectLayoutItems(JSON.parse(await readFile('settings/settings.json', 'utf8')));
+assert.equal(layoutItems.length, layoutRokuKeys.size, 'Every layout setting Roku maps is in settings.json');
+source += `\nfunction layoutSettingsTree() as object\n    return ParseJson(${brsString(JSON.stringify(layoutItems))})\nend function\n`;
+source += '\n' + await readFile('test/theme-layout.bs', 'utf8');
 source += '\n' + await readFile('test/home-cards.bs', 'utf8');
 // Home's rows in the settings preview, without Look, which reads the saved settings
 const homeRowsPreviewFile = await readFile('source/utils/homeRowsPreview.bs', 'utf8');
@@ -1041,9 +1083,11 @@ const sectionsFound = new Set();
 assert.equal(sectionsFound.size, homeRowSections.length, 'Every Home row section is found in settings.json');
 for (const name of homeRowSettingNames) assert.ok(reloadCovered.includes(name), `${name} has Home build its rows again`);
 for (const name of reloadList) assert.ok(settingNames.has(name), `${name} is a setting in settings.json`);
-for (const name of ['onKeyGridSubmit', 'boolSettingChanged', 'applyRadioChoice']) {
+for (const name of ['onKeyGridSubmit', 'boolSettingChanged']) {
     assert.match(reloadSettings.match(new RegExp(`sub ${name}\\([^]*?^end sub`, 'm'))[0], /if homeRowLayout\.ReloadsHome\(selectedSetting\.settingName\) then m\.homeRowsSwitched = true/, `${name} has Home build its rows again for a Home row setting`);
 }
+assert.match(reloadSettings.match(/sub applyRadioChoice\([^]*?^end sub/m)[0], /storeRadioChoice\(selectedSetting\.settingName, selectedValue\)/, 'A radio choice is kept the way a theme\'s layout keeps its values');
+assert.match(reloadSettings.match(/function storeRadioChoice\([^]*?^end function/m)[0], /if homeRowLayout\.ReloadsHome\(settingName\) then m\.homeRowsSwitched = true/, 'storeRadioChoice has Home build its rows again for a Home row setting');
 assert.match(reloadSettings.match(/sub saveHomeRowLayout\([^]*?end sub/)[0], /m\.homeRowsSwitched = true/, 'Saving the Rows layout has Home build its rows again');
 assert.match(reloadSettings.match(/sub dismissPanel\([^]*?end sub/)[0], /commitOpenEditor\(\)[^]*?if m\.homeRowsSwitched = true/, 'The Rows editor is saved before Settings decides whether Home builds its rows again');
 // A refresh skips a row that was switched off without taking it away, so Settings over another screen asks for a reload
@@ -1053,7 +1097,7 @@ const homeShown = (await readFile('components/home/Home.bs', 'utf8')).match(/sub
 assert.match(homeShown, /needsRowReload = chainLookupReturn\(m\.global, "homeNeedsReload", false\)\s+if needsRowReload then m\.global\.homeNeedsReload = false\s+if not m\.isFirstRun/, 'Home clears the pending reload when it shows, first run included');
 assert.match(homeShown, /if needsRowReload[^]*?reload\(\)\s+else if needsPlaybackRefresh[^]*?refresh\(\)/, 'Home builds its rows from scratch for the pending reload instead of refreshing them');
 assert.match(homeShown, /else if not _isReturning[^]*?applyRowChrome\(\)\s+end if/, 'The launch push leaves the rows to the build loadLibraries started, so they are built once');
-process.stdout.write(`PASS: Home reload settings wiring (${homeRowSettingNames.length + reloadList.length + 11} checks)\n`);
+process.stdout.write(`PASS: Home reload settings wiring (${homeRowSettingNames.length + reloadList.length + 12} checks)\n`);
 
 // A picked collection row asks for its members alone, follows a stored Playlist Order and opens
 // a series into its episodes in order when asked
@@ -1408,7 +1452,8 @@ assert.match(settingsSyncSource, /\{ pluginKey: "previewAudioEnabled", rokuKey: 
 const previewSettingsScreen = await readFile('components/settings/settings.bs', 'utf8');
 assert.match(previewSettingsScreen, /homeLooks = takeSettings\(configTree, \[[^\]]*"ui\.home\.mediaPreviewMode", "ui\.home\.previewAudioEnabled"[^\]]*\]\)/, 'Both preview settings sit in the Home Screen Looks group');
 const previewChoice = previewSettingsScreen.match(/sub applyRadioChoice\([^]*?^end sub/m)[0];
-assert.match(previewChoice, /if isStringEqual\(selectedSetting\.settingName, "ui\.home\.mediaPreviewMode"\) then dependsOn = "ui\.home\.episodePreviewEnabled"\s+if isStringEqual\(selectedSetting\.settingName, "ui\.home\.backdropStyle"\) then dependsOn = "ui\.home\.showBackdrop"\s+if dependsOn <> ""\s+switchOn = "true"\s+if isStringEqual\(selectedValue, "off"\) then switchOn = "false"\s+set_user_setting\(dependsOn, switchOn\)\s+syncSettingToServer\(dependsOn, switchOn\)/, 'Picking a preview mode or a backdrop style writes and syncs its switch too');
+assert.match(previewSettingsScreen.match(/function storeRadioChoice\([^]*?^end function/m)[0], /if isStringEqual\(settingName, "ui\.home\.mediaPreviewMode"\) then dependsOn = "ui\.home\.episodePreviewEnabled"\s+if isStringEqual\(settingName, "ui\.home\.backdropStyle"\) then dependsOn = "ui\.home\.showBackdrop"\s+if dependsOn <> ""\s+switchOn = "true"\s+if isStringEqual\(selectedValue, "off"\) then switchOn = "false"\s+set_user_setting\(dependsOn, switchOn\)/, 'Picking a preview mode or a backdrop style writes its switch too');
+assert.match(previewChoice, /dependsOn = storeRadioChoice\(selectedSetting\.settingName, selectedValue\)\s+if dependsOn <> "" then syncSettingToServer\(dependsOn, settingOr\(dependsOn, ""\)\)/, 'and syncs it');
 assert.match(previewChoice, /refreshDependentRows\(selectedSetting\.settingName, dependsOn\)/, 'Preview Audio comes and goes with the switch the choice wrote');
 assert.equal((previewSettingsScreen.match(/"ui\.home\.mediaPreviewMode"\) then (?:currentValue|selectedValue) = homePreview\.Mode\(m\.global\.session\.user\.settings\)/g) ?? []).length, 2, 'The row and the picker show the mode that plays');
 const previewStrings = await readFile('locale/en_US/translations.ts', 'utf8');
@@ -1419,12 +1464,15 @@ const previewHome = await readFile('components/home/Home.bs', 'utf8');
 assert.match(previewHome, /^import "pkg:\/components\/home\/modernPreview\.bs"$/m, 'Home runs the preview controller in its own scope');
 assert.match(previewHome.match(/sub OnScreenHidden\([^]*?end sub/)[0], /stopPreview\(\)/, 'A screen pushed over Home stops the preview');
 assert.match(previewHome.match(/sub hideModernFocusCard\([^]*?end sub/)[0], /^\s*stopPreview\(\)/m, 'Taking the card down stops the preview first');
-assert.match(previewHome.match(/sub onHomeRowsFocusChanged\([^]*?end sub/)[0], /if not m\.homeRows\.isInFocusChain\(\)\s+stopPreview\(\)\s+return/, 'Focus leaving the rows stops the preview');
+assert.match(previewHome.match(/sub onHomeRowsFocusChanged\([^]*?end sub/)[0], /if not m\.homeRows\.isInFocusChain\(\)\s+stopPreview\(\)\s+stopHomeThemeMusic\(\)\s+return/, 'Focus leaving the rows stops the preview and the theme song');
+assert.match(previewHome.match(/sub OnScreenHidden\([^]*?end sub/)[0], /stopPreview\(\)\s+stopHomeThemeMusic\(\)/, 'A screen pushed over Home stops the theme song after the preview, so a preview stopping there leaves nothing queued');
+assert.match(previewHome.match(/sub onThemeMusicTimer\([^]*?end sub/)[0], /m\.previewPhase = "idle" and get_user_setting_bool\("playback\.thememusic\.homeRows", false\) and isThemeMusicEnabled\(\)/, 'A theme song on Home waits for its setting and for any preview');
 assert.match(previewHome.match(/sub onItemDetailsLoaded\([^]*?end sub/)[0], /m\.previewDetails = json/, 'The details a card already fetched feed its preview');
 const previewController = await readFile('components/home/modernPreview.bs', 'utf8');
 assert.match(await readFile('components/home/Home.bs', 'utf8'), /observeFieldScoped\("settingsOpen", "onSettingsOpen"\)[^]*?sub onSettingsOpen\(\)\s+onPreviewSettingsOpen\(\)/, 'Home watches the settings overlay');
 assert.match(previewController.match(/sub onPreviewSettingsOpen\([^]*?end sub/)[0], /settingsOpen = true[^]*?stopPreview\(\)/, 'Opening settings stops the preview');
-assert.match(previewController.match(/sub onHomeRowsQuickPlay\([^]*?end sub/)[0], /stopPreview\(\)/, 'The Play key stops the preview before the player comes');
+assert.match(previewController.match(/sub onHomeRowsQuickPlay\([^]*?end sub/)[0], /stopPreview\(\)\s+stopHomeThemeMusic\(\)/, 'The Play key stops the preview and the theme song before the player comes');
+assert.match(previewController.match(/sub playPreview\([^]*?end sub/)[0], /^\s+stopHomeThemeMusic\(\)\s+content = CreateObject/m, 'The theme song lets go of the media pipeline before a preview makes its Video');
 assert.doesNotMatch(previewController, /playstateTask|Sessions\/Playing/, 'A preview never reports playback');
 assert.match(previewController.match(/sub previewOnFocus\([^]*?end sub/)[0], /mode = homePreview\.Mode\(m\.global\.session\.user\.settings\)\s+if itemId = "" or itemId = m\.previewUnavailableId or mode = "off"/, 'A card asks the mode helper whether anything plays');
 assert.doesNotMatch(previewController + previewHome, /episodePreviewEnabled/, 'Nothing reads the old switch on its own');
@@ -1452,7 +1500,7 @@ const cornerBits = corner.readUInt32LE(21);
 assert.equal((cornerBits & 0x3fff) + 1, 8, 'The corner piece is 8 wide');
 assert.equal(((cornerBits >>> 14) & 0x3fff) + 1, 8, 'The corner piece is 8 high');
 assert.ok(corner.length < 1024, 'The corner piece is small');
-process.stdout.write('PASS: home preview wiring (46 checks)\n');
+process.stdout.write('PASS: home preview wiring (47 checks)\n');
 
 // The Home Screen Backdrop is a choice of off, full screen, corner or top that writes the old
 // switch too, and Home reads both through one helper
@@ -1801,7 +1849,7 @@ assert.match(await readFile('components/favorites/FavoritesScreen.bs', 'utf8'), 
 assert.match(favoritesTask.match(/function watchlistNode\([^]*?end function/)[0], /if title = "" then title = toString\(item\.LookupCI\("name"\) \?\? ""\)/, 'A show on the watchlist takes its name when its title comes back empty');
 process.stdout.write('PASS: Favorites watchlist paging and names (5 checks)\n');
 
-const { ninePatchHd, readPng } = await import('../scripts/ninePatchHd.mjs');
+const { ninePatchHd, readPng, smallestPng } = await import('../scripts/ninePatchHd.mjs');
 const stretchRuns = (png, across) => {
     let runs = 0;
     const length = across ? png.width : png.height;
@@ -1817,6 +1865,8 @@ for await (const file of glob('images/**/*.9.png')) {
     const art = await readFile(file);
     const source = readPng(art);
     const hd = readPng(ninePatchHd(art));
+    const smaller = smallestPng(art);
+    assert.ok(smaller.length <= art.length && Buffer.compare(Buffer.from(readPng(smaller).rgba), Buffer.from(source.rgba)) === 0, `${file} ships as the same pixels in no more bytes`);
     assert.ok(Math.abs(hd.width - 2 - (source.width - 2) * 2 / 3) <= 2 && Math.abs(hd.height - 2 - (source.height - 2) * 2 / 3) <= 2, `${file} shrinks to two thirds for a 720p UI`);
     assert.equal(stretchRuns(hd, true), stretchRuns(source, true), `${file} keeps its stretch columns`);
     assert.equal(stretchRuns(hd, false), stretchRuns(source, false), `${file} keeps its stretch rows`);

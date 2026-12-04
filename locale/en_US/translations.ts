@@ -11441,5 +11441,123 @@
         <extracomment>Atlas top bar Seerr panel heading over the trending titles</extracomment>
         <translation>Trending</translation>
     </message>
+    <message>
+        <source>Show Full Date</source>
+        <extracomment>Details screen setting</extracomment>
+        <translation>Show Full Date</translation>
+    </message>
+    <message>
+        <source>Show the full release or air date instead of only the year on details pages</source>
+        <translation>Show the full release or air date instead of only the year on details pages</translation>
+    </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <extracomment>Playback setting that also plays Cinema Mode prerolls before TV episodes</extracomment>
+        <translation>Cinema Mode for episodes</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>Also play prerolls before TV episodes</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <extracomment>Details screen setting for how the Rate button scores a title</extracomment>
+        <translation>Personal Rating Style</translation>
+    </message>
+    <message>
+        <source>How the Rate button scores a title</source>
+        <translation>How the Rate button scores a title</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <extracomment>Personal Rating Style option</extracomment>
+        <translation>Like / dislike</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <extracomment>Personal Rating Style option</extracomment>
+        <translation>5 stars</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <extracomment>Personal Rating Style option</extracomment>
+        <translation>Numeric score out of 10</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <extracomment>Action Buttons on Screen, on the details styles that cap their button row</extracomment>
+        <translation>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</translation>
+    </message>
+    <message>
+        <source>^0 has its own layout</source>
+        <extracomment>Title of the prompt after picking a theme that brings a layout. ^0 is the theme&apos;s name</extracomment>
+        <translation>^0 has its own layout</translation>
+    </message>
+    <message>
+        <source>Use its layout on this device too? It changes: ^0.</source>
+        <extracomment>Body of that prompt. ^0 lists the settings it changes</extracomment>
+        <translation>Use its layout on this device too? It changes: ^0.</translation>
+    </message>
+    <message>
+        <source>Use its layout</source>
+        <extracomment>Button in that prompt that applies the theme&apos;s layout</extracomment>
+        <translation>Use its layout</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <extracomment>Button in that prompt that keeps the current layout</extracomment>
+        <translation>Keep mine</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <extracomment>Theme setting that puts back the layout a theme replaced</extracomment>
+        <translation>Restore my previous layout</translation>
+    </message>
+    <message>
+        <source>Put back the layout settings a theme changed</source>
+        <translation>Put back the layout settings a theme changed</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <extracomment>Theme setting that tries a theme without saving it</extracomment>
+        <translation>Preview</translation>
+    </message>
+    <message>
+        <source>Try a theme&apos;s colors and fonts without saving it</source>
+        <translation>Try a theme&apos;s colors and fonts without saving it</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <extracomment>Button while previewing a theme that goes back to the theme shown before</extracomment>
+        <translation>Revert</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <extracomment>Theme music setting that also plays a title&apos;s theme song while browsing Home</extracomment>
+        <translation>Theme Music on Home Rows</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Play when browsing home screen</translation>
+    </message>
+    <message>
+        <source>Show Original Title</source>
+        <extracomment>Details screen setting, and its option that shows the original title in place of the localized one</extracomment>
+        <translation>Show Original Title</translation>
+    </message>
+    <message>
+        <source>Display the original title on detail pages when it differs from the localized title</source>
+        <translation>Display the original title on detail pages when it differs from the localized title</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <extracomment>Show Original Title option that puts the original title on a smaller line under the title</extracomment>
+        <translation>Show as Sub-Title</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <extracomment>Show Original Title option that adds the original title in parentheses after the title</extracomment>
+        <translation>Show in Parentheses</translation>
+    </message>
 </context>
 </TS>
