@@ -15,6 +15,7 @@ sub init()
 end sub
 
 sub getMediaBarData()
+    m.loadFailed = false
     sourceType = LCase(m.top.sourceType ?? "random")
     allowedCollectionTypes = getAllowedCollectionTypes()
     includeTypes = getAllowedIncludeTypes()
@@ -53,7 +54,6 @@ sub getMediaBarData()
     ' The dated sources read the newest titles instead, and one with nothing in its window falls
     ' back to the random draw. Library titles come first, so one an outside list repeats keeps its
     ' server item.
-    m.loadFailed = false
     pool = []
     if sourceType = "recentlyadded" or sourceType = "recentlyreleased" or sourceType = "newreleases"
         pool = readDatedSources(shuffleArray(parentIds), sourceType, includeTypes, excludedGenreNames, fields)
@@ -95,7 +95,11 @@ function readSources(parentIds as object, query as object, excludedGenreNames as
                     end if
                 else
                     req.setMessagePort(port)
-                    if siloStartGet(req) then running[req.GetIdentity().ToStr()] = req
+                    if siloStartGet(req)
+                        running[req.GetIdentity().ToStr()] = req
+                    else
+                        m.loadFailed = true
+                    end if
                 end if
             end if
         end while
@@ -110,7 +114,12 @@ function readSources(parentIds as object, query as object, excludedGenreNames as
         running.Delete(msg.GetSourceIdentity().ToStr())
 
         if msg.GetResponseCode() = 200
-            keepFetched(ParseJson(msg.GetString()), items, seen, excludedGenreNames)
+            parsed = ParseJson(msg.GetString())
+            if not isValid(parsed)
+                m.loadFailed = true
+            else
+                keepFetched(parsed, items, seen, excludedGenreNames)
+            end if
         else
             m.loadFailed = true
         end if
@@ -545,7 +554,10 @@ end function
 function getLibraryIds(allowedTypes as object) as object
     ids = []
     views = userViews.Get(m.top.userId)
-    if not isChainValid(views, "items") then return ids
+    if not isChainValid(views, "items") or type(views.items) <> "roArray"
+        m.loadFailed = true
+        return ids
+    end if
 
     for each lib in views.items
         if libraryAllowed(lib, allowedTypes)
