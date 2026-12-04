@@ -10288,5 +10288,65 @@
         <source>Featured: {0}</source>
         <translation>Hervorgehoben: {0}</translation>
     </message>
+    <message>
+        <source>Show Full Date</source>
+        <translation>Vollständiges Datum anzeigen</translation>
+    </message>
+    <message>
+        <source>Show the full release or air date instead of only the year on details pages</source>
+        <translation>Auf Detailseiten das vollständige Erscheinungs- oder Ausstrahlungsdatum statt nur des Jahres anzeigen</translation>
+    </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Kinomodus auch für Folgen aktivieren</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>Auch Vorschauvideos vor Folgen abspielen</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Bewertungsstil</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>Gefällt mir / Gefällt mir nicht</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 Sterne System</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>Numerische Bewertung von 1 bis 10</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Vorschau</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Titelmusik auf der Startseite</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Beim Durchstöbern der Startseite abspielen</translation>
+    </message>
+    <message>
+        <source>Show Original Title</source>
+        <translation>Originaltitel anzeigen</translation>
+    </message>
+    <message>
+        <source>Display the original title on detail pages when it differs from the localized title</source>
+        <translation>Den Originaltitel auf Detailseiten anzeigen, wenn er vom lokalisierten Titel abweicht</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <translation>Als Untertitel anzeigen</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <translation>In Klammern anzeigen</translation>
+    </message>
 </context>
 </TS>
