@@ -6697,5 +6697,37 @@
         <source>Play when browsing home screen</source>
         <translation>Ana ekrana göz atarken oynat</translation>
     </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>Düzenini kullan</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Benimkini koru</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>Önceki düzenimi geri yükle</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Geri Al</translation>
+    </message>
+    <message>
+        <source>Show Original Title</source>
+        <translation>Orijinal Başlığı Göster</translation>
+    </message>
+    <message>
+        <source>Display the original title on detail pages when it differs from the localized title</source>
+        <translation>Yerelleştirilmiş başlıktan farklıysa ayrıntı sayfalarında orijinal başlığı göster</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <translation>Alt Başlık Olarak Göster</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <translation>Parantez İçinde Göster</translation>
+    </message>
 </context>
 </TS>
