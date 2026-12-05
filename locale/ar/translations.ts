@@ -2722,5 +2722,9 @@
         <source>Play when browsing home screen</source>
         <translation>العب عند تصفح الشاشة الرئيسية</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>حاول ثانية</translation>
+    </message>
 </context>
 </TS>
