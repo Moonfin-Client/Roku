@@ -10134,5 +10134,13 @@
         <source>Revert</source>
         <translation>Reverteix</translation>
     </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Totes les biblioteques</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Torna-ho a provar</translation>
+    </message>
 </context>
 </TS>
