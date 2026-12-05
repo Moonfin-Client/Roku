@@ -8621,5 +8621,13 @@
         <source>Play when browsing home screen</source>
         <translation>Lire lors de la navigation sur l’écran d’accueil</translation>
     </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Toutes les bibliothèques</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
 </context>
 </TS>
