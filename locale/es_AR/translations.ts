@@ -9801,5 +9801,13 @@
         <source>Show in Parentheses</source>
         <translation>Mostrar entre paréntesis</translation>
     </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Todas las bibliotecas</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Reintentar</translation>
+    </message>
 </context>
 </TS>
