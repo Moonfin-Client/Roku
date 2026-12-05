@@ -10388,5 +10388,13 @@
         <source>Revert</source>
         <translation>Zurücksetzen</translation>
     </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Alle Bibliotheken</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Erneut versuchen</translation>
+    </message>
 </context>
 </TS>
