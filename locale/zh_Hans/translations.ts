@@ -7821,5 +7821,13 @@
         <source>Play when browsing home screen</source>
         <translation>浏览主屏幕时播放</translation>
     </message>
+    <message>
+        <source>All libraries</source>
+        <translation>所有媒体库</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>重试</translation>
+    </message>
 </context>
 </TS>
