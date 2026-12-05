@@ -6475,5 +6475,21 @@
         <source>Show in Parentheses</source>
         <translation>Visa inom parentes</translation>
     </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>Använd den layouten</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Behåll det som är mitt</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>Återställ föregående layout</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Återställ</translation>
+    </message>
 </context>
 </TS>
