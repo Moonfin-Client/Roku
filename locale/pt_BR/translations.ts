@@ -6819,5 +6819,13 @@
         <source>Play when browsing home screen</source>
         <translation>Reproduzir enquanto navega na tela inicial</translation>
     </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Excluir de todas as bibliotecas</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Tente novamente</translation>
+    </message>
 </context>
 </TS>
