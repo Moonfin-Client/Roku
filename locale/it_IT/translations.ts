@@ -7936,5 +7936,13 @@
         <source>Play when browsing home screen</source>
         <translation>Riproduci durante la navigazione della schermata home</translation>
     </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Tutte le librerie</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Riprova</translation>
+    </message>
 </context>
 </TS>
