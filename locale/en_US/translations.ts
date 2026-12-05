@@ -11559,5 +11559,295 @@
         <extracomment>Show Original Title option that adds the original title in parentheses after the title</extracomment>
         <translation>Show in Parentheses</translation>
     </message>
+    <message>
+        <source>A movie</source>
+        <translation>A movie</translation>
+    </message>
+    <message>
+        <source>A normal movie night</source>
+        <translation>A normal movie night</translation>
+    </message>
+    <message>
+        <source>A rewatch</source>
+        <translation>A rewatch</translation>
+    </message>
+    <message>
+        <source>A show</source>
+        <translation>A show</translation>
+    </message>
+    <message>
+        <source>ALSO FITS</source>
+        <translation>ALSO FITS</translation>
+    </message>
+    <message>
+        <source>About 2 hours</source>
+        <translation>About 2 hours</translation>
+    </message>
+    <message>
+        <source>All libraries</source>
+        <translation>All libraries</translation>
+    </message>
+    <message>
+        <source>An epic</source>
+        <translation>An epic</translation>
+    </message>
+    <message>
+        <source>An old favorite</source>
+        <translation>An old favorite</translation>
+    </message>
+    <message>
+        <source>Any genre</source>
+        <translation>Any genre</translation>
+    </message>
+    <message>
+        <source>Any genre in mind?</source>
+        <translation>Any genre in mind?</translation>
+    </message>
+    <message>
+        <source>Any length</source>
+        <translation>Any length</translation>
+    </message>
+    <message>
+        <source>Anything goes</source>
+        <translation>Anything goes</translation>
+    </message>
+    <message>
+        <source>CLOSEST MATCH</source>
+        <translation>CLOSEST MATCH</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Change</translation>
+    </message>
+    <message>
+        <source>Doesn't matter</source>
+        <translation>Doesn't matter</translation>
+    </message>
+    <message>
+        <source>Either</source>
+        <translation>Either</translation>
+    </message>
+    <message>
+        <source>HELP ME PICK</source>
+        <translation>HELP ME PICK</translation>
+    </message>
+    <message>
+        <source>Haven't watched it</source>
+        <translation>Haven't watched it</translation>
+    </message>
+    <message>
+        <source>How much time do you have?</source>
+        <translation>How much time do you have?</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation>In progress</translation>
+    </message>
+    <message>
+        <source>Keep watching</source>
+        <translation>Keep watching</translation>
+    </message>
+    <message>
+        <source>Long ones welcome</source>
+        <translation>Long ones welcome</translation>
+    </message>
+    <message>
+        <source>More info</source>
+        <translation>More info</translation>
+    </message>
+    <message>
+        <source>Movie or a show?</source>
+        <translation>Movie or a show?</translation>
+    </message>
+    <message>
+        <source>Movie or show</source>
+        <translation>Movie or show</translation>
+    </message>
+    <message>
+        <source>New or started</source>
+        <translation>New or started</translation>
+    </message>
+    <message>
+        <source>Not this one</source>
+        <translation>Not this one</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answer.</source>
+        <translation>Nothing matched every answer, so this pick ignores your ^0 answer.</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answers.</source>
+        <translation>Nothing matched every answer, so this pick ignores your ^0 answers.</translation>
+    </message>
+    <message>
+        <source>Nothing to pick from</source>
+        <translation>Nothing to pick from</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies are listed.</source>
+        <translation>Only libraries with movies are listed.</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies or shows are listed.</source>
+        <translation>Only libraries with movies or shows are listed.</translation>
+    </message>
+    <message>
+        <source>Only libraries with shows are listed.</source>
+        <translation>Only libraries with shows are listed.</translation>
+    </message>
+    <message>
+        <source>PICKED FOR YOU</source>
+        <translation>PICKED FOR YOU</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 match</source>
+        <translation>Pick ^0 of ^1 match</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 matches</source>
+        <translation>Pick ^0 of ^1 matches</translation>
+    </message>
+    <message>
+        <source>Pick one, or leave it open.</source>
+        <translation>Pick one, or leave it open.</translation>
+    </message>
+    <message>
+        <source>Pick one, or let it be either.</source>
+        <translation>Pick one, or let it be either.</translation>
+    </message>
+    <message>
+        <source>Pick up where you left off</source>
+        <translation>Pick up where you left off</translation>
+    </message>
+    <message>
+        <source>QUESTION ^0</source>
+        <translation>QUESTION ^0</translation>
+    </message>
+    <message>
+        <source>Question ^0 of ^1</source>
+        <translation>Question ^0 of ^1</translation>
+    </message>
+    <message>
+        <source>Seen it before?</source>
+        <translation>Seen it before?</translation>
+    </message>
+    <message>
+        <source>Seen or not</source>
+        <translation>Seen or not</translation>
+    </message>
+    <message>
+        <source>Shows you haven't started</source>
+        <translation>Shows you haven't started</translation>
+    </message>
+    <message>
+        <source>Shuffle again</source>
+        <translation>Shuffle again</translation>
+    </message>
+    <message>
+        <source>Something new</source>
+        <translation>Something new</translation>
+    </message>
+    <message>
+        <source>Something new or keep watching?</source>
+        <translation>Something new or keep watching?</translation>
+    </message>
+    <message>
+        <source>Something quick</source>
+        <translation>Something quick</translation>
+    </message>
+    <message>
+        <source>Start a new show or pick one back up.</source>
+        <translation>Start a new show or pick one back up.</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Start over</translation>
+    </message>
+    <message>
+        <source>Start something new</source>
+        <translation>Start something new</translation>
+    </message>
+    <message>
+        <source>Stick to new ones, or go back to an old favorite.</source>
+        <translation>Stick to new ones, or go back to an old favorite.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Surprise me</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Try Again</translation>
+    </message>
+    <message>
+        <source>Under 90 minutes</source>
+        <translation>Under 90 minutes</translation>
+    </message>
+    <message>
+        <source>We'll only pick movies that fit.</source>
+        <translation>We'll only pick movies that fit.</translation>
+    </message>
+    <message>
+        <source>Which library?</source>
+        <translation>Which library?</translation>
+    </message>
+    <message>
+        <source>YOUR ANSWERS</source>
+        <translation>YOUR ANSWERS</translation>
+    </message>
+    <message>
+        <source>^0 movie</source>
+        <translation>^0 movie</translation>
+    </message>
+    <message>
+        <source>^0 movies</source>
+        <translation>^0 movies</translation>
+    </message>
+    <message>
+        <source>^0 show</source>
+        <translation>^0 show</translation>
+    </message>
+    <message>
+        <source>^0 shows</source>
+        <translation>^0 shows</translation>
+    </message>
+    <message>
+        <source>^0 title</source>
+        <translation>^0 title</translation>
+    </message>
+    <message>
+        <source>^0 titles</source>
+        <translation>^0 titles</translation>
+    </message>
+    <message>
+        <source>genre</source>
+        <extracomment>An answer the shuffle ignored, as in this pick ignores your genre answer</extracomment>
+        <translation>genre</translation>
+    </message>
+    <message>
+        <source>library</source>
+        <extracomment>An answer the shuffle ignored, as in this pick ignores your library answer</extracomment>
+        <translation>library</translation>
+    </message>
+    <message>
+        <source>new or started</source>
+        <extracomment>An answer the shuffle ignored, as in this pick ignores your new or started answer</extracomment>
+        <translation>new or started</translation>
+    </message>
+    <message>
+        <source>seen it</source>
+        <extracomment>An answer the shuffle ignored, as in this pick ignores your seen it answer</extracomment>
+        <translation>seen it</translation>
+    </message>
+    <message>
+        <source>time</source>
+        <extracomment>An answer the shuffle ignored, as in this pick ignores your time answer</extracomment>
+        <translation>time</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <extracomment>Joins the answers a shuffle pick had to ignore, as in genre and time</extracomment>
+        <translation> and </translation>
+    </message>
 </context>
 </TS>

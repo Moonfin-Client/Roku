@@ -1,245 +1,938 @@
 import "pkg:/source/api/Image.bs"
-import "pkg:/source/api/MoonfinPlugin.bs"
-import "pkg:/source/enums/ColorPalette.bs"
-import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/settingsGlyphs.bs"
 import "pkg:/source/utils/themeChrome.bs"
-import "pkg:/source/utils/trackDialog.bs"
 
-const POSTER_COUNT = 5
-const POSTER_WIDTH = 220
-const POSTER_HEIGHT = 330
-const POSTER_GAP = 30
-const POSTER_FOCUS_SCALE = 1.12
-const ROW_WIDTH = 1528
+const PANEL_W = 1776
+const PANEL_H = 999
+const PAD = 44
+const PICK_PAD = 53
+const CENTER_X = 493
+const CENTER_W = 1239
+const GRID_TOP = 330
+const TILE_GAP = 22
+const RAIL_W = 400
+const BUTTON_H = 75
+const BUTTONS_Y = 880
+const POSTER_W = 111
+const POSTER_H = 167
+const FOCUS_SCALE = 1.02
 const TICKS_PER_MINUTE = 600000000
 
 sub init()
-    m.posterGroups = []
-    m.posterScales = []
-    m.posterImages = []
-    m.posterFocusRings = []
-    m.posterFocusIndex = 0
-    for i = 0 to POSTER_COUNT - 1
-        m.posterGroups.push(m.top.findNode("posterGroup" + i.ToStr()))
-        m.posterScales.push(m.top.findNode("posterScale" + i.ToStr()))
-        m.posterImages.push(m.top.findNode("posterImg" + i.ToStr()))
-        m.posterFocusRings.push(m.top.findNode("posterFocus" + i.ToStr()))
+    for each id in ["questionView", "resultView", "stateView", "pill", "progressLabel", "bars", "railHeading", "rail", "questionCaption", "questionTitle", "questionSub", "gridState", "questionButtons", "backdrop", "chipRow", "pickInfo", "actionRow", "alsoGroup", "stateLabel", "stateButtons", "cornerCover"]
+        m[id] = m.top.findNode(id)
     end for
+    m.grid = m.top.findNode("optionGrid")
 
-    m.posterRow = m.top.findNode("posterRow")
-    m.filterSummary = m.top.findNode("filterSummary")
-    m.stateGroup = m.top.findNode("stateGroup")
-    m.stateLabel = m.top.findNode("stateLabel")
-    m.retryBtn = m.top.findNode("retryBtn")
-    m.infoPanel = m.top.findNode("infoPanel")
-    m.itemTitle = m.top.findNode("itemTitle")
-    m.metaLine = m.top.findNode("metaLine")
-    m.ratingsRow = m.top.findNode("shuffleRatings")
-    m.overviewLabel = m.top.findNode("overviewLabel")
+    m.onSurface = themeChrome.OnSurface()
+    m.accent = themeChrome.Accent()
+    m.onAccent = themeChrome.OnAccent()
+    m.focusColor = coreFocusColor()
+    m.background = themeChrome.Background()
+    m.scrimColor = themeChrome.ScrimColor()
 
-    m.libraryShuffleBtn = m.top.findNode("libraryShuffleBtn")
-    m.randomShuffleBtn = m.top.findNode("randomShuffleBtn")
-    m.genresShuffleBtn = m.top.findNode("genresShuffleBtn")
-
-    m.libraryShuffleBtn.observeField("buttonSelected", "onLibraryShuffleSelected")
-    m.randomShuffleBtn.observeField("buttonSelected", "onRandomShuffleSelected")
-    m.genresShuffleBtn.observeField("buttonSelected", "onGenresShuffleSelected")
-    m.retryBtn.observeField("buttonSelected", "onRetrySelected")
-
-    applyChrome()
-    placePosters(POSTER_COUNT)
-
-    m.top.id = "ShuffleDialog"
-    m.shuffleItems = []
-    m.currentFilters = {}
-    m.restoreFocusButton = m.randomShuffleBtn
-
-    for i = 0 to POSTER_COUNT - 1
-        m.posterGroups[i].observeField("focusedChild", "onPosterFocusChanged")
+    m.top.findNode("scrim").color = m.scrimColor
+    m.top.findNode("panelBg").blendColor = m.background
+    m.top.findNode("panelBorder").blendColor = m.onSurface
+    m.cornerCover.blendColor = m.scrimColor
+    m.top.findNode("leftSolid").color = m.background
+    m.top.findNode("leftSolid").opacity = 0.7
+    for each id in ["leftFadeA", "leftFadeB", "bottomFade"]
+        m.top.findNode(id).blendColor = m.background
     end for
+    m.top.findNode("leftFadeA").opacity = 0.867
+    m.top.findNode("leftFadeB").opacity = 0.7
+    m.top.findNode("bottomFade").opacity = 0.95
+
+    styleLabel(m.progressLabel, 22, true, m.onSurface, 0.66)
+    styleLabel(m.railHeading, 17, true, m.onSurface, 0.66)
+    m.railHeading.text = tr("YOUR ANSWERS")
+    styleLabel(m.questionCaption, 18, true, m.accent, 1)
+    styleLabel(m.questionTitle, 51, true, m.onSurface, 1)
+    styleLabel(m.questionSub, 24, false, m.onSurface, 0.66)
+    styleLabel(m.gridState, 26, false, m.onSurface, 0.66)
+    styleLabel(m.stateLabel, 33, true, m.onSurface, 1)
+    drawPill()
+
+    m.grid.observeField("itemSelected", "onOptionSelected")
+    m.grid.observeField("itemFocused", "onOptionFocused")
+
+    m.answers = blankAnswers()
+    m.presetType = ""
+    m.step = ""
+    m.editing = false
+    m.data = invalid
+    m.genreCache = {}
+    m.artCache = {}
+    m.pick = { items: [], pos: 0, total: -1, relaxed: [] }
+    m.zone = ""
+    m.index = 0
+    m.rows = []
+    m.qButtons = []
+    m.chips = []
+    m.actions = []
+    m.alsoTiles = []
+    m.stateButton = invalid
 
     m.top.observeField("contentType", "onContentTypeChanged")
 end sub
 
-' Every colour the panel draws comes from the theme rather than the markup
-sub applyChrome()
-    themed = themeChrome.IsActive()
-    onSurface = themeChrome.OnSurface()
-    accent = themeChrome.Accent()
+' ===== Drawing helpers =====
 
-    panelBg = m.top.findNode("panelBg")
-    panelBg.blendColor = themed ? themeChrome.Surface() : trackDialog.PANEL_INK
-    panelBg.opacity = trackDialog.PANEL_OPACITY
-    m.top.findNode("panelBorder").blendColor = onSurface
-
-    m.top.findNode("badgeBg").blendColor = accent
-    m.top.findNode("badgeLabel").color = onSurface
-    m.filterSummary.color = onSurface
-    m.filterSummary.opacity = 0.7
-
-    m.top.findNode("infoBg").blendColor = themed ? themeChrome.SurfaceVariant() : "#000000"
-    m.top.findNode("infoBorder").blendColor = onSurface
-
-    m.itemTitle.color = onSurface
-    m.metaLine.color = onSurface
-    m.metaLine.opacity = 0.82
-    m.overviewLabel.color = onSurface
-    m.overviewLabel.opacity = 0.9
-    m.stateLabel.color = onSurface
-
-    for each ring in m.posterFocusRings
-        ring.blendColor = accent
-    end for
-
-    ' Every action rests on the same surface so that focus, and only focus, reads as lit,
-    ' and a focused label takes the ink that sits on the cursor rather than on the panel
-    btnBackground = themed ? themeChrome.SurfaceVariant() : chainLookupReturn(m.global.session, "user.settings.colorDialogBackground", ColorPalette.ELEMENTBACKGROUND)
-    for each btn in [m.libraryShuffleBtn, m.randomShuffleBtn, m.genresShuffleBtn, m.retryBtn]
-        btn.color = onSurface
-        btn.focusColor = themeChrome.OnAccent()
-        btn.background = btnBackground
-        btn.focusBackground = accent
-    end for
+sub styleLabel(label as object, size as integer, bold as boolean, color as string, opacity as float)
+    label.font = CreateObject("roSGNode", "Font")
+    label.font.uri = bold ? "font:BoldSystemFontFile" : "font:SystemFontFile"
+    label.font.size = size
+    label.color = color
+    label.opacity = opacity
 end sub
 
-' Fewer picks than slots still sit in the middle of the panel
-sub placePosters(count as integer)
-    if count < 1 then count = 1
-    rowWidth = (count * POSTER_WIDTH) + ((count - 1) * POSTER_GAP)
-    startX = (ROW_WIDTH - rowWidth) / 2
+function addLabel(parent as object, text as string, size as integer, bold as boolean, color as string, opacity = 1.0 as float) as object
+    label = parent.createChild("Label")
+    styleLabel(label, size, bold, color, opacity)
+    label.text = text
+    return label
+end function
 
-    for i = 0 to POSTER_COUNT - 1
-        m.posterGroups[i].translation = [36 + startX + (i * (POSTER_WIDTH + POSTER_GAP)), 0]
-    end for
+function addGlyph(parent as object, glyph as string, size as integer, color as string) as object
+    label = parent.createChild("Label")
+    label.font = CreateObject("roSGNode", "Font")
+    label.font.uri = settingsGlyphs.FONT_URI
+    label.font.size = size
+    ' A theme font would draw letters in place of the glyph
+    label.addField("themeBaseFont", "node", false)
+    label.text = glyph
+    label.color = color
+    label.width = size
+    label.height = size
+    label.horizAlign = "center"
+    label.vertAlign = "center"
+    return label
+end function
+
+function addPatch(parent as object, uri as string, width as integer, height as integer, color as string, opacity = 1.0 as float) as object
+    patch = parent.createChild("Poster")
+    patch.uri = uri
+    patch.width = width
+    patch.height = height
+    patch.blendColor = color
+    patch.opacity = opacity
+    return patch
+end function
+
+function textWidth(label as object) as integer
+    return Int(label.boundingRect().width + 0.5)
+end function
+
+sub clearChildren(node as object)
+    node.removeChildrenIndex(node.getChildCount(), 0)
 end sub
+
+sub drawPill()
+    fill = addPatch(m.pill, "pkg:/images/pill/fill23.9.png", 0, 47, m.scrimColor, 0.34)
+    ring = addPatch(m.pill, "pkg:/images/login/stroke23w1.9.png", 0, 47, m.onSurface, 0.22)
+    icon = addGlyph(m.pill, settingsGlyphs.Char("shuffle_rounded"), 22, m.accent)
+    icon.translation = [20, 12]
+    label = addLabel(m.pill, tr("HELP ME PICK"), 18, true, m.onSurface)
+    label.height = 47
+    label.vertAlign = "center"
+    label.translation = [51, 0]
+    width = 51 + textWidth(label) + 20
+    fill.width = width
+    ring.width = width
+end sub
+
+function addButton(parent as object, glyph as string, text as string, primary as boolean, action as string) as object
+    node = parent.createChild("Group")
+    foreground = primary ? m.onAccent : m.onSurface
+    fill = addPatch(node, "pkg:/images/pill/fill20.9.png", 0, BUTTON_H, primary ? m.accent : m.onSurface, primary ? 1.0 : 0.1)
+    icon = addGlyph(node, glyph, 31, foreground)
+    icon.translation = [33, 22]
+    label = addLabel(node, text, 24, true, foreground)
+    label.height = BUTTON_H
+    label.vertAlign = "center"
+    label.translation = [77, 0]
+    width = 77 + textWidth(label) + 33
+    fill.width = width
+    ring = addPatch(node, "pkg:/images/login/stroke20w3.9.png", width, BUTTON_H, m.focusColor)
+    ring.visible = false
+    node.scaleRotateCenter = [width / 2, BUTTON_H / 2]
+    return { node: node, ring: ring, width: width, action: action }
+end function
+
+function addLink(parent as object, text as string, size as integer, action as string) as object
+    node = parent.createChild("Group")
+    label = addLabel(node, text, size, true, m.accent)
+    label.translation = [11, 7]
+    width = textWidth(label) + 22
+    height = Int(label.boundingRect().height + 14)
+    ring = addPatch(node, "pkg:/images/playback/stroke10w2.9.png", width, height, m.focusColor)
+    ring.visible = false
+    node.scaleRotateCenter = [width / 2, height / 2]
+    return { node: node, ring: ring, width: width, height: height, action: action }
+end function
+
+sub setFocused(target as dynamic, focused as boolean)
+    if not isValid(target) then return
+    target.ring.visible = focused
+    target.node.scale = focused ? [FOCUS_SCALE, FOCUS_SCALE] : [1.0, 1.0]
+end sub
+
+function blankAnswers() as object
+    return { type: "", library: "", genre: "", genreId: "", time: "", seen: "", progress: "" }
+end function
+
+' ===== Loading =====
 
 sub onContentTypeChanged()
     contentType = m.top.contentType
-    if not isValidAndNotEmpty(contentType) then contentType = "both"
-    m.currentFilters.contentType = contentType
-    updateFilterSummary()
-    loadShuffleItems()
+    if contentType = "movies_only" then m.presetType = "movie"
+    if contentType = "tv_only" then m.presetType = "show"
+    m.answers.type = m.presetType
+    ' Question 1 shows at once while the libraries are counted behind it
+    loadStart()
+    showQuestion(firstOpenStep())
 end sub
 
-sub loadShuffleItems()
-    if isValid(m.shuffleTask)
-        m.shuffleTask.unobserveField("results")
-        m.shuffleTask.control = TaskControl.STOP
+function runTask(mode as string, callback as string) as object
+    task = CreateObject("roSGNode", "ShuffleLoadTask")
+    task.mode = mode
+    task.userId = m.global.session.user.id
+    task.answers = m.answers
+    task.observeField("result", callback)
+    task.control = TaskControl.RUN
+    return task
+end function
+
+' A task that was overtaken by a newer one, or by a step back, has nothing left to say
+function isLatest(task as dynamic, event as object) as boolean
+    return isValid(task) and task.isSameNode(event.getRoSGNode())
+end function
+
+sub loadStart()
+    m.startTask = runTask("start", "onStartLoaded")
+end sub
+
+sub onStartLoaded(event as object)
+    if not isLatest(m.startTask, event) then return
+    result = event.getData()
+    m.startTask = invalid
+    if not isValid(result) or result.failed = true
+        showState(tr("Unable to connect to server"), "retryStart")
+        return
     end if
-
-    clearRatings()
-    showState(tr("Loading your library..."), false)
-
-    m.shuffleTask = CreateObject("roSGNode", "ShuffleLoadTask")
-    m.shuffleTask.userId = m.global.session.user.id
-    m.shuffleTask.contentType = m.currentFilters.contentType
-    m.shuffleTask.libraryId = m.currentFilters.libraryId
-    m.shuffleTask.genreIds = m.currentFilters.genreIds
-    m.shuffleTask.observeField("results", "onShuffleItemsLoaded")
-    m.shuffleTask.control = TaskControl.RUN
+    m.data = result
+    if isValid(m.pendingAnswer)
+        pending = m.pendingAnswer
+        m.pendingAnswer = invalid
+        applyAnswer(pending[0], pending[1], pending[2])
+    else if m.step <> "" and m.step <> "result"
+        ' Fills in the counts and the library step on the question already up
+        keep = m.grid.itemFocused
+        showQuestion(m.step)
+        if m.zone = "grid" and keep >= 0 then m.grid.jumpToItem = keep
+    end if
 end sub
 
-sub onShuffleItemsLoaded(event as object)
-    items = event.getData()
-    failed = m.shuffleTask.loadFailed
+' ===== Steps =====
 
-    if not isValid(items) or items.Count() = 0
-        m.shuffleItems = []
-        clearPosters()
-        if failed
-            showState(tr("Unable to connect to server"), true)
+function libsFor(kind as string) as object
+    found = []
+    if not isValid(m.data) then return found
+    for each lib in m.data.libraries
+        if kind = "movie"
+            fits = lib.movies <> 0
+        else if kind = "show"
+            fits = lib.shows <> 0
         else
-            showState(tr("No items found"), false)
+            fits = lib.movies <> 0 or lib.shows <> 0
         end if
-        m.restoreFocusButton.setFocus(true)
+        if fits then found.push(lib)
+    end for
+    return found
+end function
+
+function stepsFor() as object
+    kind = m.answers.type
+    steps = ["type"]
+    if libsFor(kind).Count() > 1 then steps.push("library")
+    steps.push("genre")
+    if kind = "movie" then steps.push("time")
+    if kind = "show" then steps.push("progress") else steps.push("seen")
+    return steps
+end function
+
+function stepIndex(steps as object, key as string) as integer
+    for i = 0 to steps.Count() - 1
+        if steps[i] = key then return i
+    end for
+    return -1
+end function
+
+function firstUnanswered(steps as object) as string
+    for each key in steps
+        if m.answers[key] = "" then return key
+    end for
+    return ""
+end function
+
+function firstOpenStep() as string
+    key = firstUnanswered(stepsFor())
+    if key = "" then return "type"
+    return key
+end function
+
+function allAnswered() as boolean
+    return firstUnanswered(stepsFor()) = ""
+end function
+
+' ===== Copy =====
+
+function countText(n as integer, one as string, many as string) as string
+    if n < 0 then return ""
+    if n = 1 then return Substitute(tr(one), n.ToStr())
+    return Substitute(tr(many), withCommas(n))
+end function
+
+function withCommas(n as integer) as string
+    digits = n.ToStr()
+    grouped = ""
+    while digits.Len() > 3
+        grouped = "," + digits.Right(3) + grouped
+        digits = digits.Left(digits.Len() - 3)
+    end while
+    return digits + grouped
+end function
+
+function questionCopy(key as string) as object
+    kind = m.answers.type
+    if key = "type" then return [tr("Movie or a show?"), tr("Pick one, or let it be either.")]
+    if key = "library"
+        if kind = "movie" then return [tr("Which library?"), tr("Only libraries with movies are listed.")]
+        if kind = "show" then return [tr("Which library?"), tr("Only libraries with shows are listed.")]
+        return [tr("Which library?"), tr("Only libraries with movies or shows are listed.")]
+    end if
+    if key = "genre" then return [tr("Any genre in mind?"), tr("Pick one, or leave it open.")]
+    if key = "time" then return [tr("How much time do you have?"), tr("We'll only pick movies that fit.")]
+    if key = "seen" then return [tr("Seen it before?"), tr("Stick to new ones, or go back to an old favorite.")]
+    return [tr("Something new or keep watching?"), tr("Start a new show or pick one back up.")]
+end function
+
+function libraryName(id as string) as string
+    if isValid(m.data)
+        for each lib in m.data.libraries
+            if lib.id = id then return lib.name
+        end for
+    end if
+    return id
+end function
+
+function answerLabel(key as string, value as string) as string
+    if value = "" then return ""
+    if key = "library" then return (value = "all") ? tr("All libraries") : libraryName(value)
+    if key = "genre" then return (value = "any") ? tr("Any genre") : value
+    labels = {
+        type: { movie: "A movie", show: "A show", either: "Movie or show" },
+        time: { short: "Under 90 minutes", normal: "About 2 hours", long: "An epic", any: "Any length" },
+        seen: { new: "Something new", rewatch: "A rewatch", either: "Seen or not" },
+        progress: { new: "Something new", started: "Keep watching", either: "New or started" }
+    }
+    return tr(labels[key][value] ?? value)
+end function
+
+function answerGlyph(key as string, value as string) as string
+    if key = "type"
+        if value = "movie" then return settingsGlyphs.Char("movie_outlined")
+        if value = "show" then return settingsGlyphs.Char("tv")
+        return settingsGlyphs.Char("shuffle_rounded")
+    end if
+    if key = "library" then return settingsGlyphs.Char("grid_view_rounded")
+    if key = "genre" then return settingsGlyphs.Char("sell_outlined")
+    if key = "time" then return settingsGlyphs.Char("schedule")
+    if key = "seen" and value = "rewatch" then return settingsGlyphs.Char("repeat")
+    if key = "seen" then return settingsGlyphs.Char("auto_awesome")
+    return settingsGlyphs.Char("play_circle")
+end function
+
+' value, title, hint, glyph for the steps that answer with plain tiles
+function simpleOptions(key as string) as object
+    if key = "type"
+        movies = -1
+        shows = -1
+        if isValid(m.data)
+            movies = m.data.movies
+            shows = m.data.shows
+        end if
+        return [
+            ["movie", "A movie", countText(movies, "^0 movie", "^0 movies"), settingsGlyphs.Char("movie_outlined")],
+            ["show", "A show", countText(shows, "^0 show", "^0 shows"), settingsGlyphs.Char("tv")],
+            ["either", "Either", tr("Anything goes"), settingsGlyphs.Char("shuffle_rounded")]
+        ]
+    end if
+    if key = "time"
+        return [
+            ["short", "Under 90 minutes", tr("Something quick"), settingsGlyphs.Char("speed")],
+            ["normal", "About 2 hours", tr("A normal movie night"), settingsGlyphs.Char("schedule")],
+            ["long", "An epic", tr("Long ones welcome"), settingsGlyphs.Char("timelapse_outlined")],
+            ["any", "Doesn't matter", tr("Any length"), settingsGlyphs.Char("shuffle_rounded")]
+        ]
+    end if
+    if key = "seen"
+        return [
+            ["new", "Something new", tr("Haven't watched it"), settingsGlyphs.Char("auto_awesome")],
+            ["rewatch", "A rewatch", tr("An old favorite"), settingsGlyphs.Char("repeat")],
+            ["either", "Either", tr("Doesn't matter"), settingsGlyphs.Char("shuffle_rounded")]
+        ]
+    end if
+    return [
+        ["new", "Start something new", tr("Shows you haven't started"), settingsGlyphs.Char("auto_awesome")],
+        ["started", "Keep watching", tr("Pick up where you left off"), settingsGlyphs.Char("play_circle")],
+        ["either", "Either", tr("Doesn't matter"), settingsGlyphs.Char("shuffle_rounded")]
+    ]
+end function
+
+' ===== Questions =====
+
+sub showQuestion(key as string)
+    m.step = key
+    m.pickTask = invalid
+    steps = stepsFor()
+    current = stepIndex(steps, key)
+    copy = questionCopy(key)
+
+    m.stateView.visible = false
+    m.resultView.visible = false
+    m.questionView.visible = true
+    m.cornerCover.visible = false
+
+    m.progressLabel.text = Substitute(tr("Question ^0 of ^1"), (current + 1).ToStr(), steps.Count().ToStr())
+    m.questionCaption.text = Substitute(tr("QUESTION ^0"), (current + 1).ToStr())
+    m.questionTitle.text = copy[0]
+    m.questionSub.text = copy[1]
+
+    drawBars(steps, current)
+    drawRail(steps, current)
+    drawQuestionButtons(current)
+
+    if key = "genre"
+        showGenres()
+    else if key = "library" and not isValid(m.data)
+        m.grid.visible = false
+        m.gridState.text = tr("Loading...")
+        m.gridState.visible = true
+        m.zone = "loading"
+        holdRemote()
+    else if key = "library"
+        showLibraries()
+    else
+        showSimple(key)
+    end if
+end sub
+
+sub drawBars(steps as object, current as integer)
+    clearChildren(m.bars)
+    total = steps.Count()
+    gap = 9
+    width = Int((PANEL_W - PAD * 2 - gap * (total - 1)) / total)
+    for i = 0 to total - 1
+        color = m.onSurface
+        opacity = 1.0
+        if i < current
+            color = m.accent
+        else if i > current
+            opacity = 0.18
+        end if
+        bar = addPatch(m.bars, "pkg:/images/settings/round3.9.png", width, 6, color, opacity)
+        bar.translation = [i * (width + gap), 0]
+    end for
+end sub
+
+sub drawRail(steps as object, current as integer)
+    clearChildren(m.rail)
+    m.rows = []
+    y = 0
+    for i = 0 to steps.Count() - 1
+        key = steps[i]
+        value = m.answers[key]
+        isCurrent = i = current
+        isDone = not isCurrent and value <> ""
+        height = (value <> "") ? 84 : 64
+
+        row = m.rail.createChild("Group")
+        row.translation = [0, y]
+        if isCurrent
+            addPatch(row, "pkg:/images/pill/fill19.9.png", RAIL_W, height, m.accent, 0.14)
+            addPatch(row, "pkg:/images/seerr/stroke19w2.9.png", RAIL_W, height, m.accent)
+        else
+            addPatch(row, "pkg:/images/pill/fill19.9.png", RAIL_W, height, m.onSurface, 0.04)
+        end if
+
+        circle = addPatch(row, "pkg:/images/pill/fill18.9.png", 36, 36, isDone ? m.accent : m.onSurface, isDone ? 1.0 : 0.12)
+        circle.translation = [16, (height - 36) / 2]
+        if isDone
+            mark = addGlyph(row, settingsGlyphs.Char("check"), 22, m.onAccent)
+            mark.translation = [23, (height - 22) / 2]
+        else
+            num = addLabel(row, (i + 1).ToStr(), 18, true, m.onSurface)
+            num.width = 36
+            num.height = 36
+            num.horizAlign = "center"
+            num.vertAlign = "center"
+            num.translation = [16, (height - 36) / 2]
+        end if
+
+        link = invalid
+        textRight = RAIL_W - 11
+        if isDone
+            link = addLink(row, tr("Change"), 18, key)
+            link.node.translation = [RAIL_W - 11 - link.width, (height - link.height) / 2]
+            textRight = RAIL_W - 19 - link.width
+        end if
+
+        question = addLabel(row, questionCopy(key)[0], 18, isCurrent, m.onSurface, isCurrent ? 1.0 : 0.66)
+        question.width = textRight - 65
+        question.height = 26
+        question.translation = [65, (value <> "") ? 14 : 19]
+        if value <> ""
+            answerText = addLabel(row, answerLabel(key, value), 20, true, m.onSurface)
+            answerText.width = textRight - 65
+            answerText.height = 30
+            answerText.translation = [65, 40]
+        end if
+
+        if isValid(link) then m.rows.push(link)
+        y = y + height + 15
+    end for
+end sub
+
+sub drawQuestionButtons(current as integer)
+    clearChildren(m.questionButtons)
+    back = addButton(m.questionButtons, settingsGlyphs.Char("arrow_back"), (current > 0) ? tr("Back") : tr("Close"), false, "back")
+    back.node.translation = [PAD, BUTTONS_Y]
+    surpriseButton = addButton(m.questionButtons, settingsGlyphs.Char("casino"), tr("Random"), false, "surprise")
+    surpriseButton.node.translation = [PANEL_W - PAD - surpriseButton.width, BUTTONS_Y]
+    m.qButtons = [back, surpriseButton]
+end sub
+
+sub fillGrid(content as object, columns as integer, tileWidth as integer, tileHeight as integer, rows as integer, inset as integer)
+    m.grid.translation = [CENTER_X + inset, GRID_TOP + inset]
+    m.grid.numColumns = columns
+    m.grid.numRows = rows
+    m.grid.itemSize = [tileWidth, tileHeight]
+    m.grid.rowHeights = [tileHeight]
+    m.grid.itemSpacing = [TILE_GAP, TILE_GAP]
+    m.grid.content = content
+    m.gridState.visible = false
+    m.grid.visible = true
+
+    focusIndex = 0
+    for i = 0 to content.getChildCount() - 1
+        if content.getChild(i).selected = true then focusIndex = i
+    end for
+    m.focusedOption = invalid
+    m.grid.jumpToItem = focusIndex
+    focusGrid()
+end sub
+
+sub onOptionFocused()
+    if m.zone = "grid" then markOption(m.grid.itemFocused)
+end sub
+
+sub markOption(index as integer)
+    if isValid(m.focusedOption) then m.focusedOption.focused = false
+    m.focusedOption = invalid
+    if index < 0 or not isValid(m.grid.content) then return
+    node = m.grid.content.getChild(index)
+    if not isValid(node) then return
+    node.focused = true
+    m.focusedOption = node
+end sub
+
+function optionNode(content as object, value as string, title as string, hint as string, kind as string, art as string, glyph as string, selected as boolean) as object
+    node = content.createChild("ContentNode")
+    node.title = title
+    node.description = hint
+    node.HDPosterUrl = art
+    node.addFields({ value: value, kind: kind, glyph: glyph, selected: selected, focused: false, coverColor: m.background })
+    return node
+end function
+
+sub showSimple(key as string)
+    content = CreateObject("roSGNode", "ContentNode")
+    options = simpleOptions(key)
+    for each option in options
+        optionNode(content, option[0], tr(option[1]), option[2], "simple", "", option[3], m.answers[key] = option[0])
+    end for
+    count = options.Count()
+    fillGrid(content, count, Int((CENTER_W - TILE_GAP * (count - 1)) / count), 278, 1, 0)
+end sub
+
+' Four across, inside 11 px of padding on each side
+function gridTileWidth() as integer
+    return Int((CENTER_W - 22 - TILE_GAP * 3) / 4)
+end function
+
+sub showLibraries()
+    kind = m.answers.type
+    libs = libsFor(kind)
+    names = []
+    for each lib in libs
+        names.push(lib.name)
+    end for
+
+    content = CreateObject("roSGNode", "ContentNode")
+    optionNode(content, "all", tr("All libraries"), names.join(", "), "library", "", settingsGlyphs.Char("grid_view_rounded"), m.answers.library = "all")
+    for each lib in libs
+        if kind = "movie"
+            hint = countText(lib.movies, "^0 movie", "^0 movies")
+        else if kind = "show"
+            hint = countText(lib.shows, "^0 show", "^0 shows")
+        else if lib.movies < 0 or lib.shows < 0
+            hint = ""
+        else
+            hint = countText(lib.movies + lib.shows, "^0 title", "^0 titles")
+        end if
+        optionNode(content, lib.id, lib.name, hint, "library", lib.imageUrl, "", m.answers.library = lib.id)
+    end for
+    fillGrid(content, 4, gridTileWidth(), 248, 2, 11)
+end sub
+
+function genreKey() as string
+    return m.answers.type + "|" + m.answers.library
+end function
+
+sub showGenres()
+    cached = m.genreCache[genreKey()]
+    if isValid(cached)
+        drawGenres(cached)
         return
     end if
 
-    m.shuffleItems = items
-    populatePosters(items)
-    hideState()
+    ' The names come back fast, and the backdrops land on the tiles when the sample does
+    m.artTask = runTask("genreArt", "onGenreArtLoaded")
 
-    m.posterFocusIndex = 0
-    updateItemDetails(0)
-    m.posterGroups[0].setFocus(true)
+    m.grid.visible = false
+    m.gridState.text = tr("Loading...")
+    m.gridState.visible = true
+    m.zone = "loading"
+    holdRemote()
+
+    m.genreTask = runTask("genres", "onGenresLoaded")
 end sub
 
-sub populatePosters(items as object)
-    count = items.Count()
-    placePosters(count)
+sub onGenresLoaded(event as object)
+    if not isLatest(m.genreTask, event) then return
+    result = event.getData()
+    m.genreTask = invalid
+    if m.step <> "genre" then return
+    if not isValid(result) or result.failed = true
+        showState(tr("Unable to connect to server"), "retryGenres")
+        return
+    end if
+    m.genreCache[genreKey()] = result.genres
+    drawGenres(result.genres)
+end sub
 
-    for i = 0 to POSTER_COUNT - 1
-        if i < count
-            posterParams = { "maxHeight": POSTER_HEIGHT, "maxWidth": POSTER_WIDTH }
-            tag = chainLookupReturn(items[i], "ImageTags.Primary", "")
-            if tag <> "" then posterParams["Tag"] = tag
-            m.posterImages[i].uri = ImageURL(items[i].Id, ImageType.PRIMARY, posterParams)
-            m.posterGroups[i].visible = true
-        else
-            m.posterImages[i].uri = ""
-            m.posterGroups[i].visible = false
-        end if
-        applyPosterFocus(i, false)
+sub drawGenres(genres as object)
+    content = CreateObject("roSGNode", "ContentNode")
+    optionNode(content, "any", tr("Any genre"), "", "genre", "", settingsGlyphs.Char("sell_outlined"), m.answers.genre = "any")
+    for each genre in genres
+        node = optionNode(content, genre.name, genre.name, "", "genre", "", "", m.answers.genre = genre.name)
+        node.addFields({ genreId: genre.id })
+    end for
+    fillGrid(content, 4, gridTileWidth(), 144, 3, 11)
+    paintGenreArt()
+end sub
+
+sub onGenreArtLoaded(event as object)
+    if not isLatest(m.artTask, event) then return
+    result = event.getData()
+    m.artTask = invalid
+    if not isValid(result) or result.failed = true then return
+    m.artCache[genreKey()] = result.art
+    if m.step = "genre" then paintGenreArt()
+end sub
+
+sub paintGenreArt()
+    art = m.artCache[genreKey()]
+    content = m.grid.content
+    if not isValid(art) or not isValid(content) then return
+    for i = 1 to content.getChildCount() - 1
+        node = content.getChild(i)
+        url = art[node.title]
+        if isValid(url) then node.HDPosterUrl = url
     end for
 end sub
 
-sub clearPosters()
-    for i = 0 to POSTER_COUNT - 1
-        m.posterImages[i].uri = ""
-        m.posterGroups[i].visible = false
+sub onOptionSelected()
+    content = m.grid.content
+    if not isValid(content) then return
+    node = content.getChild(m.grid.itemSelected)
+    if not isValid(node) then return
+    extra = ""
+    if node.hasField("genreId") then extra = node.genreId
+    applyAnswer(m.step, node.value, extra)
+end sub
+
+sub applyAnswer(key as string, value as string, extra as string)
+    ' Which question comes next hangs on the libraries, so an early answer waits for them
+    if not isValid(m.data)
+        m.pendingAnswer = [key, value, extra]
+        showState(tr("Loading..."), "")
+        return
+    end if
+    a = m.answers
+    typeChanged = key = "type" and a.type <> value
+    a[key] = value
+    if key = "genre" then a.genreId = extra
+    if typeChanged
+        for each later in ["library", "genre", "genreId", "time", "seen", "progress"]
+            a[later] = ""
+        end for
+    end if
+
+    steps = stepsFor()
+    editing = m.editing and not typeChanged
+    nextStep = ""
+    position = stepIndex(steps, key)
+    if position >= 0 and position + 1 < steps.Count() then nextStep = steps[position + 1]
+    if nextStep = "" then nextStep = firstUnanswered(steps)
+
+    if nextStep = "" or (allAnswered() and editing)
+        m.editing = false
+        rollPick()
+        return
+    end if
+    m.editing = editing
+    showQuestion(nextStep)
+end sub
+
+' With every question answered, a reopened question's new answer goes straight back to a pick
+sub reopen(key as string)
+    m.editing = allAnswered()
+    showQuestion(key)
+end sub
+
+sub surprise()
+    a = m.answers
+    if a.type = "" then a.type = "either"
+    defaults = { library: "all", genre: "any", time: "any", seen: "either", progress: "either" }
+    for each key in stepsFor()
+        if a[key] = "" then a[key] = defaults[key]
     end for
+    m.editing = false
+    rollPick()
 end sub
 
-sub applyPosterFocus(index as integer, focused as boolean)
-    m.posterScales[index].scale = focused ? [POSTER_FOCUS_SCALE, POSTER_FOCUS_SCALE] : [1.0, 1.0]
-    m.posterImages[index].opacity = focused ? 1.0 : 0.6
-    m.posterFocusRings[index].visible = focused
+sub goBack()
+    steps = stepsFor()
+    if m.step = "result"
+        m.editing = false
+        showQuestion(steps.Peek())
+        return
+    end if
+    position = stepIndex(steps, m.step)
+    if position > 0
+        showQuestion(steps[position - 1])
+    else
+        closeDialog()
+    end if
 end sub
 
-sub showState(message as string, offerRetry as boolean)
-    m.stateLabel.text = message
-    m.retryBtn.visible = offerRetry
-    m.stateGroup.visible = true
-    m.posterRow.visible = false
-    m.infoPanel.visible = false
+sub startOver()
+    m.answers = blankAnswers()
+    m.answers.type = m.presetType
+    m.editing = false
+    showQuestion(firstOpenStep())
 end sub
 
-sub hideState()
-    m.stateGroup.visible = false
-    m.retryBtn.visible = false
-    m.posterRow.visible = true
-    m.infoPanel.visible = true
+sub closeDialog()
+    m.top.shuffleDialogClosed = true
+end sub
+
+' ===== Picks =====
+
+' A reroll keeps the current pick up while the next batch loads
+sub rollPick(avoidId = "" as string)
+    if avoidId = "" then showState(tr("Loading..."), "")
+    m.step = "result"
+    m.avoidId = avoidId
+    m.pickTask = runTask("pick", "onPickLoaded")
+end sub
+
+sub onPickLoaded(event as object)
+    if not isLatest(m.pickTask, event) then return
+    result = event.getData()
+    m.pickTask = invalid
+    if m.step <> "result" then return
+    if not isValid(result) or result.failed = true
+        showState(tr("Unable to connect to server"), "retryPick")
+        return
+    end if
+    items = result.items
+    if items.Count() = 0
+        showState(tr("Nothing to pick from"), "startOver")
+        return
+    end if
+    ' A fresh roll never opens on the title it replaced
+    if items.Count() > 1 and items[0].Id = m.avoidId then items.Push(items.Shift())
+    m.pick = { items: items, pos: 0, total: result.total, relaxed: result.relaxed, started: result.started ?? {} }
+    showResult((m.avoidId <> "") ? "reroll" : "play")
+end sub
+
+sub reroll()
+    if isValid(m.pickTask) then return
+    if m.pick.pos + 1 < m.pick.items.Count()
+        m.pick.pos = m.pick.pos + 1
+        showResult("reroll")
+        return
+    end if
+    rollPick(m.pick.items[m.pick.pos].Id)
 end sub
 
 function formatRuntime(ticks as dynamic) as string
     if not isValid(ticks) or ticks <= 0 then return ""
-
     totalMinutes = Int(ticks / TICKS_PER_MINUTE)
     if totalMinutes <= 0 then return ""
-
     hours = Int(totalMinutes / 60)
     minutes = totalMinutes mod 60
     if hours > 0 then return `${hours.ToStr()}h ${minutes.ToStr()}m`
     return `${minutes.ToStr()}m`
 end function
 
-' Rating, year, runtime and a few genres, with anything the item lacks left out
-function infoBits(item as object) as object
+function statusOf(item as object) as string
+    userData = item.LookupCI("UserData") ?? {}
+    if userData.LookupCI("Played") = true then return tr("Watched")
+    position = userData.LookupCI("PlaybackPositionTicks") ?? 0
+    percent = userData.LookupCI("PlayedPercentage") ?? 0
+    if position > 0 or percent > 0 then return tr("In progress")
+    ' Emby gives a started show no percentage, only fewer unplayed episodes than it has
+    unplayed = userData.LookupCI("UnplayedItemCount")
+    total = item.LookupCI("RecursiveItemCount")
+    if isValid(unplayed) and isValid(total) and unplayed < total then return tr("In progress")
+    ' Next Up, Resume or a last played date made it a started show when it was picked
+    if isStringEqual(item.LookupCI("Type"), "Series") and isValidAndNotEmpty(userData.LookupCI("LastPlayedDate")) then return tr("In progress")
+    if isValid(m.pick.started) and m.pick.started.DoesExist(item.Id) then return tr("In progress")
+    return ""
+end function
+
+function backdropUrlOf(item as object) as string
+    tags = item.LookupCI("BackdropImageTags")
+    if isValidAndNotEmpty(tags) then return ImageURL(item.Id, "Backdrop", { "maxWidth": 1920, "maxHeight": 1080, "Tag": tags[0] })
+    tag = chainLookupReturn(item, "ImageTags.Primary", "")
+    if tag <> "" then return ImageURL(item.Id, "Primary", { "maxWidth": 1920, "maxHeight": 1080, "Tag": tag })
+    return ""
+end function
+
+function posterUrlOf(item as object) as string
+    params = { "maxWidth": POSTER_W * 3, "maxHeight": POSTER_H * 3 }
+    tag = chainLookupReturn(item, "ImageTags.Primary", "")
+    if tag <> "" then params["Tag"] = tag
+    return ImageURL(item.Id, "Primary", params)
+end function
+
+function scoreText(score as float) as string
+    tenths = Int(score * 10 + 0.5)
+    return (Int(tenths / 10)).ToStr() + "." + (tenths mod 10).ToStr()
+end function
+
+sub showResult(focusOn as string)
+    m.step = "result"
+    pick = m.pick
+    item = pick.items[pick.pos]
+
+    m.stateView.visible = false
+    m.questionView.visible = false
+    m.resultView.visible = true
+    m.cornerCover.visible = true
+    m.backdrop.uri = backdropUrlOf(item)
+
+    drawChips()
+
+    ' The buttons, the count under them and Also Fits at their right end sit on the bottom
+    counted = ""
+    if pick.total >= 0
+        template = (pick.total = 1) ? "Pick ^0 of ^1 match" : "Pick ^0 of ^1 matches"
+        counted = Substitute(tr(template), (pick.pos + 1).ToStr(), pick.total.ToStr())
+    end if
+    bottom = PANEL_H - PICK_PAD
+    clearChildren(m.pickInfo)
+    if counted <> ""
+        count = addLabel(m.pickInfo, counted, 20, false, m.onSurface, 0.66)
+        count.translation = [PICK_PAD, bottom - 24]
+        bottom = bottom - 40
+    end if
+    buttonsTop = bottom - BUTTON_H
+    drawActions(buttonsTop, pick.items.Count() > 1)
+    drawAlso(bottom)
+
+    ' Everything above the buttons stacks up from them
+    y = buttonsTop - 31
+    overview = addLabel(m.pickInfo, item.LookupCI("Overview") ?? "", 23, false, m.onSurface, 0.86)
+    overview.width = 955
+    overview.wrap = true
+    overview.maxLines = 3
+    overview.lineSpacing = 5
+    if overview.text <> ""
+        y = y - Int(overview.boundingRect().height)
+        overview.translation = [PICK_PAD, y]
+        y = y - 16
+    end if
+
+    if pick.relaxed.Count() > 0
+        names = { seen: "seen it", progress: "new or started", time: "time", genre: "genre", library: "library" }
+        parts = []
+        for each key in pick.relaxed
+            parts.push(tr(names[key]))
+        end for
+        template = (pick.relaxed.Count() > 1) ? "Nothing matched every answer, so this pick ignores your ^0 answers." : "Nothing matched every answer, so this pick ignores your ^0 answer."
+        note = addLabel(m.pickInfo, Substitute(tr(template), parts.join(tr(" and "))), 21, false, "#F2C879")
+        note.width = 999
+        note.wrap = true
+        y = y - Int(note.boundingRect().height)
+        note.translation = [PICK_PAD, y]
+        y = y - 13
+    end if
+
+    meta = drawMeta(item)
+    y = y - 32
+    meta.translation = [PICK_PAD, y]
+    y = y - 16
+
+    title = addLabel(m.pickInfo, item.LookupCI("Name") ?? "", 67, true, m.onSurface)
+    title.width = 1066
+    title.wrap = true
+    title.maxLines = 2
+    y = y - Int(title.boundingRect().height)
+    title.translation = [PICK_PAD, y]
+
+    caption = addLabel(m.pickInfo, (pick.relaxed.Count() > 0) ? tr("CLOSEST MATCH") : tr("PICKED FOR YOU"), 20, true, m.accent)
+    caption.translation = [PICK_PAD, y - 11 - 24]
+
+    if focusOn = "reroll"
+        focusZone("action", 2)
+    else
+        focusZone("action", 0)
+    end if
+end sub
+
+function drawMeta(item as object) as object
+    row = m.pickInfo.createChild("Group")
+    x = 0
+    rating = item.LookupCI("OfficialRating")
+    if isValidAndNotEmpty(rating)
+        label = addLabel(row, rating, 20, true, m.onSurface)
+        label.translation = [8, 0]
+        label.height = 32
+        label.vertAlign = "center"
+        addPatch(row, "pkg:/images/mediabar/metabadge4.9.png", textWidth(label) + 16, 32, m.onSurface, 0.5)
+        x = textWidth(label) + 16 + 18
+    end if
     bits = []
-
-    officialRating = item.LookupCI("officialrating")
-    if isValidAndNotEmpty(officialRating) then bits.push(officialRating)
-
-    year = item.LookupCI("productionyear")
-    if isValid(year) and year > 0 then bits.push(year.ToStr())
-
-    runtime = formatRuntime(item.LookupCI("runtimeticks"))
-    if runtime <> "" then bits.push(runtime)
-
-    genres = item.LookupCI("genres")
+    genres = item.LookupCI("Genres")
     if isValidAndNotEmpty(genres)
         named = []
         for each genre in genres
@@ -248,299 +941,320 @@ function infoBits(item as object) as object
         end for
         bits.push(named.join(", "))
     end if
-
-    return bits
+    if isStringEqual(item.LookupCI("Type"), "Movie")
+        runtime = formatRuntime(item.LookupCI("RunTimeTicks"))
+        if runtime <> "" then bits.push(runtime)
+    end if
+    year = item.LookupCI("ProductionYear")
+    if isValid(year) and year > 0 then bits.push(year.ToStr())
+    for each bit in bits
+        label = addLabel(row, bit, 22, false, m.onSurface)
+        label.height = 32
+        label.vertAlign = "center"
+        label.translation = [x, 0]
+        x = x + textWidth(label) + 18
+    end for
+    score = item.LookupCI("CommunityRating")
+    if isValid(score) and score > 0
+        star = addGlyph(row, settingsGlyphs.Char("star"), 24, "#F2C879")
+        star.translation = [x, 4]
+        label = addLabel(row, scoreText(score), 22, false, m.onSurface)
+        label.height = 32
+        label.vertAlign = "center"
+        label.translation = [x + 28, 0]
+        x = x + 28 + textWidth(label) + 18
+    end if
+    status = statusOf(item)
+    if status <> ""
+        pill = row.createChild("Group")
+        pill.translation = [x, 2]
+        fill = addPatch(pill, "pkg:/images/makd/dotspill14.9.png", 0, 28, m.accent, 0.18)
+        label = addLabel(pill, status, 20, true, m.accent)
+        label.height = 28
+        label.vertAlign = "center"
+        label.translation = [13, 0]
+        fill.width = textWidth(label) + 26
+    end if
+    return row
 end function
 
-sub updateItemDetails(index as integer)
-    if index < 0 or index >= m.shuffleItems.Count()
-        m.itemTitle.text = tr("No items found")
-        m.metaLine.text = ""
-        m.overviewLabel.text = tr("Discover a random item from your library.")
-        clearRatings()
-        return
-    end if
-
-    item = m.shuffleItems[index]
-
-    title = item.LookupCI("name")
-    m.itemTitle.text = isValidAndNotEmpty(title) ? title : tr("No items found")
-
-    m.metaLine.text = infoBits(item).join(" · ")
-
-    overview = item.LookupCI("overview")
-    m.overviewLabel.text = isValidAndNotEmpty(overview) ? overview : tr("Discover a random item from your library.")
-
-    fetchRatings(item)
-end sub
-
-' ===== Ratings =====
-
-sub fetchRatings(item as object)
-    m.ratingsRow.visible = false
-    m.ratingsRow.ratingsData = invalid
-
-    if not isValid(item.LookupCI("type")) then return
-    if not isValidAndNotEmpty(moonfinPlugin.GetTmdbId(item.LookupCI("providerids"))) then return
-
-    m.pendingRatingsItem = item
-    m.ratingsDebounce = moonfinPlugin.StartRatingsDebounce(m.ratingsDebounce, "onRatingsDebounceFired")
-end sub
-
-sub onRatingsDebounceFired()
-    item = m.pendingRatingsItem
-    m.pendingRatingsItem = invalid
-    if not isValid(item) then return
-
-    if isValid(m.ratingsTask)
-        m.ratingsTask.unobserveFieldScoped("ratings")
-        m.ratingsTask = invalid
-    end if
-
-    m.ratingsTask = createObject("roSGNode", "FetchRatingsTask")
-    m.ratingsTask.itemData = item
-    m.ratingsTask.observeFieldScoped("ratings", "onRatingsLoaded")
-    m.ratingsTask.control = TaskControl.RUN
-end sub
-
-sub onRatingsLoaded(event as object)
-    result = event.getData()
-    if not isValid(result) or not isValidAndNotEmpty(result.data) then return
-
-    m.ratingsRow.ratingsData = result
-    m.ratingsRow.visible = true
-end sub
-
-sub clearRatings()
-    m.ratingsRow.visible = false
-    m.ratingsRow.ratingsData = invalid
-    m.pendingRatingsItem = invalid
-
-    if isValid(m.ratingsDebounce) then m.ratingsDebounce.control = "stop"
-    if isValid(m.ratingsTask)
-        m.ratingsTask.unobserveFieldScoped("ratings")
-        m.ratingsTask = invalid
-    end if
-end sub
-
-sub onPosterFocusChanged()
-    for i = 0 to POSTER_COUNT - 1
-        if m.posterGroups[i].isInFocusChain()
-            if i <> m.posterFocusIndex and m.posterFocusIndex >= 0 and m.posterFocusIndex < POSTER_COUNT
-                applyPosterFocus(m.posterFocusIndex, false)
-            end if
-            m.posterFocusIndex = i
-            applyPosterFocus(i, true)
-            updateItemDetails(i)
-            return
+sub drawChips()
+    clearChildren(m.chipRow)
+    m.chips = []
+    x = 0
+    for each key in stepsFor()
+        value = m.answers[key]
+        if value <> ""
+            chip = addChip(x, answerGlyph(key, value), answerLabel(key, value), m.onSurface, key)
+            m.chips.push(chip)
+            x = x + chip.width + 11
         end if
     end for
+    m.chips.push(addChip(x, "", tr("Start over"), m.accent, "startOver"))
+end sub
 
-    if m.posterFocusIndex >= 0 and m.posterFocusIndex < POSTER_COUNT
-        applyPosterFocus(m.posterFocusIndex, false)
-        m.posterFocusIndex = -1
+function addChip(x as integer, glyph as string, text as string, color as string, action as string) as object
+    node = m.chipRow.createChild("Group")
+    node.translation = [x, 0]
+    fill = addPatch(node, "pkg:/images/pill/fill27.9.png", 0, 54, m.scrimColor, 0.5)
+    border = addPatch(node, "pkg:/images/login/stroke27w1.9.png", 0, 54, m.onSurface, 0.24)
+    textX = 20
+    if glyph <> ""
+        icon = addGlyph(node, glyph, 22, color)
+        icon.translation = [20, 16]
+        textX = 51
     end if
+    label = addLabel(node, text, 20, true, color)
+    label.height = 54
+    label.vertAlign = "center"
+    label.translation = [textX, 0]
+    width = textX + textWidth(label) + 20
+    fill.width = width
+    border.width = width
+    ring = addPatch(node, "pkg:/images/login/stroke27w3.9.png", width, 54, m.focusColor)
+    ring.visible = false
+    node.scaleRotateCenter = [width / 2, 27]
+    return { node: node, ring: ring, width: width, action: action }
+end function
+
+sub drawActions(top as integer, many as boolean)
+    clearChildren(m.actionRow)
+    play = addButton(m.actionRow, settingsGlyphs.Char("play_arrow_rounded"), tr("Play"), true, "play")
+    info = addButton(m.actionRow, settingsGlyphs.Char("info_outline_rounded"), tr("More info"), false, "info")
+    rerollText = many ? tr("Not this one") : tr("Shuffle again")
+    again = addButton(m.actionRow, settingsGlyphs.Char("shuffle_rounded"), rerollText, false, "reroll")
+    x = PICK_PAD
+    for each button in [play, info, again]
+        button.node.translation = [x, top]
+        x = x + button.width + 18
+    end for
+    m.actions = [play, info, again]
 end sub
 
-' ===== The three shuffles =====
+sub drawAlso(bottom as integer)
+    clearChildren(m.alsoGroup)
+    m.alsoTiles = []
+    items = m.pick.items
+    count = items.Count()
+    shown = count - 1
+    if shown > 4 then shown = 4
+    if shown <= 0 then return
 
-sub onLibraryShuffleSelected()
-    m.restoreFocusButton = m.libraryShuffleBtn
-    openPicker("libraries", tr("Select Library"), tr("No libraries found"), "onLibraryPicked")
+    left = PANEL_W - PICK_PAD - (shown * POSTER_W + (shown - 1) * 16)
+    top = bottom - POSTER_H
+    heading = addLabel(m.alsoGroup, tr("ALSO FITS"), 17, true, m.onSurface, 0.66)
+    heading.translation = [left, top - 11 - 21]
+    for n = 1 to shown
+        index = (m.pick.pos + n) mod count
+        node = m.alsoGroup.createChild("Group")
+        node.translation = [left + (n - 1) * (POSTER_W + 16), top]
+        ' The name stands in until the poster loads, or for good when there is none
+        placeholder = node.createChild("Rectangle")
+        placeholder.width = POSTER_W
+        placeholder.height = POSTER_H
+        placeholder.color = m.onSurface
+        placeholder.opacity = 0.08
+        name = addLabel(node, items[index].LookupCI("Name") ?? "", 13, false, m.onSurface)
+        name.width = POSTER_W - 14
+        name.height = POSTER_H - 14
+        name.translation = [7, 7]
+        name.wrap = true
+        name.maxLines = 3
+        name.horizAlign = "center"
+        name.vertAlign = "center"
+        poster = node.createChild("Poster")
+        poster.width = POSTER_W
+        poster.height = POSTER_H
+        poster.loadDisplayMode = "scaleToZoom"
+        poster.uri = posterUrlOf(items[index])
+        addPatch(node, "pkg:/images/setup/corners10.9.png", POSTER_W, POSTER_H, m.background)
+        ring = addPatch(node, "pkg:/images/playback/stroke10w2.9.png", POSTER_W, POSTER_H, m.focusColor)
+        ring.visible = false
+        node.scaleRotateCenter = [POSTER_W / 2, POSTER_H / 2]
+        m.alsoTiles.push({ node: node, ring: ring, action: index.ToStr() })
+    end for
 end sub
 
-sub onRandomShuffleSelected()
-    m.restoreFocusButton = m.randomShuffleBtn
-    applyFilter("", "", "", "")
+function navNodeFor(item as object) as object
+    node = CreateObject("roSGNode", "ContentNode")
+    node.id = item.Id
+    node.title = item.LookupCI("Name")
+    node.addFields({ type: item.LookupCI("Type") })
+    return node
+end function
+
+' Goes through quick play so a show starts at its Next Up episode
+sub playPick()
+    item = m.pick.items[m.pick.pos]
+    kind = item.LookupCI("Type")
+    position = chainLookupReturn(item, "UserData.PlaybackPositionTicks", 0)
+    node = CreateObject("roSGNode", "ContentNode")
+    node.id = item.Id
+    node.addFields({ type: kind, json: { "Id": item.Id, "Type": kind, "UserData": { "PlaybackPositionTicks": position } }, selectedAudioStreamIndex: 0 })
+    node.addField("startingPoint", "longinteger", false)
+    m.top.leftForScreen = true
+    closeDialog()
+    m.global.sceneManager.quickPlayNode = node
 end sub
 
-sub onGenresShuffleSelected()
-    m.restoreFocusButton = m.genresShuffleBtn
-    openPicker("genres", tr("Select Genre"), tr("No genres found"), "onGenrePicked")
-end sub
+' ===== State screen (loading, nothing found, failures) =====
 
-sub onRetrySelected()
-    loadShuffleItems()
-end sub
-
-' A library and a genre are never in force together, so setting one clears the other
-sub applyFilter(libraryId as string, libraryName as string, genreIds as string, genreName as string)
-    m.currentFilters.libraryId = libraryId
-    m.currentFilters.libraryName = libraryName
-    m.currentFilters.genreIds = genreIds
-    m.currentFilters.genreName = genreName
-    updateFilterSummary()
-    loadShuffleItems()
-end sub
-
-sub updateFilterSummary()
-    if isValidAndNotEmpty(m.currentFilters.libraryName)
-        m.filterSummary.text = Substitute(tr("Library: ^0"), m.currentFilters.libraryName)
-    else if isValidAndNotEmpty(m.currentFilters.genreName)
-        m.filterSummary.text = Substitute(tr("Genre: ^0"), m.currentFilters.genreName)
+sub showState(message as string, action as string)
+    m.questionView.visible = false
+    m.resultView.visible = false
+    m.cornerCover.visible = false
+    m.stateView.visible = true
+    m.stateLabel.text = message
+    clearChildren(m.stateButtons)
+    m.stateButton = invalid
+    if action = ""
+        m.zone = "loading"
+        holdRemote()
+        return
+    end if
+    if action = "startOver"
+        m.stateButton = addButton(m.stateButtons, settingsGlyphs.Char("restart_alt"), tr("Start over"), false, action)
     else
-        m.filterSummary.text = tr("All Libraries")
+        m.stateButton = addButton(m.stateButtons, settingsGlyphs.Char("refresh_rounded"), tr("Try Again"), false, action)
     end if
+    m.stateButton.node.translation = [(PANEL_W - m.stateButton.width) / 2, 500]
+    focusZone("state", 0)
 end sub
 
-' ===== The filter pickers =====
+' ===== Focus =====
 
-sub openPicker(mode as string, title as string, emptyMessage as string, callback as string)
-    m.pickerTitle = title
-    m.pickerEmptyMessage = emptyMessage
-    m.pickerCallback = callback
-
-    showState(tr("Loading..."), false)
-
-    m.pickerLoadTask = CreateObject("roSGNode", "ShuffleLoadTask")
-    m.pickerLoadTask.mode = mode
-    m.pickerLoadTask.userId = m.global.session.user.id
-    m.pickerLoadTask.contentType = m.currentFilters.contentType
-    m.pickerLoadTask.observeField("resultsData", "onPickerListLoaded")
-    m.pickerLoadTask.control = TaskControl.RUN
+sub focusGrid()
+    clearFocus()
+    m.zone = "grid"
+    m.grid.setFocus(true)
+    markOption(m.grid.itemFocused)
 end sub
 
-sub onPickerListLoaded(event as object)
-    hideState()
+function zoneTargets(zone as string) as object
+    if zone = "rail" then return m.rows
+    if zone = "qbuttons" then return m.qButtons
+    if zone = "chip" then return m.chips
+    if zone = "action" then return m.actions
+    if zone = "also" then return m.alsoTiles
+    if zone = "state" and isValid(m.stateButton) then return [m.stateButton]
+    return []
+end function
 
-    contentData = event.getData()
-    m.pickerEntries = []
-    options = []
-
-    if isValid(contentData) and isValid(contentData.data)
-        for each entry in contentData.data
-            m.pickerEntries.push(entry)
-            options.push(entry.description)
+sub clearFocus()
+    markOption(-1)
+    for each zone in ["rail", "qbuttons", "chip", "action", "also", "state"]
+        for each target in zoneTargets(zone)
+            setFocused(target, false)
         end for
+    end for
+end sub
+
+' Everything but the option grid draws its own focus, so the dialog itself keeps the remote
+sub focusZone(zone as string, index as integer)
+    targets = zoneTargets(zone)
+    if targets.Count() = 0 then return
+    if index < 0 then index = 0
+    if index >= targets.Count() then index = targets.Count() - 1
+    clearFocus()
+    m.zone = zone
+    m.index = index
+    setFocused(targets[index], true)
+    holdRemote()
+end sub
+
+' A hidden grid keeps the remote unless it lets go first, and then OK would answer a question nobody sees
+sub holdRemote()
+    if m.grid.isInFocusChain() then m.grid.setFocus(false)
+    m.top.setFocus(true)
+end sub
+
+sub activate(target as object)
+    zone = m.zone
+    action = target.action
+    if zone = "rail"
+        reopen(action)
+    else if zone = "chip"
+        if action = "startOver" then startOver() else reopen(action)
+    else if zone = "also"
+        m.pick.pos = action.ToInt()
+        showResult("play")
+    else if action = "back"
+        goBack()
+    else if action = "surprise"
+        surprise()
+    else if action = "play"
+        playPick()
+    else if action = "info"
+        m.top.selectedItem = navNodeFor(m.pick.items[m.pick.pos])
+    else if action = "reroll"
+        reroll()
+    else if action = "retryStart"
+        loadStart()
+        showQuestion(firstOpenStep())
+    else if action = "retryGenres"
+        showQuestion("genre")
+    else if action = "retryPick"
+        rollPick()
+    else if action = "startOver"
+        startOver()
     end if
-
-    options.push(tr("Cancel"))
-
-    m.picker = CreateObject("roSGNode", "ListPromptDialog")
-    m.picker.dialogTitle = m.pickerTitle
-    m.picker.message = m.pickerEntries.Count() = 0 ? m.pickerEmptyMessage : ""
-    m.picker.options = options
-    m.picker.returnFocus = m.restoreFocusButton
-    m.picker.observeField("optionSelected", m.pickerCallback)
-
-    m.top.getScene().appendChild(m.picker)
-    m.picker.callFunc("showDialog")
 end sub
-
-function pickedEntry(event as object) as object
-    index = event.getData()
-    closePicker()
-
-    if index < 0 or index >= m.pickerEntries.Count() then return invalid
-    return m.pickerEntries[index]
-end function
-
-sub closePicker()
-    if not isValid(m.picker) then return
-
-    m.picker.unobserveField("optionSelected")
-    m.top.getScene().removeChild(m.picker)
-    m.picker = invalid
-end sub
-
-sub onLibraryPicked(event as object)
-    entry = pickedEntry(event)
-    if not isValid(entry) then return
-
-    applyFilter(entry.value, entry.description, "", "")
-end sub
-
-sub onGenrePicked(event as object)
-    entry = pickedEntry(event)
-    if not isValid(entry) then return
-
-    applyFilter("", "", entry.value, entry.description)
-end sub
-
-function convertItemForNavigation(itemData as object) as dynamic
-    if itemData = invalid then return invalid
-
-    tmp = CreateObject("roSGNode", "ContentNode")
-    tmp.id = itemData.LookupCI("id")
-    tmp.title = itemData.LookupCI("name")
-    tmp.addFields({ type: itemData.LookupCI("type") })
-    return tmp
-end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
 
     if key = KeyCode.BACK
-        clearRatings()
-        m.top.shuffleDialogClosed = true
+        if isValid(m.data) then goBack() else closeDialog()
         return true
     end if
 
-    if key = KeyCode.LEFT
-        if m.posterFocusIndex >= 0 and m.posterFocusIndex < POSTER_COUNT
-            newIndex = m.posterFocusIndex - 1
-            if newIndex >= 0 then m.posterGroups[newIndex].setFocus(true)
-            return true
-        end if
-
-        if m.randomShuffleBtn.isInFocusChain()
-            m.libraryShuffleBtn.setFocus(true)
-        else if m.genresShuffleBtn.isInFocusChain()
-            m.randomShuffleBtn.setFocus(true)
+    zone = m.zone
+    if zone = "grid"
+        if key = KeyCode.LEFT and m.rows.Count() > 0
+            focusZone("rail", m.rows.Count() - 1)
+        else if key = KeyCode.DOWN
+            focusZone("qbuttons", 1)
         end if
         return true
     end if
 
-    if key = KeyCode.RIGHT
-        if m.posterFocusIndex >= 0 and m.posterFocusIndex < POSTER_COUNT
-            newIndex = m.posterFocusIndex + 1
-            if newIndex < POSTER_COUNT and newIndex < m.shuffleItems.Count()
-                m.posterGroups[newIndex].setFocus(true)
-            end if
-            return true
-        end if
-
-        if m.libraryShuffleBtn.isInFocusChain()
-            m.randomShuffleBtn.setFocus(true)
-        else if m.randomShuffleBtn.isInFocusChain()
-            m.genresShuffleBtn.setFocus(true)
-        end if
-        return true
-    end if
-
-    if key = KeyCode.DOWN and m.posterFocusIndex >= 0 and m.posterFocusIndex < POSTER_COUNT
-        applyPosterFocus(m.posterFocusIndex, false)
-        m.randomShuffleBtn.setFocus(true)
-        return true
-    end if
-
-    if key = KeyCode.UP
-        if m.retryBtn.isInFocusChain() then return true
-
-        if m.libraryShuffleBtn.isInFocusChain() or m.randomShuffleBtn.isInFocusChain() or m.genresShuffleBtn.isInFocusChain()
-            if m.shuffleItems.Count() = 0 then return true
-
-            target = m.posterFocusIndex
-            if target < 0 or target >= m.shuffleItems.Count() then target = 0
-            m.posterGroups[target].setFocus(true)
-            return true
-        end if
-    end if
+    targets = zoneTargets(zone)
+    if targets.Count() = 0 then return true
 
     if key = KeyCode.OK
-        for i = 0 to POSTER_COUNT - 1
-            if m.posterGroups[i].isInFocusChain() and i < m.shuffleItems.Count()
-                navNode = convertItemForNavigation(m.shuffleItems[i])
-                if isValid(navNode)
-                    clearRatings()
-                    m.top.selectedItem = navNode
-                end if
-                return true
-            end if
-        end for
-
+        activate(targets[m.index])
         return true
     end if
 
-    return false
+    horizontal = zone = "qbuttons" or zone = "chip" or zone = "action" or zone = "also" or zone = "state"
+    if horizontal and key = KeyCode.LEFT
+        if m.index > 0
+            focusZone(zone, m.index - 1)
+        else if zone = "qbuttons" and m.rows.Count() > 0
+            focusZone("rail", m.rows.Count() - 1)
+        else if zone = "also"
+            focusZone("action", m.actions.Count() - 1)
+        end if
+    else if horizontal and key = KeyCode.RIGHT
+        if m.index < targets.Count() - 1
+            focusZone(zone, m.index + 1)
+        else if zone = "action" and m.alsoTiles.Count() > 0
+            focusZone("also", 0)
+        end if
+    else if zone = "rail"
+        if key = KeyCode.UP and m.index > 0
+            focusZone("rail", m.index - 1)
+        else if key = KeyCode.DOWN
+            if m.index < targets.Count() - 1 then focusZone("rail", m.index + 1) else focusZone("qbuttons", 0)
+        else if key = KeyCode.RIGHT
+            focusGrid()
+        end if
+    else if zone = "qbuttons" and key = KeyCode.UP
+        focusGrid()
+    else if zone = "chip" and key = KeyCode.DOWN
+        focusZone("action", 0)
+    else if (zone = "action" or zone = "also") and key = KeyCode.UP
+        focusZone("chip", 0)
+    end if
+    return true
 end function
