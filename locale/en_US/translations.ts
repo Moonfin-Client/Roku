@@ -11849,5 +11849,40 @@
         <extracomment>Joins the answers a shuffle pick had to ignore, as in genre and time</extracomment>
         <translation> and </translation>
     </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <extracomment>Setting title for one-press subtitle toggling during playback</extracomment>
+        <translation>Quick Subtitle Toggle</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <extracomment>Setting description for Quick Subtitle Toggle on Roku</extracomment>
+        <translation>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <extracomment>Setting title for showing a toast when quick-toggling subtitles</extracomment>
+        <translation>Subtitle Toggle Notification</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <extracomment>Setting description for Subtitle Toggle Notification</extracomment>
+        <translation>Show a brief notification when quick-toggling subtitles.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <extracomment>Player toast shown when quick subtitle toggle turns subtitles off</extracomment>
+        <translation>Subtitles: Off</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <extracomment>Player toast shown when quick subtitle toggle turns a subtitle track on</extracomment>
+        <translation>Subtitles: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <extracomment>Player toast shown when quick subtitle toggle is pressed on media with no subtitle tracks</extracomment>
+        <translation>No subtitles available</translation>
+    </message>
 </context>
 </TS>
