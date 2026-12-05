@@ -7032,5 +7032,45 @@
         <source>Play when browsing home screen</source>
         <translation>Reproducir al navegar por la pantalla de inicio</translation>
     </message>
+    <message>
+        <source>Titles shelved as book spines, with the featured one face out.</source>
+        <translation>Los títulos están colocados en la estantería como si fueran lomos de libros, con el título destacado hacia afuera.</translation>
+    </message>
+    <message>
+        <source>This device to server</source>
+        <translation>Este dispositivo al servidor</translation>
+    </message>
+    <message>
+        <source>Titles Under Posters</source>
+        <translation>Títulos bajo los Carteles</translation>
+    </message>
+    <message>
+        <source>This showing started 1 minute ago, so the recording will miss the start.</source>
+        <translation>Esta emisión comenzó hace 1 minuto, por lo que la grabación no incluirá el inicio.</translation>
+    </message>
+    <message>
+        <source>This showing started {minutes} minutes ago, so the recording will miss the start.</source>
+        <translation>Esta emisión comenzó hace {minutes} minutos, por lo que la grabación no incluirá el inicio.</translation>
+    </message>
+    <message>
+        <source>hr</source>
+        <translation>hora</translation>
+    </message>
+    <message>
+        <source>The artwork on the Countdown rows</source>
+        <translation>Las obras de arte en las filas de Cuenta Atras</translation>
+    </message>
+    <message>
+        <source>This party is full.</source>
+        <translation>Esta fiesta está llena.</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <translation>Los espectáculos de escenario tienen un máximo de 5 botones, y Vista rápida y Escarcha un máximo de 6. El resto se encuentran en Más.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Reintentar</translation>
+    </message>
 </context>
 </TS>
