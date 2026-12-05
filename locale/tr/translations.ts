@@ -6729,5 +6729,13 @@
         <source>Show in Parentheses</source>
         <translation>Parantez İçinde Göster</translation>
     </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Tüm kütüphaneler</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Tekrar deneyin</translation>
+    </message>
 </context>
 </TS>
