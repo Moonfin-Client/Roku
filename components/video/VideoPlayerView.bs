@@ -145,6 +145,7 @@ sub init()
     m.originalClosedCaptionState = invalid
     m.quickSubIndex = SubtitleSelection.NONE
     m.quickSubMediaSourceId = ""
+    m.quickSubOffDuringLoad = false
 
     ' Load meta data
     m.LoadMetaDataTask = CreateObject("roSGNode", "LoadVideoContentTask")
@@ -1382,6 +1383,8 @@ sub toggleSubtitlesQuick()
             "Track": { "description": "None", "TrackName": "" }
         }
         m.pendingEmbeddedSubtitle = invalid
+        ' Keep Off if an unrelated reload (e.g. bitrate change) finishes without restarting the load
+        m.quickSubOffDuringLoad = (m.loadInFlight = true)
         m.top.globalCaptionMode = "Off"
         m.top.subtitleTrack = ""
         m.top.selectedSubtitle = SubtitleSelection.NONE
@@ -1441,6 +1444,7 @@ sub toggleSubtitlesQuick()
         return
     end if
 
+    m.quickSubOffDuringLoad = false
     m.top.previousSubtitleWasEncoded = false
     if targetSub.NeedsReload = true
         m.top.globalCaptionMode = "Off"
@@ -1820,6 +1824,7 @@ end sub
 sub runLoad()
     ' Nothing loads into a player that closed, such as a seek that settles after Back
     if m.endedOnServer or m.closed then return
+    m.quickSubOffDuringLoad = false
     ' A start the delay holds is of the stream this load replaces. It stays marked held, so closing the
     ' player still stops its session and restores the captions
     if m.startHeld then m.startDelayTimer.control = "stop"
@@ -2005,6 +2010,8 @@ sub onVideoContentLoaded(event as object)
     ' Only the load the player still waits on may hand it a stream
     if not m.loadInFlight or not event.getRoSGNode().isSameNode(m.LoadMetaDataTask) then return
     m.loadInFlight = false
+    preserveQuickOff = (m.quickSubOffDuringLoad = true)
+    m.quickSubOffDuringLoad = false
     m.LoadMetaDataTask.unobserveField("content")
     m.LoadMetaDataTask.control = TaskControl.STOP
 
@@ -2092,6 +2099,7 @@ sub onVideoContentLoaded(event as object)
     if newSourceId <> m.quickSubMediaSourceId
         m.quickSubIndex = SubtitleSelection.NONE
         m.quickSubMediaSourceId = newSourceId
+        preserveQuickOff = false
     end if
     m.top.mediaSourceId = videoContent[0].mediaSourceId
     m.top.fullSubtitleData = videoContent[0].fullSubtitleData
@@ -2202,6 +2210,7 @@ sub onVideoContentLoaded(event as object)
     m.top.unobserveField("selectedSubtitle")
 
     ' Set subtitleTrack property if subs are natively supported by Roku
+    loadedSubtitleIndex = preserveQuickOff ? SubtitleSelection.NONE : videoContent[0].selectedSubtitle
     selectedSubtitle = invalid
     updatedSubtitleData = []
     for each subtitle in m.top.fullSubtitleData
@@ -2210,7 +2219,7 @@ sub onVideoContentLoaded(event as object)
             updatedSubtitleData.push(subtitle)
         end if
 
-        if subtitle.Index = videoContent[0].selectedSubtitle
+        if subtitle.Index = loadedSubtitleIndex
             selectedSubtitle = subtitle
         end if
     end for
@@ -2239,11 +2248,15 @@ sub onVideoContentLoaded(event as object)
     end if
 
     ' Check if video content selected a subtitle
-    if m.top.selectedSubtitle <> videoContent[0].selectedSubtitle
-        m.top.selectedSubtitle = videoContent[0].selectedSubtitle
+    if m.top.selectedSubtitle <> loadedSubtitleIndex
+        m.top.selectedSubtitle = loadedSubtitleIndex
     end if
 
     m.top.observeField("selectedSubtitle", "onSubtitleChange")
+    if preserveQuickOff and subtitlesBurnedIn
+        reloadWithSubtitle(SubtitleSelection.NONE)
+        return
+    end if
     prepareSecondaryForItem(m.top.videoId)
     restoreSecondarySubtitle()
 
