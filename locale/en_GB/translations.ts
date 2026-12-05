@@ -4979,5 +4979,9 @@
         <source>Play when browsing home screen</source>
         <translation>Play when browsing home screen</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Try Again</translation>
+    </message>
 </context>
 </TS>
