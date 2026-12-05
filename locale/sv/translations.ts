@@ -6491,5 +6491,13 @@
         <source>Revert</source>
         <translation>Återställ</translation>
     </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Alla bibliotek</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Försök igen</translation>
+    </message>
 </context>
 </TS>
