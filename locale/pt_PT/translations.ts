@@ -5418,5 +5418,9 @@
         <source>Play when browsing home screen</source>
         <translation>Reproduzir ao navegar no ecrã inicial</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Tentar novamente</translation>
+    </message>
 </context>
 </TS>
