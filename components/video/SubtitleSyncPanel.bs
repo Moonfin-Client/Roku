@@ -1,0 +1,282 @@
+import "pkg:/source/api/silo/SiloSubtitleSync.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/trackDialog.bs"
+
+' Ported from Smart-TV's Player/subtitleSync.js
+sub init()
+    m.rowMenu = m.top.findNode("rowMenu")
+    m.rowMenu.observeField("itemSelected", "onRowSelected")
+    m.parts = {
+        panel: m.top.findNode("panel"),
+        panelBg: m.top.findNode("panelBg"),
+        panelBorder: m.top.findNode("panelBorder"),
+        title: m.top.findNode("title"),
+        titleRule: m.top.findNode("titleRule"),
+        list: m.rowMenu
+    }
+    m.details = m.top.findNode("details")
+    m.parts.title.text = tr("Sync to audio")
+    m.sync = invalid
+    m.task = invalid
+    m.rowsShown = ""
+    m.top.observeField("visible", "onVisibleChanged")
+    m.top.observeField("focusedChild", "onFocusedChildChanged")
+end sub
+
+sub onFocusedChildChanged()
+    if m.top.visible and m.top.hasFocus() then m.rowMenu.setFocus(true)
+end sub
+
+sub onVisibleChanged()
+    if m.top.visible then m.rowMenu.setFocus(true)
+end sub
+
+' A track whose job is still followed, or whose new timing is still loading, keeps what it has. Any other track is
+' read afresh, so the panel never shows an old state
+sub onTargetChanged()
+    target = m.top.target
+    if not isValid(target) or not isValidAndNotEmpty(target.key) then return
+    same = isValid(m.sync) and m.sync.fileId = target.fileId and m.sync.key = target.key
+    if not same or not inProgress()
+        m.sync = { fileId: target.fileId, key: target.key, state: invalid, loading: true, busy: false, following: false, reloading: false, errorStatus: 0, failed: false, stillRunning: false, outcome: "", finishedJob: invalid }
+        m.rowsShown = ""
+        runRequest("load")
+    end if
+    render()
+    m.top.visible = true
+end sub
+
+sub onStop()
+    cancelTask()
+    m.sync = invalid
+    m.top.visible = false
+end sub
+
+sub cancelTask()
+    if not isValid(m.task) then return
+    m.task.unobserveField("update")
+    m.task.cancel = true
+    m.task = invalid
+end sub
+
+sub runRequest(request as string)
+    cancelTask()
+    task = CreateObject("roSGNode", "SiloSubtitleSyncTask")
+    task.request = request
+    task.fileId = m.sync.fileId
+    task.syncKey = m.sync.key
+    if isValid(m.sync.state) then task.etag = m.sync.state.etag
+    task.observeField("update", "onTaskUpdate")
+    m.task = task
+    task.control = "RUN"
+end sub
+
+function inProgress() as boolean
+    return isValid(m.sync) and (m.sync.loading or m.sync.busy or m.sync.following or m.sync.reloading)
+end function
+
+function jobActive() as boolean
+    return isValid(m.sync) and isValid(m.sync.state) and silo.SubtitleSyncJobActive(m.sync.state.job)
+end function
+
+function canSync() as boolean
+    return isValid(m.sync) and not inProgress()
+end function
+
+function canReset() as boolean
+    return canSync() and not jobActive() and isValid(m.sync.state) and not silo.SubtitleTimingIsOriginal(m.sync.state.timing)
+end function
+
+sub onTaskUpdate(event as object)
+    update = event.getData()
+    if not isValid(m.sync) or not isValid(update) then return
+    request = update.request
+    m.sync.busy = false
+    if update.state <> invalid then m.sync.state = update.state
+
+    if request = "load" and m.sync.loading
+        m.sync.loading = false
+        if update.ok
+            ' An earlier job's result shows only while the track still has the timing it gave. Any other result (no
+            ' match, a failure) or a timing changed since would read as this track's state now, so the hint shows
+            job = m.sync.state.job
+            if silo.SubtitleSyncResultIsCurrent(job, m.sync.state.timing)
+                m.sync.outcome = "synced"
+                m.sync.finishedJob = job
+            end if
+        end if
+    end if
+
+    if request = "reset"
+        if update.ok
+            m.sync.outcome = "reset"
+            apply("reset")
+        else
+            fail(update.status, false)
+        end if
+        render()
+        return
+    end if
+
+    m.sync.following = update.following = true
+    if update.done = true
+        if not update.ok
+            fail(update.status, update.stillRunning = true)
+        else if request = "sync" or update.followed = true
+            m.sync.finishedJob = m.sync.state.job
+            m.sync.outcome = silo.SubtitleSyncOutcome(m.sync.finishedJob)
+            if m.sync.outcome = "synced" then apply("synced")
+        end if
+        if (request = "sync" or update.followed = true or update.stillRunning = true) and not m.top.visible then m.top.notice = noteText()
+    end if
+    render()
+end sub
+
+sub fail(status as integer, stillRunning as boolean)
+    m.sync.failed = true
+    m.sync.errorStatus = status
+    m.sync.stillRunning = stillRunning
+end sub
+
+' Busy until the player has loaded the track again, so Sync can't be pressed meanwhile
+sub apply(kind as string)
+    m.sync.reloading = true
+    m.top.applied = { kind: kind, fileId: m.sync.fileId, key: m.sync.key }
+end sub
+
+sub onReloaded()
+    if not isValid(m.sync) then return
+    m.sync.reloading = false
+    render()
+end sub
+
+function noteText() as string
+    if m.sync.loading then return tr("Loading...")
+    if m.sync.busy then return tr("Waiting for the server")
+    ' A job given up on still reads as running, so the reason comes first
+    if m.sync.failed then return silo.SubtitleSyncErrorText(m.sync.errorStatus, m.sync.stillRunning)
+    if jobActive() then return silo.SubtitleSyncProgressText(m.sync.state.job)
+    timing = invalid
+    if isValid(m.sync.state) then timing = m.sync.state.timing
+    if m.sync.outcome <> "" then return silo.SubtitleSyncOutcomeText(m.sync.outcome, m.sync.finishedJob, timing)
+    return tr("The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.")
+end function
+
+sub render()
+    if not isValid(m.sync) then return
+    lines = []
+    if isValid(m.sync.state) then lines.push({ text: silo.SubtitleTimingText(m.sync.state.timing) })
+    lines.push({ text: noteText(), note: true })
+
+    syncable = canSync()
+    resettable = canReset()
+    shape = `${syncable}|${resettable}|${lines.count()}`
+    if shape <> m.rowsShown
+        focus = 0
+        if m.rowsShown <> "" then focus = m.rowMenu.itemFocused
+        m.rowsShown = shape
+        content = CreateObject("roSGNode", "ContentNode")
+        addRow(content, tr("Sync"), "sync", not syncable)
+        addRow(content, tr("Reset timing"), "reset", not resettable)
+        closeRow = addRow(content, tr("Close"), "close", true)
+        closeRow.dividerAbove = true
+        trackDialog.Layout(m.parts, content.getChildCount())
+        m.rowMenu.content = content
+        if focus < 0 then focus = 0
+        m.rowMenu.jumpToItem = focus
+        layoutDetails(lines)
+    else
+        updateDetails(lines)
+    end if
+end sub
+
+function addRow(content as object, title as string, action as string, dimmed as boolean) as object
+    row = content.CreateChild("SeerrRequestListData")
+    row.title = title
+    row.action = action
+    row.dimmed = dimmed
+    row.noIndicator = true
+    row.rowHeight = trackDialog.RowHeight()
+    return row
+end function
+
+' The lines sit under the title rule, and the list and the panel make room for them. Copied from ListPromptDialog
+sub layoutDetails(lines as object)
+    m.details.removeChildrenIndex(m.details.getChildCount(), 0)
+    width = trackDialog.PANEL_WIDTH - (trackDialog.ROW_PAD_X * 2)
+    for each line in lines
+        label = CreateObject("roSGNode", "Label")
+        label.font = "font:SmallestSystemFont"
+        label.font.size = 21
+        label.wrap = true
+        label.lineSpacing = 6
+        label.width = width
+        m.details.appendChild(label)
+    end for
+    m.detailRoom = 0
+    m.listTop = m.parts.list.translation[1]
+    m.details.translation = [trackDialog.ROW_PAD_X, m.listTop]
+    m.baseHeight = m.parts.panelBg.height
+    updateDetails(lines)
+end sub
+
+' A progress line can wrap onto another line, so the panel is fitted to the text each time
+sub updateDetails(lines as object)
+    y = 0
+    for i = 0 to lines.count() - 1
+        label = m.details.getChild(i)
+        if not isValid(label) then return
+        label.color = "#FFFFFFB3"
+        if lines[i].note = true then label.color = "#FFFFFF8C"
+        label.text = lines[i].text
+        label.translation = [0, y]
+        y += label.boundingRect().height + 6
+    end for
+    room = y + 12
+    m.parts.list.translation = [0, m.listTop + room]
+    for each layer in [m.parts.panelBg, m.parts.panelBorder]
+        layer.height = m.baseHeight + room
+    end for
+    m.parts.panel.translation = [m.parts.panel.translation[0], (1080 - m.parts.panelBg.height) / 2]
+end sub
+
+sub onRowSelected()
+    row = m.rowMenu.content.getChild(m.rowMenu.itemSelected)
+    if not isValid(row) or not isValid(m.sync) then return
+    if row.action = "close"
+        close()
+    else if row.action = "sync" and canSync()
+        startRequest("sync")
+    else if row.action = "reset" and canReset()
+        startRequest("reset")
+    end if
+end sub
+
+sub startRequest(request as string)
+    m.sync.busy = true
+    m.sync.failed = false
+    m.sync.stillRunning = false
+    m.sync.outcome = ""
+    m.sync.finishedJob = invalid
+    runRequest(request)
+    render()
+end sub
+
+sub close()
+    m.top.visible = false
+    m.top.closed = true
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press or not m.top.visible then return false
+    if key = KeyCode.BACK
+        close()
+        return true
+    end if
+    if key = KeyCode.UP or key = KeyCode.DOWN or key = KeyCode.OK
+        if not m.rowMenu.isInFocusChain() then m.rowMenu.setFocus(true)
+        return true
+    end if
+    return true
+end function

@@ -3,6 +3,7 @@ import "pkg:/components/video/watchPartyPlayer.bs"
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/silo/SiloPlayback.bs"
+import "pkg:/source/api/silo/SiloSubtitleSync.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/ItemType.bs"
@@ -261,6 +262,12 @@ sub init()
     m.subtitleAppearance = m.top.findNode("subtitleAppearance")
     m.subtitleAppearance.observeField("changed", "onSubtitleAppearanceChanged")
     m.subtitleAppearance.observeField("closed", "onSubtitleAppearanceClosed")
+    m.subtitleSyncPanel = m.top.findNode("subtitleSyncPanel")
+    m.subtitleSyncPanel.observeField("applied", "onSubtitleSyncApplied")
+    m.subtitleSyncPanel.observeField("notice", "onSubtitleSyncNotice")
+    m.subtitleSyncPanel.observeField("closed", "onSubtitleSyncClosed")
+    ' What Silo lets the profile sync, read once a Silo stream loads; invalid until then
+    m.subtitleSyncStatus = invalid
     m.isHdrOutput = false
 
     m.nextUp = m.top.findNode("nextUp")
@@ -293,7 +300,7 @@ sub init()
     m.skipAutoHideTimer.observeField("fire", "onSkipPromptLapsed")
     m.subtitleDownloadDialog = m.top.findNode("subtitleDownloadDialog")
     m.playerModals = []
-    for each id in ["audioSelector", "subtitleSelector", "subtitleDownloadDialog", "subtitleOffsetOverlay", "subtitleAppearance"]
+    for each id in ["audioSelector", "subtitleSelector", "subtitleDownloadDialog", "subtitleOffsetOverlay", "subtitleAppearance", "subtitleSyncPanel"]
         m.playerModals.push(m.top.findNode(id))
     end for
     m.cinemaSkipOn = false
@@ -973,6 +980,15 @@ sub onOSDAction()
         return
     end if
 
+    if action = "showsubtitlesync"
+        target = subtitleSyncTarget()
+        if not isValid(target.key) then return
+        handleHideAction(false)
+        m.subtitleSyncItemId = m.top.id
+        m.subtitleSyncPanel.target = target
+        return
+    end if
+
     if action = "showsubtitleappearance" or action = "showsecondaryappearance"
         handleHideAction(false)
         m.subtitleAppearance.isHdr = m.isHdrOutput
@@ -1072,6 +1088,90 @@ end sub
 ' Closing hands back to the controls, the way the other clients do
 sub onSubtitleOffsetClosed()
     m.subtitleOffsetOverlay.visible = false
+    showOSD()
+end sub
+
+' ---- Silo subtitle sync
+
+' What Silo lets the profile sync, asked once per player. A failure (Silo busy) is asked again on the next load
+sub readSubtitleSyncStatus()
+    if isValid(m.subtitleSyncStatus) or isValid(m.subtitleSyncStatusTask) or not playsFromSilo() then return
+    task = CreateObject("roSGNode", "SiloSubtitleSyncTask")
+    task.request = "status"
+    task.observeField("update", "onSubtitleSyncStatus")
+    m.subtitleSyncStatusTask = task
+    task.control = "RUN"
+end sub
+
+sub onSubtitleSyncStatus()
+    update = m.subtitleSyncStatusTask.update
+    m.subtitleSyncStatusTask = invalid
+    if isValid(update) and update.ok then m.subtitleSyncStatus = update.sync
+end sub
+
+function selectedSubtitleItem() as dynamic
+    if m.top.selectedSubtitle = SubtitleSelection.NONE then return invalid
+    for each item in m.top.fullSubtitleData ?? []
+        if item.Index = m.top.selectedSubtitle then return item
+    end for
+    return invalid
+end function
+
+' { fileId, key, index } of the picked track when Silo can sync it, else an empty one. The picker offers Sync to
+' audio for it
+function subtitleSyncTarget() as object
+    if not isValid(m.subtitleSyncStatus) or not playsFromSilo() then return {}
+    item = selectedSubtitleItem()
+    if not isValid(item) then return {}
+    sync = item.LookupCI("SiloSync")
+    if type(sync) <> "roAssociativeArray" or not silo.CanSyncKey(m.subtitleSyncStatus, sync.key) then return {}
+    return { fileId: sync.fileId, key: sync.key, index: item.Index }
+end function
+
+' Silo serves the track with its new cue times, so it loads again
+sub onSubtitleSyncApplied()
+    applied = m.subtitleSyncPanel.applied
+    item = selectedSubtitleItem()
+    sync = invalid
+    if isValid(item) then sync = item.LookupCI("SiloSync")
+    ' Another track picked meanwhile loads with its own timing anyway
+    if type(sync) <> "roAssociativeArray" or sync.key <> applied.key or sync.fileId <> applied.fileId
+        m.subtitleSyncPanel.reloaded = true
+        return
+    end if
+    ' A burned-in track is part of the picture, so the stream is asked for again from where it is
+    if item.IsEncoded = true
+        m.subtitleSyncReload = { paused: isStringEqual(m.top.state, MediaPlaybackState.PAUSED) }
+        reloadWithSubtitle(item.Index)
+        return
+    end if
+    if m.top.suppressCaptions = true and isValid(m.captionTask)
+        ' The same address is skipped as already loaded, so it is cleared first
+        url = m.captionTask.url
+        m.captionTask.url = ""
+        m.captionTask.url = url
+    else
+        track = m.top.subtitleTrack
+        m.top.subtitleTrack = ""
+        m.top.subtitleTrack = track
+    end if
+    m.subtitleSyncPanel.reloaded = true
+end sub
+
+' The stream asked for again for a burned-in track is up (or failed), and a paused video stays paused
+sub finishSubtitleSyncReload()
+    if not isValid(m.subtitleSyncReload) then return
+    if isStringEqual(m.top.state, MediaPlaybackState.PLAYING) and m.subtitleSyncReload.paused then m.top.control = VideoControl.PAUSE
+    m.subtitleSyncReload = invalid
+    m.subtitleSyncPanel.reloaded = true
+end sub
+
+sub onSubtitleSyncNotice()
+    showRecordToast(m.subtitleSyncPanel.notice)
+end sub
+
+sub onSubtitleSyncClosed()
+    m.subtitleSyncPanel.visible = false
     showOSD()
 end sub
 
@@ -1854,6 +1954,8 @@ sub dropPendingPlayback()
     abandonLoad(true)
     m.top.findNode("switchTimer").control = TimerControl.STOP
     m.channelSwitch = invalid
+    ' A sync still followed has no player to reload
+    m.subtitleSyncPanel.stop = true
     ' A seek still settling would otherwise move the next title's start
     m.seekSettleTimer.control = "stop"
     m.pendingSeek = invalid
@@ -2045,6 +2147,12 @@ sub onVideoContentLoaded(event as object)
     m.top.container = videoContent[0].container
     m.top.mediaSourceId = videoContent[0].mediaSourceId
     m.top.fullSubtitleData = videoContent[0].fullSubtitleData
+    ' A sync followed for the title before stays with it
+    if isValid(m.subtitleSyncItemId) and m.subtitleSyncItemId <> m.top.id
+        m.subtitleSyncPanel.stop = true
+        m.subtitleSyncItemId = invalid
+    end if
+    readSubtitleSyncStatus()
     m.osd.hasSubtitles = isValidAndNotEmpty(m.top.fullSubtitleData)
     m.top.fullAudioData = videoContent[0].fullAudioData
     ' The track the server checked for this stream, which the player may always go back to
@@ -2939,6 +3047,7 @@ sub onState()
 
     if isStringEqual(m.top.state, MediaPlaybackState.PLAYING) or isStringEqual(m.top.state, MediaPlaybackState.ERROR)
         m.streamLoading = false
+        finishSubtitleSyncReload()
     end if
     updateLoadingLayer()
 
@@ -4931,6 +5040,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     if m.subtitleAppearance.visible
         m.subtitleAppearance.setFocus(true)
+        return true
+    end if
+    if m.subtitleSyncPanel.visible
+        m.subtitleSyncPanel.setFocus(true)
         return true
     end if
     if m.subtitleDownloadDialog.visible

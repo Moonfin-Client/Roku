@@ -438,7 +438,7 @@ for (const name of [
 }
 source += '\nend namespace\n';
 source += '\n' + await readFile('test/achievement-unlocks.bs', 'utf8');
-for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMapper.bs', 'source/api/silo/SiloMediaSources.bs', 'source/api/silo/SiloImages.bs', 'source/api/silo/SiloAccount.bs', 'source/api/silo/SiloPager.bs', 'source/api/silo/SiloCatalog.bs', 'source/api/silo/SiloSectionTitles.bs', 'source/api/silo/SiloHome.bs', 'source/api/silo/SiloActions.bs', 'source/api/silo/SiloPlayback.bs', 'source/api/silo/SiloExtras.bs', 'source/api/silo/SiloSeerr.bs', 'source/api/silo/SiloRouter.bs', 'source/api/silo/SiloWatchParty.bs', 'source/api/silo/SiloPlaybackControl.bs']) {
+for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMapper.bs', 'source/api/silo/SiloMediaSources.bs', 'source/api/silo/SiloImages.bs', 'source/api/silo/SiloAccount.bs', 'source/api/silo/SiloPager.bs', 'source/api/silo/SiloCatalog.bs', 'source/api/silo/SiloSectionTitles.bs', 'source/api/silo/SiloHome.bs', 'source/api/silo/SiloActions.bs', 'source/api/silo/SiloPlayback.bs', 'source/api/silo/SiloExtras.bs', 'source/api/silo/SiloSubtitleSync.bs', 'source/api/silo/SiloSeerr.bs', 'source/api/silo/SiloRouter.bs', 'source/api/silo/SiloWatchParty.bs', 'source/api/silo/SiloPlaybackControl.bs']) {
     let text = (await readFile(file, 'utf8')).replace(/^import .*$/gm, '');
     if (file.endsWith('SiloSeerr.bs')) {
         // The Remove call goes to a recorded fake, so the tests can check what is sent and how each answer is read
@@ -451,6 +451,11 @@ for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMappe
         const posterRead = 'item = silo.GetItem(r, id)';
         assert.ok(text.includes(posterRead), 'The issue poster read is where the tests expect it');
         text = text.replace(posterRead, 'item = testSiloGetItem(r, id)');
+    }
+    if (file.endsWith('SiloSubtitleSync.bs')) {
+        // The sync routes go to a queued fake, so the tests can check the If-Match retry
+        assert.ok(text.includes('silo.Call('), 'The sync routes call Silo where the tests expect it');
+        text = text.replaceAll('silo.Call(', 'testSyncCall(');
     }
     source += '\n' + text;
 }

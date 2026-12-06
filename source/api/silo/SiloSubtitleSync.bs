@@ -1,0 +1,172 @@
+import "pkg:/source/api/silo/SiloMapper.bs"
+import "pkg:/source/api/silo/SiloSession.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Silo lines a subtitle up with the audio itself (GET/POST /api/v2/subtitles/{file}/sync/{key}) and puts back its
+' original timing (PUT .../timing). It rewrites the cue times wherever it serves the subtitle, so the app only starts
+' and follows the job, then loads the track again. The key is the plan inventory's sync_key; the file's own
+' (embedded) tracks have none. Ported from Smart-TV's siloSubtitleSync.js.
+namespace silo
+    ' Whether Silo syncs the track with this key for the acting profile. Sidecar (external-...) keys need external
+    function CanSyncKey(status as dynamic, key as dynamic) as boolean
+        if type(status) <> "roAssociativeArray" or status.allowed <> true or status.state <> "available" then return false
+        if not isValidAndNotEmpty(key) then return false
+        return status.external = true or Left(key, 9) <> "external-"
+    end function
+
+    function SubtitleSyncStatusOf(data as dynamic) as object
+        if type(data) <> "roAssociativeArray" then return { state: "", allowed: false, external: false }
+        return { state: siloMap.TextOf(data.state), allowed: data.allowed = true, external: data.external = true }
+    end function
+
+    function SubtitleTimingOf(raw as dynamic) as object
+        timing = { offsetMs: 0, scale: 1 }
+        if type(raw) <> "roAssociativeArray" then return timing
+        if siloMap.IsNumber(raw.offset_ms) then timing.offsetMs = Int(raw.offset_ms + 0.5)
+        if siloMap.IsNumber(raw.scale) then timing.scale = raw.scale
+        return timing
+    end function
+
+    function SubtitleTimingIsOriginal(timing as dynamic) as boolean
+        if type(timing) <> "roAssociativeArray" then return true
+        return timing.offsetMs = 0 and timing.scale = 1
+    end function
+
+    function SubtitleSyncJobOf(raw as dynamic) as dynamic
+        if type(raw) <> "roAssociativeArray" then return invalid
+        job = { id: siloMap.TextOf(raw.id), status: siloMap.TextOf(raw.status), phase: siloMap.TextOf(raw.phase), progress: invalid, failure: siloMap.TextOf(raw.failure), result: invalid }
+        if siloMap.IsNumber(raw.progress) then job.progress = raw.progress
+        if type(raw.result) = "roAssociativeArray" then job.result = silo.SubtitleTimingOf(raw.result)
+        return job
+    end function
+
+    function SubtitleSyncJobActive(job as dynamic) as boolean
+        return type(job) = "roAssociativeArray" and (job.status = "pending" or job.status = "running")
+    end function
+
+    ' A track's sync state from a sync route's answer: { key, timing, job, etag }, or invalid when Silo sent none
+    function SubtitleSyncStateOf(answer as object) as dynamic
+        subtitle = invalid
+        if type(answer.data) = "roAssociativeArray" then subtitle = answer.data.subtitle
+        if type(subtitle) <> "roAssociativeArray" then return invalid
+        return { key: siloMap.TextOf(subtitle.key), timing: silo.SubtitleTimingOf(subtitle.timing), job: silo.SubtitleSyncJobOf(subtitle.sync), etag: answer.etag ?? "" }
+    end function
+
+    ' synced, alreadySynced, noMatch or failed for a finished job, else ""
+    function SubtitleSyncOutcome(job as dynamic) as string
+        if type(job) <> "roAssociativeArray" then return ""
+        outcomes = { synced: "synced", already_synced: "alreadySynced", no_match: "noMatch", failed: "failed" }
+        return outcomes[job.status] ?? ""
+    end function
+
+    ' Whether a finished job's result is the timing the track has now, so it still reads as this track's state
+    function SubtitleSyncResultIsCurrent(job as dynamic, timing as dynamic) as boolean
+        if silo.SubtitleSyncOutcome(job) <> "synced" or job.result = invalid or silo.SubtitleTimingIsOriginal(timing) then return false
+        return job.result.offsetMs = timing.offsetMs and job.result.scale = timing.scale
+    end function
+
+    ' Silo's offset in seconds, signed, so a sync that moved nothing still reads as one: +0.3s
+    function SubtitleSyncSeconds(ms as integer) as string
+        tenths = Int(Abs(ms) / 100 + 0.5)
+        sign = ""
+        if ms > 0 then sign = "+"
+        if ms < 0 then sign = "-"
+        return sign + (tenths \ 10).ToStr() + "." + (tenths mod 10).ToStr() + "s"
+    end function
+
+    function SubtitleSyncProgressText(job as dynamic) as string
+        phase = tr("Waiting for the server")
+        if type(job) <> "roAssociativeArray" then return phase
+        if job.phase = "analyzing" then phase = tr("Listening to the audio")
+        if job.phase = "matching" then phase = tr("Matching the subtitles")
+        if job.progress = invalid or job.phase = "queued" then return phase
+        progress = job.progress
+        if progress < 0 then progress = 0
+        if progress > 1 then progress = 1
+        return phase + " · " + Int(progress * 100 + 0.5).ToStr() + "%"
+    end function
+
+    function SubtitleSyncOutcomeText(outcome as string, job as dynamic, timing as dynamic) as string
+        if outcome = "synced"
+            offsetMs = 0
+            if type(job) = "roAssociativeArray" and job.result <> invalid
+                offsetMs = job.result.offsetMs
+            else if type(timing) = "roAssociativeArray"
+                offsetMs = timing.offsetMs
+            end if
+            return tr("Synced ({offset})").Replace("{offset}", silo.SubtitleSyncSeconds(offsetMs))
+        end if
+        if outcome = "alreadySynced" then return tr("The subtitles already match the audio.")
+        if outcome = "noMatch" then return tr("These subtitles don't match the audio. They're probably for another release.")
+        if outcome = "reset" then return tr("Original timing restored.")
+        failure = ""
+        if type(job) = "roAssociativeArray" then failure = job.failure
+        if failure = "no_audio" then return tr("The server can't read this video's audio.")
+        if failure = "unavailable" then return tr("The server can't sync subtitles right now. Try again later.")
+        if failure = "subtitle_changed" then return tr("The subtitles changed while they were being synced. Try again.")
+        return tr("The subtitles couldn't be synced.")
+    end function
+
+    function SubtitleSyncErrorText(status as integer, stillRunning as boolean) as string
+        if stillRunning then return tr("The server is still syncing. The new timing shows the next time the subtitles load.")
+        if status = 403 then return tr("This account can't sync subtitles.")
+        if status = 503 then return tr("The server can't sync subtitles right now. Try again later.")
+        return tr("Couldn't reach the server's subtitle sync.")
+    end function
+
+    function SubtitleTimingText(timing as dynamic) as string
+        shown = tr("Original timing")
+        if not silo.SubtitleTimingIsOriginal(timing) then shown = silo.SubtitleSyncSeconds(timing.offsetMs)
+        return tr("Current timing: {timing}").Replace("{timing}", shown)
+    end function
+
+    ' ---- The routes. Each answers { ok, status, ... } and runs on a task thread (silo.Call waits)
+
+    function SubtitleSyncPath(fileId as string, key as string) as string
+        return "/api/v2/subtitles/" + fileId.EncodeUriComponent() + "/sync/" + key.EncodeUriComponent()
+    end function
+
+    ' 404 is a Silo without sync. A 503 (sync off, or the server busy) answers not ok, so it is asked again next time
+    function SubtitleSyncStatus(ctx as object) as object
+        answer = silo.Call(ctx.server, "/api/v2/subtitles/sync/status", { account: ctx.account, profileId: ctx.profileId })
+        if answer.ok then return { ok: true, status: answer.status, sync: silo.SubtitleSyncStatusOf(answer.data) }
+        if answer.status = 404 then return { ok: true, status: 404, sync: silo.SubtitleSyncStatusOf(invalid) }
+        return { ok: false, status: answer.status, sync: invalid }
+    end function
+
+    function SubtitleSyncAnswer(answer as object) as object
+        state = invalid
+        if answer.ok then state = silo.SubtitleSyncStateOf(answer)
+        if state = invalid then return { ok: false, status: answer.status, state: invalid }
+        return { ok: true, status: answer.status, state: state }
+    end function
+
+    function GetSubtitleSync(ctx as object, fileId as string, key as string) as object
+        return silo.SubtitleSyncAnswer(silo.Call(ctx.server, silo.SubtitleSyncPath(fileId, key), { account: ctx.account, profileId: ctx.profileId }))
+    end function
+
+    ' Silo answers 202 with the job, or the one already running for the track
+    function StartSubtitleSync(ctx as object, fileId as string, key as string) as object
+        return silo.SubtitleSyncAnswer(silo.Call(ctx.server, silo.SubtitleSyncPath(fileId, key), { method: "POST", account: ctx.account, profileId: ctx.profileId }))
+    end function
+
+    ' The timing changes only against the version read. A stale or missing one is read again, once
+    function ResetSubtitleTiming(ctx as object, fileId as string, key as string, etag as string) as object
+        path = silo.SubtitleSyncPath(fileId, key) + "/timing"
+        if etag = ""
+            read = silo.GetSubtitleSync(ctx, fileId, key)
+            if not read.ok then return read
+            etag = read.state.etag
+        end if
+        for attempt = 0 to 1
+            headers = {}
+            if etag <> "" then headers["If-Match"] = etag
+            answer = silo.Call(ctx.server, path, { method: "PUT", account: ctx.account, profileId: ctx.profileId, headers: headers, body: { offset_ms: 0, scale: 1 } })
+            if answer.ok or attempt = 1 or (answer.status <> 412 and answer.status <> 428) then return silo.SubtitleSyncAnswer(answer)
+            read = silo.GetSubtitleSync(ctx, fileId, key)
+            if not read.ok then return read
+            etag = read.state.etag
+        end for
+        return { ok: false, status: 0, state: invalid }
+    end function
+end namespace

@@ -337,7 +337,7 @@ sub testSiloPlayback()
     assertEqual(silo.AuthorizeUrl("http://silo.test/api/v2/stream/abc?x=1", "http://silo.test", "tok en"), "http://silo.test/api/v2/stream/abc?x=1&token=tok%20en", "Media addresses carry the token")
     assertEqual(silo.AuthorizeUrl("http://other.test/api/v2/stream/abc", "http://silo.test", "tok"), "http://other.test/api/v2/stream/abc", "Other hosts don't get the token")
 
-    plan = { delivery: "server_transcode_hls", effective_media_file_id: 94, stream: { url: "/api/v2/playback/transcode/s1/master.m3u8?st=x", protocol: "hls", container: "hls" }, timeline: { timeline_offset_seconds: 0, can_seek_anywhere: true }, selected_tracks: { audio: { index: 0 }, subtitle: { index: 0, id: "file:94:subtitle:0" } }, subtitle: { mode: "sidecar", track_id: "file:94:subtitle:0", inventory: [{ combined_index: 0, delivery: "sidecar", source: "embedded", url: "/api/v2/stream/s1/subtitles/0.vtt?file_id=94" }, { combined_index: 2, delivery: "sidecar", source: "downloaded", codec: "srt", language: "de", url: "/api/v2/stream/s1/subtitles/2.vtt" }] } }
+    plan = { delivery: "server_transcode_hls", effective_media_file_id: 94, stream: { url: "/api/v2/playback/transcode/s1/master.m3u8?st=x", protocol: "hls", container: "hls" }, timeline: { timeline_offset_seconds: 0, can_seek_anywhere: true }, selected_tracks: { audio: { index: 0 }, subtitle: { index: 0, id: "file:94:subtitle:0" } }, subtitle: { mode: "sidecar", track_id: "file:94:subtitle:0", inventory: [{ combined_index: 0, delivery: "sidecar", source: "embedded", url: "/api/v2/stream/s1/subtitles/0.vtt?file_id=94" }, { combined_index: 2, delivery: "sidecar", source: "downloaded", codec: "srt", language: "de", url: "/api/v2/stream/s1/subtitles/2.vtt", sync_key: "stored-7" }] } }
     out = silo.PlanToMediaSource(plan, source, "http://silo.test", "tok", invalid)
     assertEqual(out.SupportsDirectPlay, false, "A transcode isn't direct play")
     assertEqual(out.Id + " " + out.SiloFileId, "movie-1~94 94", "The plan's file keeps the version id")
@@ -354,6 +354,8 @@ sub testSiloPlayback()
     assertEqual(sidecar.DeliveryUrl, "http://silo.test/api/v2/stream/s1/subtitles/0.vtt?file_id=94&token=tok", "Sidecars carry their address and token")
     assertEqual(sidecar.Codec, "webvtt", "A VTT sidecar reads as WebVTT")
     assertEqual(added.Language, "de", "Downloaded subtitles are added after the file's")
+    assertEqual(FormatJson(added.SiloSync), FormatJson({ fileId: "94", key: "stored-7" }), "A stored subtitle carries the file and key Silo syncs it by")
+    assertEqual(sidecar.SiloSync, invalid, "The file's own subtitle has no sync key")
     waiting = invalid
     for each stream in out.MediaStreams
         if stream.Index = 3 then waiting = stream
@@ -472,6 +474,69 @@ sub testSiloExtras()
     assertEqual(entry.SiloSheets[0], "http://silo.test/t/0.jpg", "Sheets are kept by their index")
     assertEqual(silo.TrickplayToManifest({ thumbnail_width: 320 }, "http://silo.test"), invalid, "An incomplete answer is no trickplay")
 end sub
+
+sub testSiloSubtitleSync()
+    status = { state: "available", allowed: true, external: false }
+    assertEqual(silo.CanSyncKey(status, "stored-3"), true, "A stored track syncs when Silo allows it")
+    assertEqual(silo.CanSyncKey(status, "external-ab12"), false, "A sidecar file's track needs external sync")
+    status.external = true
+    assertEqual(silo.CanSyncKey(status, "external-ab12"), true, "and syncs with it")
+    assertEqual(silo.CanSyncKey(status, ""), false, "A track without a key doesn't sync")
+    assertEqual(silo.CanSyncKey({ state: "unavailable", allowed: true, external: true }, "stored-3"), false, "Nor with sync unavailable")
+    assertEqual(silo.CanSyncKey({ state: "available", allowed: false, external: true }, "stored-3"), false, "Nor for a profile not allowed to")
+    assertEqual(silo.CanSyncKey(invalid, "stored-3"), false, "Nor before the status is known")
+
+    assertEqual(silo.SubtitleSyncSeconds(-338), "-0.3s", "An offset reads in tenths of a second")
+    assertEqual(silo.SubtitleSyncSeconds(1250), "+1.3s", "with its sign")
+    assertEqual(silo.SubtitleSyncSeconds(0), "0.0s", "and none for no move")
+
+    answer = { ok: true, status: 200, etag: """r2""", data: { subtitle: { key: "stored-9", timing: { offset_ms: -338, scale: 1 }, sync: { id: 45, status: "running", phase: "analyzing", progress: 0.404 } } } }
+    state = silo.SubtitleSyncStateOf(answer)
+    assertEqual(state.etag + " " + state.key + " " + state.timing.offsetMs.ToStr(), """r2"" stored-9 -338", "The state keeps the version, key and timing")
+    assertEqual(silo.SubtitleSyncJobActive(state.job), true, "A running job is followed")
+    assertEqual(silo.SubtitleSyncProgressText(state.job), "Listening to the audio · 40%", "Its phase and progress show")
+    assertEqual(silo.SubtitleSyncProgressText({ phase: "queued", progress: 0 }), "Waiting for the server", "A queued job shows no progress")
+    assertEqual(silo.SubtitleSyncStateOf({ ok: true, status: 200, data: {} }), invalid, "An answer without a subtitle has no state")
+
+    done = silo.SubtitleSyncJobOf({ id: 45, status: "synced", result: { offset_ms: -338, scale: 1 } })
+    assertEqual(silo.SubtitleSyncOutcome(done), "synced", "A finished job has an outcome")
+    assertEqual(silo.SubtitleSyncOutcomeText("synced", done, invalid), "Synced (-0.3s)", "and says what it moved")
+    assertEqual(silo.SubtitleSyncResultIsCurrent(done, { offsetMs: -338, scale: 1 }), true, "An old result shows while the track has its timing")
+    assertEqual(silo.SubtitleSyncResultIsCurrent(done, { offsetMs: 0, scale: 1 }), false, "but not once the timing was put back")
+    assertEqual(silo.SubtitleSyncOutcomeText("failed", { failure: "no_audio" }, invalid), "The server can't read this video's audio.", "A failure says why")
+    assertEqual(silo.SubtitleSyncErrorText(503, false), "The server can't sync subtitles right now. Try again later.", "A busy server says so")
+    assertEqual(silo.SubtitleTimingText({ offsetMs: 0, scale: 1 }), "Current timing: Original timing", "The original timing reads as such")
+
+    ctx = { server: "http://silo.test", account: "a1", profileId: "p1" }
+    ' A stale version is read again and the reset sent once more
+    m.testSyncCalls = []
+    m.testSyncAnswers = [{ ok: false, status: 412, data: invalid }, answer, { ok: true, status: 200, data: { subtitle: { key: "stored-9", timing: { offset_ms: 0, scale: 1 } } } }]
+    reset = silo.ResetSubtitleTiming(ctx, "61", "stored-9", """r1""")
+    assertEqual(reset.ok, true, "A reset retried after a stale version succeeds")
+    calls = m.testSyncCalls
+    assertEqual(calls.Count(), 3, "It puts, reads and puts again")
+    assertEqual(calls[0].method + " " + calls[0].path + " " + calls[0].ifMatch, "PUT /api/v2/subtitles/61/sync/stored-9/timing ""r1""", "The reset names the version it had")
+    assertEqual(calls[2].ifMatch, """r2""", "and then the version read")
+    assertEqual(FormatJson(calls[0].body), FormatJson({ offset_ms: 0, scale: 1 }), "The original timing is sent")
+    m.testSyncCalls = []
+    m.testSyncAnswers = [{ ok: false, status: 412, data: invalid }, answer, { ok: false, status: 412, data: invalid }]
+    assertEqual(silo.ResetSubtitleTiming(ctx, "61", "stored-9", """r1""").status, 412, "A second stale version gives up")
+    m.testSyncCalls = []
+    m.testSyncAnswers = [{ ok: false, status: 404, data: invalid }]
+    status = silo.SubtitleSyncStatus(ctx)
+    assertEqual(status.ok and status.sync.allowed = false, true, "A Silo without sync reads as off")
+    m.testSyncAnswers = [{ ok: false, status: 503, data: invalid }]
+    assertEqual(silo.SubtitleSyncStatus(ctx).ok, false, "A busy Silo is asked again later")
+    m.testSyncCalls = invalid
+    m.testSyncAnswers = invalid
+end sub
+
+' Stands in for silo.Call in SiloSubtitleSync.bs (server-compatibility.mjs swaps it in), answering from a queue
+function testSyncCall(server as string, path as string, options = {} as object) as object
+    headers = options.headers ?? {}
+    m.testSyncCalls.Push({ path: path, method: options.method ?? "GET", ifMatch: headers["If-Match"] ?? "", body: options.body })
+    return m.testSyncAnswers.Shift()
+end function
 
 sub testSiloSeerr()
     assertEqual(silo.StableId("tmdb_chart_top"), 2026997823, "Row ids match the other Moonfin clients'")
