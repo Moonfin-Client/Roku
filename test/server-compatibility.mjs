@@ -438,6 +438,12 @@ for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMappe
         const removeCall = 'answer = silo.Call(r.server, "/api/v2/requests/" + requestPath, { method: "DELETE"';
         assert.ok(text.includes(removeCall), 'The Silo Remove call is where the tests expect it');
         text = text.replace(removeCall, 'answer = testSiloCall(r.server, "/api/v2/requests/" + requestPath, { method: "DELETE"');
+        // Every other Silo call here can be scripted too (testSiloCall falls back to silo.Call when
+        // nothing is), and an issue poster's title read goes to a fake
+        text = text.split('silo.Call(').join('testSiloCall(');
+        const posterRead = 'item = silo.GetItem(r, id)';
+        assert.ok(text.includes(posterRead), 'The issue poster read is where the tests expect it');
+        text = text.replace(posterRead, 'item = testSiloGetItem(r, id)');
     }
     source += '\n' + text;
 }
@@ -1704,6 +1710,10 @@ assert.match(await readFile('source/utils/seerrDetailHost.bs', 'utf8'), /initial
 assert.match(await readFile('source/utils/seerrButtons.bs', 'utf8'), /seerrRequestRules\.Cancelable\(requests, true, CanManageRequests\(permissions\), CurrentSeerrUserId\(\)\)/, 'Cancel only shows for a request the viewer can take back');
 assert.match(await readFile('source/utils/seerrButtons.bs', 'utf8'), /seerrButtons\.Entry\("seerrManage", "[^"]+", tr\("Get a different release"\), "seerrDifferentRelease"\)/, 'Get a different release rides in the Manage Requests slot, so the synced arrangement needs no new id');
 assert.match(await readFile('components/details/detailButtonHost.bs', 'utf8'), /seerrButtons\.Candidates\(m\.seerrDetails, seerrMediaType\(\), seerrSwapQueue\(\)\)/, 'The detail row hands the arr queue to its Seerr buttons');
+assert.match(await readFile('source/utils/seerrButtons.bs', 'utf8'), /function OffersReport\([^)]*\) as boolean\n\s+if isSiloServer\(\) then return false/, "Seerr's Report Issue is never offered on Silo, which takes reports itself");
+for (const file of ['components/details/detailButtonHost.bs', 'components/tvshows/SeasonDetails.bs']) {
+    assert.match(await readFile(file, 'utf8'), /seerrButtons\.SiloReport\(m\.siloIssueStatus\)/, `${file} offers Silo's Report Issue without a Seerr lookup`);
+}
 assert.match(await readFile('source/utils/seerrDetailHost.bs', 'utf8'), /function seerrSwapQueue\(\) as dynamic\n    if isValid\(m\.seerrSeries\) then return invalid\n    if IsSeerrSeriesPart\(seerrItemJson\(\)\) then return invalid/, 'Only the title\'s own page offers a release swap, never a season or episode page');
 assert.match(await readFile('components/seerr/SeerrAPITask.bs', 'utf8'), /if usePluginRoot then urlTransfer\.RetainBodyOnError\(true\)/, 'A plugin endpoint keeps its error body, so a swap can tell a download already gone from a failure');
 assert.match(await readFile('components/seerr/SeerrRequestsScreen.bs', 'utf8'), /sub loadArrQueues\(entries as object\)\n    ' [^\n]+\n    if m\.tab = "issues" then return/, 'The Issues tab reads no arr queues');

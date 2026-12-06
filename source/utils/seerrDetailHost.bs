@@ -80,7 +80,8 @@ sub startSeerrRequest(action as string, season = 0 as integer)
 
     m.seerrRequests.tmdbId = seerrTmdbId()
     m.seerrRequests.mediaType = seerrMediaType()
-    m.seerrRequests.details = m.seerrDetails
+    ' Silo's report can be on offer while Seerr knows nothing of the title
+    m.seerrRequests.details = m.seerrDetails ?? {}
     ' An assocarray field won't take invalid, so no queue goes over as an empty one
     m.seerrRequests.arrQueue = seerrSwapQueue() ?? {}
     m.seerrRequests.returnFocus = seerrFocusTarget()
@@ -100,8 +101,27 @@ sub startSeerrRequest(action as string, season = 0 as integer)
             m.seerrRequests.initialSeason = json.IndexNumber ?? 0
         end if
     end if
+    ' On Silo, Report Issue is only ever Silo's: a button left over from a status that was since
+    ' cleared does nothing rather than open Seerr's form, which Silo answers as if filed
+    if action = "seerrReportIssue" and isSiloServer() and not isValid(m.siloIssueStatus) then return
+    m.seerrRequests.siloTarget = seerrSiloTarget(json)
+    m.seerrRequests.siloIssues = m.siloIssueStatus ?? {}
     m.seerrRequests.callFunc("begin", action)
 end sub
+
+' A Silo report is about the item the screen shows, a season or episode included. Silo takes
+' reports on movies, series, seasons and episodes
+function seerrSiloTarget(json as object) as object
+    if m.top.hasField("seerrOnly") and m.top.seerrOnly then return {}
+    ' Another server's title would be filed against the active Silo under its own id
+    serverUrl = toString(json._serverUrl ?? "")
+    if serverUrl <> "" and serverIdentityKey(serverUrl) <> serverIdentityKey(toString(get_url() ?? "")) then return {}
+    kind = LCase(toString(json.Type ?? ""))
+    if kind <> "movie" and kind <> "series" and kind <> "season" and kind <> "episode" then return {}
+    id = toString(json.Id ?? "")
+    if id = "" then return {}
+    return { kind: kind, contentId: id }
+end function
 
 ' The library item the screen shows. The Classic season screen keeps its own in seasonData.
 function seerrItemJson() as object
@@ -144,6 +164,8 @@ sub onSeerrRequestCompleted()
     if not isValid(m.seerrArrGeneration) then m.seerrArrGeneration = 0
     m.seerrArrGeneration++
     m.seerrArrQueue = invalid
+    ' Silo may have turned reporting off since the screen asked
+    loadSiloIssueStatus(seerrItemJson())
 
     if isValid(m.top.seerrTarget)
         m.top.seerrTarget = m.top.seerrTarget
@@ -165,6 +187,7 @@ function seerrMediaType() as string
 end function
 
 sub loadSeerrBlock(itemData as object)
+    loadSiloIssueStatus(itemData)
     EnsureSeerrPublicSettings()
     EnsureSeerrUserSettings()
 
@@ -181,6 +204,40 @@ sub loadSeerrBlock(itemData as object)
     m.seerrBlock.mediaType = target.mediaType
     m.seerrBlock.tmdbId = target.tmdbId
     m.seerrBlock.callFunc("loadTarget")
+end sub
+
+' On Silo, Report Issue goes to Silo and shows when Silo takes reports from the viewer, whether or
+' not Seerr knows the title. Read each time the screen loads its item, as the other clients do
+sub loadSiloIssueStatus(itemData as object)
+    ' Only the latest read counts, so an answer from before reporting was turned off can't bring the
+    ' button back
+    if isValid(m.siloIssueTask) then m.siloIssueTask.unobserveField("response")
+    m.siloIssueTask = invalid
+    if not isSiloServer() then return
+    ' A screen that moves on to an item Silo takes no reports on drops the button
+    if seerrSiloTarget(itemData).count() = 0
+        if isValid(m.siloIssueStatus)
+            m.siloIssueStatus = invalid
+            m.top.seerrButtonsStale = true
+        end if
+        return
+    end if
+
+    m.siloIssueTask = CreateObject("roSGNode", "SeerrAPITask")
+    m.siloIssueTask.request = { method: "GET", endpoint: "/api/v1/issue/silo" }
+    m.siloIssueTask.observeField("response", "onSiloIssueStatus")
+    m.siloIssueTask.control = "RUN"
+end sub
+
+sub onSiloIssueStatus(event as object)
+    ' An answer already queued when a newer read replaced its task doesn't count
+    if not isValid(m.siloIssueTask) or not m.siloIssueTask.isSameNode(event.getRoSGNode()) then return
+    response = event.getData()
+    status = invalid
+    if isValid(response) and response.success = true and chainLookupReturn(response, "data.allowed", false) = true then status = response.data
+    if not isValid(status) and not isValid(m.siloIssueStatus) then return
+    m.siloIssueStatus = status
+    m.top.seerrButtonsStale = true
 end sub
 
 ' The other clients offer the Seerr actions on library titles too, so the payload behind

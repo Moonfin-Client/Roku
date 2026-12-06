@@ -11849,5 +11849,105 @@
         <extracomment>Joins the answers a shuffle pick had to ignore, as in genre and time</extracomment>
         <translation> and </translation>
     </message>
+    <message>
+        <source>Details or artwork</source>
+        <extracomment>A Silo issue category: wrong details or artwork</extracomment>
+        <translation>Details or artwork</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <extracomment>A Silo issue category: the file is the wrong version or edition</extracomment>
+        <translation>Wrong version or edition</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <extracomment>Label of the report&apos;s text field when words aren&apos;t needed</extracomment>
+        <translation>Details (optional)</translation>
+    </message>
+    <message>
+        <source>Keep it under ^0 characters.</source>
+        <extracomment>^0 is the most characters a report may have</extracomment>
+        <translation>Keep it under ^0 characters.</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <extracomment>Shown under the report&apos;s text field while Other is picked and the field is empty</extracomment>
+        <translation>Describe the issue to report it under Other.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <extracomment>Privacy note under a Silo issue report</extracomment>
+        <translation>Only you and the admins can see your report.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <extracomment>Privacy note under a Silo issue report when Silo shares it with an issue tracker</extracomment>
+        <translation>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <extracomment>Shown once Silo took a report</extracomment>
+        <translation>Issue reported</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <extracomment>Silo turned a report down because the title is gone</extracomment>
+        <translation>This title isn&apos;t available to you anymore.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <extracomment>Silo turned a report down because reporting is off</extracomment>
+        <translation>Issues are turned off on this server.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <extracomment>Silo turned a report down: too many reports in a day</extracomment>
+        <translation>You can&apos;t report more issues right now. Try again later.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <extracomment>Silo turned a report down: too many open reports</extracomment>
+        <translation>You have too many open issues. You can report more once some are resolved.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <extracomment>A report didn&apos;t go through</extracomment>
+        <translation>Couldn&apos;t report this issue. Try again.</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <extracomment>A Silo issue closed without a fix</extracomment>
+        <translation>Dismissed</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <extracomment>How many accounts reported the same Silo issue, ^0 is the number</extracomment>
+        <translation>^0 reports</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <extracomment>Opens the keyboard to write in an issue&apos;s thread</extracomment>
+        <translation>Add Comment</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <extracomment>Takes back the viewer&apos;s own report of a Silo issue</extracomment>
+        <translation>Withdraw Report</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <extracomment>Keyboard title for a Silo admin&apos;s reply to an issue</extracomment>
+        <translation>Reply to everyone who reported this</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <extracomment>Keyboard title when Silo shares the comment with an issue tracker</extracomment>
+        <translation>Add a comment (also sent to the issue tracker)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <extracomment>A comment on an issue didn&apos;t go through</extracomment>
+        <translation>Couldn&apos;t send your comment.</translation>
+    </message>
 </context>
 </TS>

@@ -2,6 +2,7 @@ import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
+import "pkg:/source/utils/serverCompatibility.bs"
 
 const PAGE_SIZE = 20
 ' Seerr leaves the title and artwork off a request, so each one is filled in from TMDB. A few
@@ -75,10 +76,20 @@ sub OnScreenShown(_isReturning = false as boolean)
     if isValid(m.top.lastFocus)
         m.top.lastFocus.setFocus(true)
         setLastFocus(m.top.lastFocus)
+        ' Leaving dropped the observer of a Silo issues read still on its way, so it's asked again
+        if m.siloIssues = true and m.issuesShown <> true then readSiloIssues()
         return
     end if
 
     m.tab = isStringEqual(m.top.initialTab, "issues") ? "issues" : "requests"
+    ' On Silo the Issues tab waits for Silo to say its issues are on, and who manages them
+    m.siloIssues = isSiloServer()
+    m.issuesShown = not m.siloIssues
+    if m.siloIssues
+        m.wantedIssues = m.tab = "issues"
+        m.tab = "requests"
+        readSiloIssues()
+    end if
     buildTabs()
     buildFilters()
     loadCounts()
@@ -87,23 +98,58 @@ sub OnScreenShown(_isReturning = false as boolean)
     m.tabBar.setFocus(true)
 end sub
 
+sub readSiloIssues()
+    m.siloIssueTask = CreateObject("roSGNode", "SeerrAPITask")
+    m.siloIssueTask.request = { method: "GET", endpoint: "/api/v1/issue/silo", queryParams: { admin: "1" } }
+    m.siloIssueTask.observeField("response", "onSiloIssues")
+    m.siloIssueTask.control = TaskControl.RUN
+end sub
+
+' Silo's admin gets the whole queue and its count whenever issues are on; anyone else their own
+' reports while Silo takes reports from them
+sub onSiloIssues(event as object)
+    response = event.getData()
+    state = chainLookupReturn(response, "data", invalid)
+    if type(state) <> "roAssociativeArray" or state.available <> true then return
+    m.canManageIssues = state.admin = true
+    if not m.canManageIssues and state.allowed <> true then return
+    m.issuesShown = true
+    if m.wantedIssues = true
+        m.wantedIssues = false
+        m.tab = "issues"
+        buildTabs()
+        buildFilters()
+        reload()
+    else
+        buildTabs()
+    end if
+    ' A task of its own, so it can't cut off the request count still on its way
+    if m.canManageIssues
+        m.siloCountTask = CreateObject("roSGNode", "SeerrAPITask")
+        m.siloCountTask.request = { method: "GET", endpoint: "/api/v1/issue/count" }
+        m.siloCountTask.observeField("response", "onIssueCount")
+        m.siloCountTask.control = TaskControl.RUN
+    end if
+end sub
+
 sub OnScreenHidden()
-    for each task in [m.listTask, m.actionTask, m.countTask]
-        task.unobserveField("response")
+    for each task in [m.listTask, m.actionTask, m.countTask, m.siloIssueTask, m.siloCountTask]
+        if isValid(task) then task.unobserveField("response")
     end for
 end sub
 
 ' ===== The two bars =====
 
 sub buildTabs()
-    m.tabBar.tabs = [
-        { id: "requests", label: tabLabel(tr("Requests"), m.counts.pending) },
-        { id: "issues", label: tabLabel(tr("Issues"), m.counts.open) }
-    ]
+    tabs = [{ id: "requests", label: tabLabel(tr("Requests"), m.counts.pending) }]
+    if m.issuesShown then tabs.push({ id: "issues", label: tabLabel(tr("Issues"), m.counts.open) })
 
+    ' The bar draws when its tabs change, so the pick goes in first; Silo's Issues tab can arrive
+    ' after the screen is up
     index = m.tab = "issues" ? 1 : 0
     m.tabBar.focusIndex = index
     m.tabBar.selectedIndex = index
+    m.tabBar.tabs = tabs
 end sub
 
 ' Only a viewer who can act on them is told how many are waiting
@@ -848,18 +894,22 @@ sub onIssueChanged(event as object)
 
     if change.deleted = true
         dropActiveItem()
-        adjustCount("open", -1)
+        if m.canManageIssues and not m.activeIssueResolved then adjustCount("open", -1)
         return
     end if
 
     if not isValid(change.issue) then return
 
+    ' The thread's read of an issue leaves out the poster the list found for it
+    poster = chainLookupReturn(m.items[m.activeIndex], "media.posterPath", invalid)
+    if isValid(poster) and isValid(change.issue.media) and not isValid(change.issue.media.posterPath) then change.issue.media.posterPath = poster
     m.items[m.activeIndex] = change.issue
     renderItems()
     m.issueList.jumpToItem = m.activeIndex
 
     resolved = change.issue.status = SEERR_ISSUE_RESOLVED
-    if resolved = m.activeIssueResolved then return
+    ' Only a viewer who can act on them all is told how many are open
+    if resolved = m.activeIssueResolved or not m.canManageIssues then return
 
     adjustCount("open", resolved ? - 1 : 1)
 end sub
@@ -869,7 +919,7 @@ end sub
 sub loadCounts()
     if m.canManageRequests
         fetchCount("/api/v1/request/count", "onRequestCount")
-    else if m.canManageIssues
+    else if m.canManageIssues and not m.siloIssues
         fetchCount("/api/v1/issue/count", "onIssueCount")
     end if
 end sub
@@ -888,7 +938,8 @@ sub onRequestCount(event as object)
         buildTabs()
     end if
 
-    if m.canManageIssues then fetchCount("/api/v1/issue/count", "onIssueCount")
+    ' On Silo the issue count follows the issue status read
+    if m.canManageIssues and not m.siloIssues then fetchCount("/api/v1/issue/count", "onIssueCount")
 end sub
 
 sub onIssueCount(event as object)
