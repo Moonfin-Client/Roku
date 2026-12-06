@@ -18,6 +18,8 @@ const COLUMN_NAME_GAP = 4.5
 
 sub init()
     m.ratingsLayout = m.top.findNode("ratingsLayout")
+    m.chips = {}
+    m.chipLook = ""
 end sub
 
 sub onRatingsDataChanged()
@@ -44,13 +46,41 @@ sub onRatingsDataChanged()
 
     m.ratingsLayout.itemSpacings = [m.top.ratingSpacing]
 
+    ' A row shows the same few sources title after title, so each source keeps its chip and only
+    ' the score is written again. The kept chips go when the row's look changes.
+    look = rowLook()
+    if look <> m.chipLook
+        m.chipLook = look
+        m.chips = {}
+    end if
+    used = {}
     for each rating in displayRatings
-        m.ratingsLayout.appendChild(buildRating(rating))
+        m.ratingsLayout.appendChild(chipFor(rating, used).node)
     end for
 
     fitToMaxWidth()
     m.top.visible = true
 end sub
+
+function rowLook() as string
+    return `${m.top.labelFont}|${m.top.valueFont}|${m.top.valueSize}|${m.top.nameSize}|${m.top.labelColor}|${m.top.iconHeight}|${m.top.showBadges}|${m.top.showNames}|${m.top.singleLine}`
+end function
+
+function chipFor(rating as object, used as object) as object
+    formatted = rating.formatted ?? ""
+    key = `${rating.source ?? ""}|${rating.iconPath ?? ""}|${rating.iconBlendColor ?? ""}|${rating.name ?? ""}|${formatted = ""}`
+    chip = m.chips[key]
+    ' A source listed twice gets a chip of its own the second time
+    if used.DoesExist(key) or not isValid(chip)
+        chip = buildRating(rating)
+        if not used.DoesExist(key) then m.chips[key] = chip
+    else if isValid(chip.value) and chip.value.text <> formatted
+        chip.value.text = formatted
+        fitChip(chip)
+    end if
+    used[key] = true
+    return chip
+end function
 
 sub fitToMaxWidth()
     maxWidth = m.top.maxWidth
@@ -77,6 +107,7 @@ function buildRating(rating as object) as object
     addIcon(top, rating)
 
     formatted = rating.formatted ?? ""
+    value = invalid
     if formatted <> ""
         value = top.createChild("Label")
         value.text = formatted
@@ -101,10 +132,13 @@ function buildRating(rating as object) as object
         end if
     end if
 
-    if m.top.singleLine then return onChip(stack)
-    if not m.top.showBadges then return stack
-
-    return inBadge(stack)
+    chip = { node: stack, stack: stack, value: value, fill: invalid }
+    if m.top.singleLine
+        onChip(chip)
+    else if m.top.showBadges
+        inBadge(chip)
+    end if
+    return chip
 end function
 
 sub addIcon(row as object, rating as object)
@@ -124,44 +158,50 @@ sub addIcon(row as object, rating as object)
 end sub
 
 ' A scrim behind each rating so a score stays readable over a bright backdrop
-function inBadge(stack as object) as object
-    bounds = stack.boundingRect()
-
+sub inBadge(chip as object)
     badge = createObject("roSGNode", "Group")
     fill = badge.createChild("Poster")
     fill.uri = "pkg:/images/details/badgefill6.9.png"
     fill.blendColor = RATING_BADGE_FILL
     fill.opacity = RATING_BADGE_OPACITY
-    fill.width = bounds.width + (RATING_BADGE_PAD_H * 2)
-    fill.height = bounds.height + (RATING_BADGE_PAD_V * 2)
 
-    stack.translation = [RATING_BADGE_PAD_H, RATING_BADGE_PAD_V]
-    badge.appendChild(stack)
-
-    return badge
-end function
+    chip.stack.translation = [RATING_BADGE_PAD_H, RATING_BADGE_PAD_V]
+    badge.appendChild(chip.stack)
+    chip.node = badge
+    chip.fill = fill
+    fitChip(chip)
+end sub
 
 ' A single line chip keeps its height with badges off too, so the scores sit level on the row
-function onChip(stack as object) as object
-    bounds = stack.boundingRect()
-
-    chip = createObject("roSGNode", "Group")
-    padding = 0
+sub onChip(chip as object)
+    group = createObject("roSGNode", "Group")
     if m.top.showBadges
-        fill = chip.createChild("Poster")
+        fill = group.createChild("Poster")
         fill.uri = "pkg:/images/details/surface8.9.png"
         fill.blendColor = RATING_BADGE_FILL
         fill.opacity = RATING_BADGE_OPACITY
-        fill.width = bounds.width + (RATING_BADGE_PAD_H * 2)
         fill.height = SINGLE_LINE_HEIGHT
-        padding = RATING_BADGE_PAD_H
+        chip.fill = fill
     end if
 
-    stack.translation = [padding, (SINGLE_LINE_HEIGHT - bounds.height) / 2 - bounds.y]
-    chip.appendChild(stack)
+    group.appendChild(chip.stack)
+    chip.node = group
+    fitChip(chip)
+end sub
 
-    return chip
-end function
+' Sizes the scrim to the stack inside it, which changes with the score
+sub fitChip(chip as object)
+    bounds = chip.stack.localBoundingRect()
+    if isValid(chip.fill) then chip.fill.width = bounds.width + (RATING_BADGE_PAD_H * 2)
+
+    if m.top.singleLine
+        padding = 0
+        if isValid(chip.fill) then padding = RATING_BADGE_PAD_H
+        chip.stack.translation = [padding, (SINGLE_LINE_HEIGHT - bounds.height) / 2 - bounds.y]
+    else if isValid(chip.fill)
+        chip.fill.height = bounds.height + (RATING_BADGE_PAD_V * 2)
+    end if
+end sub
 
 ' One column per source sharing the strip's width, with its name in capitals over its score and a
 ' hairline between each. The names always show, whatever the setting says, since nothing else tells
