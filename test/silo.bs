@@ -531,9 +531,58 @@ end function
 ' Stands in for silo.Call on the Remove route (server-compatibility.mjs swaps it in)
 function testSiloCall(server as string, path as string, options = {} as object) as object
     if m.testSiloCalls = invalid then m.testSiloCalls = []
-    m.testSiloCalls.Push({ server: server, path: path, method: options.method ?? "GET", account: options.account ?? "", profileId: options.profileId ?? "" })
+    m.testSiloCalls.Push({ server: server, path: path, method: options.method ?? "GET", account: options.account ?? "", profileId: options.profileId ?? "", body: options.body })
     return m.testSiloAnswer
 end function
+
+sub testSiloIssueReporting()
+    r = { server: "http://silo.test", account: "a1", profileId: "p-issues", query: {}, method: "GET", body: invalid }
+    m.siloIssueStatus = invalid
+    m.testSiloCalls = []
+    m.testSiloAnswer = { ok: true, status: 200, data: { state: "available", allowed: true, categories: ["video", "other", 5, ""], shared_with_tracker: true, tracker_categories: ["video"] }, problem: invalid, retryAfter: "" }
+    status = silo.SeerrAnswer(r, ["issue", "silo"])
+    assertEqual(m.testSiloCalls[0].path, "/api/v2/issues/status", "The report form asks Silo's issue status")
+    assertEqual(status.data.categories.Join(","), "video,other", "Only Silo's named categories are offered")
+    assertEqual(status.data.sharedWithTracker, true, "The form knows when Silo passes reports on to a tracker")
+    assertEqual(status.data.trackerCategories.Join(","), "video", "and for which categories")
+    silo.SeerrAnswer(r, ["issue", "silo"])
+    assertEqual(m.testSiloCalls.Count(), 1, "One status read serves the screens opened within a minute")
+
+    m.siloIssueStatus = invalid
+    m.testSiloAnswer = { ok: true, status: 200, data: { state: "available", allowed: false, categories: ["video"] }, problem: invalid, retryAfter: "" }
+    assertEqual(silo.SeerrAnswer(r, ["issue", "silo"]).data.Count(), 0, "No report when Silo turns the viewer down")
+    m.siloIssueStatus = invalid
+    m.testSiloAnswer = { ok: false, status: 409, data: invalid, problem: { code: "capability_disabled", detail: "" }, retryAfter: "" }
+    assertEqual(silo.SeerrAnswer(r, ["issue", "silo"]).data.Count(), 0, "No report when reporting is off")
+    m.siloIssueStatus = invalid
+    m.testSiloAnswer = { ok: false, status: 404, data: invalid, problem: invalid, retryAfter: "" }
+    assertEqual(silo.SeerrAnswer(r, ["issue", "silo"]).data.Count(), 0, "No report on a Silo without issues")
+
+    post = { server: "http://silo.test", account: "a1", profileId: "p-issues", query: {}, method: "POST", body: { submissionId: "0b6f", kind: "episode", contentId: "episode-tvdb-1-4-2", category: "audio", description: "  drifts  " } }
+    m.testSiloCalls = []
+    m.testSiloAnswer = { ok: true, status: 201, data: { id: "9" }, problem: invalid, retryAfter: "" }
+    answer = silo.SeerrAnswer(post, ["issue", "silo"])
+    sent = m.testSiloCalls[0]
+    assertEqual(sent.method + " " + sent.path, "POST /api/v2/issues", "A report goes to Silo's issues")
+    assertEqual(sent.body.submission_id + " " + sent.body.target.kind + " " + sent.body.target.content_id + " " + sent.body.category, "0b6f episode episode-tvdb-1-4-2 audio", "It is about the open item, in Silo's terms")
+    assertEqual(sent.body.description, "drifts", "Its words are trimmed")
+    assertEqual(answer.status, 201, "Silo's answer goes back as it came")
+    post.body.description = "   "
+    silo.SeerrAnswer(post, ["issue", "silo"])
+    assertEqual(m.testSiloCalls[1].body.DoesExist("description"), false, "No words sends no description")
+
+    m.siloIssueStatus = { "p-issues": { at: silo.NowSeconds(), value: { status: { categories: ["video"] } } } }
+    m.testSiloAnswer = { ok: false, status: 429, data: invalid, problem: { code: "rate_limited", detail: "Slow down" }, retryAfter: "60" }
+    refused = silo.SeerrAnswer(post, ["issue", "silo"])
+    assertEqual(refused.status.ToStr() + " " + refused.data.code + " " + refused.data.message + " " + refused.data.retryAfter, "429 rate_limited Slow down 60", "A refusal carries what Silo said")
+    assertEqual(silo.RecallAnswer("siloIssueStatus", "p-issues", 60).status.categories[0], "video", "A refusal other than reporting off keeps the status")
+    m.testSiloAnswer = { ok: false, status: 409, data: invalid, problem: { code: "capability_disabled", detail: "Off" }, retryAfter: "" }
+    silo.SeerrAnswer(post, ["issue", "silo"])
+    assertEqual(silo.RecallAnswer("siloIssueStatus", "p-issues", 60).status, invalid, "Reporting turned off since is remembered as off")
+    m.siloIssueStatus = invalid
+    m.testSiloCalls = invalid
+    m.testSiloAnswer = invalid
+end sub
 
 sub testSiloSectionTitles()
     assertEqual(silo.SectionTitle({ title: "server text", titleKey: "home.section.hiddenGems", titleArgs: {} }), "Hidden Gems", "A keyed row takes the app's string")
