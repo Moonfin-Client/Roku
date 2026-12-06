@@ -446,6 +446,7 @@ sub playQueueItem(move as string)
     m.top.unobserveField("state")
     m.top.control = VideoControl.STOP
     letGoControlLane()
+    m.subtitleSyncPanel.stop = true
     m.global.sceneManager.callFunc("clearPreviousScene")
     m.global.queueManager.callFunc(move)
     m.global.queueManager.callFunc("playQueue")
@@ -456,6 +457,7 @@ sub leaveForGroupItem()
     m.top.unobserveField("state")
     m.top.control = VideoControl.STOP
     letGoControlLane()
+    m.subtitleSyncPanel.stop = true
     m.global.sceneManager.callFunc("clearPreviousScene")
 end sub
 
@@ -984,7 +986,6 @@ sub onOSDAction()
         target = subtitleSyncTarget()
         if not isValid(target.key) then return
         handleHideAction(false)
-        m.subtitleSyncItemId = m.top.id
         m.subtitleSyncPanel.target = target
         return
     end if
@@ -1098,6 +1099,7 @@ sub readSubtitleSyncStatus()
     if isValid(m.subtitleSyncStatus) or isValid(m.subtitleSyncStatusTask) or not playsFromSilo() then return
     task = CreateObject("roSGNode", "SiloSubtitleSyncTask")
     task.request = "status"
+    task.context = subtitleSyncContext()
     task.observeField("update", "onSubtitleSyncStatus")
     m.subtitleSyncStatusTask = task
     task.control = "RUN"
@@ -1109,23 +1111,34 @@ sub onSubtitleSyncStatus()
     if isValid(update) and update.ok then m.subtitleSyncStatus = update.sync
 end sub
 
+' The server, account and profile the stream was planned with, so a title from another signed in Silo syncs there
+function subtitleSyncContext() as object
+    record = invalid
+    if m.controlSession <> "" then record = silo.PlaybackSessions()[m.controlSession]
+    if type(record) = "roAssociativeArray" and isValidAndNotEmpty(record.server)
+        return { server: record.server, account: record.account ?? "", profileId: record.profileId ?? "" }
+    end if
+    profileId = siloMap.IdOf(chainLookupReturn(m.global, "session.user.id", ""))
+    if isValid(m.itemServerData) then profileId = siloMap.IdOf(m.itemServerData.userId)
+    return { server: controlLaneKey(), account: silo.ProfileAccount(profileId), profileId: profileId }
+end function
+
 function selectedSubtitleItem() as dynamic
     if m.top.selectedSubtitle = SubtitleSelection.NONE then return invalid
-    for each item in m.top.fullSubtitleData ?? []
-        if item.Index = m.top.selectedSubtitle then return item
-    end for
-    return invalid
+    return trackMemory.StreamWithIndex(m.top.fullSubtitleData, m.top.selectedSubtitle)
 end function
 
 ' { fileId, key, index } of the picked track when Silo can sync it, else an empty one. The picker offers Sync to
 ' audio for it
 function subtitleSyncTarget() as object
+    ' A status read that failed as playback started is asked again, for the next time the picker opens
+    readSubtitleSyncStatus()
     if not isValid(m.subtitleSyncStatus) or not playsFromSilo() then return {}
     item = selectedSubtitleItem()
     if not isValid(item) then return {}
     sync = item.LookupCI("SiloSync")
     if type(sync) <> "roAssociativeArray" or not silo.CanSyncKey(m.subtitleSyncStatus, sync.key) then return {}
-    return { fileId: sync.fileId, key: sync.key, index: item.Index }
+    return { fileId: sync.fileId, key: sync.key, index: item.Index, context: subtitleSyncContext() }
 end function
 
 ' Silo serves the track with its new cue times, so it loads again
@@ -1164,6 +1177,11 @@ sub finishSubtitleSyncReload()
     if isStringEqual(m.top.state, MediaPlaybackState.PLAYING) and m.subtitleSyncReload.paused then m.top.control = VideoControl.PAUSE
     m.subtitleSyncReload = invalid
     m.subtitleSyncPanel.reloaded = true
+    ' The new stream brought the controls up, and the panel still open keeps the focus
+    if m.subtitleSyncPanel.visible
+        handleHideAction(false)
+        m.subtitleSyncPanel.setFocus(true)
+    end if
 end sub
 
 sub onSubtitleSyncNotice()
@@ -1561,6 +1579,7 @@ sub onPlaybackErrorDialogClosed(msg)
     sourceNode.unobserveField("buttonSelected")
     sourceNode.unobserveField("wasClosed")
 
+    m.subtitleSyncPanel.stop = true
     m.global.sceneManager.callFunc("popScene")
 end sub
 
@@ -2147,11 +2166,6 @@ sub onVideoContentLoaded(event as object)
     m.top.container = videoContent[0].container
     m.top.mediaSourceId = videoContent[0].mediaSourceId
     m.top.fullSubtitleData = videoContent[0].fullSubtitleData
-    ' A sync followed for the title before stays with it
-    if isValid(m.subtitleSyncItemId) and m.subtitleSyncItemId <> m.top.id
-        m.subtitleSyncPanel.stop = true
-        m.subtitleSyncItemId = invalid
-    end if
     readSubtitleSyncStatus()
     m.osd.hasSubtitles = isValidAndNotEmpty(m.top.fullSubtitleData)
     m.top.fullAudioData = videoContent[0].fullAudioData
@@ -3064,7 +3078,7 @@ sub onState()
         if wasPlaying and not m.scrubHold.active and pauseDescriptionAllowed()
             if m.osd.visible then handleHideAction(false)
         else if not isValid(m.chapterOverlay) and not isValid(m.episodeOverlay) and not isValid(m.castOverlay)
-            if not m.osd.visible and not wpHolding()
+            if not m.osd.visible and not wpHolding() and not m.subtitleSyncPanel.visible
                 showOSD()
             end if
         end if
@@ -3241,6 +3255,8 @@ sub onState()
         ' A retry that keeps its Silo session is still under way, and the stopped state that follows clears it
         if not isValid(m.liveChannel) and not m.suppressStopReport then ReportPlayback("stop")
         m.playReported = false
+        ' The title is over, so a sync still followed has nothing to reload
+        m.subtitleSyncPanel.stop = true
     end if
 
     feedLiveRecovery(state)
