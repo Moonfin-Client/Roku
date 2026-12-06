@@ -4,6 +4,7 @@ import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/seerrButtons.bs"
 import "pkg:/source/utils/seerrRequestRules.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
+import "pkg:/source/utils/themeChrome.bs"
 import "pkg:/source/utils/tvKeyboard.bs"
 
 ' Asking Seerr for a title, taking the ask back, answering open requests and reporting an issue,
@@ -18,6 +19,11 @@ end sub
 
 ' The detail screens hand over what they already fetched rather than asking again
 sub begin(action as string)
+    ' Silo's report needs no Seerr details, which Silo may not have for the title
+    if action = "seerrReportIssue" and HasSiloIssues()
+        ShowSiloReport()
+        return
+    end if
     details = m.top.details
     if not isValid(details) then return
 
@@ -108,7 +114,7 @@ function OpenSheet(kind as string, variant as string, title as string, padding a
     m.sheet.dialogTitle = title
     if isValid(padding) then m.sheet.bodyPadding = padding
     m.sheet.observeField("activated", "onSheetActivated")
-    m.sheet.observeField("closed", "CloseSheet")
+    m.sheet.observeField("closed", "onSheetClosed")
     m.sheetKind = kind
     m.top.getScene().appendChild(m.sheet)
     return m.sheet
@@ -131,6 +137,12 @@ sub CloseSheet()
     m.sheetKind = ""
 end sub
 
+' A report on its way stays open until Silo answers, so the viewer learns whether it went through
+sub onSheetClosed()
+    if m.sheetKind = "siloReport" and m.reportSending then return
+    CloseSheet()
+end sub
+
 sub onSheetActivated(event as object)
     id = event.getData()
     if m.sheetKind = "cancel"
@@ -141,6 +153,8 @@ sub onSheetActivated(event as object)
         ResolveRequest(id)
     else if m.sheetKind = "report"
         onReportAction(id)
+    else if m.sheetKind = "siloReport"
+        onSiloReportAction(id)
     end if
 end sub
 
@@ -328,6 +342,191 @@ sub onIssueReported(event as object)
     m.reportSending = false
     RenderReport()
 end sub
+
+' ===== Reporting an issue to Silo =====
+
+' Silo takes a report on the open item, in the categories it lists, and needs words only under
+' Other. Silo hands the report on to Seerr itself.
+function HasSiloIssues() as boolean
+    categories = chainLookupReturn(m.top.siloIssues, "categories", invalid)
+    return type(categories) = "roArray" and categories.count() > 0
+end function
+
+sub ShowSiloReport()
+    m.siloIssues = m.top.siloIssues
+    m.reportCategory = m.siloIssues.categories[0]
+    m.reportMessage = ""
+    m.reportSending = false
+    m.reportError = ""
+    ' The same report sent again, after a timeout say, keeps its id, so Silo files it once
+    m.reportSubmission = NewSubmissionId()
+    sheet = OpenSheet("siloReport", "core", tr("Report Issue"), invalid)
+    sheet.focusId = "category:" + m.reportCategory
+    RenderSiloReport()
+end sub
+
+function NewSubmissionId() as string
+    return LCase(CreateObject("roDeviceInfo").GetRandomUUID())
+end function
+
+function SiloIssueMax() as integer
+    return 2000
+end function
+
+' Silo's docs say a category the app doesn't know reads as Other
+function SiloCategoryLabel(category as string) as string
+    if category = "video" then return tr("Video")
+    if category = "audio" then return tr("Audio")
+    if category = "subtitles" then return tr("Subtitles")
+    if category = "metadata" then return tr("Details or artwork")
+    if category = "version" then return tr("Wrong version or edition")
+    return tr("Other")
+end function
+
+' Whether Silo passes a report in this category on to the issue tracker its admins use. No list
+' of categories means all of them
+function SiloSharedWithTracker(category as string) as boolean
+    if m.siloIssues.sharedWithTracker <> true then return false
+    only = m.siloIssues.trackerCategories
+    if type(only) <> "roArray" or only.count() = 0 then return true
+    for each one in only
+        if one = category then return true
+    end for
+    return false
+end function
+
+sub RenderSiloReport()
+    elements = []
+    for each category in m.siloIssues.categories
+        elements.push({ kind: "radio", id: "category:" + category, title: SiloCategoryLabel(category), selected: m.reportCategory = category })
+    end for
+    text = m.reportMessage.Trim()
+    required = m.reportCategory = "other"
+    tooLong = Len(text) > SiloIssueMax()
+    label = tr("Details (optional)")
+    if required then label = tr("What's wrong?")
+    elements.push({ kind: "label", text: label, size: 13, color: "#FFFFFFB3", gap: 16 })
+    elements.push({ kind: "field", id: "message", text: m.reportMessage, placeholder: label, gap: 8 })
+    hint = ""
+    if m.reportError <> ""
+        hint = m.reportError
+    else if tooLong
+        hint = Substitute(tr("Keep it under ^0 characters."), SiloIssueMax().ToStr())
+    else if required and text = ""
+        hint = tr("Describe the issue to report it under Other.")
+    end if
+    if hint <> ""
+        color = "#FFFFFFB3"
+        if m.reportError <> "" or tooLong then color = themeChrome.Token("error", "#EF4444")
+        elements.push({ kind: "label", text: hint, size: 13, color: color, wrap: true, gap: 8 })
+    end if
+    notice = tr("Only you and the admins can see your report.")
+    if SiloSharedWithTracker(m.reportCategory) then notice = tr("Only you and the admins can see your report in Silo. It's also sent, with your name, to the issue tracker the admins use.")
+    elements.push({ kind: "text", text: notice, gap: 16 })
+    canSend = not m.reportSending and not tooLong and (not required or text <> "")
+    elements.push({ kind: "buttons", gap: 20, items: [
+        { id: "cancel", label: tr("Cancel"), enabled: not m.reportSending },
+        { id: "submit", label: tr("Submit Report"), primary: true, busy: m.reportSending, enabled: canSend }
+    ] })
+    ShowSheet(elements)
+end sub
+
+sub onSiloReportAction(id as string)
+    ' Nothing changes while the report is on its way, so a retry sends what was sent
+    if m.reportSending then return
+    if Left(id, 9) = "category:"
+        category = Mid(id, 10)
+        if category <> m.reportCategory
+            m.reportCategory = category
+            m.reportSubmission = NewSubmissionId()
+            m.reportError = ""
+        end if
+        RenderSiloReport()
+    else if id = "message"
+        m.keyboard = tvKeyboard.Open(m.top.getScene(), { title: tr("Report Issue"), text: m.reportMessage })
+        m.keyboard.observeField("submitted", "onSiloReportMessage")
+        m.keyboard.observeField("cancelled", "onReportKeyboardClosed")
+    else if id = "cancel"
+        CloseSheet()
+    else if id = "submit"
+        SendSiloReport()
+    end if
+end sub
+
+sub onSiloReportMessage(event as object)
+    text = event.getRoSGNode().text
+    if text.Trim() <> m.reportMessage.Trim()
+        m.reportSubmission = NewSubmissionId()
+        m.reportError = ""
+    end if
+    m.reportMessage = text
+    onReportKeyboardClosed(event)
+    RenderSiloReport()
+end sub
+
+function SiloReportTarget() as object
+    target = m.top.siloTarget
+    if isValid(target) and isValidAndNotEmpty(target.contentId) then return target
+    kind = "movie"
+    if IsTv() then kind = "series"
+    return { kind: kind, contentId: toString(chainLookupReturn(m.top.details, "mediaInfo.jellyfinMediaId", "")) }
+end function
+
+sub SendSiloReport()
+    text = m.reportMessage.Trim()
+    if m.reportSending or Len(text) > SiloIssueMax() then return
+    if m.reportCategory = "other" and text = "" then return
+    target = SiloReportTarget()
+    if target.contentId = "" then return
+    m.reportSending = true
+    m.reportError = ""
+    RenderSiloReport()
+
+    m.issueTask = CreateObject("roSGNode", "SeerrAPITask")
+    m.issueTask.request = {
+        method: "POST",
+        endpoint: "/api/v1/issue/silo",
+        bodyJson: FormatJson({ submissionId: m.reportSubmission, kind: target.kind, contentId: target.contentId, category: m.reportCategory, description: text })
+    }
+    m.issueTask.observeField("response", "onSiloIssueReported")
+    m.issueTask.control = TaskControl.RUN
+end sub
+
+sub onSiloIssueReported(event as object)
+    response = event.getData()
+    if m.sheetKind <> "siloReport" then return
+    m.reportSending = false
+    if isValid(response) and response.success = true
+        CloseSheet()
+        showItemMenuToast(tr("Issue reported"))
+        return
+    end if
+    status = chainLookupReturn(response, "statusCode", 0)
+    code = chainLookupReturn(response, "code", "")
+    if status = 409 and code = "capability_disabled"
+        ' Reporting was turned off since the screen opened, so the button goes with the sheet
+        CloseSheet()
+        showItemMenuToast(tr("Issues are turned off on this server."))
+        m.top.requestCompleted = true
+        return
+    end if
+    m.reportError = SiloReportError(response)
+    RenderSiloReport()
+end sub
+
+' What the viewer is told when Silo turned a report down
+function SiloReportError(response as dynamic) as string
+    status = chainLookupReturn(response, "statusCode", 0)
+    if status = 404 then return tr("This title isn't available to you anymore.")
+    if status = 429
+        if isValidAndNotEmpty(chainLookupReturn(response, "retryAfter", "")) then return tr("You can't report more issues right now. Try again later.")
+        return tr("You have too many open issues. You can report more once some are resolved.")
+    end if
+    ' Anything else Silo refused, a duplicate open issue say, it explains in its own words
+    said = chainLookupReturn(response, "error", "")
+    if status > 0 and isValidAndNotEmpty(said) and said <> "Request failed" then return said
+    return tr("Couldn't report this issue. Try again.")
+end function
 
 ' ===== Moderating requests =====
 
