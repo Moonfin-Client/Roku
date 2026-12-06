@@ -22,6 +22,8 @@ npm run build        # out/Moonfin_Roku_v<version>.zip
 
 `npm run lint` runs the compiler without packaging, `npm run format` applies `bsfmt.json`, and `npm test` runs the server compatibility checks.
 
+To check the translation catalogs locally, run `npm run check:translations` with Qt 6's `lrelease` on your PATH. On Debian, install `qt6-l10n-tools` and run `LRELEASE=/usr/lib/qt6/bin/lrelease npm run check:translations`. The command compiles temporary copies with the legacy `defaultcodec` element removed. The Roku build continues to use the Weblate catalogs under `locale/`.
+
 ## Making changes
 
 - Match the surrounding code. `bsfmt.json` and `bslint.json` define the style (four-space indent, lowercase keywords, sorted imports). Run `npm run lint` before you push, the compiler has to come back clean for the build to pass.
