@@ -546,7 +546,6 @@ function testSiloCall(server as string, path as string, options = {} as object) 
     if m.testSiloCalls = invalid then m.testSiloCalls = []
     if m.testSiloAnswer = invalid and m.testSiloAnswers = invalid then return silo.Call(server, path, options)
     method = options.method ?? "GET"
-    if m.testSiloCalls = invalid then m.testSiloCalls = []
     m.testSiloCalls.Push({ server: server, path: path, method: method, account: options.account ?? "", profileId: options.profileId ?? "", body: options.body, headers: options.headers, query: options.query })
     if m.testSiloAnswers = invalid then return m.testSiloAnswer
     ' Scripted by "METHOD path"; a list answers in turn
@@ -610,7 +609,7 @@ sub testSiloIssueQueue()
     for each comment in thread.comments
         names.Push(comment.user.displayName + ": " + comment.message)
     end for
-    assertEqual(names.Join(" | "), "test4k: Wrong art | test: Looking", "The admin's thread holds the reporters' words and the replies, in order, without empty events")
+    assertEqual(names.Join(" | "), "test4k: Wrong art | Grandma:  | test: Looking", "The admin's thread holds every report and the replies, in order, without empty events")
     assertEqual(thread.createdBy.displayName, "test4k", "The first reporter stands as its author")
 
     m.testSiloAnswers["GET /api/v2/admin/issues/155"] = [testOk(detail), testOk(detail2), testOk(detail2)]
@@ -657,6 +656,23 @@ sub testSiloIssueQueue()
     m.testSiloCalls = []
     silo.SeerrAnswer({ server: r.server, account: "a2", profileId: "p-viewer", query: {}, method: "POST", body: { message: "Hi", trackerNoticeShown: true } }, ["issue", "900", "comment"])
     assertEqual(m.testSiloCalls[0].path + " " + m.testSiloCalls[0].body.tracker_disclosure_shown.ToStr(), "/api/v2/issues/900/comments true", "A viewer told of the tracker says so with the comment")
+
+    wordless = silo.MapSeerrIssue({ id: "901", status: "open", category: "audio", activity: [{ kind: "comment", author: "admin", author_name: "test", body: "Looking" }] }, false, { id: 4, displayName: "test4k" }, true)
+    assertEqual(wordless.comments[0].user.displayName + "|" + wordless.comments[0].message + "|" + wordless.comments[1].message, "test4k||Looking", "A report without words still heads its thread, so a reply isn't taken for it")
+
+    ' The thread says which route its id belongs to, whatever the admin check answers
+    m.siloSeerrAdmin = invalid
+    m.testSiloCalls = []
+    m.testSiloAnswers = {
+        "GET /api/v2/admin/requests/capabilities": { ok: false, status: 503, data: invalid, problem: invalid, retryAfter: "" },
+        "DELETE /api/v2/admin/issues/155": { ok: true, status: 204, data: invalid, problem: invalid, retryAfter: "" },
+        "GET /api/v2/admin/issues/155": testOk({ id: "155", status: "open", etag: "e3" })
+    }
+    gone = silo.SeerrAnswer({ server: r.server, account: "a1", profileId: "p-admin", query: { scope: "issue" }, method: "DELETE", body: invalid }, ["issue", "155"])
+    assertEqual(gone.status.ToStr() + " " + m.testSiloCalls[m.testSiloCalls.Count() - 1].path, "204 /api/v2/admin/issues/155", "A queue issue is deleted in the queue even when the admin check fails")
+    m.testSiloAnswers["POST /api/v2/issues/900/comments"] = testOk({})
+    commented = silo.SeerrAnswer({ server: r.server, account: "a2", profileId: "p-viewer", query: { scope: "report" }, method: "POST", body: { message: "x" } }, ["issue", "900", "comment"])
+    assertEqual(commented.status, 200, "A comment Silo took counts as sent though the issue can't be read again")
 
     m.siloSeerrAdmin = invalid
     m.siloSeerrKept = invalid
