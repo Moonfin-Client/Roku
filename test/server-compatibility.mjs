@@ -438,10 +438,12 @@ for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMappe
         const removeCall = 'answer = silo.Call(r.server, "/api/v2/requests/" + requestPath, { method: "DELETE"';
         assert.ok(text.includes(removeCall), 'The Silo Remove call is where the tests expect it');
         text = text.replace(removeCall, 'answer = testSiloCall(r.server, "/api/v2/requests/" + requestPath, { method: "DELETE"');
-        // Silo's issue status and report go to the same fake
-        const issueCall = 'silo.Call(r.server, "/api/v2/issues';
-        assert.equal(text.split(issueCall).length - 1, 2, 'The Silo issue calls are where the tests expect them');
-        text = text.split(issueCall).join('testSiloCall(r.server, "/api/v2/issues');
+        // Every other Silo call here can be scripted too (testSiloCall falls back to silo.Call when
+        // nothing is), and an issue poster's title read goes to a fake
+        text = text.split('silo.Call(').join('testSiloCall(');
+        const posterRead = 'item = silo.GetItem(r, id)';
+        assert.ok(text.includes(posterRead), 'The issue poster read is where the tests expect it');
+        text = text.replace(posterRead, 'item = testSiloGetItem(r, id)');
     }
     source += '\n' + text;
 }

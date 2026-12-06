@@ -11914,5 +11914,40 @@
         <extracomment>A report didn&apos;t go through</extracomment>
         <translation>Couldn&apos;t report this issue. Try again.</translation>
     </message>
+    <message>
+        <source>Dismissed</source>
+        <extracomment>A Silo issue closed without a fix</extracomment>
+        <translation>Dismissed</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <extracomment>How many accounts reported the same Silo issue, ^0 is the number</extracomment>
+        <translation>^0 reports</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <extracomment>Opens the keyboard to write in an issue&apos;s thread</extracomment>
+        <translation>Add Comment</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <extracomment>Takes back the viewer&apos;s own report of a Silo issue</extracomment>
+        <translation>Withdraw Report</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <extracomment>Keyboard title for a Silo admin&apos;s reply to an issue</extracomment>
+        <translation>Reply to everyone who reported this</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <extracomment>Keyboard title when Silo shares the comment with an issue tracker</extracomment>
+        <translation>Add a comment (also sent to the issue tracker)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <extracomment>A comment on an issue didn&apos;t go through</extracomment>
+        <translation>Couldn&apos;t send your comment.</translation>
+    </message>
 </context>
 </TS>
