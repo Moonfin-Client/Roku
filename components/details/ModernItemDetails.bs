@@ -35,7 +35,6 @@ import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/MediaStreamType.bs"
-import "pkg:/source/enums/PlaybackMethod.bs"
 import "pkg:/source/enums/String.bs"
 import "pkg:/source/enums/SubtitleSelection.bs"
 import "pkg:/source/enums/TaskControl.bs"
@@ -97,9 +96,12 @@ const SORT_PILL_HEIGHT = 50
 const SORT_PILL_GAP = 20
 
 sub init()
+    ' A details screen reads settings many times as it's drawn, and only a few are ever open at once,
+    ' so each keeps a session copy (see sessionNow)
+    m.keepsSessionCopy = true
     observeUserData()
     m.top.observeField("seerrButtonsStale", "onSeerrButtonsStale")
-    m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
+    resetForcedTranscode()
     m.performRotationCheck = true
 
     m.container = m.top.findNode("container")
@@ -292,11 +294,11 @@ sub sizeHeroFonts()
 end sub
 
 function getExpandedTabsSetting() as boolean
-    return moonfinPlugin.ParseBoolSetting(chainLookupReturn(m.global.session, "user.settings.`ui.itemdetail.expandedTabs`", true), true)
+    return moonfinPlugin.ParseBoolSetting(chainLookupReturn(sessionNow(), "user.settings.`ui.itemdetail.expandedTabs`", true), true)
 end function
 
 function getUseSeriesThumbnailsSetting() as boolean
-    return moonfinPlugin.ParseBoolSetting(chainLookupReturn(m.global.session, "user.settings.`ui.itemdetail.useSeriesThumbnails`", false), false)
+    return moonfinPlugin.ParseBoolSetting(chainLookupReturn(sessionNow(), "user.settings.`ui.itemdetail.useSeriesThumbnails`", false), false)
 end function
 
 ' The extras loader flips hasItems before the rows finish building, so build
@@ -835,14 +837,23 @@ sub populateEpisodeRowGrid()
     if not isValid(m.seasonEpisodes) then return
     currentId = ""
     if isEpisode() and isValid(m.top.itemContent) then currentId = m.top.itemContent.id
-    gridContent = CreateObject("roSGNode", "ContentNode")
-    gridContent.addFields({ modernRows: true, currentId: currentId })
     currentIndex = 0
-    for each ep in m.seasonEpisodes
-        if currentId <> "" and isStringEqual(chainLookupReturn(ep, "json.Id", ""), currentId) then currentIndex = gridContent.getChildCount()
-        gridContent.appendChild(ep)
+    holder = invalid
+    for i = 0 to m.seasonEpisodes.count() - 1
+        ep = m.seasonEpisodes[i]
+        if currentId <> "" and isStringEqual(chainLookupReturn(ep, "json.Id", ""), currentId) then currentIndex = i
+        if not isValid(holder) then holder = ep.getParent()
     end for
-    m.episodeRowGrid.content = gridContent
+
+    ' Like a section's grid, the season's row comes off the hidden extras list before its episodes
+    ' move over, and a grid already listing the season keeps it
+    if not (isValid(holder) and holder.isSameNode(m.episodeRowGrid.content))
+        if isValid(holder) and isValid(m.extrasGrid.content) then m.extrasGrid.content.removeChild(holder)
+        gridContent = CreateObject("roSGNode", "ContentNode")
+        gridContent.addFields({ modernRows: true, currentId: currentId })
+        gridContent.appendChildren(m.seasonEpisodes)
+        m.episodeRowGrid.content = gridContent
+    end if
     m.episodeRowGrid.jumpToItem = currentIndex
 end sub
 
@@ -1115,7 +1126,7 @@ sub onTabSelected()
         m.artistAlbumGrid.visible = true
         m.activeGrid = m.artistAlbumGrid
     else if tabDef.kind = "collections"
-        m.collectionRows.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
+        m.collectionRows.focusBitmapBlendColor = chainLookupReturn(sessionNow(), "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
         m.collectionRows.content = m.collectionContent
         m.collectionRows.visible = true
         m.activeGrid = m.collectionRows
@@ -1149,7 +1160,7 @@ sub showSectionGrid(index as integer)
     cardH = size[1]
     spacing = 30
 
-    m.tabGrid.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
+    m.tabGrid.focusBitmapBlendColor = chainLookupReturn(sessionNow(), "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
 
     cols = int(1728 / (cardW + spacing))
     if cols < 1 then cols = 1
@@ -1184,10 +1195,11 @@ end sub
 sub populateCastGrid(index as integer)
     if index < 0 or index >= m.sectionItems.count() then return
 
+    ' Like a section's grid, the row comes off the hidden extras list before its people move over
+    items = m.sectionItems[index]
+    if items.count() > 0 and isValid(m.extrasGrid.content) then m.extrasGrid.content.removeChild(items[0].getParent())
     content = CreateObject("roSGNode", "ContentNode")
-    for each person in m.sectionItems[index]
-        content.appendChild(person)
-    end for
+    content.appendChildren(items)
     m.castGrid.content = content
 end sub
 
@@ -2000,7 +2012,6 @@ end sub
 ' builds the rows in one pass, the modern one creates each node as it goes
 sub appendButtonNode(config as object)
     buttonGroup = detailButtons.createModernButton(config, m.buttonGroups.count())
-    buttonGroup.observeField("focusedChild", "onButtonFocusChanged")
     m.buttonRow.appendChild(buttonGroup)
     m.buttonGroups.push(buttonGroup)
 end sub
