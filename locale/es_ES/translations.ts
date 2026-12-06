@@ -18,7 +18,7 @@
     </message>
     <message>
         <source>Ends at %1</source>
-        <translation>Termina en %1</translation>
+        <translation>Termina a las %1</translation>
     </message>
     <message>
         <source>Enter Configuration</source>
@@ -2044,12 +2044,12 @@
     </message>
     <message>
         <source>Item Count</source>
-        <translation>Conteo de elementos</translation>
+        <translation>Recuento de Elementos</translation>
         <extracomment>UI -&gt; Media Grid -&gt; Item Count in user setting screen.</extracomment>
     </message>
     <message>
         <source>Show item count in the library and index of selected item.</source>
-        <translation>Mostrar el conteo de elementos en la biblioteca y en el índice del elemento seleccionado.</translation>
+        <translation>Muestra el número de elementos en la biblioteca y el índice del elemento seleccionado.</translation>
         <extracomment>Description for option in Setting Screen</extracomment>
     </message>
     <message>
@@ -4726,7 +4726,7 @@
     </message>
     <message>
         <source>Ends in {time}</source>
-        <translation>Termina en {time}</translation>
+        <translation>Termina a las {time}</translation>
     </message>
     <message>
         <source>Settings Sync</source>
@@ -5806,7 +5806,7 @@
     </message>
     <message>
         <source>Loading Stream...</source>
-        <translation>Cargando transmisión...</translation>
+        <translation>Cargando Transmisión...</translation>
     </message>
     <message>
         <source>Lunar New Year</source>
@@ -6686,7 +6686,7 @@
     </message>
     <message>
         <source>Hide Unwatched Count</source>
-        <translation>Ocultar conteo de no vistos</translation>
+        <translation>Ocultar el recuento de No vistos</translation>
     </message>
     <message>
         <source>Run Setup Again</source>
