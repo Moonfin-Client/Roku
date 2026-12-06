@@ -654,6 +654,263 @@ namespace silo
         return { pageInfo: { pages: pages, pageSize: take, results: known, page: pageAt }, results: results }
     end function
 
+    ' ---- Issues, in Seerr's shape, for the Issues tab
+    ' A viewer sees the reports they made (/issues) and acts on them as the reporter; Silo's admin sees
+    ' the queue (/admin/issues), where one issue gathers every account's report of the same problem.
+    ' Silo's issue ids are text, kept whole the way request ids are
+
+    function SeerrIssueTypeOf(category as dynamic) as integer
+        if category = "video" then return 1
+        if category = "audio" then return 2
+        if category = "subtitles" then return 3
+        return 4
+    end function
+
+    function SeerrPositive(value as dynamic) as integer
+        if siloMap.IsNumber(value) and value > 0 then return Int(value)
+        return 0
+    end function
+
+    ' The viewer as an issue's author: the account, as the requests user is
+    function SeerrIssueMe(r as object) as object
+        account = silo.SeerrGetKept(r, "/account/me", 600)
+        me = { id: 0 }
+        if account.id <> invalid then me.id = account.id.ToStr().ToInt()
+        if isValidAndNotEmpty(account.username) then me.displayName = account.username.ToStr()
+        return me
+    end function
+
+    ' Admins, the tracker and Silo itself write under a name without an account here. One with no
+    ' name stays unnamed, which the thread shows as Unknown
+    function SeerrIssueAuthor(name as dynamic) as object
+        if isString(name) and name <> "" then return { id: silo.StableId(name), displayName: name }
+        return { id: 0 }
+    end function
+
+    function MapSeerrIssue(raw as object, queue as boolean, me as object, commentsSupported as boolean) as object
+        target = raw.target
+        if type(target) <> "roAssociativeArray" then target = {}
+        kind = (target.kind ?? "").ToStr()
+        mediaType = "tv"
+        if kind = "movie" then mediaType = "movie"
+        contentId = siloMap.IdOf(target.content_id)
+        ' A season or episode shows its series' poster
+        posterId = contentId
+        if (kind = "season" or kind = "episode") and siloMap.IdOf(target.series_id) <> "" then posterId = siloMap.IdOf(target.series_id)
+        media = { id: 0, mediaType: mediaType, jellyfinMediaId: contentId, siloPosterId: posterId }
+        if isString(target.title)
+            if mediaType = "movie" then media.title = target.title else media.name = target.title
+        end if
+        comments = []
+        if queue
+            for each report in silo.SeerrList(raw.reports)
+                if type(report) = "roAssociativeArray" and isValidAndNotEmpty(report.description) then comments.Push({ user: silo.SeerrIssueAuthor(report.reporter_name), message: report.description.ToStr(), createdAt: report.created_at })
+            end for
+        else if isValidAndNotEmpty(raw.description)
+            comments.Push({ user: me, message: raw.description.ToStr(), createdAt: raw.created_at })
+        end if
+        for each event in silo.SeerrList(raw.activity)
+            if type(event) = "roAssociativeArray" and isValidAndNotEmpty(event.body)
+                author = silo.SeerrIssueAuthor(event.author_name)
+                if event.author = "you" then author = me
+                comments.Push({ user: author, message: event.body.ToStr(), createdAt: event.created_at })
+            end if
+        end for
+        ' An admin's view interleaves the reports with the replies
+        if queue then comments.SortBy("createdAt")
+        for i = 0 to comments.Count() - 1
+            comments[i].id = i + 1
+        end for
+        createdBy = me
+        if queue
+            createdBy = invalid
+            first = silo.SeerrList(raw.reports)[0]
+            if type(first) = "roAssociativeArray" then createdBy = { id: (first.user_id ?? "0").ToStr().ToInt(), displayName: first.reporter_name }
+        end if
+        status = 2
+        if raw.status = "open" then status = 1
+        scope = "report"
+        if queue then scope = "issue"
+        return {
+            id: silo.RequestNumber(raw.id),
+            issueType: silo.SeerrIssueTypeOf(raw.category),
+            category: raw.category,
+            status: status,
+            dismissed: raw.status = "dismissed",
+            problemSeason: silo.SeerrPositive(target.season_number),
+            problemEpisode: silo.SeerrPositive(target.episode_number),
+            media: media,
+            createdBy: createdBy,
+            comments: comments,
+            createdAt: raw.created_at,
+            updatedAt: raw.updated_at,
+            siloScope: scope,
+            ' A report on a title the viewer can't open anymore: Silo only lets it be withdrawn
+            receipt: not queue and raw.receipt = true,
+            reportCount: silo.SeerrPositive(raw.report_count),
+            commentsClosed: not queue and not commentsSupported,
+            commentsSharedWithTracker: not queue and raw.comments_shared_with_tracker = true
+        }
+    end function
+
+    ' Silo's pictures are signed addresses learned when a title is read, so each title on the page is
+    ' read once for its poster
+    sub AddIssuePosters(r as object, issues as object)
+        posters = {}
+        for each issue in issues
+            id = issue.media.siloPosterId
+            if isValidAndNotEmpty(id)
+                if not posters.DoesExist(id)
+                    posters[id] = ""
+                    item = silo.GetItem(r, id)
+                    if type(item) = "roAssociativeArray" and type(item.ImageTags) = "roAssociativeArray" and isString(item.ImageTags.Primary) then posters[id] = silo.ResolveUrl(r.server, item.ImageTags.Primary)
+                end if
+                if posters[id] <> "" then issue.media.posterPath = posters[id]
+            end if
+        end for
+    end sub
+
+    ' Reads Silo's cursor pages until count issues are in hand, as ReadSeerrRequests does
+    function ReadSeerrIssues(r as object, path as string, query as object, count as integer, filter as string, queue as boolean, me as object, commentsSupported as boolean) as object
+        out = []
+        cursor = ""
+        more = true
+        guard = 0
+        while more and out.Count() < count and guard < 40
+            guard++
+            sent = {}
+            sent.Append(query)
+            sent.limit = 50
+            if cursor <> "" then sent.cursor = cursor
+            answer = silo.Call(r.server, "/api/v2" + path, { account: r.account, profileId: r.profileId, query: sent })
+            if not answer.ok then return { issues: out, more: false, failed: answer }
+            body = answer.data
+            if type(body) <> "roAssociativeArray" then body = {}
+            items = silo.SeerrList(body.items)
+            for each item in items
+                if type(item) = "roAssociativeArray"
+                    issue = silo.MapSeerrIssue(item, queue, me, commentsSupported)
+                    ' Resolved holds the dismissed ones too
+                    if filter <> "resolved" or issue.status <> 1 then out.Push(issue)
+                end if
+            end for
+            cursor = ""
+            if type(body.page) = "roAssociativeArray" and isValidAndNotEmpty(body.page.next_cursor) then cursor = body.page.next_cursor
+            more = cursor <> "" and items.Count() > 0
+        end while
+        return { issues: out, more: more, failed: invalid }
+    end function
+
+    function SeerrIssues(r as object, q as object) as object
+        take = (q.take ?? "20").ToInt()
+        skip = (q.skip ?? "0").ToInt()
+        filter = q.filter ?? ""
+        state = silo.IssueState(r)
+        ' A status that can't be read fails the list, so it doesn't pass for an empty one
+        if state = invalid then return silo.StatusOnly(502)
+        found = { issues: [], more: false, failed: invalid }
+        queue = state.available and silo.SeerrIsAdmin(r)
+        if queue or state.allowed
+            query = {}
+            if filter = "open" then query.status = "open"
+            path = "/issues"
+            if queue then path = "/admin/issues"
+            found = silo.ReadSeerrIssues(r, path, query, skip + take, filter, queue, silo.SeerrIssueMe(r), state.commentsSupported)
+            if found.failed <> invalid and found.failed.status <> 409 then return silo.Refused(found.failed)
+        end if
+        results = silo.Slice(found.issues, skip, take).Items
+        silo.AddIssuePosters(r, results)
+        known = found.issues.Count()
+        if found.more then known++
+        pages = 1
+        if take > 0 then pages = Int((known + take - 1) / take)
+        pageAt = 1
+        if take > 0 then pageAt = Int(skip / take) + 1
+        return silo.Ok({ pageInfo: { pages: pages, pageSize: take, results: known, page: pageAt }, results: results })
+    end function
+
+    ' The badge counts what's open in the admin's queue. A viewer's own reports have no count
+    function SeerrIssueCount(r as object) as object
+        if not silo.SeerrIsAdmin(r) then return {}
+        answer = silo.Call(r.server, "/api/v2/admin/issues/counts", { account: r.account, profileId: r.profileId })
+        d = answer.data
+        if not answer.ok or type(d) <> "roAssociativeArray" or d.enabled = false then return {}
+        openCount = silo.SeerrPositive(d.open)
+        closed = silo.SeerrPositive(d.resolved) + silo.SeerrPositive(d.dismissed)
+        return { total: openCount + closed, open: openCount, closed: closed }
+    end function
+
+    ' One issue as the thread shows it, the admin's from the queue with its etag
+    function ReadSeerrIssue(r as object, path as string, queue as boolean) as object
+        answer = silo.Call(r.server, path, { account: r.account, profileId: r.profileId })
+        if not answer.ok or type(answer.data) <> "roAssociativeArray" then return { answer: answer, issue: invalid, etag: "" }
+        commentsSupported = true
+        if not queue
+            state = silo.IssueState(r)
+            commentsSupported = state <> invalid and state.commentsSupported
+        end if
+        return { answer: answer, issue: silo.MapSeerrIssue(answer.data, queue, silo.SeerrIssueMe(r), commentsSupported), etag: (answer.data.etag ?? "").ToStr() }
+    end function
+
+    ' An admin's status change and delete name the etag the issue was read with. Silo raises it with
+    ' every comment, reply and joined report and answers 412 when it moved, so the issue is read
+    ' again and the change tried once more
+    function SeerrIssueGuarded(r as object, path as string, method as string, body as dynamic) as object
+        answer = invalid
+        for attempt = 1 to 2
+            read = silo.ReadSeerrIssue(r, path, true)
+            if read.issue = invalid then return read.answer
+            options = { method: method, account: r.account, profileId: r.profileId, headers: { "If-Match": read.etag } }
+            if body <> invalid then options.body = body
+            answer = silo.Call(r.server, path, options)
+            if answer.status <> 412 then return answer
+        end for
+        return answer
+    end function
+
+    ' The thread's comment, status change and delete. id is Silo's issue id (a report's, for a viewer)
+    function SeerrIssueAction(r as object, id as string, action as string) as object
+        queue = silo.SeerrIsAdmin(r)
+        path = "/api/v2/issues/" + id.EncodeUriComponent()
+        if queue then path = "/api/v2/admin/issues/" + id.EncodeUriComponent()
+        verb = r.method
+        answer = invalid
+        if verb = "DELETE"
+            if queue
+                answer = silo.SeerrIssueGuarded(r, path, "DELETE", invalid)
+            else
+                answer = silo.Call(r.server, path, { method: "DELETE", account: r.account, profileId: r.profileId })
+            end if
+            ' Already gone is what was asked for
+            if answer.ok or answer.status = 404 then return silo.NoContent()
+            return silo.Refused(answer)
+        end if
+        if verb = "POST" and action = "comment"
+            body = r.body
+            if type(body) <> "roAssociativeArray" then body = {}
+            sent = { body: (body.message ?? "").ToStr() }
+            ' Older Silos refuse the field, so it goes only when the viewer was told
+            if not queue and body.trackerNoticeShown = true then sent.tracker_disclosure_shown = true
+            suffix = "/comments"
+            if queue then suffix = "/replies"
+            answer = silo.Call(r.server, path + suffix, { method: "POST", body: sent, account: r.account, profileId: r.profileId })
+        else if verb = "POST" and (action = "resolved" or action = "open")
+            if queue
+                status = "resolved"
+                if action = "open" then status = "open"
+                answer = silo.SeerrIssueGuarded(r, path, "PATCH", { status: status })
+            else
+                suffix = "/resolve"
+                if action = "open" then suffix = "/reopen"
+                answer = silo.Call(r.server, path + suffix, { method: "POST", body: {}, account: r.account, profileId: r.profileId })
+            end if
+        end if
+        if answer <> invalid and not answer.ok then return silo.Refused(answer)
+        read = silo.ReadSeerrIssue(r, path, queue)
+        if read.issue = invalid then return silo.Refused(read.answer)
+        return silo.Ok(read.issue)
+    end function
+
     ' Silo's create takes the title and artwork, which Seerr looks up itself, so the detail is read
     ' first. Silo has no 4K requests or per-request server choice, so those are left out
     function SeerrCreateRequest(r as object, body as dynamic) as object
@@ -707,23 +964,25 @@ namespace silo
         return silo.Ok(answer.data ?? {})
     end function
 
-    ' Silo's media issues: whether this viewer may report one and in which categories, or invalid
-    ' when reporting is off, turned down for the viewer, or missing on an older Silo. Each detail
-    ' screen asks on a task of its own, as the other clients ask with each page
-    function IssueStatus(r as object) as dynamic
+    ' Silo's media issues as /issues/status tells them: whether they're on, whether this viewer may
+    ' report one and in which categories, and whether comments are open. Invalid when Silo has no
+    ' issues (404) or the status can't be read. Each screen asks on a task of its own, as the other
+    ' clients ask with each page
+    function IssueState(r as object) as dynamic
         answer = silo.Call(r.server, "/api/v2/issues/status", { account: r.account, profileId: r.profileId })
         d = answer.data
-        if not answer.ok or type(d) <> "roAssociativeArray" or d.allowed <> true then return invalid
+        if answer.status = 409 then return { available: false, allowed: false, categories: [], commentsSupported: false, sharedWithTracker: false, trackerCategories: [] }
+        if not answer.ok or type(d) <> "roAssociativeArray" then return invalid
         categories = []
         for each category in silo.SeerrList(d.categories)
             if isString(category) and category <> "" then categories.Push(category)
         end for
-        if categories.Count() = 0 then return invalid
         tracked = []
         for each category in silo.SeerrList(d.tracker_categories)
             if isString(category) then tracked.Push(category)
         end for
-        return { categories: categories, sharedWithTracker: d.shared_with_tracker = true, trackerCategories: tracked }
+        available = d.state = "available"
+        return { available: available, allowed: available and d.allowed = true and categories.Count() > 0, categories: categories, commentsSupported: d.comments_supported = true, sharedWithTracker: d.shared_with_tracker = true, trackerCategories: tracked }
     end function
 
     ' Files a report with Silo about one library item. The body is the app's own, not Seerr's:
@@ -839,10 +1098,15 @@ namespace silo
             ' The app's own routes for Silo's reports, which Seerr doesn't have
             if LCase(second) = "silo"
                 if verb = "POST" then return silo.SeerrReportIssue(r, r.body)
-                return silo.Ok(silo.IssueStatus(r) ?? {})
+                state = silo.IssueState(r)
+                if state = invalid then return silo.Ok({})
+                ' The Issues tab also needs to know whether the viewer gets Silo's admin queue
+                if q.admin = "1" and state.available then state.admin = silo.SeerrIsAdmin(r)
+                return silo.Ok(state)
             end if
-            if LCase(second) = "count" then return silo.Ok({})
-            return silo.Ok({ pageInfo: { pages: 0, pageSize: 20, results: 0, page: 1 }, results: [] })
+            if LCase(second) = "count" then return silo.Ok(silo.SeerrIssueCount(r))
+            if second = "" then return silo.SeerrIssues(r, q)
+            return silo.SeerrIssueAction(r, second, third)
         end if
         if first = "person" and second <> ""
             if third = "combined_credits" then return silo.Ok(silo.SeerrPersonCredits(r, second))
