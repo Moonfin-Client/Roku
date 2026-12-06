@@ -39,7 +39,8 @@ sub showThread()
 
     m.detailTask.request = {
         method: "GET",
-        endpoint: `/api/v1/issue/${issueId.toStr()}`
+        endpoint: `/api/v1/issue/${issueId.toStr()}`,
+        queryParams: siloScopeParams()
     }
     m.detailTask.unobserveField("response")
     m.detailTask.observeField("response", "onIssueLoaded")
@@ -188,6 +189,20 @@ function commentTitle() as string
     return tr("Add Comment")
 end function
 
+' Silo's issue routes are told whether the id is a queue issue or the viewer's report
+function siloScopeParams() as object
+    scope = chainLookupReturn(m.top.issue, "siloScope", "")
+    if isValidAndNotEmpty(scope) then return { scope: scope }
+    return {}
+end function
+
+' Whether the viewer was told the comment goes to the tracker is Silo's alone, never sent to Seerr
+function commentBody(message as string) as object
+    body = { message: message }
+    if isValid(m.top.issue.siloScope) then body.trackerNoticeShown = m.top.issue.commentsSharedWithTracker = true
+    return body
+end function
+
 sub openComment()
     m.keyboard = tvKeyboard.Open(m.top.getScene(), { title: commentTitle(), text: "" })
     m.keyboard.observeField("submitted", "onCommentWritten")
@@ -211,7 +226,8 @@ sub onCommentWritten(event as object)
     m.actionTask.request = {
         method: "POST",
         endpoint: `/api/v1/issue/${issueId.toStr()}/comment`,
-        bodyJson: FormatJson({ message: message, trackerNoticeShown: m.top.issue.commentsSharedWithTracker = true })
+        bodyJson: FormatJson(commentBody(message)),
+        queryParams: siloScopeParams()
     }
     m.actionTask.unobserveField("response")
     m.actionTask.observeField("response", "onActionDone")
@@ -228,7 +244,8 @@ sub toggleStatus()
     startLoadingSpinner()
     m.actionTask.request = {
         method: "POST",
-        endpoint: `/api/v1/issue/${issueId.toStr()}/${resolved ? "open" : "resolved"}`
+        endpoint: `/api/v1/issue/${issueId.toStr()}/${resolved ? "open" : "resolved"}`,
+        queryParams: siloScopeParams()
     }
     m.actionTask.unobserveField("response")
     m.actionTask.observeField("response", "onActionDone")
@@ -250,7 +267,8 @@ sub confirmDelete(index as integer)
     startLoadingSpinner()
     m.actionTask.request = {
         method: "DELETE",
-        endpoint: `/api/v1/issue/${issueId.toStr()}`
+        endpoint: `/api/v1/issue/${issueId.toStr()}`,
+        queryParams: siloScopeParams()
     }
     m.actionTask.unobserveField("response")
     m.actionTask.observeField("response", "onActionDone")
@@ -285,8 +303,21 @@ sub onActionDone(event as object)
     end if
 
     m.top.issue = issue
-    rebuild(m.rowMenu.itemFocused)
+    rebuild(focusAfter(m.pendingAction))
 end sub
+
+' After a comment the new entry pushes Add Comment down, so focus goes back to it
+function focusAfter(action as string) as integer
+    if action = "comment"
+        issue = m.top.issue
+        comments = chainLookupReturn(issue, "comments", invalid)
+        count = 0
+        if type(comments) = "roArray" then count = comments.count()
+        ' The headline, then each comment
+        return 1 + count
+    end if
+    return m.rowMenu.itemFocused
+end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
