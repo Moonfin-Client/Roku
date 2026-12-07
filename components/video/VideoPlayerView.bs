@@ -3600,8 +3600,21 @@ function liveHoldback() as float
     return LIVE_HOLDBACK_SECONDS
 end function
 
-' The window grows as the stream does, and the controls show it once there's a minute to rewind
+' Notes this stream's live point from the first position the player reports while it plays, measured
+' against its duration. A report with no duration or position yet, or one while it buffers, is left
+' for the next.
+sub noteLivePoint()
+    startup = m.liveStartup
+    if not isValid(startup) or isValid(startup.holdback) then return
+    if not isStringEqual(m.top.state, MediaPlaybackState.PLAYING) then return
+    if m.top.duration <= 0 or m.top.position <= 0 then return
+    startup.holdback = liveWindow.HoldbackAt(m.top.duration, m.top.position)
+end sub
+
+' The window grows as the stream does, and the controls show it once there's a minute to rewind. Its
+' edge moves to the live point the moment that is noted, before any seek can use the old one.
 sub updateLiveWindow()
+    noteLivePoint()
     m.liveWindow = liveWindow.WindowFor(m.top.duration, liveHoldback())
     m.osd.liveWindow = m.liveWindow
     m.osd.liveRewind = isValid(m.liveWindow)
@@ -4441,6 +4454,10 @@ sub onLiveStreamLoaded(load as string)
     m.liveSession = playbackReportParams()
     ' Each stream gets its own first 30s, one go back in them, and its own live point
     m.liveStartup = { playedAt: invalid, done: false, holdback: invalid }
+    ' The last stream's window is not this one's, so nothing seeks by it until this one reports
+    m.liveWindow = invalid
+    m.osd.liveWindow = invalid
+    m.osd.liveRewind = false
     hideLiveFailedCard()
     if not isValid(m.liveRecovery) then m.liveRecovery = liveRecovery.Create()
     m.liveRecovery.directPlay = not m.isTranscoded
@@ -4489,17 +4506,13 @@ end sub
 ' the channel airs, so a slow start runs it dry. The first stall in its first 30s of play goes back
 ' just far enough for a cushion, and never forward. A TS stream has no duration to go back in. A
 ' rewind window opens only after a minute, so no seek of the viewer's can be the buffering here, and
-' a pause ends the watch since the seek Unpause Rewind makes on resume buffers too. Where Roku first
-' plays the stream is its live point, which the rewind window ends at (liveHoldback).
+' a pause ends the watch since the seek Unpause Rewind makes on resume buffers too.
 sub rewindStartupStall(state as string, now as integer)
     startup = m.liveStartup
     if not isValid(startup) then return
     if state = MediaPlaybackState.PAUSED then startup.done = true
     if state = MediaPlaybackState.PLAYING
-        if startup.playedAt = invalid
-            startup.playedAt = now
-            startup.holdback = liveWindow.HoldbackAt(m.top.duration, m.top.position)
-        end if
+        if startup.playedAt = invalid then startup.playedAt = now
         return
     end if
     if startup.done or state <> MediaPlaybackState.BUFFERING or m.liveLastState <> MediaPlaybackState.PLAYING or m.top.duration <= 0 then return
