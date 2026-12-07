@@ -76,6 +76,7 @@ const selections = {
     'source/utils/libraryOrder.bs': null,
     'source/utils/detailSectionLayout.bs': null,
     'source/utils/originalTitle.bs': null,
+    'source/utils/kidsMode.bs': null,
     'source/utils/mediaDescription.bs': null,
     'source/utils/trackLabels.bs': null,
     'source/utils/fileFacts.bs': null,
@@ -289,7 +290,9 @@ source += '\nnamespace settingsSync\n' + settingsSyncFile.match(/^    const .+$/
 for (const name of ['SubtitleModes', 'MediaBarSource', 'NavStyle', 'NavbarPosition', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue', 'VisualThemeId', 'VisualThemeName', 'GetMappings', 'FindMappingByRokuKey', 'StoredValue', 'IsSyncEnabled', 'PreparePush', 'LayoutKeys', 'LayoutChanges', 'LayoutValue', 'LayoutSnapshot', 'LayoutPush']) {
     source += '\n' + settingsSyncFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'))[0];
 }
-source += '\n' + settingsSyncFile.match(/^    sub ShowPickedTheme\([^]*?^    end sub/m)[0];
+for (const name of ['ShowPickedTheme', 'SeedDescriptionSwitches']) {
+    source += '\n' + settingsSyncFile.match(new RegExp(`^    sub ${name}\\([^]*?^    end sub`, 'm'))[0];
+}
 source += '\nend namespace\n';
 source += '\n' + await readFile('test/settings-sync-values.bs', 'utf8');
 // The shared theme fixtures and the built in themes, handed to the theme test as text since it can't read files

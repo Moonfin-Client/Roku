@@ -7191,6 +7191,54 @@
         <translation>Hide the movie or episode descriptive text.</translation>
     </message>
     <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Toggle Media Description Visibility</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Hide media descriptions from various detail pages.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Movie Pages</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Hide descriptions on movie detail pages</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Show Pages</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Hide descriptions on TV show detail pages</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Season Pages</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Hide descriptions on season detail pages</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Episode Pages</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Hide descriptions on episode detail pages, season episode lists, and player drawer</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Collection Pages</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Hide descriptions on collection and box set pages</translation>
+    </message>
+    <message>
         <source>Home Screen Backdrop</source>
         <translation>Home Screen Backdrop</translation>
     </message>
