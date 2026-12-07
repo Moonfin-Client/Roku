@@ -129,7 +129,6 @@ function APIRequest(url as string, params = {} as object) as dynamic
     req.setUrl(full_url)
     req.AddHeader("Accept", "application/json")
     req = authRequest(req)
-    if isMoonbasePath(url) then req.AddHeader("User-Agent", moonbaseUserAgent())
     ' SSL cert
     if LCase(full_url).left(8) = "https://"
         setCertificateAuthority(req)
@@ -562,10 +561,18 @@ function getAuthHeaderContext() as object
 end function
 
 ' Silo's proxy hands Moonbase only the User-Agent of a request, so every Moonbase request names
-' the client in it the way Moonfin-Core does: Mozilla/5.0 (compatible; Moonfin/<ver>; <device>; Roku)
+' the client in it the way Moonfin-Core does: Mozilla/5.0 (compatible; Moonfin/<ver>; <device>; Roku).
+' The transports call this once the URL is set; other requests keep Roku's own User-Agent
+sub addMoonbaseUserAgent(req as object)
+    if isMoonbaseUrl(req.GetUrl()) then req.AddHeader("User-Agent", moonbaseUserAgent())
+end sub
+
+' Version and model don't change while the app runs, so a thread works the text out once
 function moonbaseUserAgent() as string
+    if isString(m.moonbaseUserAgentText) then return m.moonbaseUserAgentText
     context = getAuthHeaderContext()
-    return "Mozilla/5.0 (compatible; Moonfin/" + userAgentPart(context.appVersion, 40) + "; " + userAgentPart(context.deviceName, 80) + "; Roku)"
+    m.moonbaseUserAgentText = "Mozilla/5.0 (compatible; Moonfin/" + userAgentPart(context.appVersion, 40) + "; " + userAgentPart(context.deviceName, 80) + "; Roku)"
+    return m.moonbaseUserAgentText
 end function
 
 ' Printable ASCII without the characters that would end a User-Agent comment part
@@ -577,10 +584,13 @@ function userAgentPart(value as dynamic, maxLength as integer) as string
     return cleaned.Left(maxLength).Trim()
 end function
 
-function isMoonbasePath(path as string) as boolean
-    low = LCase(path)
-    if low.Left(1) = "/" then low = low.Mid(1)
-    return low = "moonfin" or low.Left(8) = "moonfin/" or low.Left(8) = "moonfin?"
+' Moonbase's routes are under /Moonfin on every server: the Jellyfin and Emby plugin, Silo's
+' plugin path and Plex's companion
+function isMoonbaseUrl(url as string) as boolean
+    path = LCase(url)
+    query = Instr(1, path, "?")
+    if query > 0 then path = path.Left(query - 1)
+    return Instr(1, path + "/", "/moonfin/") > 0
 end function
 
 sub fillIdentity(context as object, field as string, value as dynamic)
