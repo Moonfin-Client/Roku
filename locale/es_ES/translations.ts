@@ -1581,7 +1581,7 @@
     </message>
     <message>
         <source>Add To Favorites</source>
-        <translation>Añadir a los favoritos</translation>
+        <translation>Añadir a Favoritos</translation>
     </message>
     <message>
         <source>No channels found matching your search criteria</source>
@@ -3650,7 +3650,7 @@
     </message>
     <message>
         <source>Add to Favorites</source>
-        <translation>Añadir a favoritos</translation>
+        <translation>Añadir a Favoritos</translation>
     </message>
     <message>
         <source>Remove from Favorites</source>
@@ -7071,6 +7071,10 @@
     <message>
         <source>Try Again</source>
         <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Technical</source>
+        <translation>Técnica</translation>
     </message>
 </context>
 </TS>
