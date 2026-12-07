@@ -4,9 +4,13 @@ import "pkg:/source/utils/misc.bs"
 ' playlist as the duration and the position on the same clock from 0. A live TS stream keeps nothing
 ' to seek through and reports no duration at all.
 
-' Roku keeps a live stream this far from the end of its playlist, so the live point sits here and a
-' Jump to Live seek lands just short of it
+' Roku keeps a live stream this far from the end of its playlist with the server's usual 6s segments,
+' so the live point sits here and a Jump to Live seek lands just short of it. With shorter segments
+' Roku plays nearer the end, so the live point is read from where a stream first plays (HoldbackAt)
+' and this is the furthest back it is taken to be.
 const LIVE_HOLDBACK_SECONDS = 30
+' The nearest the end of the playlist a live point read from the player is taken to be
+const LIVE_MIN_HOLDBACK_SECONDS = 3
 ' A live stream only rewinds once it keeps at least this much behind the live point
 const LIVE_MIN_WINDOW_SECONDS = 60
 ' This close to the live point still reads as live
@@ -18,12 +22,25 @@ const LIVE_STARTUP_CUSHION_SECONDS = 10
 namespace liveWindow
 
     ' The stretch of a live stream that can be rewound, in seconds on the player's clock, or invalid
-    ' while it's under a minute
-    function WindowFor(duration as float) as dynamic
+    ' while it's under a minute. Its edge, the live point, sits holdback short of the playlist's end.
+    function WindowFor(duration as float, holdback = LIVE_HOLDBACK_SECONDS as float) as dynamic
         if duration <= 0 then return invalid
-        edge = duration - LIVE_HOLDBACK_SECONDS
+        edge = duration - holdback
         if edge < LIVE_MIN_WINDOW_SECONDS then return invalid
         return { start: 0, edge: edge }
+    end function
+
+    ' How far short of its playlist's end Roku started a live stream, read when it first plays: the
+    ' live point a seek may reach. A server that cuts short segments is played well inside the usual
+    ' holdback, and taking that holdback anyway puts the live point behind where the stream plays, so
+    ' a skip forward near live would go back. Never further back than the usual holdback, never
+    ' nearer the end than the least, and the usual one when the player has no duration yet.
+    function HoldbackAt(duration as float, position as float) as float
+        if duration <= 0 or position <= 0 then return LIVE_HOLDBACK_SECONDS
+        held = duration - position
+        if held < LIVE_MIN_HOLDBACK_SECONDS then return LIVE_MIN_HOLDBACK_SECONDS
+        if held > LIVE_HOLDBACK_SECONDS then return LIVE_HOLDBACK_SECONDS
+        return held
     end function
 
     function Behind(window as object, position as float) as float

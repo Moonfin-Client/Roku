@@ -3593,9 +3593,16 @@ function seekBounds() as dynamic
     return [0, duration - 1]
 end function
 
+' How far short of the playlist's end this stream's live point sits: where Roku first played it,
+' else the usual holdback
+function liveHoldback() as float
+    if isValid(m.liveStartup) and isValid(m.liveStartup.holdback) then return m.liveStartup.holdback
+    return LIVE_HOLDBACK_SECONDS
+end function
+
 ' The window grows as the stream does, and the controls show it once there's a minute to rewind
 sub updateLiveWindow()
-    m.liveWindow = liveWindow.WindowFor(m.top.duration)
+    m.liveWindow = liveWindow.WindowFor(m.top.duration, liveHoldback())
     m.osd.liveWindow = m.liveWindow
     m.osd.liveRewind = isValid(m.liveWindow)
     if isValid(m.liveWindow) then m.osd.progressPercentage = liveWindow.Progress(m.liveWindow, m.top.position)
@@ -4432,8 +4439,8 @@ sub onLiveStreamLoaded(load as string)
 
     closeReplacedLiveSession()
     m.liveSession = playbackReportParams()
-    ' Each stream gets its own first 30s, and one go back in them
-    m.liveStartup = { playedAt: invalid, done: false }
+    ' Each stream gets its own first 30s, one go back in them, and its own live point
+    m.liveStartup = { playedAt: invalid, done: false, holdback: invalid }
     hideLiveFailedCard()
     if not isValid(m.liveRecovery) then m.liveRecovery = liveRecovery.Create()
     m.liveRecovery.directPlay = not m.isTranscoded
@@ -4482,13 +4489,17 @@ end sub
 ' the channel airs, so a slow start runs it dry. The first stall in its first 30s of play goes back
 ' just far enough for a cushion, and never forward. A TS stream has no duration to go back in. A
 ' rewind window opens only after a minute, so no seek of the viewer's can be the buffering here, and
-' a pause ends the watch since the seek Unpause Rewind makes on resume buffers too.
+' a pause ends the watch since the seek Unpause Rewind makes on resume buffers too. Where Roku first
+' plays the stream is its live point, which the rewind window ends at (liveHoldback).
 sub rewindStartupStall(state as string, now as integer)
     startup = m.liveStartup
     if not isValid(startup) then return
     if state = MediaPlaybackState.PAUSED then startup.done = true
     if state = MediaPlaybackState.PLAYING
-        if startup.playedAt = invalid then startup.playedAt = now
+        if startup.playedAt = invalid
+            startup.playedAt = now
+            startup.holdback = liveWindow.HoldbackAt(m.top.duration, m.top.position)
+        end if
         return
     end if
     if startup.done or state <> MediaPlaybackState.BUFFERING or m.liveLastState <> MediaPlaybackState.PLAYING or m.top.duration <= 0 then return
