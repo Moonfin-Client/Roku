@@ -2246,7 +2246,7 @@
     </message>
     <message>
         <source>APP INFO</source>
-        <translation>INFORMATIONS SUR L'APPLICATION</translation>
+        <translation>INFORMATIONS SUR L&apos;APPLICATION</translation>
     </message>
     <message>
         <source>ASS/SSA Direct Play</source>
@@ -2274,7 +2274,7 @@
     </message>
     <message>
         <source>App Theme</source>
-        <translation>Thème de l'application</translation>
+        <translation>Thème de l&apos;application</translation>
     </message>
     <message>
         <source>Auto Advance</source>
@@ -2290,7 +2290,7 @@
     </message>
     <message>
         <source>Automatic Queuing</source>
-        <translation>File d'attente automatique</translation>
+        <translation>File d&apos;attente automatique</translation>
     </message>
     <message>
         <source>Automatically advance to next slide</source>
@@ -2298,7 +2298,7 @@
     </message>
     <message>
         <source>Automatically play the next episode when available.</source>
-        <translation>Lisez automatiquement l'épisode suivant lorsqu'il est disponible.</translation>
+        <translation>Lisez automatiquement l&apos;épisode suivant lorsqu&apos;il est disponible.</translation>
     </message>
     <message>
         <source>Automatically show tab content while browsing tabs. Turn off to open and close each tab manually.</source>
@@ -2330,11 +2330,11 @@
     </message>
     <message>
         <source>Change subtitle modes, default languages, appearance, and rendering options.</source>
-        <translation>Modifier les modes de sous-titres, les langues par défaut, l'apparence et les options de rendu.</translation>
+        <translation>Modifier les modes de sous-titres, les langues par défaut, l&apos;apparence et les options de rendu.</translation>
     </message>
     <message>
         <source>Choose and reorder what metadata the details screen shows</source>
-        <translation>Choisissez les métadonnées affichées sur l'écran de détails et leur ordre</translation>
+        <translation>Choisissez les métadonnées affichées sur l&apos;écran de détails et leur ordre</translation>
     </message>
     <message>
         <source>Choose between various media bar styles, or turn the media bar off</source>
@@ -2342,15 +2342,15 @@
     </message>
     <message>
         <source>Choose what is shown here, or hide it.</source>
-        <translation>Choisir ce qui s'affiche ici, ou ne rien afficher.</translation>
+        <translation>Choisir ce qui s&apos;affiche ici, ou ne rien afficher.</translation>
     </message>
     <message>
         <source>Choose what is shown on the right side of the music progress bar.</source>
-        <translation>Choisir ce qui s'affiche à droite de la barre de progression musicale.</translation>
+        <translation>Choisir ce qui s&apos;affiche à droite de la barre de progression musicale.</translation>
     </message>
     <message>
         <source>Choose which buttons the details screen shows</source>
-        <translation>Choisir les boutons affichés sur l'écran de détails</translation>
+        <translation>Choisir les boutons affichés sur l&apos;écran de détails</translation>
     </message>
     <message>
         <source>Choose which buttons the player shows</source>
@@ -2362,7 +2362,7 @@
     </message>
     <message>
         <source>Classic is the original centered moonfin layout. Modern is a responsive cinematic layout. Spotlight is a hero-first layout with pop-up content cards. Nouveau is a full-screen layout with sections stacked down the page. Minimalist is artwork, one play button and the episodes.</source>
-        <translation>Classique correspond à la mise en page centrée d'origine de Moonfin. Moderne propose une mise en page cinématographique et adaptative. Spotlight met en avant un grand visuel, avec des fenêtres surgissantes pour le contenu. Nouveau occupe tout l'écran, avec des sections empilées les unes sous les autres. Minimaliste se résume au visuel, à un bouton de lecture et aux épisodes.</translation>
+        <translation>Classique correspond à la mise en page centrée d&apos;origine de Moonfin. Moderne propose une mise en page cinématographique et adaptative. Spotlight met en avant un grand visuel, avec des fenêtres surgissantes pour le contenu. Nouveau occupe tout l&apos;écran, avec des sections empilées les unes sous les autres. Minimaliste se résume au visuel, à un bouton de lecture et aux épisodes.</translation>
     </message>
     <message>
         <source>Classic keeps per-row image type and info overlay. Modern uses portrait-to-backdrop rows.</source>
@@ -2374,27 +2374,27 @@
     </message>
     <message>
         <source>Combine separate libraries of the same type for Recently Added and Recently Released home rows.</source>
-        <translation>Regroupe les bibliothèques distinctes de même type dans les rangées d'accueil « Ajouts récents » et « Sorties récentes ».</translation>
+        <translation>Regroupe les bibliothèques distinctes de même type dans les rangées d&apos;accueil « Ajouts récents » et « Sorties récentes ».</translation>
     </message>
     <message>
         <source>Configure the maximum channels of your audio setup. Multichannel streams exceeding this limit will downmix or transcode.</source>
-        <translation>Configurez le nombre maximum de canaux de votre installation audio. Les flux multicanaux dépassant cette limite feront l'objet d'un downmix ou d'un transcodage.</translation>
+        <translation>Configurez le nombre maximum de canaux de votre installation audio. Les flux multicanaux dépassant cette limite feront l&apos;objet d&apos;un downmix ou d&apos;un transcodage.</translation>
     </message>
     <message>
         <source>Customize how many action buttons appear before folding into the More Actions menu.</source>
-        <translation>Choisissez combien de boutons d'action restent visibles avant d'être regroupés dans le menu Plus d'actions.</translation>
+        <translation>Choisissez combien de boutons d&apos;action restent visibles avant d&apos;être regroupés dans le menu Plus d&apos;actions.</translation>
     </message>
     <message>
         <source>Customize padding between home rows</source>
-        <translation>Personnaliser l'espacement entre les rangées d'accueil</translation>
+        <translation>Personnaliser l&apos;espacement entre les rangées d&apos;accueil</translation>
     </message>
     <message>
         <source>Customize subtitle appearance</source>
-        <translation>Personnaliser l'apparence des sous-titres</translation>
+        <translation>Personnaliser l&apos;apparence des sous-titres</translation>
     </message>
     <message>
         <source>Details Screen Style</source>
-        <translation>Style de l'écran de détails</translation>
+        <translation>Style de l&apos;écran de détails</translation>
     </message>
     <message>
         <source>Direct play ASS/SSA subtitles</source>
@@ -2426,7 +2426,7 @@
     </message>
     <message>
         <source>Display customizable posters that expand on focus. Disable to always show landscape thumbnail.</source>
-        <translation>Affiche des affiches personnalisables qui s'agrandissent à la sélection. Désactivez pour toujours afficher la miniature au format paysage.</translation>
+        <translation>Affiche des affiches personnalisables qui s&apos;agrandissent à la sélection. Désactivez pour toujours afficher la miniature au format paysage.</translation>
     </message>
     <message>
         <source>Donate a coffee to the developer</source>
@@ -2450,7 +2450,7 @@
     </message>
     <message>
         <source>Extended shows a full card with episode artwork and description. Minimal shows a compact countdown overlay. Disabled hides the prompt entirely.</source>
-        <translation>Étendu affiche la notification détaillée, avec le visuel et la description de l'épisode. Minimal affiche une notification compacte avec compte à rebours. Désactivé masque entièrement la notification.</translation>
+        <translation>Étendu affiche la notification détaillée, avec le visuel et la description de l&apos;épisode. Minimal affiche une notification compacte avec compte à rebours. Désactivé masque entièrement la notification.</translation>
     </message>
     <message>
         <source>Featured content, appearance</source>
@@ -2458,7 +2458,7 @@
     </message>
     <message>
         <source>Hide Backdrops While Browsing</source>
-        <translation>Masquer les arrière-plans pendant la navigation ?</translation>
+        <translation>Masquer les arrière-plans pendant la navigation&#xa0;?</translation>
     </message>
     <message>
         <source>Hide Collection associated library items when browsing libraries</source>
@@ -2470,7 +2470,7 @@
     </message>
     <message>
         <source>Hide the movie or episode descriptive text.</source>
-        <translation>Masque le texte descriptif du film ou de l'épisode.</translation>
+        <translation>Masque le texte descriptif du film ou de l&apos;épisode.</translation>
     </message>
     <message>
         <source>How long a show stays in Next Up after you last watched it</source>
@@ -2546,7 +2546,7 @@
     </message>
     <message>
         <source>Navbar style, toolbar buttons, appearance</source>
-        <translation>Emplacement de la barre de navigation, boutons d'outils et apparence</translation>
+        <translation>Emplacement de la barre de navigation, boutons d&apos;outils et apparence</translation>
     </message>
     <message>
         <source>Next Up Display</source>
@@ -2554,7 +2554,7 @@
     </message>
     <message>
         <source>Only the sections the current Details screen style can show are listed. Hiding one hides it in every style that has it.</source>
-        <translation>Seules les sections compatibles avec le style d'écran de détails actuel sont listées. En masquer une la masque dans tous les styles qui la proposent.</translation>
+        <translation>Seules les sections compatibles avec le style d&apos;écran de détails actuel sont listées. En masquer une la masque dans tous les styles qui la proposent.</translation>
     </message>
     <message>
         <source>Play theme music on detail pages</source>
@@ -2570,11 +2570,11 @@
     </message>
     <message>
         <source>Prefer Audio Description Tracks</source>
-        <translation>Préférer les pistes d'audiodescription</translation>
+        <translation>Préférer les pistes d&apos;audiodescription</translation>
     </message>
     <message>
         <source>Prefer audio description tracks over normal tracks.</source>
-        <translation>Préférer les pistes d'audiodescription aux pistes normales.</translation>
+        <translation>Préférer les pistes d&apos;audiodescription aux pistes normales.</translation>
     </message>
     <message>
         <source>Prioritize SDH/CC subtitle tracks when auto-selecting.</source>
@@ -2614,7 +2614,7 @@
     </message>
     <message>
         <source>Row Padding</source>
-        <translation>Espacement des rangées d'accueil</translation>
+        <translation>Espacement des rangées d&apos;accueil</translation>
     </message>
     <message>
         <source>Row Type</source>
@@ -2626,15 +2626,15 @@
     </message>
     <message>
         <source>Show Audio rows in Home Sections.</source>
-        <translation>Afficher les rangées audio dans les sections de l'accueil.</translation>
+        <translation>Afficher les rangées audio dans les sections de l&apos;accueil.</translation>
     </message>
     <message>
         <source>Show Collections rows in Home Sections.</source>
-        <translation>Afficher les rangées de collections dans les sections d'accueil.</translation>
+        <translation>Afficher les rangées de collections dans les sections d&apos;accueil.</translation>
     </message>
     <message>
         <source>Show Favorite Movies, Series, and other favorite rows in Home Sections.</source>
-        <translation>Afficher les films, séries et autres rangées préférées dans les sections d'accueil.</translation>
+        <translation>Afficher les films, séries et autres rangées préférées dans les sections d&apos;accueil.</translation>
     </message>
     <message>
         <source>Show Friends Button</source>
@@ -2642,7 +2642,7 @@
     </message>
     <message>
         <source>Show Genres rows in Home Sections.</source>
-        <translation>Afficher les rangées de genres dans les sections d'accueil.</translation>
+        <translation>Afficher les rangées de genres dans les sections d&apos;accueil.</translation>
     </message>
     <message>
         <source>Show Individual Episodes</source>
@@ -2662,19 +2662,19 @@
     </message>
     <message>
         <source>Show Playlist rows in Home Sections.</source>
-        <translation>Afficher les rangées de playlists dans les sections de l'accueil.</translation>
+        <translation>Afficher les rangées de playlists dans les sections de l&apos;accueil.</translation>
     </message>
     <message>
         <source>Show Studio row in Home Sections.</source>
-        <translation>Afficher la rangée des studios dans les sections d'accueil.</translation>
+        <translation>Afficher la rangée des studios dans les sections d&apos;accueil.</translation>
     </message>
     <message>
         <source>Show Technical Details</source>
-        <translation>Afficher les détails techniques ?</translation>
+        <translation>Afficher les détails techniques&#xa0;?</translation>
     </message>
     <message>
         <source>Show Text</source>
-        <translation>Afficher le texte ?</translation>
+        <translation>Afficher le texte&#x202f;?</translation>
     </message>
     <message>
         <source>Show captions on YouTube trailers in the media bar</source>
@@ -2718,11 +2718,11 @@
     </message>
     <message>
         <source>Sort Collections rows by date added, release date, alphabetically, and more.</source>
-        <translation>Triez les rangées de collections par date d'ajout, date de sortie, par ordre alphabétique, etc.</translation>
+        <translation>Triez les rangées de collections par date d&apos;ajout, date de sortie, par ordre alphabétique, etc.</translation>
     </message>
     <message>
         <source>Sort Genres rows by date added, release date, alphabetically, and more.</source>
-        <translation>Triez les rangées de genres par date d'ajout, date de sortie, par ordre alphabétique, etc.</translation>
+        <translation>Triez les rangées de genres par date d&apos;ajout, date de sortie, par ordre alphabétique, etc.</translation>
     </message>
     <message>
         <source>Source Collections</source>
@@ -2746,7 +2746,7 @@
     </message>
     <message>
         <source>Use 24-hour time formatting wherever the clock is shown</source>
-        <translation>Utilisez le format d'heure sur 24 heures partout où l'horloge est affichée</translation>
+        <translation>Utilisez le format d&apos;heure sur 24&#xa0;heures partout où l&apos;horloge est affichée</translation>
     </message>
     <message>
         <source>Use Series Thumbnails</source>
@@ -2758,7 +2758,7 @@
     </message>
     <message>
         <source>When resuming playback (from Continue Watching or a media item page), how many seconds should be rewound?</source>
-        <translation>Nombre de secondes à revenir en arrière à la reprise de la lecture (depuis « Continuer à regarder » ou la fiche d'un média).</translation>
+        <translation>Nombre de secondes à revenir en arrière à la reprise de la lecture (depuis « Continuer à regarder » ou la fiche d&apos;un média).</translation>
     </message>
     <message>
         <source>When resuming playback after pressing the pause button, how many seconds should be rewound?</source>
@@ -2766,7 +2766,563 @@
     </message>
     <message>
         <source>White is much brighter in HDR than in SDR, so a dimmer style here avoids the glare</source>
-        <translation>Le blanc est bien plus lumineux en HDR qu'en SDR : un style de sous-titres plus sombre évite l'éblouissement</translation>
+        <translation>Le blanc est bien plus lumineux en HDR qu&apos;en SDR&#xa0;: un style de sous-titres plus sombre évite l&apos;éblouissement</translation>
+    </message>
+    <message>
+        <source>+{0}</source>
+        <translation>+{0}</translation>
+    </message>
+    <message>
+        <source>Achievement Badges</source>
+        <translation>Succès</translation>
+    </message>
+    <message>
+        <source>Action Buttons</source>
+        <translation>Boutons d&apos;action</translation>
+    </message>
+    <message>
+        <source>Activity</source>
+        <translation>Activité</translation>
+    </message>
+    <message>
+        <source>Adds a button to the menu for messages sent by your server admin</source>
+        <translation>Ajoute au menu un bouton pour les messages envoyés par l&apos;admin du serveur</translation>
+    </message>
+    <message>
+        <source>And plenty more</source>
+        <translation>Et bien plus encore</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Apparence</translation>
+    </message>
+    <message>
+        <source>Artwork, one play button and the episodes.</source>
+        <translation>Le visuel, un bouton de lecture et les épisodes.</translation>
+    </message>
+    <message>
+        <source>Avatars</source>
+        <translation>Avatars</translation>
+    </message>
+    <message>
+        <source>Aya</source>
+        <translation>Aya</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Retour</translation>
+    </message>
+    <message>
+        <source>Badges</source>
+        <translation>Liste des succès</translation>
+    </message>
+    <message>
+        <source>Badges unlocked</source>
+        <translation>Succès débloqués</translation>
+    </message>
+    <message>
+        <source>Badges, ranks and quests earned from what you watch</source>
+        <translation>Succès, rangs et quêtes obtenus grâce à ce que vous regardez</translation>
+    </message>
+    <message>
+        <source>Banner</source>
+        <translation>Bannière</translation>
+    </message>
+    <message>
+        <source>Best combo</source>
+        <translation>Meilleur combo</translation>
+    </message>
+    <message>
+        <source>Best login streak</source>
+        <translation>Meilleure série de connexions</translation>
+    </message>
+    <message>
+        <source>Best watch streak</source>
+        <translation>Meilleure série de visionnage</translation>
+    </message>
+    <message>
+        <source>Bests</source>
+        <translation>Records</translation>
+    </message>
+    <message>
+        <source>Best: {0} days</source>
+        <translation>Record : {0} jours</translation>
+    </message>
+    <message>
+        <source>Bookshelf</source>
+        <translation>Étagère</translation>
+    </message>
+    <message>
+        <source>Buy this?</source>
+        <translation>Acheter ceci ?</translation>
+    </message>
+    <message>
+        <source>Checking Direct Play capability...</source>
+        <translation>Vérification de la lecture directe…</translation>
+    </message>
+    <message>
+        <source>Chapters</source>
+        <translation>Chapitres</translation>
+    </message>
+    <message>
+        <source>Carousel</source>
+        <translation>Carousel</translation>
+    </message>
+    <message>
+        <source>Cast</source>
+        <translation>Diffuser</translation>
+    </message>
+    <message>
+        <source>Cinematic, with tabs for cast and extras.</source>
+        <translation>Cinématique, avec des onglets pour la distribution et les bonus.</translation>
+    </message>
+    <message>
+        <source>Classic</source>
+        <translation>Classique</translation>
+    </message>
+    <message>
+        <source>Compact. More rows on screen at once.</source>
+        <translation>Compact. Plus de rangées visibles à l&apos;écran.</translation>
+    </message>
+    <message>
+        <source>Confirm</source>
+        <translation>Confirmer</translation>
+    </message>
+    <message>
+        <source>Could not buy that.</source>
+        <translation>Impossible d&apos;acheter cet article.</translation>
+    </message>
+    <message>
+        <source>Could not change how the profile looks.</source>
+        <translation>Impossible de modifier l&apos;apparence du profil.</translation>
+    </message>
+    <message>
+        <source>Could not load your achievements.</source>
+        <translation>Impossible de charger vos succès.</translation>
+    </message>
+    <message>
+        <source>Could not use that power-up.</source>
+        <translation>Impossible d&apos;utiliser ce bonus.</translation>
+    </message>
+    <message>
+        <source>Could not reroll those quests.</source>
+        <translation>Impossible de relancer ces quêtes.</translation>
+    </message>
+    <message>
+        <source>Countries watched</source>
+        <translation>Pays visionnés</translation>
+    </message>
+    <message>
+        <source>Covers one missed day. Only one can be banked.</source>
+        <translation>Couvre un jour manqué. Un seul peut être mis en réserve.</translation>
+    </message>
+    <message>
+        <source>Crew</source>
+        <translation>Équipe</translation>
+    </message>
+    <message>
+        <source>Custom themes</source>
+        <translation>Thèmes personnalisés</translation>
+    </message>
+    <message>
+        <source>Daily</source>
+        <translation>Quotidien</translation>
+    </message>
+    <message>
+        <source>Days signed in</source>
+        <translation>Jours connectés</translation>
+    </message>
+    <message>
+        <source>Days watched</source>
+        <translation>Jours visionnés</translation>
+    </message>
+    <message>
+        <source>Decades watched</source>
+        <translation>Décennies visionnées</translation>
+    </message>
+    <message>
+        <source>Double Credit</source>
+        <translation>Crédit double</translation>
+    </message>
+    <message>
+        <source>Doubles score for an hour. Using it again restarts the hour.</source>
+        <translation>Double le score pendant une heure. Une nouvelle utilisation relance le décompte.</translation>
+    </message>
+    <message>
+        <source>Direct Play</source>
+        <translation>Lecture directe</translation>
+    </message>
+    <message>
+        <source>Details</source>
+        <translation>Détails</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Par défaut</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Early morning sessions</source>
+        <translation>Sessions matinales</translation>
+    </message>
+    <message>
+        <source>Enter your PIN to restore the full app</source>
+        <translation>Saisissez votre NIP pour restaurer l&apos;application complète</translation>
+    </message>
+    <message>
+        <source>Equipped</source>
+        <translation>Équipé</translation>
+    </message>
+    <message>
+        <source>Exit Kids Mode</source>
+        <translation>Quitter le mode enfants</translation>
+    </message>
+    <message>
+        <source>Failed to load</source>
+        <translation>Impossible de charger</translation>
+    </message>
+    <message>
+        <source>Films watched</source>
+        <translation>Films visionnés</translation>
+    </message>
+    <message>
+        <source>Forced</source>
+        <translation>Forcés</translation>
+    </message>
+    <message>
+        <source>File Details</source>
+        <translation>Détails du fichier</translation>
+    </message>
+    <message>
+        <source>File Information</source>
+        <translation>Informations du fichier</translation>
+    </message>
+    <message>
+        <source>Gallery</source>
+        <translation>Galerie</translation>
+    </message>
+    <message>
+        <source>Genres watched</source>
+        <translation>Genres visionnés</translation>
+    </message>
+    <message>
+        <source>Default Action</source>
+        <translation>Action par défaut</translation>
+    </message>
+    <message>
+        <source>What selecting a Continue Watching or Next Up item does</source>
+        <translation>Ce que fait la sélection d&apos;un élément «&#xa0;Continuer de regarder&#xa0;» ou «&#xa0;À suivre&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Go to Details</source>
+        <translation>Voir les détails</translation>
+    </message>
+    <message>
+        <source>Play immediately</source>
+        <translation>Lire immédiatement</translation>
+    </message>
+    <message>
+        <source>Go to Series</source>
+        <translation>Aller à la série</translation>
+    </message>
+    <message>
+        <source>Habits</source>
+        <translation>Habitudes</translation>
+    </message>
+    <message>
+        <source>Hours</source>
+        <translation>Heures</translation>
+    </message>
+    <message>
+        <source>Hidden achievement</source>
+        <translation>Succès caché</translation>
+    </message>
+    <message>
+        <source>Hours watched</source>
+        <translation>Heures visionnées</translation>
+    </message>
+    <message>
+        <source>How should a movie or show look when you open it?</source>
+        <translation>Quelle apparence pour la fiche d&apos;un film ou d&apos;une série&#x202f;?</translation>
+    </message>
+    <message>
+        <source>How should the top of your Home screen look?</source>
+        <translation>Quelle apparence pour le haut de votre écran d&apos;accueil&#x202f;?</translation>
+    </message>
+    <message>
+        <source>How should your rows look?</source>
+        <translation>Quelle apparence pour vos rangées&#x202f;?</translation>
+    </message>
+    <message>
+        <source>How you compare with other users on this server</source>
+        <translation>Votre position par rapport aux autres utilisateurs de ce serveur</translation>
+    </message>
+    <message>
+        <source>Incorrect PIN</source>
+        <translation>NIP incorrect</translation>
+    </message>
+    <message>
+        <source>It comes straight out of your score bank.</source>
+        <translation>Le montant est prélevé directement sur votre réserve de score.</translation>
+    </message>
+    <message>
+        <source>Items watched</source>
+        <translation>Éléments visionnés</translation>
+    </message>
+    <message>
+        <source>Just now</source>
+        <translation>À l&apos;instant</translation>
+    </message>
+    <message>
+        <source>Kids Mode</source>
+        <translation>Mode enfants</translation>
+    </message>
+    <message>
+        <source>Languages watched</source>
+        <translation>Langues visionnées</translation>
+    </message>
+    <message>
+        <source>Larger cards with titles underneath.</source>
+        <translation>Cartes plus grandes, avec les titres en dessous.</translation>
+    </message>
+    <message>
+        <source>Late night sessions</source>
+        <translation>Sessions nocturnes</translation>
+    </message>
+    <message>
+        <source>Leaderboard</source>
+        <translation>Classement</translation>
+    </message>
+    <message>
+        <source>Left Sidebar</source>
+        <translation>Barre latérale gauche</translation>
+    </message>
+    <message>
+        <source>Libraries visited</source>
+        <translation>Bibliothèques visitées</translation>
+    </message>
+    <message>
+        <source>Library completion</source>
+        <translation>Avancement des bibliothèques</translation>
+    </message>
+    <message>
+        <source>Loadout</source>
+        <translation>Équipement</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>Verrouillé</translation>
+    </message>
+    <message>
+        <source>Longest single item</source>
+        <translation>Élément le plus long</translation>
+    </message>
+    <message>
+        <source>MakD</source>
+        <translation>MakD</translation>
+    </message>
+    <message>
+        <source>Mark all as read</source>
+        <translation>Tout marquer comme lu</translation>
+    </message>
+    <message>
+        <source>Mark Watched</source>
+        <translation>Marqué comme « Vu »</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Messages</translation>
+    </message>
+    <message>
+        <source>Minimalist</source>
+        <translation>Minimaliste</translation>
+    </message>
+    <message>
+        <source>Modern</source>
+        <translation>Moderne</translation>
+    </message>
+    <message>
+        <source>Month</source>
+        <translation>Mois</translation>
+    </message>
+    <message>
+        <source>Moonfin</source>
+        <translation>Moonfin</translation>
+    </message>
+    <message>
+        <source>More Actions</source>
+        <translation>Plus d&apos;actions</translation>
+    </message>
+    <message>
+        <source>Most common badge</source>
+        <translation>Succès le plus courant</translation>
+    </message>
+    <message>
+        <source>Most episodes in a day</source>
+        <translation>Le plus d&apos;épisodes en une journée</translation>
+    </message>
+    <message>
+        <source>Most films in a day</source>
+        <translation>Le plus de films en une journée</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Suivant</translation>
+    </message>
+    <message>
+        <source>No messages from your server yet</source>
+        <translation>Aucun message de votre serveur pour l&apos;instant</translation>
+    </message>
+    <message>
+        <source>Nothing for sale right now.</source>
+        <translation>Rien à vendre pour le moment.</translation>
+    </message>
+    <message>
+        <source>Nothing here yet.</source>
+        <translation>Rien ici pour le moment.</translation>
+    </message>
+    <message>
+        <source>Nothing to suggest for this badge.</source>
+        <translation>Rien à suggérer pour ce succès.</translation>
+    </message>
+    <message>
+        <source>None held</source>
+        <translation>Aucun en stock</translation>
+    </message>
+    <message>
+        <source>Nouveau</source>
+        <translation>Nouveau</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>Autres</translation>
+    </message>
+    <message>
+        <source>Owned</source>
+        <translation>Possédé</translation>
+    </message>
+    <message>
+        <source>PIN must be exactly 4 digits.</source>
+        <translation>Le code doit comporter exactement 4 chiffres.</translation>
+    </message>
+    <message>
+        <source>Play All</source>
+        <translation>Tout lire</translation>
+    </message>
+    <message>
+        <source>Power-ups</source>
+        <translation>Bonus</translation>
+    </message>
+    <message>
+        <source>Progress</source>
+        <translation>Progression</translation>
+    </message>
+    <message>
+        <source>Recap</source>
+        <translation>Récap</translation>
+    </message>
+    <message>
+        <source>Filler</source>
+        <translation>Filler</translation>
+    </message>
+    <message>
+        <source>Manga Canon</source>
+        <translation>Canon manga</translation>
+    </message>
+    <message>
+        <source>Anime Canon</source>
+        <translation>Canon anime</translation>
+    </message>
+    <message>
+        <source>Subbed</source>
+        <translation>Sous-titré</translation>
+    </message>
+    <message>
+        <source>Dubbed</source>
+        <translation>Doublé</translation>
+    </message>
+    <message>
+        <source>Subbed/Dubbed</source>
+        <translation>Sous-titré/doublé</translation>
+    </message>
+    <message>
+        <source>Dub</source>
+        <translation>Dub</translation>
+    </message>
+    <message>
+        <source>Sub/Dub</source>
+        <translation>Sub/Dub</translation>
+    </message>
+    <message>
+        <source>Rewatches</source>
+        <translation>Revisionnages</translation>
+    </message>
+    <message>
+        <source>Running now</source>
+        <translation>En cours</translation>
+    </message>
+    <message>
+        <source>Quests</source>
+        <translation>Quêtes</translation>
+    </message>
+    <message>
+        <source>Recommendations</source>
+        <translation>Recommandations</translation>
+    </message>
+    <message>
+        <source>Reroll daily quests</source>
+        <translation>Relancer les quêtes quotidiennes</translation>
+    </message>
+    <message>
+        <source>Reroll these quests?</source>
+        <translation>Relancer ces quêtes&#x202f;?</translation>
+    </message>
+    <message>
+        <source>Reroll weekly quests</source>
+        <translation>Relancer les quêtes hebdomadaires</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Réinitialiser</translation>
+    </message>
+    <message>
+        <source>Score bank</source>
+        <translation>Réserve de score</translation>
+    </message>
+    <message>
+        <source>Score earned</source>
+        <translation>Score gagné</translation>
+    </message>
+    <message>
+        <source>Score to spend and the boosts you hold</source>
+        <translation>Le score à dépenser et les bonus en votre possession</translation>
+    </message>
+    <message>
+        <source>Restart</source>
+        <translation>Redémarrer</translation>
+    </message>
+    <message>
+        <source>Resume</source>
+        <translation>Reprendre</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Modern cards over a panel with the focused title&apos;s details.</source>
+        <translation>Des cartes modernes superposées à un panneau présentant les détails de l&apos;œuvre mise en avant.</translation>
+    </message>
+    <message>
+        <source>Choose which buttons appear on the details screen action row and what order they run in. Press OK to show or hide a button, and Left or Right to move it. Play, Resume and Restart always lead the row.</source>
+        <translation>Choisissez les boutons qui s&apos;affichent dans la barre d&apos;actions de l&apos;écran de détails, ainsi que leur ordre d&apos;apparition. Appuyez sur OK pour afficher ou masquer un bouton, et sur Gauche ou Droite pour le déplacer. Les boutons « Lecture », « Reprendre » et « Redémarrer » apparaissent toujours en premier dans la barre.</translation>
     </message>
 </context>
 </TS>
