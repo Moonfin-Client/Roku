@@ -9809,5 +9809,321 @@
         <source>Try Again</source>
         <translation>Reintentar</translation>
     </message>
+    <message>
+        <source>How the Rate button scores a title</source>
+        <translation>Cómo puntúa un título el botón Calificar</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <translation>Stage muestra como máximo 5 botones, y Quick Look y Frost 6 como máximo. El resto está en Más.</translation>
+    </message>
+    <message>
+        <source>^0 has its own layout</source>
+        <translation>^0 tiene su propio diseño</translation>
+    </message>
+    <message>
+        <source>Use its layout on this device too? It changes: ^0.</source>
+        <translation>¿Usar su diseño también en este dispositivo? Cambia: ^0.</translation>
+    </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>Usar su diseño</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Mantener el mío</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>Restaurar mi diseño anterior</translation>
+    </message>
+    <message>
+        <source>Put back the layout settings a theme changed</source>
+        <translation>Restaura los ajustes de diseño que cambió un tema</translation>
+    </message>
+    <message>
+        <source>Try a theme&apos;s colors and fonts without saving it</source>
+        <translation>Probá los colores y fuentes de un tema sin guardarlo</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Revertir</translation>
+    </message>
+    <message>
+        <source>A movie</source>
+        <translation>Una película</translation>
+    </message>
+    <message>
+        <source>A normal movie night</source>
+        <translation>Una noche normal de película</translation>
+    </message>
+    <message>
+        <source>A rewatch</source>
+        <translation>Para volver a ver</translation>
+    </message>
+    <message>
+        <source>A show</source>
+        <translation>Una serie</translation>
+    </message>
+    <message>
+        <source>ALSO FITS</source>
+        <translation>TAMBIÉN ENCAJA</translation>
+    </message>
+    <message>
+        <source>About 2 hours</source>
+        <translation>Unas 2 horas</translation>
+    </message>
+    <message>
+        <source>An epic</source>
+        <translation>Una épica</translation>
+    </message>
+    <message>
+        <source>An old favorite</source>
+        <translation>Una favorita de antes</translation>
+    </message>
+    <message>
+        <source>Any genre</source>
+        <translation>Cualquier género</translation>
+    </message>
+    <message>
+        <source>Any genre in mind?</source>
+        <translation>¿Algún género en mente?</translation>
+    </message>
+    <message>
+        <source>Any length</source>
+        <translation>Cualquier duración</translation>
+    </message>
+    <message>
+        <source>Anything goes</source>
+        <translation>Vale cualquier cosa</translation>
+    </message>
+    <message>
+        <source>CLOSEST MATCH</source>
+        <translation>COINCIDENCIA MÁS CERCANA</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Cambiar</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t matter</source>
+        <translation>No importa</translation>
+    </message>
+    <message>
+        <source>Either</source>
+        <translation>Cualquiera</translation>
+    </message>
+    <message>
+        <source>HELP ME PICK</source>
+        <translation>AYUDAME A ELEGIR</translation>
+    </message>
+    <message>
+        <source>Haven&apos;t watched it</source>
+        <translation>No la viste</translation>
+    </message>
+    <message>
+        <source>How much time do you have?</source>
+        <translation>¿Cuánto tiempo tenés?</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation>En progreso</translation>
+    </message>
+    <message>
+        <source>Keep watching</source>
+        <translation>Seguir viendo</translation>
+    </message>
+    <message>
+        <source>Long ones welcome</source>
+        <translation>Las largas son bienvenidas</translation>
+    </message>
+    <message>
+        <source>More info</source>
+        <translation>Más información</translation>
+    </message>
+    <message>
+        <source>Movie or a show?</source>
+        <translation>¿Película o serie?</translation>
+    </message>
+    <message>
+        <source>Movie or show</source>
+        <translation>Película o serie</translation>
+    </message>
+    <message>
+        <source>New or started</source>
+        <translation>Nueva o empezada</translation>
+    </message>
+    <message>
+        <source>Not this one</source>
+        <translation>Esta no</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answer.</source>
+        <translation>Nada coincidió con todas las respuestas, así que esta elección ignora tu respuesta de ^0.</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answers.</source>
+        <translation>Nada coincidió con todas las respuestas, así que esta elección ignora tus respuestas de ^0.</translation>
+    </message>
+    <message>
+        <source>Nothing to pick from</source>
+        <translation>No hay nada para elegir</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies are listed.</source>
+        <translation>Solo se muestran bibliotecas con películas.</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies or shows are listed.</source>
+        <translation>Solo se muestran bibliotecas con películas o series.</translation>
+    </message>
+    <message>
+        <source>Only libraries with shows are listed.</source>
+        <translation>Solo se muestran bibliotecas con series.</translation>
+    </message>
+    <message>
+        <source>PICKED FOR YOU</source>
+        <translation>ELEGIDO PARA VOS</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 match</source>
+        <translation>Opción ^0 de ^1 coincidencia</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 matches</source>
+        <translation>Opción ^0 de ^1 coincidencias</translation>
+    </message>
+    <message>
+        <source>Pick one, or leave it open.</source>
+        <translation>Elegí uno o dejalo abierto.</translation>
+    </message>
+    <message>
+        <source>Pick one, or let it be either.</source>
+        <translation>Elegí una o dejá que sea cualquiera.</translation>
+    </message>
+    <message>
+        <source>Pick up where you left off</source>
+        <translation>Retomá donde lo dejaste</translation>
+    </message>
+    <message>
+        <source>QUESTION ^0</source>
+        <translation>PREGUNTA ^0</translation>
+    </message>
+    <message>
+        <source>Question ^0 of ^1</source>
+        <translation>Pregunta ^0 de ^1</translation>
+    </message>
+    <message>
+        <source>Seen it before?</source>
+        <translation>¿Ya la viste?</translation>
+    </message>
+    <message>
+        <source>Seen or not</source>
+        <translation>Vista o no</translation>
+    </message>
+    <message>
+        <source>Shows you haven&apos;t started</source>
+        <translation>Series que todavía no empezaste</translation>
+    </message>
+    <message>
+        <source>Shuffle again</source>
+        <translation>Elegir de nuevo</translation>
+    </message>
+    <message>
+        <source>Something new</source>
+        <translation>Algo nuevo</translation>
+    </message>
+    <message>
+        <source>Something new or keep watching?</source>
+        <translation>¿Algo nuevo o seguir viendo?</translation>
+    </message>
+    <message>
+        <source>Something quick</source>
+        <translation>Algo rápido</translation>
+    </message>
+    <message>
+        <source>Start a new show or pick one back up.</source>
+        <translation>Empezá una serie nueva o retomá una.</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Empezar de nuevo</translation>
+    </message>
+    <message>
+        <source>Start something new</source>
+        <translation>Empezar algo nuevo</translation>
+    </message>
+    <message>
+        <source>Stick to new ones, or go back to an old favorite.</source>
+        <translation>Quedate con las nuevas o volvé a una favorita de antes.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Sorprendeme</translation>
+    </message>
+    <message>
+        <source>Under 90 minutes</source>
+        <translation>Menos de 90 minutos</translation>
+    </message>
+    <message>
+        <source>We&apos;ll only pick movies that fit.</source>
+        <translation>Solo vamos a elegir películas que entren en ese tiempo.</translation>
+    </message>
+    <message>
+        <source>Which library?</source>
+        <translation>¿Qué biblioteca?</translation>
+    </message>
+    <message>
+        <source>YOUR ANSWERS</source>
+        <translation>TUS RESPUESTAS</translation>
+    </message>
+    <message>
+        <source>^0 movie</source>
+        <translation>^0 película</translation>
+    </message>
+    <message>
+        <source>^0 movies</source>
+        <translation>^0 películas</translation>
+    </message>
+    <message>
+        <source>^0 show</source>
+        <translation>^0 serie</translation>
+    </message>
+    <message>
+        <source>^0 shows</source>
+        <translation>^0 series</translation>
+    </message>
+    <message>
+        <source>^0 title</source>
+        <translation>^0 título</translation>
+    </message>
+    <message>
+        <source>^0 titles</source>
+        <translation>^0 títulos</translation>
+    </message>
+    <message>
+        <source>genre</source>
+        <translation>género</translation>
+    </message>
+    <message>
+        <source>library</source>
+        <translation>biblioteca</translation>
+    </message>
+    <message>
+        <source>new or started</source>
+        <translation>nueva o empezada</translation>
+    </message>
+    <message>
+        <source>seen it</source>
+        <translation>si la viste</translation>
+    </message>
+    <message>
+        <source>time</source>
+        <translation>tiempo</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation> y </translation>
+    </message>
 </context>
 </TS>
