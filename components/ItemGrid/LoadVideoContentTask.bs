@@ -215,10 +215,11 @@ sub loadItems()
     ' Only show preroll once per queue
     if m.global.queueManager.callFunc("isPrerollActive")
         currentItem = m.global.queueManager.callFunc("getCurrentItem")
-        ' Prerolls not allowed if we're resuming video
-        if isValid(currentItem) and currentItem.startingPoint = 0
+        ' Prerolls not allowed if we're resuming video, and an episode only gets them when asked to
+        isEpisode = isStringEqual(chainLookupReturn(currentItem, "json.Type", chainLookupReturn(currentItem, "type", "")), "Episode")
+        if isValid(currentItem) and currentItem.startingPoint = 0 and (not isEpisode or get_user_setting_bool("playback.cinemamode.episodes", false))
             preRoll = getIntroVideosForPlayback(m.top.itemId, playbackServerData())
-            if isValid(preRoll) and preRoll.TotalRecordCount > 0 and isValid(preRoll.items[0])
+            if not m.top.abandoned and isValid(preRoll) and preRoll.TotalRecordCount > 0 and isValid(preRoll.items[0])
                 ' If an error is thrown in the Intros plugin, instead of passing the error they pass the entire rick roll music video.
                 ' Bypass the music video and treat it as an error message
                 if lcase(preRoll.items[0].name) <> "rick roll'd"
@@ -244,13 +245,17 @@ sub loadItems()
 
     m.top.endedOnServer = ""
     loaded = LoadItems_VideoPlayer(id, mediaSourceId, audio_stream_idx)
+    if not m.top.abandoned then m.top.content = [loaded]
     ' A load the player set aside still opened whatever live stream it asked for. Nothing will
-    ' play or stop it, and the player may already be gone, so it is closed here.
+    ' play or stop it, and the player may already be gone, so it is closed here. Read again once the
+    ' content is set, since a player that closed by then takes no content.
     if m.top.abandoned
         releaseAbandonedLiveStream(loaded)
-        return
+        if m.top.releaseSession then releaseAbandonedSiloSession(loaded)
+        ' A closing player handed this load to the scene to hold until now
+        holder = m.top.getParent()
+        if isValid(holder) then holder.removeChild(m.top)
     end if
-    m.top.content = [loaded]
 end sub
 
 sub releaseAbandonedLiveStream(loaded as dynamic)
@@ -264,6 +269,32 @@ sub releaseAbandonedLiveStream(loaded as dynamic)
         req = APIRequest("LiveStreams/Close", { LiveStreamId: liveStreamId })
     end if
     if isValid(req) then postVoid(req)
+end sub
+
+' Stops the Silo playing a load opened for a player that closed before it came back, which
+' nothing else would stop. Silo only: Jellyfin and Emby open nothing for a title until its stream
+' is asked for, and Jellyfin takes a stop it never saw start as the title played to its end
+sub releaseAbandonedSiloSession(loaded as dynamic)
+    sessionId = chainLookupReturn(loaded, "PlaySessionId", "")
+    ' A load that stopped early, or failed, leaves the session it would have replanned
+    if not isValidAndNotEmpty(sessionId) then sessionId = m.top.playerSessionId
+    if not isValidAndNotEmpty(sessionId) then return
+    ' A new player that replans this session has it to stop from then on
+    if silo.TakenOver(sessionId, m.top.loadClaim) then return
+
+    ' The server asked is the one checked: the item's own, or the signed in one without its details
+    server = playbackServerData()
+    if isValid(server)
+        if not isSiloServer(server.serverUrl) then return
+        req = APIRequestForServer(server.serverUrl, server.userId, server.authToken, "Sessions/Playing/Stopped")
+    else
+        if not isSiloServer() then return
+        req = APIRequest("Sessions/Playing/Stopped")
+    end if
+    if not isValid(req) then return
+    siloTrace("load: abandoned, stopping its playing " + sessionId)
+    position = silo.UnplayedStopTicks(sessionId, m.top.playedTo)
+    postJson(req, FormatJson({ ItemId: m.top.itemId, PlaySessionId: sessionId, PositionTicks: position, IsPaused: false, NeverPlayed: m.top.playedTo <= 0 }))
 end sub
 
 function LoadItems_VideoPlayer(id as string, mediaSourceId = invalid as dynamic, audio_stream_idx = 1 as integer) as dynamic
@@ -476,6 +507,11 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
     end if
 
     additionalParts = getAdditionalPartsForPlayback(video.id, serverData)
+    ' Nothing waits on a load set aside, and the queue may be another title's by now
+    if m.top.abandoned
+        video.content = invalid
+        return
+    end if
     additionalPartsCount = 0
     if isValidAndNotEmpty(chainLookup(additionalParts, "Items"))
         additionalPartsCount = additionalParts.Items.Count()
@@ -528,6 +564,12 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
     if onEmby and isStreamlessStaticSource(meta.json, mediaSourceId) then mediaSourceId = ""
 
     siloTrace("load: metadata " + toString(meta.type) + ", asking PlaybackInfo with source " + toString(mediaSourceId))
+    ' nor opens a playing only to stop it
+    if m.top.abandoned
+        video.content = invalid
+        return
+    end if
+
     m.playbackInfo = getPlaybackInfo(video.id, mediaSourceId, audio_stream_idx, m.top.selectedSubtitleIndex, playbackPosition)
     ' A playback an administrator ended on Silo isn't asked for again in another way
     if not isValid(m.playbackInfo) and not isValid(m.siloEndedByServer) and canRetryWithoutMediaSourceId(meta.json, mediaSourceId)
@@ -1135,6 +1177,7 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
     data = getShowEpisodesForPlayback(showID, urlParams, serverData)
 
     if not isChainValid(data, "Items") or data.Items.Count() = 0 then return
+    if m.top.abandoned then return
     episodes = data.Items
 
     targetIndex = -1
@@ -1214,6 +1257,7 @@ sub addEpisodeToShowAtFinish(showID, serverData = invalid as dynamic)
     data = getShowEpisodesForPlayback(showID, urlParams, serverData)
 
     if isValid(data) and isValid(data.Items) and data.Items.Count() > 1
+        if m.top.abandoned then return
         m.global.queueManager.callFunc("setEpisodeToShowAtFinish", data.Items[1])
     end if
 end sub
@@ -1270,6 +1314,7 @@ function sortSubtitles(MediaStreams, source = invalid as dynamic, videoId = "" a
                 "IsHearingImpaired": hearingImpaired,
                 "IsEmbeddedNative": embeddedNative,
                 "NeedsReload": needsReload,
+                "SiloStored": stream.LookupCI("SiloStored") = true,
                 "Codec": codec,
                 "DeliveryMethod": stream.LookupCI("DeliveryMethod") ?? ""
             }

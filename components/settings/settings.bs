@@ -49,6 +49,9 @@ const TOP_BAR_Y = 24
 const TOP_BAR_HEIGHT = 80
 ' The preview's scene chips from left to right
 const PREVIEW_SCENES = ["home", "details", "player", "search", "calendar", "library"]
+const THEME_PREVIEW_SETTING = "ui.theme.preview"
+' The values a theme's layout replaced, kept on this device only. settings.json names it too.
+const LAYOUT_SNAPSHOT_SETTING = "ui.theme.layoutSnapshot"
 
 sub init()
     m.top.optionsAvailable = false
@@ -945,14 +948,18 @@ sub showThemePicker(settingItem as object, themes as object)
 
     m.themeOptions = themes
 
-    currentId = get_user_setting("ui.theme.customThemeId")
-    if not isValidAndNotEmpty(currentId) then currentId = "moonfin"
+    ' The theme on screen, which is the pick unless that couldn't be found
+    currentId = themeChrome.DrawnThemeId()
+    if currentId = "" then currentId = "moonfin"
 
     options = []
     selectedIndex = 0
     for each theme in themes
         if isStringEqual(theme.id, currentId) then selectedIndex = options.Count()
-        options.push({ id: theme.id, title: getThemeOptionTitle(theme) })
+        option = { id: theme.id, title: getThemeOptionTitle(theme) }
+        ' The accent from the catalog's swatch or the theme's own colors, where there is one
+        if isValidAndNotEmpty(theme.swatch) then option.swatch = pickerSwatch(theme.swatch)
+        options.push(option)
     end for
 
     m.pickerSetting = settingItem
@@ -1023,15 +1030,114 @@ sub finishThemeApply(theme as dynamic, settingItem as dynamic)
         return
     end if
 
+    m.pendingThemeSettingItem = invalid
+    if isStringEqual(chainLookupReturn(settingItem, "settingName", ""), THEME_PREVIEW_SETTING)
+        startThemePreview(theme)
+        return
+    end if
+
     themeApply.ApplyTheme(theme, m.top.getScene())
     syncSettingToServer("ui.theme.customThemeId", theme.id)
 
     ShowToast(`${theme.displayName}`, "success")
 
-    m.pendingThemeSettingItem = invalid
     hideEditingControls()
     applySettingsStyle()
     if isValid(settingItem) then RefreshCurrentMenu()
+    m.settingsMenu.setFocus(true)
+    offerThemeLayout(theme)
+end sub
+
+' A theme with its own layout asks before it changes the layout here
+sub offerThemeLayout(theme as object)
+    changes = settingsSync.LayoutChanges(theme.layout, m.global.session.user.settings, GetConfigTree())
+    if changes.Count() = 0 then return
+
+    labels = []
+    for each change in changes
+        labels.push(tr(change.label))
+    end for
+    m.themeLayoutChanges = changes
+    message = Substitute(tr("Use its layout on this device too? It changes: ^0."), labels.Join(", "))
+    m.global.sceneManager.callFunc("optionDialog", "themeLayout", Substitute(tr("^0 has its own layout"), theme.displayName), [message], [tr("Use its layout"), tr("Keep mine")], {})
+    m.global.sceneManager.observeFieldScoped("returnData", "onThemeLayoutAnswered")
+end sub
+
+' Back answers as Keep mine does, and leaves everything as it was
+sub onThemeLayoutAnswered()
+    m.global.sceneManager.unobserveFieldScoped("returnData")
+    changes = m.themeLayoutChanges
+    m.themeLayoutChanges = invalid
+    if not isValid(changes) or chainLookupReturn(m.global.sceneManager.returnData, "indexSelected", -1) <> 0 then return
+
+    set_user_setting(LAYOUT_SNAPSHOT_SETTING, settingsSync.LayoutSnapshot(changes, m.global.session.user.settings))
+    writeLayout(changes)
+end sub
+
+sub restoreThemeLayout()
+    snapshot = ParseJson(settingOr(LAYOUT_SNAPSHOT_SETTING, "[]"))
+    unset_user_setting(LAYOUT_SNAPSHOT_SETTING)
+    if type(snapshot) = "roArray" then writeLayout(snapshot)
+    RefreshCurrentMenu()
+end sub
+
+' Each value is kept and drawn as picking it here would, and then they all go to the server in one push
+sub writeLayout(values as object)
+    pushed = []
+    for each entry in values
+        pushed.push(entry)
+        dependsOn = storeRadioChoice(entry.key, entry.value)
+        if dependsOn <> "" then pushed.push({ key: dependsOn, value: settingOr(dependsOn, "") })
+    end for
+    sendSettingsPush(settingsSync.LayoutPush(pushed), "a theme's layout")
+    RefreshCurrentMenu()
+    updatePreview()
+end sub
+
+' The theme is drawn from the session alone, so nothing is saved or pushed. Revert, or Back, puts the
+' session back as it was, and Keep picks the theme as the list would.
+sub startThemePreview(theme as object)
+    m.themePreview = { theme: theme, before: m.global.session.user.settings }
+    shown = m.global.session.user.settings
+    themeApply.WriteTheme(theme, shown, "")
+    shown["ui.focusColor"] = themeSpec.FocusColorName(theme.id)
+    session.user.Update("settings", shown)
+    redrawTheme()
+    m.global.sceneManager.callFunc("optionDialog", "themePreview", theme.displayName, [], [tr("Keep"), tr("Revert")], {})
+    m.global.sceneManager.observeFieldScoped("returnData", "onThemePreviewAnswered")
+end sub
+
+sub onThemePreviewAnswered()
+    m.global.sceneManager.unobserveFieldScoped("returnData")
+    preview = m.themePreview
+    m.themePreview = invalid
+    if not isValid(preview) then return
+
+    if chainLookupReturn(m.global.sceneManager.returnData, "indexSelected", -1) = 0
+        ' The dialog hands the remote back as it closes, so the pick and its own prompt wait for that
+        m.keptTheme = preview.theme
+        m.keepTimer = CreateObject("roSGNode", "Timer")
+        m.keepTimer.duration = 0.05
+        m.keepTimer.observeField("fire", "onPreviewKept")
+        m.keepTimer.control = "start"
+        return
+    end if
+    session.user.Update("settings", preview.before)
+    redrawTheme()
+end sub
+
+sub onPreviewKept()
+    m.keepTimer = invalid
+    finishThemeApply(m.keptTheme, invalid)
+    m.keptTheme = invalid
+    RefreshCurrentMenu()
+end sub
+
+sub redrawTheme()
+    themeApply.Refresh(m.top.getScene())
+    hideEditingControls()
+    applySettingsStyle()
+    RefreshCurrentMenu()
     m.settingsMenu.setFocus(true)
 end sub
 
@@ -1039,6 +1145,7 @@ function getThemeDisplayName(id as dynamic) as string
     if not isValidAndNotEmpty(id) then return "Moonfin"
     if isStringEqual(id, "moonfin") then return "Moonfin"
     if isStringEqual(id, "neon_pulse") then return "Neon Pulse"
+    if isStringEqual(id, "glass") then return "Glass"
     if isStringEqual(id, "8bit_hero") then return "8-bit Hero"
     return id
 end function
@@ -1380,7 +1487,10 @@ end sub
 
 ' Sync a setting to the server via PostTask (render-thread safe).
 sub syncSettingToServer(rokuKey as string, rokuValue as dynamic)
-    pushData = settingsSync.PreparePush(rokuKey, rokuValue)
+    sendSettingsPush(settingsSync.PreparePush(rokuKey, rokuValue), rokuKey)
+end sub
+
+sub sendSettingsPush(pushData as dynamic, rokuKey as string)
     if not isValid(pushData) then return
 
     ' Held until they finish, since two settings can be pushed back to back and a
@@ -2523,7 +2633,7 @@ function reorderSettingsForFlutter(configTree as object) as object
     clock = takeSettings(configTree, ["ui.showClock", "playback.use24hourclock", "ui.dateFormat"])
     behavior = takeSettings(configTree, ["load.allowwhatsnew"])
     input = takeSettings(configTree, ["ui.keyboard.style"])
-    themePicker = takeSettings(configTree, ["ui.theme.picker"])
+    themePicker = takeSettings(configTree, ["ui.theme.picker", "ui.theme.preview", "ui.theme.restoreLayout"])
     display = takeSettings(configTree, ["useFallbackFont", "ui.backdrop.homeBlurAmount", "ui.watchedIndicator", "ui.tvshows.disableUnwatchedEpisodeCount", "ui.posterLabels"])
     shuffleContent = takeSettingByName(configTree, "shuffle_content_type")
 
@@ -2543,11 +2653,11 @@ function reorderSettingsForFlutter(configTree as object) as object
         { title: "STUDIOS", settings: takeSettings(configTree, ["ui.home.displayStudiosRows"]) }
     ]
 
-    detailsDisplay = takeSettings(configTree, ["ui.itemdetail.style", "ui.itemdetail.showBackdrop", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible"])
-    detailsContent = takeSettings(configTree, ["ui.itemdetail.metadataLayout", "ui.itemdetail.sections", "ui.itemdetail.expandedTabs", "ui.library.showTechnicalDetails", "ui.itemdetail.hideMediaDescription", "ui.itemdetail.useSeriesThumbnails"])
+    detailsDisplay = takeSettings(configTree, ["ui.itemdetail.style", "ui.itemdetail.showBackdrop", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible", "ui.itemdetail.personalRatingStyle"])
+    detailsContent = takeSettings(configTree, ["ui.itemdetail.metadataLayout", "ui.itemdetail.sections", "ui.itemdetail.expandedTabs", "ui.library.showTechnicalDetails", "ui.itemdetail.showFullDate", "ui.itemdetail.originalTitleMode", "ui.itemdetail.hideMediaDescription", "ui.itemdetail.useSeriesThumbnails"])
     recommendations = takeSettings(configTree, ["ui.home.recommendationSource"])
     ratingSettings = takeSettings(configTree, ["plugin.mdblist.enabled", "plugin.mdblist.ratingSources", "plugin.tmdb.episodeRatings", "plugin.mdblist.showRatingNames", "plugin.mdblist.showRatingBadges", "ui.itemdetail.showRatings"])
-    themeMusic = takeSettings(configTree, ["playback.thememusic.enabled", "playback.thememusic.loop"])
+    themeMusic = takeSettings(configTree, ["playback.thememusic.enabled", "playback.thememusic.homeRows", "playback.thememusic.loop"])
 
     playerSettings = takeSettings(configTree, ["playback.resumeRewind", "playback.unpauseRewind", "playback.skipBackLength", "playback.skipForwardLength", "playback.seekStep", "playback.showChapterMarkers", "playback.showDescriptionOnPause", "ui.osd.buttonLayout"])
     trickPlay = takeSettings(configTree, ["playback.trickplay.enabled", "playback.trickplay.pauseWhileScrubbing"])
@@ -2556,7 +2666,7 @@ function reorderSettingsForFlutter(configTree as object) as object
     streaming = takeSettings(configTree, ["playback.media.forceTranscode"])
     videoStartDelay = takeSettings(configTree, ["playback.videoStartDelay"])
     liveTvDirect = takeSettings(configTree, ["playback.liveTvDirect"])
-    cinemaMode = takeSettings(configTree, ["playback.cinemamode", "playback.cinemamode.skip"])
+    cinemaMode = takeSettings(configTree, ["playback.cinemamode", "playback.cinemamode.episodes", "playback.cinemamode.skip"])
     audioStream = takeSettings(configTree, ["playback.audioPreferredLanguage", "playback.audioFallbackLanguage", "playback.playDefaultAudioTrack", "playback.preferAudioDescription"])
     audioAdvanced = takeSettings(configTree, ["playback.media.maxAudioChannels", "playback.transcodeAudioCodecs", "playback.preferredAudioCodec"])
     subtitleMode = takeSettings(configTree, ["playback.subs.mode", "playback.subs.downloadLanguages"])
@@ -3002,6 +3112,7 @@ sub LoadMenu(configSection, appendPath = true as boolean)
 
         for each item in configSection.children
             adjustDetailsBackdropBlurItem(item)
+            adjustDetailButtonsCapItem(item)
             settingsArray.push(item)
         end for
 
@@ -3233,8 +3344,13 @@ sub settingSelected()
         return ' read-only status row
     end if
 
-    if isValid(selectedItem.settingName) and selectedItem.settingName = "ui.theme.picker"
+    if isValid(selectedItem.settingName) and (selectedItem.settingName = "ui.theme.picker" or selectedItem.settingName = THEME_PREVIEW_SETTING)
         loadThemePickerOptions(selectedItem)
+        return
+    end if
+
+    if isValid(selectedItem.settingName) and selectedItem.settingName = "ui.theme.restoreLayout"
+        restoreThemeLayout()
         return
     end if
 
@@ -3516,47 +3632,8 @@ sub onRadioChosen()
 end sub
 
 sub applyRadioChoice(selectedSetting as object, selectedValue as dynamic)
-    set_user_setting(selectedSetting.settingName, selectedValue)
-    if selectedSetting.settingName = tvKeyboard.STYLE_SETTING then set_setting(tvKeyboard.DEVICE_STYLE_SETTING, selectedValue)
-
-    if inArray(["ui.overlayOpacity", "ui.overlayColor", "navbar.opacity", "navbar.color", "seasonal.surprise", "seasonal.density"], selectedSetting.settingName)
-        if isValid(m.global)
-            m.global.overlaySettingsChanged = m.global.overlaySettingsChanged + 1
-        end if
-    end if
-
-    if isStringEqual(selectedSetting.settingName, "ui.home.mediaBarMode")
-        if isValid(m.global) and m.global.hasField("mediaBarModeChanged")
-            m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
-        end if
-    end if
-
-    if isStringEqual(selectedSetting.settingName, "navbar.position")
-        applyNavbarPosition(selectedValue)
-    end if
-
-    ' Home lays its cards out again for a new size or image type
-    if selectedSetting.settingName = "ui.posterSize" or Left(selectedSetting.settingName, Len(settingsSync.ROW_IMAGE_TYPE_KEY)) = settingsSync.ROW_IMAGE_TYPE_KEY then m.homeRowsSwitched = true
-    ' The row options and the Continue Watching and Recently Added choices decide what Home loads
-    if homeRowLayout.ReloadsHome(selectedSetting.settingName) then m.homeRowsSwitched = true
-
-    if isStringEqual(selectedSetting.settingName, "playback.media.forceTranscode")
-        if isStringEqual(selectedValue, PlaybackMethod.PLAYNORMALLY)
-            m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
-        end if
-    end if
-
-    ' Media Preview and the Home Screen Backdrop keep the on and off switch older apps read beside
-    ' the choice, and the rows under Media Preview follow its switch
-    dependsOn = ""
-    if isStringEqual(selectedSetting.settingName, "ui.home.mediaPreviewMode") then dependsOn = "ui.home.episodePreviewEnabled"
-    if isStringEqual(selectedSetting.settingName, "ui.home.backdropStyle") then dependsOn = "ui.home.showBackdrop"
-    if dependsOn <> ""
-        switchOn = "true"
-        if isStringEqual(selectedValue, "off") then switchOn = "false"
-        set_user_setting(dependsOn, switchOn)
-        syncSettingToServer(dependsOn, switchOn)
-    end if
+    dependsOn = storeRadioChoice(selectedSetting.settingName, selectedValue)
+    if dependsOn <> "" then syncSettingToServer(dependsOn, settingOr(dependsOn, ""))
 
     if userConfigSync.FieldFor(selectedSetting.settingName) <> ""
         changes = {}
@@ -3576,6 +3653,51 @@ sub applyRadioChoice(selectedSetting as object, selectedValue as dynamic)
     m.settingsMenu.setFocus(true)
     refreshDependentRows(selectedSetting.settingName, dependsOn)
 end sub
+
+' Keeps a choice and tells whatever draws it, without pushing it. Returns the switch it also set, if any.
+function storeRadioChoice(settingName as string, selectedValue as dynamic) as string
+    set_user_setting(settingName, selectedValue)
+    if settingName = tvKeyboard.STYLE_SETTING then set_setting(tvKeyboard.DEVICE_STYLE_SETTING, selectedValue)
+
+    if inArray(["ui.overlayOpacity", "ui.overlayColor", "navbar.opacity", "navbar.color", "seasonal.surprise", "seasonal.density"], settingName)
+        if isValid(m.global)
+            m.global.overlaySettingsChanged = m.global.overlaySettingsChanged + 1
+        end if
+    end if
+
+    if isStringEqual(settingName, "ui.home.mediaBarMode")
+        if isValid(m.global) and m.global.hasField("mediaBarModeChanged")
+            m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
+        end if
+    end if
+
+    if isStringEqual(settingName, "navbar.position")
+        applyNavbarPosition(selectedValue)
+    end if
+
+    ' Home lays its cards out again for a new size or image type
+    if settingName = "ui.posterSize" or Left(settingName, Len(settingsSync.ROW_IMAGE_TYPE_KEY)) = settingsSync.ROW_IMAGE_TYPE_KEY then m.homeRowsSwitched = true
+    ' The row options and the Continue Watching and Recently Added choices decide what Home loads
+    if homeRowLayout.ReloadsHome(settingName) then m.homeRowsSwitched = true
+
+    if isStringEqual(settingName, "playback.media.forceTranscode")
+        if isStringEqual(selectedValue, PlaybackMethod.PLAYNORMALLY)
+            m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
+        end if
+    end if
+
+    ' Media Preview and the Home Screen Backdrop keep the on and off switch older apps read beside
+    ' the choice, and the rows under Media Preview follow its switch
+    dependsOn = ""
+    if isStringEqual(settingName, "ui.home.mediaPreviewMode") then dependsOn = "ui.home.episodePreviewEnabled"
+    if isStringEqual(settingName, "ui.home.backdropStyle") then dependsOn = "ui.home.showBackdrop"
+    if dependsOn <> ""
+        switchOn = "true"
+        if isStringEqual(selectedValue, "off") then switchOn = "false"
+        set_user_setting(dependsOn, switchOn)
+    end if
+    return dependsOn
+end function
 
 ' Swaps the top bar and the sidebar over straight away, rather than on the next launch
 sub applyNavbarPosition(position as string)
@@ -3802,8 +3924,8 @@ sub onQrLinkDialogClosed(_obj as object)
     m.settingsMenu.setFocus(true)
 end sub
 
-' Classic reads ui.backdrop.detailBlurAmount as a blur radius and modern reads it as backdrop
-' scrim strength, so the menu entry is retitled to suit whichever screen the user picked.
+' Classic reads ui.backdrop.detailBlurAmount as a blur radius and the other styles read it as the
+' backdrop scrim's strength, so the menu entry is retitled for the style picked, as in Core.
 sub adjustDetailsBackdropBlurItem(item as dynamic)
     if not isValid(item) or not isStringEqual(chainLookupReturn(item, "settingName", ""), "ui.backdrop.detailBlurAmount")
         return
@@ -3818,7 +3940,7 @@ sub adjustDetailsBackdropBlurItem(item as dynamic)
         }
     end if
 
-    if not isStringEqual(dynamicToDisplayString(getUserSettingValue("ui.itemdetail.style", "frost")), "modern")
+    if normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")) = "classic"
         item.title = m.detailBlurItemDefaults.title
         item.description = m.detailBlurItemDefaults.description
         item.options = m.detailBlurItemDefaults.options
@@ -3835,6 +3957,17 @@ sub adjustDetailsBackdropBlurItem(item as dynamic)
         { title: "Heavy (20)", id: "20" },
         { title: "Maximum (25)", id: "25" }
     ]
+end sub
+
+' Stage, Quick Look and Frost cap their button row whatever this says, so on those the row says so
+sub adjustDetailButtonsCapItem(item as dynamic)
+    if not isValid(item) or not isStringEqual(chainLookupReturn(item, "settingName", ""), DETAIL_MAX_VISIBLE_SETTING) then return
+
+    if not isValid(m.detailButtonsCapDescription) then m.detailButtonsCapDescription = item.description
+    item.description = m.detailButtonsCapDescription
+    if inArray(["stage", "quickLook", "frost"], normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")))
+        item.description = "Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More."
+    end if
 end sub
 
 ' The log readout. Drawn as a panel parented to this screen rather than a pushed scene,
@@ -3943,7 +4076,7 @@ function syncedLook() as object
         navPosition: dynamicToDisplayString(getUserSettingValue("navbar.position", "top")),
         mediaBarMode: dynamicToDisplayString(getUserSettingValue("ui.home.mediaBarMode", "")),
         rowPeek: dynamicToDisplayString(getUserSettingValue("ui.home.mediaBarRowPeek", "")),
-        themeId: dynamicToDisplayString(getUserSettingValue("ui.theme.customThemeId", ""))
+        themeId: themeChrome.DrawnThemeId()
     }
 end function
 

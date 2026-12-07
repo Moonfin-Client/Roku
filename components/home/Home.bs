@@ -55,6 +55,8 @@ sub init()
     ' Classic rows can leave out the focused item's title and details above them, as Core does
     m.homeRowInfoOverlay = showsHomeRowInfoOverlay()
 
+    if isValid(m.homeRows) then m.homeRows.focusBitmapUri = themeChrome.CardLook().ring
+
     ' The overlay card is the focus indicator in modern rows, so the row list
     ' does not draw its own portrait focus border underneath it.
     ' A row still on landscape tiles wants it back, so the markup's image is kept.
@@ -97,6 +99,9 @@ sub init()
 
     ' Set up before the media bar below, since laying that out can hide the card and stop a preview
     previewInit()
+    m.themeMusicPlayer = m.top.findNode("themeMusicPlayer")
+    m.themeMusicTimer = m.top.findNode("themeMusicTimer")
+    m.themeMusicTimer.observeFieldScoped("fire", "onThemeMusicTimer")
 
     m.backdrop = m.top.findNode("backdrop")
     m.backdropPrev = m.top.findNode("backdropPrev")
@@ -240,6 +245,10 @@ sub showShuffleDialog()
     dialog.contentType = contentType
     m.shuffleDialogNode = dialog
 
+    ' A trailer would keep playing under the dialog
+    stopPreview()
+    if isValid(m.mediaBar) then m.mediaBar.callFunc("setTrailerCovered", true)
+
     scene = m.top.getScene()
     scene.appendChild(dialog)
     dialog.setFocus(true)
@@ -249,21 +258,26 @@ sub onShuffleItemSelected(event as object)
     selectedItem = event.getData()
     if not isValid(selectedItem) then return
 
-    removeShuffleDialog()
+    removeShuffleDialog(false)
+    m.shuffleReturnToNav = true
     relayShuffleSelection(selectedItem)
 end sub
 
 sub onShuffleDialogClosed()
-    removeShuffleDialog()
+    leftForScreen = isValid(m.shuffleDialogNode) and m.shuffleDialogNode.leftForScreen
+    removeShuffleDialog(not leftForScreen)
+    m.shuffleReturnToNav = leftForScreen
 end sub
 
-sub removeShuffleDialog()
+' A dialog that opens details or the player leaves the trailer stopped, since that screen covers Home next
+sub removeShuffleDialog(uncoverTrailer as boolean)
     scene = m.top.getScene()
 
     if isValid(m.shuffleDialogNode)
         scene.removeChild(m.shuffleDialogNode)
         m.shuffleDialogNode = invalid
     end if
+    if uncoverTrailer and isValid(m.mediaBar) then m.mediaBar.callFunc("setTrailerCovered", false)
 
     if not FocusOverhang(m.top)
         FocusSidebar(m.top)
@@ -292,7 +306,7 @@ end sub
 sub onMediaBarModeChanged()
     if not isValid(m.mediaBar) or not isValid(m.homeRows) then return
 
-    mode = m.global.session.user.settings["ui.home.mediaBarMode"] ?? "moonfin"
+    mode = sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin"
 
     if mode = "off" or mode = ""
         applyMediaBarLayout(false)
@@ -330,7 +344,7 @@ sub onMediaBarBackdropChanged(event as object)
         return
     end if
 
-    mode = m.global.session.user.settings["ui.home.mediaBarMode"] ?? "moonfin"
+    mode = sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin"
     if mode = "gallery" or mode = "banner"
         if isValid(m.backdrop)
             m.backdrop.uri = ""
@@ -733,7 +747,7 @@ const OVERVIEW_LINE_HEIGHT = 36
 
 ' MakD zooms its backdrop slowly through each slide, as makd's own bar does
 function makdZooms() as boolean
-    return isValid(m.mediaBar) and m.mediaBar.visible and (m.global.session.user.settings["ui.home.mediaBarMode"] ?? "moonfin") = "makd"
+    return isValid(m.mediaBar) and m.mediaBar.visible and (sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin") = "makd"
 end function
 
 ' Whichever of the rows and the bar takes focus is where Back returns to, so a pick
@@ -744,12 +758,36 @@ sub onHomeRowsFocusChanged()
     ' the preview goes with it. Focus coming back starts the dwell over.
     if not m.homeRows.isInFocusChain()
         stopPreview()
+        stopHomeThemeMusic()
         return
     end if
     m.top.lastFocus = m.homeRows
 
     if isValid(m.mediaBar) and m.mediaBar.visible then applyMediaBarLayout(false)
     previewOnFocus(getRowListItemAt(m.homeRows, m.homeRows.rowItemFocused))
+    queueHomeThemeMusic()
+end sub
+
+' Theme Music on Home Rows plays the settled card's theme song while the rows have focus. A
+' card's preview and music the viewer started come first, since each needs the media pipeline.
+sub queueHomeThemeMusic()
+    m.themeMusicTimer.control = "stop"
+    m.themeMusicTimer.control = "start"
+end sub
+
+sub onThemeMusicTimer()
+    themeId = ""
+    if m.homeRows.isInFocusChain() and m.previewPhase = "idle" and get_user_setting_bool("playback.thememusic.homeRows", false) and isThemeMusicEnabled() and chainLookupReturn(m.global, "audioPlayer.state", "") <> "playing" and previewScreenFree()
+        card = getRowListItemAt(m.homeRows, m.homeRows.rowItemFocused)
+        if isValid(card) and homePreview.IsLibraryItem(card.json) then themeId = homePreview.TrailerItemId(card.json)
+    end if
+    ' The same song carries on from one episode of a show to the next
+    m.themeMusicPlayer.itemId = themeId
+end sub
+
+sub stopHomeThemeMusic()
+    m.themeMusicTimer.control = "stop"
+    m.themeMusicPlayer.itemId = ""
 end sub
 
 sub onMediaBarFocusChanged()
@@ -802,7 +840,7 @@ sub applyMediaBarLayout(mediaBarVisible as boolean)
     if mediaBarVisible
         hideModernFocusCard()
         m.mediaBar.visible = true
-        if (m.global.session.user.settings["ui.home.mediaBarMode"] ?? "moonfin") = "banner"
+        if (sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin") = "banner"
             ' The card draws its own artwork, so the page behind it stays clear
             ' and the rows sit under the card
             m.homeRows.visible = true
@@ -815,7 +853,7 @@ sub applyMediaBarLayout(mediaBarVisible as boolean)
         else
             ' Fullscreen media bar style
             if isValid(m.detailsSection) then m.detailsSection.visible = false
-            mediaBarMode = m.global.session.user.settings["ui.home.mediaBarMode"] ?? "moonfin"
+            mediaBarMode = sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin"
 
             ' Aya stops short of the bottom, so the first row shows under it
             ' instead of the screen being given over to the frame
@@ -1020,6 +1058,13 @@ sub OnScreenShown(_isReturning = false as boolean)
         end if
     end if
 
+    ' Details or the player opened from Surprise me hand focus back to its entry in the top bar,
+    ' while the sidebar leaves it on the content
+    if isValid(m.shuffleReturnToNav) and m.shuffleReturnToNav
+        m.shuffleReturnToNav = false
+        FocusOverhang(m.top)
+    end if
+
     ' Re-observe after focus is restored
     m.homeRows.observeField("rowItemFocused", "onItemFocusChanged")
     if isValid(m.mediaBar)
@@ -1095,6 +1140,7 @@ sub OnScreenHidden()
 
     ' A preview or trailer has to let go of the media pipeline before the next screen starts its own
     stopPreview()
+    stopHomeThemeMusic()
     if isValid(m.mediaBar) then m.mediaBar.callFunc("setTrailerCovered", true)
     m.seasonalEffects.callFunc("halt")
 end sub
@@ -1305,6 +1351,7 @@ sub onItemFocusChanged()
 
     ' A Recently Added row nearing its end asks for more
     m.homeRows.callFunc("loadMoreNearRowEnd")
+    queueHomeThemeMusic()
 
     if m.modernHomeRows
         ' focusBitmapUri is set on the whole row list, so it has to follow the focus

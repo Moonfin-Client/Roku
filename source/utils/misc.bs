@@ -519,9 +519,10 @@ end function
 ' read the session afresh, so a card should read it once per handler and pass that along.
 function sessionNow() as dynamic
     if not isValid(m.global) then return invalid
+    threadAA = GetGlobalAA()
+    if threadAA.sessionHeld = true then return threadAA.sessionNowCopy
     ' A global without the version (tests hand in a plain AA) is read every time
     if type(m.global) <> "roSGNode" or not m.global.hasField("sessionVersion") then return m.global.session
-    threadAA = GetGlobalAA()
     if isValid(threadAA.top) and threadAA.keepsSessionCopy <> true and not onTaskThread() then return m.global.session
     now = Int(UpTime(0) * 1000)
     if reusableOnTask(threadAA.sessionNowCopy, threadAA.sessionNowCheckedAt, now) then return threadAA.sessionNowCopy
@@ -530,7 +531,8 @@ function sessionNow() as dynamic
         threadAA.sessionNowCopy = m.global.session
         threadAA.sessionNowVersion = version
     end if
-    threadAA.sessionNowCheckedAt = now
+    ' Timed from the answer, since a task's read can wait over a second on a busy render thread
+    threadAA.sessionNowCheckedAt = Int(UpTime(0) * 1000)
     return threadAA.sessionNowCopy
 end function
 
@@ -543,21 +545,38 @@ sub storeSession(newSession as object)
     end if
     version = 0
     if m.global.hasField("sessionVersion") then version = m.global.sessionVersion
-    m.global.setFields({ session: newSession, sessionVersion: version + 1 })
+    fields = { session: newSession, sessionVersion: version + 1 }
+    if m.global.hasField("textColor") then fields.textColor = chainLookupReturn(newSession, "user.settings.colorText", "")
+    m.global.setFields(fields)
     threadAA = GetGlobalAA()
     threadAA.sessionNowCopy = newSession
     threadAA.sessionNowVersion = version + 1
     threadAA.sessionNowCheckedAt = Int(UpTime(0) * 1000)
 end sub
 
+' A task run checks the session dozens of times, and on a busy render thread each check can wait
+' longer than the request it's for. A run that holds the session reads it once, and the server
+' identity the first time it's asked for, and keeps both until releaseSession.
+sub holdSession()
+    threadAA = GetGlobalAA()
+    threadAA.sessionNowCopy = m.global.session
+    threadAA.serverIdentityCopy = invalid
+    threadAA.sessionHeld = true
+end sub
+
+sub releaseSession()
+    GetGlobalAA().sessionHeld = false
+end sub
+
 ' The signed in server's url and type (m.global.serverIdentity), reused like sessionNow on a task
 function serverIdentityNow() as dynamic
     if not isValid(m.global) then return invalid
     threadAA = GetGlobalAA()
+    if threadAA.sessionHeld = true and isValid(threadAA.serverIdentityCopy) then return threadAA.serverIdentityCopy
     now = Int(UpTime(0) * 1000)
     if reusableOnTask(threadAA.serverIdentityCopy, threadAA.serverIdentityAt, now) then return threadAA.serverIdentityCopy
     threadAA.serverIdentityCopy = m.global.serverIdentity
-    threadAA.serverIdentityAt = now
+    threadAA.serverIdentityAt = Int(UpTime(0) * 1000)
     return threadAA.serverIdentityCopy
 end function
 
@@ -579,10 +598,23 @@ function onTaskThread() as boolean
     return threadAA.onTaskThread
 end function
 
+' A node field holding a card fires again for any change to that card, and a focus move in a modern
+' row writes modernShift on every card it slides. True when that's the only change since this
+' component last asked about the node.
+function onlyModernShiftChanged(node as object) as boolean
+    shift = 0
+    if node.hasField("modernShift") then shift = node.modernShift
+    changed = isValid(m.shiftWatchNode) and m.shiftWatchNode.isSameNode(node) and shift <> m.shiftWatchValue
+    m.shiftWatchNode = node
+    m.shiftWatchValue = shift
+    return changed
+end function
+
 ' Returns true when the modern home rows style is selected. Carousel rows are Modern rows with a
 ' details panel under the cards.
-function isModernHomeRows() as boolean
-    return not isStringEqual(chainLookupReturn(sessionNow(), "user.settings.`ui.home.rowsStyle`", "carousel"), "v1")
+function isModernHomeRows(userSettings = invalid as dynamic) as boolean
+    if not isValid(userSettings) then userSettings = chainLookupReturn(sessionNow(), "user.settings", {})
+    return not isStringEqual(userSettings["ui.home.rowsStyle"] ?? "carousel", "v1")
 end function
 
 ' Classic Home rows grow the focused card with its ring, as Core's do with Card Focus Expansion on.
@@ -655,20 +687,41 @@ function isSeerrFilterRow(rowId as dynamic) as boolean
 end function
 
 ' The color Core draws focus rings and borders in, from the synced focus color name. Core's
-' values rather than the navbar palette, which shades some of the same names differently. A caller
-' that has already read the session passes the user's id, since each read copies all of it.
-function coreFocusColor(userId = invalid as dynamic) as string
-    if not isValid(userId) then userId = current_user_id()
-    stored = invalid
-    if isValid(userId) then stored = registry_read("ui.focusColor", userId)
-    name = LCase(toString(stored ?? "white").Replace("_", ""))
+' values rather than the navbar palette, which shades some of the same names differently. It reads
+' the session, where a theme being previewed lives. A caller that has already read it passes the
+' user's settings, since each read copies all of it, and cards ask on every focus change, so the
+' answer is kept until the session changes.
+function coreFocusColor(userSettings = invalid as dynamic) as string
+    version = invalid
+    if type(m.global) = "roSGNode" and m.global.hasField("sessionVersion") then version = m.global.sessionVersion
+    if isValid(version) and m.focusColorVersion = version then return m.focusColorKept
+    if not isValid(userSettings) then userSettings = chainLookupReturn(sessionNow(), "user.settings", {})
+    m.focusColorKept = focusColorIn(userSettings)
+    m.focusColorVersion = version
+    return m.focusColorKept
+end function
+
+function focusColorIn(userSettings as object) as string
+    name = LCase(toString(userSettings["ui.focusColor"] ?? "white").Trim().Replace("_", ""))
+
+    ' An empty name follows the theme's focus border, which the theme writes in SceneGraph order
+    if name = "" then return formatSceneGraphColor(userSettings["ui.theme.focusBorder"], "#FFFFFF")
+
     colors = {
         white: "#FFFFFF", black: "#000000", gray: "#808080", darkblue: "#003366",
         purple: "#6A0DAD", teal: "#008080", navy: "#000080", charcoal: "#36454F",
         brown: "#8B4513", darkred: "#8B0000", darkgreen: "#006400", slate: "#708090",
         indigo: "#4B0082", moonfincyan: "#00A4DC", neonpulsemagenta: "#FF2E92", eightbitgold: "#FFCD75"
     }
-    return colors[name] ?? "#FFFFFF"
+    if colors.DoesExist(name) then return colors[name]
+
+    ' A color sent as itself, #RRGGBB or #AARRGGBB the way themes write it
+    hex = name.Replace("#", "").Replace("0x", "")
+    if CreateObject("roRegex", "^([0-9a-f]{6}|[0-9a-f]{8})$", "").IsMatch(hex)
+        if hex.len() = 8 and name.left(1) = "#" then hex = hex.mid(2) + hex.left(2)
+        return formatSceneGraphColor(hex, "#FFFFFF")
+    end if
+    return "#FFFFFF"
 end function
 
 function fontOfSize(size as integer, bold as boolean) as object
@@ -690,10 +743,12 @@ function isSeerrAvailabilityBadgesEnabled() as boolean
     return get_user_setting_bool("seerr.showAvailabilityBadges", true)
 end function
 
-' How posters show a Seerr status: "" with the badges off, else "badge" or "banner"
+' How posters show a Seerr status: "" with the badges off, else "badge" or "banner". Every card
+' asks, so both settings come from one read of the session.
 function seerrBadgeStyle() as string
-    if not isSeerrAvailabilityBadgesEnabled() then return ""
-    if isStringEqual(session.user.settings.Read("seerr.badgeStyle"), "banner") then return "banner"
+    badgeSettings = chainLookupReturn(sessionNow(), "user.settings", {})
+    if isStringEqual(toString(badgeSettings["seerr.showAvailabilityBadges"]).trim(), "false") then return ""
+    if isStringEqual(badgeSettings["seerr.badgeStyle"], "banner") then return "banner"
     return "badge"
 end function
 
@@ -1205,9 +1260,11 @@ function normalizeSceneGraphColorString(colorSetting as dynamic) as dynamic
 end function
 
 function formatSceneGraphColor(colorSetting as dynamic, defaultColor as string) as string
-    normalizedDefault = normalizeSceneGraphColorString(defaultColor)
-    if not isValidAndNotEmpty(normalizedDefault)
-        normalizedDefault = "0xFFFFFFFF"
+    ' An empty default stays empty, so a caller can tell a missing color from white
+    normalizedDefault = ""
+    if defaultColor.Trim() <> ""
+        normalizedDefault = normalizeSceneGraphColorString(defaultColor)
+        if not isValidAndNotEmpty(normalizedDefault) then normalizedDefault = "0xFFFFFFFF"
     end if
 
     colorType = Type(colorSetting)
@@ -1702,11 +1759,12 @@ function normalizeDetailScreenStyleToken(value as dynamic) as string
     if token = "stage" or token = "v6" then return "stage"
     if token = "premiere" or token = "v7" then return "premiere"
     ' Moonfin Core and Smart-TV both sync this one as quickLook, so it keeps its camel case
-    if token = "quicklook" then return "quickLook"
-    if token = "frost" then return "frost"
+    if token = "quicklook" or token = "v8" then return "quickLook"
+    if token = "frost" or token = "v9" then return "frost"
     if token = "modern" or token = "v2" then return "modern"
 
-    return "modern"
+    ' A style this build doesn't know shows the default, as on Smart-TV
+    return "frost"
 end function
 
 ' Anything the order leaves out keeps the server's order after the rest. A card goes by the Id in

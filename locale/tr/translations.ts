@@ -6653,5 +6653,89 @@
         <source>Trending This Week</source>
         <translation>Bu Hafta Trend Olanlar</translation>
     </message>
+    <message>
+        <source>Show Full Date</source>
+        <translation>Tam Tarihi Göster</translation>
+    </message>
+    <message>
+        <source>Show the full release or air date instead of only the year on details pages</source>
+        <translation>Ayrıntı sayfalarında yalnızca yıl yerine tam çıkış veya yayın tarihini göster</translation>
+    </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Bölümler için Sinema Modu</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>Ayrıca TV bölümlerinden önce tanıtım videoları (ön gösterimler) oynat</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Kişisel Derecelendirme Tarzı</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>Beğen / Beğenme</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 yıldız</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>10 üzerinden sayısal puan</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Önizleme</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Ana Sayfalarda Tema Müziği</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Ana ekrana göz atarken oynat</translation>
+    </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>Düzenini kullan</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Benimkini koru</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>Önceki düzenimi geri yükle</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Geri Al</translation>
+    </message>
+    <message>
+        <source>Show Original Title</source>
+        <translation>Orijinal Başlığı Göster</translation>
+    </message>
+    <message>
+        <source>Display the original title on detail pages when it differs from the localized title</source>
+        <translation>Yerelleştirilmiş başlıktan farklıysa ayrıntı sayfalarında orijinal başlığı göster</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <translation>Alt Başlık Olarak Göster</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <translation>Parantez İçinde Göster</translation>
+    </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Tüm kütüphaneler</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Tekrar deneyin</translation>
+    </message>
 </context>
 </TS>

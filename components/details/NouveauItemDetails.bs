@@ -22,7 +22,6 @@ import "pkg:/source/utils/themeApply.bs"
 import "pkg:/source/utils/tmdbReviews.bs"
 
 import "pkg:/source/enums/KeyCode.bs"
-import "pkg:/source/enums/PlaybackMethod.bs"
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/enums/ViewLoadStatus.bs"
 
@@ -47,6 +46,7 @@ const NOUVEAU_BRANDING_HEIGHT = 106
 const NOUVEAU_COMPANION_LOGO_WIDTH = 201
 const NOUVEAU_COMPANION_LOGO_HEIGHT = 80
 const NOUVEAU_COMPANION_GAP = 18
+const NOUVEAU_ORIGINAL_TITLE_GAP = 8
 const NOUVEAU_BADGES_GAP = 28
 const NOUVEAU_BADGE_GAP = 9
 const NOUVEAU_ROW_GAP = 28
@@ -77,16 +77,20 @@ const NOUVEAU_BUTTON_LABEL_PAD = 41
 const NOUVEAU_PERSON_BACKDROP_ALPHA = 0.4
 
 sub init()
+    ' A details screen reads settings many times as it's drawn, and only a few are ever open at once,
+    ' so each keeps a session copy (see sessionNow)
+    m.keepsSessionCopy = true
     observeUserData()
     m.loadStatus = ViewLoadStatus.INIT
     m.top.observeField("seerrButtonsStale", "onSeerrButtonsStale")
-    m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
+    resetForcedTranscode()
     m.performRotationCheck = true
     m.trackData = {}
     m.currentCodec = ""
 
     m.genres = m.top.findNode("metaGenres")
     m.titleNode = m.top.findNode("title")
+    m.originalTitleLine = m.top.findNode("originalTitleLine")
     m.logoGroup = m.top.findNode("logoGroup")
     m.logoImage = m.top.findNode("logoImage")
     m.companionTitle = m.top.findNode("companionTitle")
@@ -117,6 +121,7 @@ sub init()
 
     m.backdrop = m.top.findNode("backdrop")
     m.backdropScrim = m.top.findNode("backdropScrim")
+    m.backdropScrim.color = themeChrome.ScrimColor()
     m.backdropVignette = m.top.findNode("backdropVignette")
     m.backdropTopScrim = m.top.findNode("backdropTopScrim")
     m.backdropBottomScrim = m.top.findNode("backdropBottomScrim")
@@ -333,11 +338,11 @@ sub renderDetailContent()
         setBackdropImage(itemData)
     end if
 
-    setFieldText("title", itemData.name)
+    setFieldText("title", shownTitle(toString(itemData.name), itemData))
     ' The name stands in until a logo arrives, and a title with no logo keeps it
     if not isValidAndNotEmpty(m.top.logoImageURI) then m.titleNode.visible = true
 
-    hideMediaDesc = hidesMediaDescription() and (isEpisode() or LCase(m.top.itemType) = "movie")
+    hideMediaDesc = mediaDescription.Hidden(m.top.itemType)
     overviewText = itemData.overview
     if isValidAndNotEmpty(overviewText) then overviewText = stripHtmlTags(overviewText)
     if isPerson() then overviewText = detailSectionLayout.Shows("biography") ? readableText(overviewText) : ""
@@ -720,7 +725,7 @@ end sub
 function railLook() as string
     if isValid(m.railLook) then return m.railLook
     m.railLook = ""
-    settings = chainLookupReturn(m.global.session, "user.settings", invalid)
+    settings = chainLookupReturn(sessionNow(), "user.settings", invalid)
     if type(settings) <> "roAssociativeArray" then return m.railLook
     look = {}
     for each key in settings
@@ -1231,6 +1236,11 @@ sub layoutHero()
         m.titleNode.translation = [0, y]
         y += m.titleNode.boundingRect().height
     end if
+    if showsOriginalTitleLine(m.originalTitleLine, m.logoGroup.visible, m.titleNode.width)
+        y += NOUVEAU_ORIGINAL_TITLE_GAP
+        m.originalTitleLine.translation = [0, y]
+        y += m.originalTitleLine.boundingRect().height
+    end if
 
     m.badgesRow.visible = m.statusBadge.visible or m.upcomingBadge.visible or m.seerrPills.visible
     if m.badgesRow.visible
@@ -1718,7 +1728,6 @@ end sub
 sub appendButtonNode(config as object)
     buttonGroup = detailButtons.createModernButton(config, m.buttonGroups.count())
     buttonGroup.leading = buttonGroup.primary
-    buttonGroup.observeField("focusedChild", "onButtonFocusChanged")
     m.buttonRow.appendChild(buttonGroup)
     m.buttonGroups.push(buttonGroup)
 end sub

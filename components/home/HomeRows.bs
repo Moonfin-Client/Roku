@@ -912,6 +912,7 @@ sub paintCachedRows(rows as object)
             continue for
         end if
 
+        if isValid(m.cardSizeName) then layOutRow(row, m.modernRows, m.cardSizeName)
         if isValid(existing)
             m.top.content.replaceChild(row, index)
         else
@@ -1027,11 +1028,14 @@ sub flushPendingRows()
             kept = keepCachedCards(existing, entry.row)
             if kept then entry.row = existing
         end if
-        if kept
-        else if exists
-            m.top.content.replaceChild(entry.row, index)
-        else
-            m.top.content.insertChild(entry.row, index)
+        if not kept
+            ' Sized before it goes in, since a write to a row in the list makes the list draw its cards again
+            if isValid(m.cardSizeName) then layOutRow(entry.row, m.modernRows, m.cardSizeName)
+            if exists
+                m.top.content.replaceChild(entry.row, index)
+            else
+                m.top.content.insertChild(entry.row, index)
+            end if
         end if
         flushedRows.push(entry.row)
     end for
@@ -1066,11 +1070,10 @@ function keepCachedCards(cached as dynamic, fresh as object) as boolean
     ' rewritten since
     if cached.cacheSig = "" or fresh.getChild(0).cacheSig <> cached.cacheSig then return false
 
+    ' Any write to a card on screen draws it again. The matching signature means the cards hold the
+    ' same json, so only the label ids the cache doesn't keep are carried over, without writing them.
     for i = 0 to count - 1
-        cachedCard = cached.getChild(i)
-        freshCard = fresh.getChild(i)
-        if cachedCard.labelId <> freshCard.labelId then cachedCard.labelId = freshCard.labelId
-        if cachedCard.PlayedPercentage <> freshCard.PlayedPercentage then cachedCard.PlayedPercentage = freshCard.PlayedPercentage
+        queueLabel(cached.getChild(i), fresh.getChild(i).labelId)
     end for
     cached.fromCache = false
     return true
@@ -1084,20 +1087,26 @@ sub queueLabels(rows as object)
         ' A cached row is replaced by a fresh one soon, so its cards are not worth asking for
         if row.hasField("fromCache") and row.fromCache = true then continue for
         for each child in row.getChildren(-1, 0)
-            if not child.hasField("labelId") then continue for
-            id = child.labelId
-            if id = "" then continue for
-            if m.labelNodes.DoesExist(id)
-                ' Already asked for, or waiting for the next request. Its answer covers this card too
-                waiting = m.labelNodes[id]
-                waiting.push(child)
-            else
-                m.labelNodes[id] = [child]
-                m.labelIdsWaiting.push(id)
-            end if
+            if child.hasField("labelId") then queueLabel(child, child.labelId)
         end for
     end for
     startLabels()
+end sub
+
+' queueLabel: Holds a card until the labels for its id come back, and adds the id to the next request
+'
+' @param {object} card - The card the labels go on
+' @param {string} id - The card's label id
+sub queueLabel(card as object, id as dynamic)
+    if not isValidAndNotEmpty(id) then return
+    if m.labelNodes.DoesExist(id)
+        ' Already asked for, or waiting for the next request. Its answer covers this card too
+        waiting = m.labelNodes[id]
+        waiting.push(card)
+    else
+        m.labelNodes[id] = [card]
+        m.labelIdsWaiting.push(id)
+    end if
 end sub
 
 ' startLabels: Asks Home for the labels of the ids waiting, unless a request is still out. Its answer
@@ -3604,12 +3613,10 @@ sub showWatchParties(rooms as object)
     for each json in cards
         card = CreateObject("roSGNode", "HomeData")
         card.json = json
-        card.title = json.Name
         row.appendChild(card)
     end for
     start = CreateObject("roSGNode", "HomeData")
     start.json = { "Id": "watch_party_start", "Type": "WatchPartyStart", "Name": tr("Start a watch party"), "Overview": "" }
-    start.title = tr("Start a watch party")
     row.appendChild(start)
     ' Cards draw at the size their row has when they first bind, so the row is sized before it goes in
     row.id = "watch_parties"
@@ -3655,6 +3662,5 @@ end sub
 function calendarSeeAllCard() as object
     card = CreateObject("roSGNode", "HomeData")
     card.json = { "Id": "calendar_see_all", "Type": "CalendarSeeAll", "name": tr("See All"), "Overview": "" }
-    card.title = tr("See All")
     return card
 end function

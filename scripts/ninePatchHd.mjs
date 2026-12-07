@@ -1,7 +1,7 @@
 // Roku draws a 9-patch's corners at the art's own pixel size, even on a 720p UI that scales the rest
 // of the 1080p layout down by a third. The 720p copy shrinks each fixed and stretch run on its own,
 // so the stretch lines stay on the pixels the art meant.
-import { crc32, deflateSync, inflateSync } from 'node:zlib';
+import { constants, crc32, deflateSync, inflateSync } from 'node:zlib';
 
 const SCALE = 2 / 3;
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -59,34 +59,81 @@ export function readPng(buffer) {
     return { width, height, rgba };
 }
 
+// Every lossless layout gets a try, each filter on the whole image or picked per row, and the
+// smallest file ships. The art is tiny, so trying them all costs little.
 function writePng(width, height, rgba) {
+    const pixels = width * height;
     let grey = true;
-    for (let i = 0; i < rgba.length && grey; i += 4) grey = rgba[i] === rgba[i + 1] && rgba[i] === rgba[i + 2];
-    const channels = grey ? 2 : 4;
-    const stride = width * channels;
-    const bytes = Buffer.alloc(height * stride);
-    for (let i = 0, out = 0; i < rgba.length; i += 4) {
-        for (const c of grey ? [0, 3] : [0, 1, 2, 3]) bytes[out++] = rgba[i + c];
+    let opaque = true;
+    for (let i = 0; i < rgba.length; i += 4) {
+        if (rgba[i] !== rgba[i + 1] || rgba[i] !== rgba[i + 2]) grey = false;
+        if (rgba[i + 3] !== 255) opaque = false;
     }
-    // The art is tiny, so each filter gets a try on the whole image and the smallest one ships
+    const picks = grey ? (opaque ? [0] : [0, 3]) : (opaque ? [0, 1, 2] : [0, 1, 2, 3]);
+    const direct = Buffer.alloc(pixels * picks.length);
+    for (let i = 0, out = 0; i < rgba.length; i += 4) {
+        for (const c of picks) direct[out++] = rgba[i + c];
+    }
+    const layouts = [{ type: grey ? (opaque ? 0 : 4) : (opaque ? 2 : 6), bytes: direct, channels: picks.length, chunks: [] }];
+
+    // An 8-bit palette when the art has 256 colors or fewer, with the see-through entries first so
+    // the alpha table stays short
+    const colors = new Map();
+    for (let i = 0; i < rgba.length && colors.size <= 256; i += 4) colors.set(Buffer.from(rgba.subarray(i, i + 4)).readUInt32BE(0), 0);
+    if (colors.size <= 256) {
+        const sorted = [...colors.keys()].sort((a, b) => (a & 0xff) - (b & 0xff));
+        sorted.forEach((color, index) => colors.set(color, index));
+        const indexes = Buffer.alloc(pixels);
+        for (let i = 0; i < pixels; i++) indexes[i] = colors.get(Buffer.from(rgba.subarray(i * 4, i * 4 + 4)).readUInt32BE(0));
+        const palette = Buffer.alloc(sorted.length * 3);
+        const alphas = [];
+        sorted.forEach((color, index) => {
+            palette.writeUIntBE(color >>> 8, index * 3, 3);
+            if ((color & 0xff) !== 255) alphas.push(color & 0xff);
+        });
+        const chunks = [chunk('PLTE', palette)];
+        if (alphas.length > 0) chunks.push(chunk('tRNS', Buffer.from(alphas)));
+        layouts.push({ type: 3, bytes: indexes, channels: 1, chunks });
+    }
+
     let smallest;
-    for (let filter = 0; filter < 5; filter++) {
-        const raw = Buffer.alloc(height * (stride + 1));
-        for (let y = 0; y < height; y++) {
-            raw[y * (stride + 1)] = filter;
-            for (let i = 0; i < stride; i++) {
-                const at = y * stride + i;
-                raw[y * (stride + 1) + 1 + i] = (bytes[at] - predict(filter, bytes, at, stride, channels, y === 0)) & 0xff;
+    for (const { type, bytes, channels, chunks } of layouts) {
+        const stride = width * channels;
+        for (let mode = 0; mode < 6; mode++) {
+            const raw = Buffer.alloc(height * (stride + 1));
+            for (let y = 0; y < height; y++) {
+                const residual = (filter, i) => (bytes[y * stride + i] - predict(filter, bytes, y * stride + i, stride, channels, y === 0)) & 0xff;
+                let filter = mode;
+                if (mode === 5) {
+                    let lowest = Infinity;
+                    for (let f = 0; f < 5; f++) {
+                        let cost = 0;
+                        for (let i = 0; i < stride; i++) cost += Math.min(residual(f, i), 256 - residual(f, i));
+                        if (cost < lowest) [lowest, filter] = [cost, f];
+                    }
+                }
+                raw[y * (stride + 1)] = filter;
+                for (let i = 0; i < stride; i++) raw[y * (stride + 1) + 1 + i] = residual(filter, i);
+            }
+            for (const strategy of [constants.Z_DEFAULT_STRATEGY, constants.Z_FILTERED, constants.Z_RLE]) {
+                const packed = deflateSync(raw, { level: 9, memLevel: 9, strategy });
+                const size = packed.length + chunks.reduce((total, extra) => total + extra.length, 0);
+                if (!smallest || size < smallest.size) smallest = { size, type, packed, chunks };
             }
         }
-        const packed = deflateSync(raw, { level: 9 });
-        if (!smallest || packed.length < smallest.length) smallest = packed;
     }
     const header = Buffer.alloc(13);
     header.writeUInt32BE(width, 0);
     header.writeUInt32BE(height, 4);
-    header.set([8, grey ? 4 : 6, 0, 0, 0], 8);
-    return Buffer.concat([SIGNATURE, chunk('IHDR', header), chunk('IDAT', smallest), chunk('IEND', Buffer.alloc(0))]);
+    header.set([8, smallest.type, 0, 0, 0], 8);
+    return Buffer.concat([SIGNATURE, chunk('IHDR', header), ...smallest.chunks, chunk('IDAT', smallest.packed), chunk('IEND', Buffer.alloc(0))]);
+}
+
+// The same pixels in the smallest file, or the art as it is when nothing beats it
+export function smallestPng(buffer) {
+    const { width, height, rgba } = readPng(buffer);
+    const packed = writePng(width, height, rgba);
+    return packed.length < buffer.length ? packed : buffer;
 }
 
 function chunk(kind, body) {

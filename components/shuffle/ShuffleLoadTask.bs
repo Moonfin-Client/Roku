@@ -1,175 +1,278 @@
+import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/sdk.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/parentalControls.bs"
 
-' How many picks the row shows, asked for at twice that so the dedupe has something to drop
-const SHUFFLE_ITEM_COUNT = 5
+const PICK_BATCH = 100
+const TICKS_PER_MINUTE = 600000000
+const SHORT_MINUTES = 90
+const NORMAL_MINUTES = 140
+const PICK_FIELDS = "Overview,Genres,RunTimeTicks,ProductionYear,OfficialRating,CommunityRating,ImageTags,BackdropImageTags,UserData,RecursiveItemCount"
 
 sub init()
-    m.top.functionName = "shuffleLoadFunction"
+    m.top.functionName = "loadShuffleData"
 end sub
 
-sub shuffleLoadFunction()
+sub loadShuffleData()
     mode = m.top.mode
-
-    if mode = "libraries"
-        loadLibraryList()
+    if mode = "start"
+        m.top.result = loadStart()
     else if mode = "genres"
-        loadGenreList()
+        m.top.result = loadGenres()
+    else if mode = "genreArt"
+        m.top.result = loadGenreArt()
     else
-        loadShuffleItems()
+        m.top.result = loadPick()
     end if
 end sub
 
-function requestedContentType() as string
-    contentType = m.top.contentType
-    if not isValidAndNotEmpty(contentType) then return "both"
-    return contentType
+function itemTypesFor(kind as dynamic) as string
+    if isStringEqual(kind, "movie") then return "Movie"
+    if isStringEqual(kind, "show") then return "Series"
+    return "Movie,Series"
 end function
 
-function includeItemTypes() as string
-    contentType = requestedContentType()
-    if contentType = "tv_only" then return "Series"
-    if contentType = "movies_only" then return "Movie"
-    return "Series,Movie"
-end function
-
-' A shuffle set to one kind of content only offers the libraries that hold it, and the
-' shelves that hold nothing to shuffle never belong in the list
-function libraryAllowed(libItem as object) as boolean
-    name = LCase(libItem.LookupCI("name") ?? "")
-    if name = "folders" or name = "recordings" then return false
-
-    collectionType = libItem.LookupCI("CollectionType")
-
-    ' A mixed library holds both kinds, so it stays whatever the shuffle asks for
-    if isMixedLibraryType(collectionType) then return true
-
-    kind = LCase(collectionType)
-    contentType = requestedContentType()
-    if contentType = "movies_only" then return kind = "movies"
-    if contentType = "tv_only" then return kind = "tvshows"
-    return kind = "movies" or kind = "tvshows"
-end function
-
-' A genre the chosen content type has nothing under is a dead end. A server that reports
-' no counts at all keeps everything, since there is nothing to judge it on.
-function genreAllowed(genreItem as object) as boolean
-    movies = genreItem.LookupCI("MovieCount") ?? 0
-    series = genreItem.LookupCI("SeriesCount") ?? 0
-    if movies = 0 and series = 0 then return true
-
-    contentType = requestedContentType()
-    if contentType = "movies_only" then return movies > 0
-    if contentType = "tv_only" then return series > 0
-    return movies > 0 or series > 0
-end function
-
-sub loadLibraryList()
-    items = []
-    data = api.GetUserViews({ "userId": m.top.userId })
-
-    if isValid(data) and isChainValid(data, "Items")
-        for each libItem in data.Items
-            if libraryAllowed(libItem)
-                items.push({
-                    description: libItem.LookupCI("name"),
-                    value: libItem.LookupCI("Id"),
-                    selected: false
-                })
-            end if
-        end for
-    end if
-
-    items.SortBy("description", "i")
-    m.top.resultsData = { data: items }
-end sub
-
-sub loadGenreList()
-    items = []
-    data = api.genres.Get({
+' A plain item query since Silo and Plex have no /Items/Counts, and -1 when the server doesn't say
+function countIn(parentId as string, itemType as string) as integer
+    params = {
         "userId": m.top.userId,
+        "IncludeItemTypes": itemType,
         "Recursive": true,
-        "SortBy": "SortName",
-        "SortOrder": "Ascending",
-        "Fields": "ItemCounts",
-        "IncludeItemTypes": includeItemTypes()
-    })
+        "Limit": 1,
+        "EnableTotalRecordCount": true
+    }
+    if parentId <> "" then params.ParentId = parentId
+    data = api.items.Get(params)
+    total = chainLookupReturn(data, "TotalRecordCount", invalid)
+    if not isValid(total) then return -1
+    return Int(total)
+end function
 
-    if isValid(data) and isChainValid(data, "Items")
-        for each genreItem in data.Items
-            name = genreItem.LookupCI("name")
-            genreId = genreItem.LookupCI("id")
-            if isValidAndNotEmpty(name) and isValidAndNotEmpty(genreId) and genreAllowed(genreItem)
-                items.push({
-                    description: name,
-                    value: genreId,
-                    selected: false
+function loadStart() as object
+    movieCount = countIn("", "Movie")
+    showCount = countIn("", "Series")
+
+    views = api.GetUserViews({ "userId": m.top.userId })
+    if not isChainValid(views, "Items") then return { failed: true }
+
+    libraries = []
+    for each view in views.Items
+        name = view.LookupCI("Name") ?? ""
+        lowered = LCase(name)
+        kind = LCase(view.LookupCI("CollectionType") ?? "")
+        mixed = isMixedLibraryType(kind)
+        if lowered <> "folders" and lowered <> "recordings" and (mixed or kind = "movies" or kind = "tvshows")
+            movies = 0
+            shows = 0
+            if mixed or kind = "movies" then movies = countIn(view.Id, "Movie")
+            if mixed or kind = "tvshows" then shows = countIn(view.Id, "Series")
+            ' A mixed library only earns its place with titles it can be shown to hold
+            keep = movies <> 0 or shows <> 0
+            if mixed then keep = movies > 0 or shows > 0
+            if keep
+                imageParams = { "maxWidth": 480, "maxHeight": 270 }
+                tag = chainLookupReturn(view, "ImageTags.Primary", "")
+                if tag <> "" then imageParams["Tag"] = tag
+                libraries.push({
+                    id: view.Id,
+                    name: name,
+                    movies: movies,
+                    shows: shows,
+                    imageUrl: tag <> "" ? ImageURL(view.Id, "Primary", imageParams) : ""
                 })
             end if
-        end for
-    end if
-
-    items.SortBy("description", "i")
-    m.top.resultsData = { data: items }
-end sub
-
-' The query asks for more than the row holds, so repeats can be dropped before it is filled
-function pickDistinct(items as object) as object
-    picked = []
-    seen = {}
-
-    for each item in items
-        id = item.LookupCI("id")
-        if isValidAndNotEmpty(id) and not seen.DoesExist(id)
-            seen[id] = true
-            picked.push(item)
-            if picked.Count() >= SHUFFLE_ITEM_COUNT then exit for
         end if
     end for
 
-    return picked
+    libraries.SortBy("name", "i")
+    return { failed: false, movies: movieCount, shows: showCount, libraries: libraries }
 end function
 
-sub loadShuffleItems()
-    userId = m.top.userId
-    if not isValidAndNotEmpty(userId)
-        m.top.results = []
-        return
-    end if
+function scopedParams(params as object) as object
+    a = m.top.answers
+    params["IncludeItemTypes"] = itemTypesFor(a.type)
+    if isValidAndNotEmpty(a.library) and a.library <> "all" then params.ParentId = a.library
+    return params
+end function
 
-    params = {
-        "userId": userId,
+' Item counts are left out, since they make big servers slow to answer
+function loadGenres() as object
+    params = scopedParams({
+        "userId": m.top.userId,
+        "Recursive": true,
+        "SortBy": "SortName",
+        "SortOrder": "Ascending"
+    })
+    data = api.genres.Get(params)
+    if not isChainValid(data, "Items") then return { failed: true }
+
+    genres = []
+    for each genreItem in data.Items
+        name = genreItem.LookupCI("Name")
+        genreId = genreItem.LookupCI("Id")
+        if isValidAndNotEmpty(name) and isValidAndNotEmpty(genreId) then genres.push({ id: genreId, name: name })
+    end for
+    genres.SortBy("name", "i")
+    return { failed: false, genres: genres }
+end function
+
+' A backdrop for each genre, borrowed from a random sample of titles, each title used once where it can be
+function loadGenreArt() as object
+    sampleParams = scopedParams({
+        "userId": m.top.userId,
         "Recursive": true,
         "SortBy": "Random",
-        "Limit": SHUFFLE_ITEM_COUNT * 2,
-        "IncludeItemTypes": includeItemTypes(),
+        "Limit": PICK_BATCH,
         "ExcludeItemTypes": "BoxSet",
-        "HasBackdrop": true,
-        "Fields": "Id,Name,Type,ImageTags,ProductionYear,Overview,OfficialRating,UserData,CommunityRating,Genres,RunTimeTicks,ProviderIds"
-    }
+        "Fields": "Genres,BackdropImageTags",
+        "EnableTotalRecordCount": false
+    })
+    sample = api.items.Get(sampleParams)
+    if not isChainValid(sample, "Items") then return { failed: true }
 
-    if isValidAndNotEmpty(m.top.libraryId)
-        params.ParentId = m.top.libraryId
-    end if
-
-    if isValidAndNotEmpty(m.top.genreIds)
-        params.GenreIds = m.top.genreIds
-    end if
-
-    items = []
-    failed = false
-    try
-        data = api.items.Get(params)
-        if isValid(data) and isChainValid(data, "Items")
-            items = pickDistinct(data.Items)
-        else
-            failed = true
+    art = {}
+    spare = {}
+    for each item in sample.Items
+        tags = item.LookupCI("BackdropImageTags")
+        if isValidAndNotEmpty(tags)
+            url = ImageURL(item.Id, "Backdrop", { "maxWidth": 480, "maxHeight": 270, "Tag": tags[0] })
+            claimed = false
+            for each name in item.LookupCI("Genres") ?? []
+                if not claimed and not art.DoesExist(name)
+                    art[name] = url
+                    claimed = true
+                end if
+                if not spare.DoesExist(name) then spare[name] = url
+            end for
         end if
-    catch _error
-        failed = true
-    end try
+    end for
+    for each name in spare
+        if not art.DoesExist(name) then art[name] = spare[name]
+    end for
+    return { failed: false, art: art }
+end function
 
-    m.top.loadFailed = failed
-    m.top.results = parentalControls.WithoutBlockedItems(items)
-end sub
+function minutesOf(item as object) as integer
+    ticks = item.LookupCI("RunTimeTicks")
+    if not isValid(ticks) or ticks <= 0 then return 0
+    return Int(ticks / TICKS_PER_MINUTE)
+end function
+
+function fitsTime(item as object, time as string) as boolean
+    minutes = minutesOf(item)
+    if minutes <= 0 then return false
+    if time = "short" then return minutes <= SHORT_MINUTES
+    if time = "normal" then return minutes > SHORT_MINUTES and minutes <= NORMAL_MINUTES
+    return minutes > NORMAL_MINUTES
+end function
+
+' A show counts as started once any of it is watched, and as new while none of it is
+function fitsProgress(item as object, progress as string, nextUp as object) as boolean
+    userData = item.LookupCI("UserData") ?? {}
+    if userData.LookupCI("Played") = true then return false
+    percent = userData.LookupCI("PlayedPercentage") ?? 0
+    unplayed = userData.LookupCI("UnplayedItemCount")
+    total = item.LookupCI("RecursiveItemCount")
+    ' Silo keeps no episode total on a show, only when one was last watched
+    started = percent > 0 or (isValid(unplayed) and isValid(total) and unplayed < total) or isValidAndNotEmpty(userData.LookupCI("LastPlayedDate")) or nextUp.DoesExist(item.Id)
+    if progress = "started" then return started
+    return not started
+end function
+
+' One random batch for the answers still in force, the client side filters applied, and an exact
+' match count when there is one to give (-1 otherwise)
+function fetchMatches(answers as object, skip as object) as dynamic
+    a = {}
+    for each key in ["type", "library", "genre", "genreId", "time", "seen", "progress"]
+        a[key] = answers.LookupCI(key) ?? ""
+    end for
+    kind = a.type
+    params = {
+        "userId": m.top.userId,
+        "Recursive": true,
+        "SortBy": "Random",
+        "Limit": PICK_BATCH,
+        "IncludeItemTypes": itemTypesFor(kind),
+        "ExcludeItemTypes": "BoxSet",
+        "Fields": PICK_FIELDS,
+        "EnableTotalRecordCount": true
+    }
+    if not skip.DoesExist("library") and a.library <> "" and a.library <> "all" then params.ParentId = a.library
+    if not skip.DoesExist("genre") and a.genreId <> "" and a.genre <> "any" then params.GenreIds = a.genreId
+    if not skip.DoesExist("seen")
+        if a.seen = "new" then params.Filters = "IsUnplayed"
+        if a.seen = "rewatch" then params.Filters = "IsPlayed"
+    end if
+    progress = ""
+    if not skip.DoesExist("progress") and kind = "show" and (a.progress = "new" or a.progress = "started") then progress = a.progress
+    ' Shows get no played filter, since Plex's unwatched filter recounts a show's episodes so it never
+    ' looks started, and watched shows are dropped below instead
+    ' A random batch almost never holds a started show on a big server, so those come most recent first,
+    ' with DatePlayed leading because the Plex and Silo adapters sort by the first field they know
+    if progress = "started"
+        params.SortBy = "DatePlayed,SeriesDatePlayed"
+        params.SortOrder = "Descending"
+    end if
+    time = ""
+    if not skip.DoesExist("time") and kind = "movie" and (a.time = "short" or a.time = "normal" or a.time = "long") then time = a.time
+
+    data = api.items.Get(params)
+    if not isChainValid(data, "Items") then return invalid
+
+    ' Silo's shows carry no progress at all, so a show in Next Up counts as started too
+    nextUp = {}
+    if progress <> ""
+        nextUpParams = { "UserId": m.top.userId, "Limit": 100, "EnableResumable": true, "EnableTotalRecordCount": false }
+        if params.DoesExist("ParentId") then nextUpParams.ParentId = params.ParentId
+        ' Silo leaves a half watched episode out of Next Up, so Resume is read as well
+        resumeParams = { "userId": m.top.userId, "Limit": 100, "Recursive": true, "IncludeItemTypes": "Episode", "EnableTotalRecordCount": false }
+        if params.DoesExist("ParentId") then resumeParams.ParentId = params.ParentId
+        for each answer in [api.shows.GetNextUp(nextUpParams), api.useritems.GetResumeItems(resumeParams)]
+            if isChainValid(answer, "Items")
+                for each episode in answer.Items
+                    seriesId = episode.LookupCI("SeriesId")
+                    if isValidAndNotEmpty(seriesId) then nextUp[seriesId] = true
+                end for
+            end if
+        end for
+    end if
+
+    batch = parentalControls.WithoutBlockedItems(data.Items)
+    matches = []
+    for each item in batch
+        if (time = "" or fitsTime(item, time)) and (progress = "" or fitsProgress(item, progress, nextUp)) then matches.push(item)
+    end for
+    if progress = "started" then matches = silo.Shuffled(matches)
+
+    total = chainLookupReturn(data, "TotalRecordCount", -1)
+    if time <> "" or progress <> ""
+        if total < 0 or total > data.Items.Count() then total = -1 else total = matches.Count()
+    end if
+    return { items: matches, total: total, started: nextUp }
+end function
+
+' When nothing fits every answer, answers are dropped in a set order until something does
+function loadPick() as object
+    a = m.top.answers
+    skip = {}
+    relaxed = []
+    found = fetchMatches(a, skip)
+    if not isValid(found) then return { failed: true }
+
+    open = { all: true, any: true, either: true }
+    for each key in ["seen", "progress", "time", "genre", "library"]
+        if found.items.Count() > 0 then exit for
+        value = a.LookupCI(key) ?? ""
+        ' A time or progress answer only narrows the type it was asked for
+        if key = "time" and not isStringEqual(a.type, "movie") then value = ""
+        if key = "progress" and not isStringEqual(a.type, "show") then value = ""
+        if value <> "" and not open.DoesExist(value)
+            skip[key] = true
+            relaxed.push(key)
+            found = fetchMatches(a, skip)
+            if not isValid(found) then return { failed: true }
+        end if
+    end for
+
+    return { failed: false, items: found.items, total: found.total, relaxed: relaxed, started: found.started }
+end function

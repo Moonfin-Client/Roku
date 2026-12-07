@@ -35,7 +35,6 @@ import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/MediaStreamType.bs"
-import "pkg:/source/enums/PlaybackMethod.bs"
 import "pkg:/source/enums/String.bs"
 import "pkg:/source/enums/SubtitleSelection.bs"
 import "pkg:/source/enums/TaskControl.bs"
@@ -97,9 +96,12 @@ const SORT_PILL_HEIGHT = 50
 const SORT_PILL_GAP = 20
 
 sub init()
+    ' A details screen reads settings many times as it's drawn, and only a few are ever open at once,
+    ' so each keeps a session copy (see sessionNow)
+    m.keepsSessionCopy = true
     observeUserData()
     m.top.observeField("seerrButtonsStale", "onSeerrButtonsStale")
-    m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
+    resetForcedTranscode()
     m.performRotationCheck = true
 
     m.container = m.top.findNode("container")
@@ -141,6 +143,7 @@ sub init()
     m.logoGroup = m.top.findNode("logoGroup")
     m.logoShadow = m.top.findNode("logoShadow")
     m.titleNode = m.top.findNode("title")
+    m.originalTitleLine = m.top.findNode("originalTitleLine")
     m.personAvatar = m.top.findNode("personAvatar")
     m.personBorn = m.top.findNode("personBorn")
     m.overview = m.top.findNode("overview")
@@ -291,11 +294,11 @@ sub sizeHeroFonts()
 end sub
 
 function getExpandedTabsSetting() as boolean
-    return moonfinPlugin.ParseBoolSetting(chainLookupReturn(m.global.session, "user.settings.`ui.itemdetail.expandedTabs`", true), true)
+    return moonfinPlugin.ParseBoolSetting(chainLookupReturn(sessionNow(), "user.settings.`ui.itemdetail.expandedTabs`", true), true)
 end function
 
 function getUseSeriesThumbnailsSetting() as boolean
-    return moonfinPlugin.ParseBoolSetting(chainLookupReturn(m.global.session, "user.settings.`ui.itemdetail.useSeriesThumbnails`", false), false)
+    return moonfinPlugin.ParseBoolSetting(chainLookupReturn(sessionNow(), "user.settings.`ui.itemdetail.useSeriesThumbnails`", false), false)
 end function
 
 ' The extras loader flips hasItems before the rows finish building, so build
@@ -595,7 +598,7 @@ sub showUpNextCard()
     m.upNextCard.title = parts.join(" - ")
 
     overviewText = chainLookupReturn(ep, "json.Overview", "")
-    if hidesMediaDescription()
+    if mediaDescription.Hidden("Episode")
         overviewText = ""
     else if isValidAndNotEmpty(overviewText)
         overviewText = stripHtmlTags(overviewText)
@@ -834,14 +837,23 @@ sub populateEpisodeRowGrid()
     if not isValid(m.seasonEpisodes) then return
     currentId = ""
     if isEpisode() and isValid(m.top.itemContent) then currentId = m.top.itemContent.id
-    gridContent = CreateObject("roSGNode", "ContentNode")
-    gridContent.addFields({ modernRows: true, currentId: currentId })
     currentIndex = 0
-    for each ep in m.seasonEpisodes
-        if currentId <> "" and isStringEqual(chainLookupReturn(ep, "json.Id", ""), currentId) then currentIndex = gridContent.getChildCount()
-        gridContent.appendChild(ep)
+    holder = invalid
+    for i = 0 to m.seasonEpisodes.count() - 1
+        ep = m.seasonEpisodes[i]
+        if currentId <> "" and isStringEqual(chainLookupReturn(ep, "json.Id", ""), currentId) then currentIndex = i
+        if not isValid(holder) then holder = ep.getParent()
     end for
-    m.episodeRowGrid.content = gridContent
+
+    ' Like a section's grid, the season's row comes off the hidden extras list before its episodes
+    ' move over, and a grid already listing the season keeps it
+    if not (isValid(holder) and holder.isSameNode(m.episodeRowGrid.content))
+        if isValid(holder) and isValid(m.extrasGrid.content) then m.extrasGrid.content.removeChild(holder)
+        gridContent = CreateObject("roSGNode", "ContentNode")
+        gridContent.addFields({ modernRows: true, currentId: currentId })
+        gridContent.appendChildren(m.seasonEpisodes)
+        m.episodeRowGrid.content = gridContent
+    end if
     m.episodeRowGrid.jumpToItem = currentIndex
 end sub
 
@@ -1114,7 +1126,7 @@ sub onTabSelected()
         m.artistAlbumGrid.visible = true
         m.activeGrid = m.artistAlbumGrid
     else if tabDef.kind = "collections"
-        m.collectionRows.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
+        m.collectionRows.focusBitmapBlendColor = chainLookupReturn(sessionNow(), "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
         m.collectionRows.content = m.collectionContent
         m.collectionRows.visible = true
         m.activeGrid = m.collectionRows
@@ -1148,7 +1160,7 @@ sub showSectionGrid(index as integer)
     cardH = size[1]
     spacing = 30
 
-    m.tabGrid.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
+    m.tabGrid.focusBitmapBlendColor = chainLookupReturn(sessionNow(), "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
 
     cols = int(1728 / (cardW + spacing))
     if cols < 1 then cols = 1
@@ -1183,10 +1195,11 @@ end sub
 sub populateCastGrid(index as integer)
     if index < 0 or index >= m.sectionItems.count() then return
 
+    ' Like a section's grid, the row comes off the hidden extras list before its people move over
+    items = m.sectionItems[index]
+    if items.count() > 0 and isValid(m.extrasGrid.content) then m.extrasGrid.content.removeChild(items[0].getParent())
     content = CreateObject("roSGNode", "ContentNode")
-    for each person in m.sectionItems[index]
-        content.appendChild(person)
-    end for
+    content.appendChildren(items)
     m.castGrid.content = content
 end sub
 
@@ -1394,9 +1407,9 @@ sub renderDetailContent()
     updateSeerrPills()
     populateRuntime(itemData)
 
-    setFieldText("title", itemData.name)
+    setFieldText("title", shownTitle(toString(itemData.name), itemData))
 
-    hideMediaDesc = hidesMediaDescription() and (isEpisode() or LCase(m.top.itemType) = "movie")
+    hideMediaDesc = mediaDescription.Hidden(m.top.itemType)
 
     taglineNode = m.top.findNode("tagline")
     if isValid(taglineNode)
@@ -1570,6 +1583,7 @@ sub applyBackdropTreatment()
     opacityFactor = getBackdropBlurAmount() / 25.0
 
     backdropScrim.opacity = (isPerson() ? 0.40 : 0.80) * opacityFactor
+    backdropScrim.color = themeChrome.ScrimColor()
 
     gradientScale = 0.3 + 0.7 * opacityFactor
 
@@ -1655,8 +1669,8 @@ sub populateEpisodeMetadata(itemData as object, item as object)
 
     if isValid(itemData.PremiereDate)
         airDate = CreateObject("roDateTime")
+        ' An air date is a day, sent as midnight UTC, so it isn't moved into local time
         airDate.FromISO8601String(itemData.PremiereDate)
-        airDate.ToLocalTime()
         monthName = getMonthName(airDate.GetMonth())
         dateText = `${monthName} ${airDate.GetDayOfMonth()}, ${airDate.GetYear()}`
         setFieldText("releaseYear", dateText)
@@ -1830,6 +1844,7 @@ sub layoutContainer()
     if header.visible then placeHeroRow(header, header.boundingRect().height, HERO_GAP)
     if m.logoGroup.visible then placeHeroRow(m.logoGroup, m.logoImage.height, HERO_GAP)
     if m.titleNode.visible then placeHeroRow(m.titleNode, m.titleNode.boundingRect().height, HERO_GAP)
+    if showsOriginalTitleLine(m.originalTitleLine, m.logoGroup.visible, titleWidth) then placeHeroRow(m.originalTitleLine, m.originalTitleLine.boundingRect().height, HERO_GAP)
     if m.personBorn.visible then placeHeroRow(m.personBorn, m.personBorn.boundingRect().height, HERO_GAP)
 
     if m.metadataRow.visible then placeHeroRow(m.metadataRow, m.metaRowHeight, HERO_GAP)
@@ -1997,7 +2012,6 @@ end sub
 ' builds the rows in one pass, the modern one creates each node as it goes
 sub appendButtonNode(config as object)
     buttonGroup = detailButtons.createModernButton(config, m.buttonGroups.count())
-    buttonGroup.observeField("focusedChild", "onButtonFocusChanged")
     m.buttonRow.appendChild(buttonGroup)
     m.buttonGroups.push(buttonGroup)
 end sub

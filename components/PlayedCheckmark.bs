@@ -8,7 +8,6 @@ sub init()
     m.background = m.top.findNode("background")
     m.unplayedNumber = m.top.findNode("unplayedNumber")
     m.checkmark = m.top.findNode("checkmark")
-    m.checkmark.font.size = 30
     m.favoriteBadge = m.top.findNode("favoriteBadge")
     m.favoriteBorder = m.top.findNode("favoriteBorder")
     m.favoriteBg = m.top.findNode("favoriteBg")
@@ -55,8 +54,11 @@ sub onSizeChange()
     m.background.height = h - (inset * 2)
     m.background.translation = [inset, inset]
 
-    m.checkmark.width = w
-    m.checkmark.height = h
+    ' An image rather than a check glyph, which a theme's font may not have
+    mark = Int(w * 3 / 4)
+    m.checkmark.width = mark
+    m.checkmark.height = mark
+    m.checkmark.translation = [Int((w - mark) / 2), Int((h - mark) / 2)]
     m.unplayedNumber.width = w
     m.unplayedNumber.height = h
 end sub
@@ -69,6 +71,30 @@ function watchedIndicatorMode(settings as object) as string
     return mode
 end function
 
+' Every read of the session copies all of it and every card draws this badge, so its colors and
+' switches are only worked out again after the session changes
+function badgeLook() as object
+    version = themeChrome.SessionVersion()
+    cached = m.badgeLook
+    if isValid(version) and isValid(cached) and cached.version = version then return cached
+
+    settings = chainLookupReturn(sessionNow(), "user.settings", {})
+    onBadge = themeChrome.Token("onBadge", ColorPalette.WHITE, settings)
+    sharedBadgeColor = settings.colorPlayedCheckmarkBackground ?? "#0066CC"
+    m.badgeLook = {
+        version: version,
+        onBadge: onBadge,
+        checkmark: settings.colorPlayedCheckmarkIcon ?? onBadge,
+        unplayedText: settings.colorUnplayedCountTextColor ?? onBadge,
+        favorite: themeChrome.Token("recordingActive", "#F44336", settings),
+        unplayed: themeChrome.Token("badgeUnplayed", sharedBadgeColor, settings),
+        watched: themeChrome.Token("badgeWatched", sharedBadgeColor, settings),
+        indicatorMode: watchedIndicatorMode(settings),
+        hideUnplayedCount: settings["ui.tvshows.disableUnwatchedEpisodeCount"] ?? false
+    }
+    return m.badgeLook
+end function
+
 sub onDataChange()
     if not isValid(m.background) then init()
 
@@ -76,34 +102,35 @@ sub onDataChange()
     if isValid(m.border) then m.border.visible = false
     m.background.visible = false
 
-    ' Every read of the session copies all of it, and every card draws this, so it is read once here
-    settings = chainLookupReturn(sessionNow(), "user.settings", {})
-    onBadgeColor = themeChrome.Token("onBadge", ColorPalette.WHITE, settings)
+    look = badgeLook()
+    onBadgeColor = look.onBadge
 
     if isValid(m.border)
         m.border.blendColor = onBadgeColor
     end if
 
     if isValid(m.checkmark)
-        m.checkmark.color = settings.colorPlayedCheckmarkIcon ?? onBadgeColor
+        m.checkmark.blendColor = look.checkmark
         m.checkmark.visible = false
     end if
 
     if isValid(m.unplayedNumber)
-        m.unplayedNumber.color = settings.colorUnplayedCountTextColor ?? onBadgeColor
+        m.unplayedNumber.color = look.unplayedText
         m.unplayedNumber.visible = false
     end if
 
     if isValid(m.favoriteBadge) then m.favoriteBadge.visible = false
 
-    if not isValidAndNotEmpty(m.top.data) then return
+    ' Every read of the field copies it, so it's read once
+    data = m.top.data
+    if not isValidAndNotEmpty(data) then return
 
-    if chainLookupReturn(m.top.data, "favorite", false)
+    if chainLookupReturn(data, "favorite", false)
         if isValid(m.favoriteBadge)
             m.favoriteBadge.visible = true
             onFavoriteOffsetChanged()
             if isValid(m.favoriteBg)
-                m.favoriteBg.blendColor = themeChrome.Token("recordingActive", "#F44336", settings)
+                m.favoriteBg.blendColor = look.favorite
             end if
             if isValid(m.favoriteBorder)
                 m.favoriteBorder.blendColor = onBadgeColor
@@ -116,18 +143,18 @@ sub onDataChange()
 
     ' The settings preview hands in the mode and the count switch it's showing, and every other
     ' card goes by the saved ones
-    indicatorMode = m.top.data.indicatorMode ?? watchedIndicatorMode(settings)
+    indicatorMode = data.indicatorMode ?? look.indicatorMode
     if isStringEqual(indicatorMode, "never") then return
-    if isStringEqual(indicatorMode, "episodesOnly") and not isStringEqual(chainLookupReturn(m.top.data, "itemType", ""), "Episode")
+    if isStringEqual(indicatorMode, "episodesOnly") and not isStringEqual(chainLookupReturn(data, "itemType", ""), "Episode")
         return
     end if
 
-    if chainLookupReturn(m.top.data, "unplayedCount", 0) > 0
-        disableUnwatchedEpisodeCount = m.top.data.hideUnplayedCount ?? settings["ui.tvshows.disableUnwatchedEpisodeCount"] ?? false
+    if chainLookupReturn(data, "unplayedCount", 0) > 0
+        disableUnwatchedEpisodeCount = data.hideUnplayedCount ?? look.hideUnplayedCount
         if disableUnwatchedEpisodeCount then return
         if isStringEqual(indicatorMode, "hideUnwatched") then return
 
-        unplayedCount = m.top.data.unplayedCount
+        unplayedCount = data.unplayedCount
 
         ' Show 99+ for counts over 99
         if unplayedCount > 99
@@ -138,8 +165,7 @@ sub onDataChange()
 
         unplayedCountLength = len(unplayedCountText)
 
-        sharedBadgeColor = settings.colorPlayedCheckmarkBackground ?? "#0066CC"
-        m.background.blendColor = themeChrome.Token("badgeUnplayed", sharedBadgeColor, settings)
+        m.background.blendColor = look.unplayed
         if isValid(m.shadow) then m.shadow.visible = true
         if isValid(m.border) then m.border.visible = true
         m.background.visible = true
@@ -152,11 +178,10 @@ sub onDataChange()
         return
     end if
 
-    if not chainLookupReturn(m.top.data, "showWatchedCheckmark", true) then return
+    if not chainLookupReturn(data, "showWatchedCheckmark", true) then return
 
-    if chainLookupReturn(m.top.data, "played", false)
-        sharedBadgeColor = settings.colorPlayedCheckmarkBackground ?? "#0066CC"
-        m.background.blendColor = themeChrome.Token("badgeWatched", sharedBadgeColor, settings)
+    if chainLookupReturn(data, "played", false)
+        m.background.blendColor = look.watched
         if isValid(m.shadow) then m.shadow.visible = true
         if isValid(m.border) then m.border.visible = true
         m.background.visible = true

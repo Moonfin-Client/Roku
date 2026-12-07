@@ -1,0 +1,66 @@
+sub testThemeLayout()
+    tree = layoutSettingsTree()
+    here = { "navbar.position": "top", "navbar.topStyle": "classic", "navbar.sidebarStyle": "classic", "ui.itemdetail.style": "frost", "ui.home.rowsStyle": "carousel", "ui.library.style": "classic", "ui.library.musicStyle": "immersive", "calendar.style": "agenda", "ui.home.mediaBarMode": "moonfin", "ui.home.backdropStyle": "fullScreen", "ui.itemdetail.showBackdrop": true, "ui.backdrop.detailBlurAmount": "10", "ui.backdrop.homeBlurAmount": "10", "ui.itemdetail.expandedTabs": true, "ui.posterSize": "medium" }
+
+    maximal = ParseJson(themeFixtures()["good/fixture_v2_maximal.theme.json"])
+    changes = settingsSync.LayoutChanges(maximal.layout, here, tree)
+    picked = {}
+    labels = {}
+    for each change in changes
+        picked[change.key] = change.value
+        labels[change.key] = change.label
+    end for
+    assertEqual(picked["navbar.position"], "left", "A theme's TV picks win over its global ones")
+    assertEqual(picked["ui.itemdetail.style"] + " " + picked["ui.posterSize"] + " " + picked["ui.backdrop.detailBlurAmount"], "stage extraLarge 25", "every one of them")
+    assertEqual(picked["calendar.style"] + " " + picked["ui.library.style"] + " " + picked["ui.backdrop.homeBlurAmount"], "countdown docked 0", "and its global picks stand where the TV ones say nothing")
+    assertEqual(picked["ui.itemdetail.expandedTabs"], "false", "A switch is picked as the text the settings keep")
+    assertEqual(changes.Count(), 11, "Phone, desktop, book and unknown keys are left out, and so are the ones already set its way")
+    assertEqual(labels["navbar.position"], "Navigation Style", "The prompt names each change by its settings label")
+
+    unsupported = { tv: { navbarPosition: "bottom", sidebarStyle: "dock", detailScreenStyle: "v8", posterSize: "huge", detailsScreenBlur: "7.5", homeRowsStyle: ["v1"], libraryStyle: { name: "docked" } } }
+    assertEqual(settingsSync.LayoutChanges(unsupported, here, tree).Count(), 0, "A value Roku has no setting for is left out")
+    mixed = settingsSync.LayoutChanges({ global: { navbarPosition: "bottom", posterSize: "large" } }, here, tree)
+    assertEqual(mixed.Count() = 1 and mixed[0].key = "ui.posterSize", true, "one key at a time")
+    assertEqual(settingsSync.LayoutChanges({ mobile: { posterSize: "large" }, desktop: { posterSize: "large" } }, here, tree).Count(), 0, "Only the global and TV picks count on a TV")
+    assertEqual(settingsSync.LayoutChanges({ global: { navbarPosition: "top", posterSize: "medium", detailsBackdropEnabled: true, browsingBlur: 10 } }, here, tree).Count(), 0, "Nothing is offered when every pick is already set")
+    assertEqual(settingsSync.LayoutChanges(invalid, here, tree).Count() + settingsSync.LayoutChanges("left", here, tree).Count(), 0, "and nothing for a theme without a layout")
+
+    snapshot = ParseJson(settingsSync.LayoutSnapshot(changes, here))
+    kept = {}
+    for each entry in snapshot
+        kept[entry.key] = entry.value
+    end for
+    assertEqual(snapshot.Count(), changes.Count(), "The snapshot keeps exactly the settings the layout changes")
+    assertEqual(kept["navbar.position"] + " " + kept["ui.itemdetail.expandedTabs"] + " " + kept["ui.backdrop.detailBlurAmount"], "top true 10", "as they were before it")
+
+    savedGlobal = m.global
+    m.global = { session: { server: { url: "https://jellyfin.test", serverType: "jellyfin" }, pluginInfo: { installed: true, settingsSyncEnabled: true }, user: { id: "layout-user", settings: { "plugin.enabled": true } } } }
+    m.registry["layout-user"] = {}
+
+    push = settingsSync.LayoutPush(changes)
+    sent = ParseJson(push.body).profile
+    assertEqual(push.url, "/Moonfin/Settings/Profile/tv", "The layout goes to this device's profile")
+    assertEqual(sent.Count(), changes.Count(), "in one push")
+    for each change in changes
+        alone = ParseJson(settingsSync.PreparePush(change.key, change.value).body).profile
+        for each pluginKey in alone
+            assertEqual(FormatJson(sent[pluginKey]), FormatJson(alone[pluginKey]), change.key + " goes out as it would when changed by hand")
+        end for
+    end for
+    restored = ParseJson(settingsSync.LayoutPush(snapshot).body).profile
+    assertEqual(restored.navbarPosition + " " + restored.detailsScreenBlur + " " + FormatJson(restored.detailExpandedTabs), "top 10 true", "Restoring pushes the snapshot's values back")
+
+    m.global.session.user.settings["plugin.enabled"] = false
+    assertEqual(settingsSync.LayoutPush(changes), invalid, "With sync off the layout stays on this device")
+
+    before = { "ui.theme.drawnThemeId": "moonfin", "navbar.position": "top" }
+    shown = {}
+    shown.Append(before)
+    themeApply.WriteTheme(themeSpec.ParseTheme(maximal), shown, "")
+    assertEqual(shown["ui.theme.drawnThemeId"], "fixture_v2_maximal", "A preview draws the theme")
+    assertEqual(before["ui.theme.drawnThemeId"] + " " + shown["navbar.position"], "moonfin top", "leaves the copy a revert puts back alone, and never applies the layout")
+    assertEqual(m.registry["layout-user"].Count(), 0, "and saves nothing")
+
+    m.global = savedGlobal
+    m.registry.Delete("layout-user")
+end sub

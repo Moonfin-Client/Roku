@@ -27,7 +27,10 @@ sub search()
     found = []
     failedStatus = invalid
     for each code in m.top.language.Split(",")
-        answer = requestResponse(APIRequest(Substitute("/items/{0}/remotesearch/subtitles/{1}", m.top.itemId, code)))
+        ' Only Silo reads the version to find subtitles for
+        params = {}
+        if isSiloServer() then params.MediaSourceId = m.top.mediaSourceId
+        answer = requestResponse(APIRequest(Substitute("/items/{0}/remotesearch/subtitles/{1}", m.top.itemId, code), params))
         results = answer.data
         if isValid(results)
             ' The server answers with a bare array on some versions and a wrapper
@@ -76,7 +79,9 @@ end sub
 ' source's streams as they now stand. A lookup that fails counts as not there yet.
 function newSubtitle(known as object) as object
     userId = chainLookupReturn(m.global.session, "user.id", "")
-    item = getJson(APIRequest(serverItemMetadataPath(m.top.itemId, userId, isEmbyServer()), { userid: userId, fields: "MediaSources,MediaStreams" }))
+    params = { userid: userId, fields: "MediaSources,MediaStreams" }
+    if isSiloServer() then params.SiloStoredSubtitles = "true"
+    item = getJson(APIRequest(serverItemMetadataPath(m.top.itemId, userId, isEmbyServer()), params))
     sources = chainLookupReturn(item, "MediaSources", [])
     if sources.count() = 0 then return { index: -1, streams: [] }
 
@@ -84,10 +89,26 @@ function newSubtitle(known as object) as object
     for each candidate in sources
         if isStringEqual(candidate.LookupCI("Id"), m.top.mediaSourceId) then source = candidate
     end for
+    ' Silo may play another version than the one asked for, and the result says which it was saved to
+    saved = silo.SubtitleResultOf(m.top.subtitleId)
+    for each candidate in sources
+        if isValid(saved) and isStringEqual(candidate.LookupCI("SiloFileId"), saved.media_file_id) then source = candidate
+    end for
     streams = source.LookupCI("MediaStreams") ?? []
+    if isSiloServer() then return newStoredSubtitle(streams, known)
     for each stream in streams
         index = stream.LookupCI("Index")
         if isStringEqual(stream.LookupCI("Type"), "Subtitle") and isValid(index) and not known.DoesExist(index.toStr()) then return { index: index, streams: streams }
+    end for
+    return { index: -1, streams: streams }
+end function
+
+' Silo numbers a download after all the others, and a list of known tracks can leave some of the
+' file's own out
+function newStoredSubtitle(streams as object, known as object) as object
+    for i = streams.Count() - 1 to 0 step -1
+        stream = streams[i]
+        if stream.LookupCI("SiloStored") = true and not known.DoesExist(stream.Index.toStr()) then return { index: stream.Index, streams: streams }
     end for
     return { index: -1, streams: streams }
 end function

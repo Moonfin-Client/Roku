@@ -22,6 +22,7 @@ namespace diagnostics
     const CAT_SYNC = "sync"
 
     const CACHE_KEY = "moonfin.diag.on"
+    const NODE_KEY = "moonfin.diag.node"
     const SCRUB_KEY = "moonfin.diag.scrub"
     const UPLOAD_URL = "/ClientLog/Document?documentType=Log&name=moonfin-roku-log"
 
@@ -51,12 +52,23 @@ namespace diagnostics
         if remembered <> invalid then return remembered
 
         answer = false
-        if isValid(m.global) and isValid(m.global.diagLog)
-            answer = m.global.diagLog.on = true
-        end if
+        diagNode = diagnostics.LogNode()
+        if isValid(diagNode) then answer = diagNode.on = true
 
         context[diagnostics.CACHE_KEY] = answer
         return answer
+    end function
+
+    ' The log node, kept per thread like the switch. Main makes it once, and each read of it from a
+    ' task waits on the render thread.
+    function LogNode() as dynamic
+        context = GetGlobalAA()
+        diagNode = context[diagnostics.NODE_KEY]
+        if isValid(diagNode) or not isValid(m.global) then return diagNode
+
+        diagNode = m.global.diagLog
+        context[diagnostics.NODE_KEY] = diagNode
+        return diagNode
     end function
 
     sub Apply()
@@ -83,7 +95,7 @@ namespace diagnostics
         ' A warning or an error is the line someone reading a console log came for, and
         ' they are rare enough to print whether or not the log is switched on
         loud = level = diagnostics.LEVEL_WARN or level = diagnostics.LEVEL_ERROR
-        recording = diagnostics.IsOn() and isValid(m.global) and isValid(m.global.diagLog)
+        recording = diagnostics.IsOn()
         if not loud and not recording then return
 
         ' Scrubbed on the way in, so the console, the viewer and a sent report all read the same
@@ -91,7 +103,7 @@ namespace diagnostics
         if loud then print "[Moonfin " + category + "] " + level + ": " + message
         if not recording then return
 
-        m.global.diagLog.callFunc("append", {
+        diagnostics.LogNode().callFunc("append", {
             ts: diagnostics.Stamp(),
             level: level,
             category: category,

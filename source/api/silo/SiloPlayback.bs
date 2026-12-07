@@ -369,6 +369,16 @@ namespace silo
         return invalid
     end function
 
+    ' Silo's combined index of a subtitle it keeps beside the file, which no plan has listed yet
+    function StoredCombinedIndex(r as object, source as dynamic, index as dynamic) as dynamic
+        if type(source) <> "roAssociativeArray" or index = invalid then return invalid
+        place = index - siloMap.NextStreamIndex(source)
+        if place < 0 then return invalid
+        rows = silo.StoredSubtitles(r, source.SiloFileId)
+        if rows = invalid or place >= rows.Count() then return invalid
+        return silo.SubtitleOrder(source).Count() + place
+    end function
+
     ' Silo's combined subtitle index to the app's stream index, including downloaded subtitles the
     ' plan adds. Keys are the combined index as text
     function SubtitleIndexByCombined(plan as object, source as dynamic) as object
@@ -574,7 +584,7 @@ namespace silo
         return sessions
     end function
 
-    sub SavePlaybackSession(playing as dynamic, sessionId as string)
+    sub SavePlaybackSession(playing as dynamic, sessionId as string, claiming = false as boolean)
         sessions = silo.PlaybackSessions()
         stored = sessions[sessionId]
         if playing = invalid
@@ -587,6 +597,8 @@ namespace silo
         else if type(stored) = "roAssociativeArray" and stored.released = true
             return
         else
+            ' A player another one took the session over from has nothing more to save, an end aside
+            if type(stored) = "roAssociativeArray" and not claiming and playing.ended <> true and (stored.owner ?? "") <> (playing.owner ?? "") then return
             ' A replan holds its copy through a slow request while progress reports number on, so
             ' saving it never takes the count back
             if type(stored) = "roAssociativeArray" and siloMap.IsNumber(stored.sequence) and stored.sequence > playing.sequence then playing.sequence = stored.sequence
@@ -824,7 +836,9 @@ namespace silo
             track = siloMap.TrackForStreamIndex(file.source, audioIndex)
             if track <> invalid and track.Kind = "audio" then startBody.audio_track_index = track.Ordinal
         end if
-        subtitle = silo.SubtitleCombinedIndex(file.source, silo.QueryIndex(q, "SubtitleStreamIndex"))
+        subtitleAsked = silo.QueryIndex(q, "SubtitleStreamIndex")
+        subtitle = silo.SubtitleCombinedIndex(file.source, subtitleAsked)
+        if subtitle = invalid then subtitle = silo.StoredCombinedIndex(r, file.source, subtitleAsked)
         if subtitle <> invalid then startBody.subtitle_track_index = subtitle
         cap = silo.KbpsOf(q.LookupCI("MaxStreamingBitrate"))
         if cap <> invalid then startBody.bandwidth_cap_kbps = cap
@@ -867,6 +881,7 @@ namespace silo
             plan: plan,
             startBody: startBody,
             source: source,
+            owner: silo.LoadClaim(),
             sequence: 0,
             stopId: silo.NewUuid(),
             ended: false,
@@ -905,6 +920,11 @@ namespace silo
     ' A new request for the title already playing changes the session's plan: another track, a
     ' quality, a retry after the original file failed, or the place to start from
     function Replan(r as object, playing as object) as object
+        claim = silo.LoadClaim()
+        if claim <> "" and playing.owner <> claim
+            playing.owner = claim
+            silo.SavePlaybackSession(playing, playing.sessionId, true)
+        end if
         q = r.query
         plan = playing.plan
         ' The app's retry after a failed stream turns direct play off, and after a failed server stream
@@ -946,9 +966,13 @@ namespace silo
                 tracks.Delete("subtitle")
             else if subtitleAsked <> invalid
                 byCombined = silo.SubtitleIndexByCombined(plan, playing.source)
+                wanted = invalid
                 for each combined in byCombined
-                    if byCombined[combined] = subtitleAsked then tracks.subtitle = { id: "file:" + fileId + ":subtitle:" + combined, index: combined.ToInt() }
+                    if byCombined[combined] = subtitleAsked then wanted = combined.ToInt()
                 end for
+                ' One downloaded while this plays isn't in its plan yet
+                if wanted = invalid and siloMap.TextOf(chainLookup(playing.source, "SiloFileId")) = fileId then wanted = silo.StoredCombinedIndex(r, playing.source, subtitleAsked)
+                if wanted <> invalid then tracks.subtitle = { id: "file:" + fileId + ":subtitle:" + wanted.ToStr(), index: wanted }
             end if
         end if
         first = playing.startBody
@@ -1022,11 +1046,37 @@ namespace silo
         return seconds
     end function
 
+    ' The position a stop gives for a stream that never played: [playedTo], the place the player last
+    ' played to, counted from where the session's stream starts. Nothing played gives none, so a canceled
+    ' start leaves the viewer's place alone
+    function UnplayedStopTicks(reportedId as dynamic, playedTo as float) as longinteger
+        if playedTo <= 0 or not isString(reportedId) or reportedId = "" then return 0&
+        playing = silo.PlaybackSessions()[reportedId.Split("~")[0]]
+        if playing = invalid then return 0&
+        ticks = Int(playedTo) * 10000000&
+        offset = playing.offsetTicks ?? 0
+        return ticks - offset
+    end function
+
     ' The id the player reports under: the Silo session, and after a replan the plan's number too, so a
     ' report from the stream a replan replaced can be told from one from the stream now playing
     function PlayerSessionId(playing as object) as string
         if (playing.planNumber ?? 0) = 0 then return playing.sessionId
         return playing.sessionId + "~" + playing.planNumber.ToStr()
+    end function
+
+    ' The mark of the player this task loads for, none outside a load
+    function LoadClaim() as string
+        if not isValid(m.top) then return ""
+        return m.top.loadClaim ?? ""
+    end function
+
+    ' Whether a session belongs to another player than the one with this mark
+    function TakenOver(reportedId as string, claim as string) as boolean
+        playing = silo.PlaybackSessions()[reportedId.Split("~")[0]]
+        if playing = invalid then return false
+        owner = playing.owner ?? ""
+        return owner <> "" and owner <> claim
     end function
 
     function SessionOfReport(r as object) as dynamic
@@ -1078,7 +1128,8 @@ namespace silo
         if playing.ended = true then return silo.NoContent()
         positionTicks = r.body.LookupCI("PositionTicks")
         sent = { installation_id: playing.installationId, stop_id: playing.stopId }
-        if (positionTicks <> invalid and positionTicks > 0) or playing.sequence > 0
+        ' A player that never played gives no place, whatever an earlier one reported on this session
+        if r.body.LookupCI("NeverPlayed") <> true and ((positionTicks <> invalid and positionTicks > 0) or playing.sequence > 0)
             sent.sequence = playing.sequence + 1
             sent.position = silo.TitleSeconds(playing, positionTicks)
             sent.is_paused = false

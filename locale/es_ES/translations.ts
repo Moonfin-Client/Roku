@@ -18,7 +18,7 @@
     </message>
     <message>
         <source>Ends at %1</source>
-        <translation>Termina en %1</translation>
+        <translation>Termina a las %1</translation>
     </message>
     <message>
         <source>Enter Configuration</source>
@@ -2044,12 +2044,12 @@
     </message>
     <message>
         <source>Item Count</source>
-        <translation>Conteo de elementos</translation>
+        <translation>Recuento de Elementos</translation>
         <extracomment>UI -&gt; Media Grid -&gt; Item Count in user setting screen.</extracomment>
     </message>
     <message>
         <source>Show item count in the library and index of selected item.</source>
-        <translation>Mostrar el conteo de elementos en la biblioteca y en el índice del elemento seleccionado.</translation>
+        <translation>Muestra el número de elementos en la biblioteca y el índice del elemento seleccionado.</translation>
         <extracomment>Description for option in Setting Screen</extracomment>
     </message>
     <message>
@@ -4726,7 +4726,7 @@
     </message>
     <message>
         <source>Ends in {time}</source>
-        <translation>Termina en {time}</translation>
+        <translation>Termina a las {time}</translation>
     </message>
     <message>
         <source>Settings Sync</source>
@@ -5806,7 +5806,7 @@
     </message>
     <message>
         <source>Loading Stream...</source>
-        <translation>Cargando transmisión...</translation>
+        <translation>Cargando Transmisión...</translation>
     </message>
     <message>
         <source>Lunar New Year</source>
@@ -6686,7 +6686,7 @@
     </message>
     <message>
         <source>Hide Unwatched Count</source>
-        <translation>Ocultar conteo de no vistos</translation>
+        <translation>Ocultar el recuento de No vistos</translation>
     </message>
     <message>
         <source>Run Setup Again</source>
@@ -6951,6 +6951,126 @@
     <message>
         <source>Trending</source>
         <translation>En tendencia</translation>
+    </message>
+    <message>
+        <source>Smart Search</source>
+        <translation>Búsqueda Inteligente</translation>
+    </message>
+    <message>
+        <source>Sort Collections rows in ascending or descending order.</source>
+        <translation>Ordenar filas de Colecciones en orden ascendente o descendente.</translation>
+    </message>
+    <message>
+        <source>Sort Audio rows in ascending or descending order.</source>
+        <translation>Ordenar filas de Audio en orden ascendente o descendente.</translation>
+    </message>
+    <message>
+        <source>Profiles Like You Enjoyed</source>
+        <translation>Perfiles como el tuyo disfrutaron</translation>
+    </message>
+    <message>
+        <source>Recently Added Audiobooks</source>
+        <translation>Audiolibros añadidos recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added Ebooks</source>
+        <translation>Libros electrónicos añadidos recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added Manga</source>
+        <translation>Manga recientemente añadido</translation>
+    </message>
+    <message>
+        <source>Recently Added Movies</source>
+        <translation>Películas añadidas recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Added TV</source>
+        <translation>TV añadidos recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Audiobooks</source>
+        <translation>Audiolibros publicados recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Ebooks</source>
+        <translation>Libros electrónicos publicados recientemente</translation>
+    </message>
+    <message>
+        <source>Seasonal Picks</source>
+        <translation>Selecciones de Temporada</translation>
+    </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Modo cine para episodios</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>También reproduce anuncios previos a los episodios de televisión</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Estilo de calificación personal</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>Me gusta / No me gusta</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 estrellas</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Avance</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Música de tema en filas del inicio</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Reproducir al navegar por la pantalla de inicio</translation>
+    </message>
+    <message>
+        <source>Titles shelved as book spines, with the featured one face out.</source>
+        <translation>Los títulos están colocados en la estantería como si fueran lomos de libros, con el título destacado hacia afuera.</translation>
+    </message>
+    <message>
+        <source>This device to server</source>
+        <translation>Este dispositivo al servidor</translation>
+    </message>
+    <message>
+        <source>Titles Under Posters</source>
+        <translation>Títulos bajo los Carteles</translation>
+    </message>
+    <message>
+        <source>This showing started 1 minute ago, so the recording will miss the start.</source>
+        <translation>Esta emisión comenzó hace 1 minuto, por lo que la grabación no incluirá el inicio.</translation>
+    </message>
+    <message>
+        <source>This showing started {minutes} minutes ago, so the recording will miss the start.</source>
+        <translation>Esta emisión comenzó hace {minutes} minutos, por lo que la grabación no incluirá el inicio.</translation>
+    </message>
+    <message>
+        <source>hr</source>
+        <translation>hora</translation>
+    </message>
+    <message>
+        <source>The artwork on the Countdown rows</source>
+        <translation>Las obras de arte en las filas de Cuenta Atras</translation>
+    </message>
+    <message>
+        <source>This party is full.</source>
+        <translation>Esta fiesta está llena.</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <translation>Los espectáculos de escenario tienen un máximo de 5 botones, y Vista rápida y Escarcha un máximo de 6. El resto se encuentran en Más.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Reintentar</translation>
     </message>
 </context>
 </TS>

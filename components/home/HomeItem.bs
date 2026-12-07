@@ -38,11 +38,14 @@ sub init()
     m.itemPoster.observeField("loadStatus", "onPosterLoadStatusChanged")
     m.posterRetryUri = ""
     m.posterRetries = 0
-    setColors()
+    ' Every read of the session copies all of it, so a new card reads it once for its colors, style and theme
+    settings = themeChrome.UserSettings()
+    if not isValid(settings) then settings = {}
+    setColors(settings)
 
     ' Modern rows slide neighbors aside to make room for the focused landscape
     ' card. The scene sets modernShift on this item's content node.
-    m.modernEnabled = isModernHomeRows()
+    m.modernEnabled = isModernHomeRows(settings)
     m.modernObservedNode = invalid
     m.layoutRow = invalid
     ' The art a card asked for, before it was sized for the card
@@ -55,23 +58,43 @@ sub init()
     m.lastStableFocusState = false
     m.initTime = UpTime(0)
     m.initCooldownPeriod = 0.8 ' Block animations for 800ms after creation (increased to handle focus restoration)
-    themeApply.ApplyToItem(m.top)
+    themeApply.ApplyToItem(m.top, settings)
+    ' The card asks for its focus look once its art loads, so that's worked out from the same read
+    themeChrome.CardLook(settings)
 end sub
 
-sub setColors()
+sub setColors(settings = invalid as dynamic)
     if not isAllValid([m.itemProgress, m.itemProgressBackground, m.backdrop]) then findNodes()
 
-    ' Every read of the session copies all of it, and a row binds its cards as it scrolls, so the
-    ' colors come from one read
-    colors = chainLookupReturn(sessionNow(), "user.settings", {})
-    if isValid(m.itemProgress) then m.itemProgress.blendColor = colors.colorHomeRowItemProgress ?? ColorPalette.TRIADBLUE
-    if isValid(m.itemProgressBackground) then m.itemProgressBackground.blendColor = colors.colorHomeRowItemProgressBackground ?? ColorPalette.BLACK90
-    m.cardBackground = colors.colorHomeRowItemBackground ?? ColorPalette.ELEMENTBACKGROUND
+    ' Put back on every bind, since a recycled cell may have drawn a tile in its own colors
+    colors = cardColors(settings)
+    if isValid(m.itemProgress) then m.itemProgress.blendColor = colors.progress
+    if isValid(m.itemProgressBackground) then m.itemProgressBackground.blendColor = colors.progressBackground
+    m.cardBackground = colors.card
     if isValid(m.backdrop) then m.backdrop.color = m.cardBackground
-    if isValid(m.itemText) then m.itemText.color = colors.colorHomeRowItemTitle ?? ColorPalette.WHITE
-    if isValid(m.posterText) then m.posterText.color = colors.colorHomeRowItemTitle ?? ColorPalette.WHITE
-    if isValid(m.itemIcon) then m.itemIcon.blendcolor = colors.colorHomeMyListIcon ?? ColorPalette.WHITE
+    if isValid(m.itemText) then m.itemText.color = colors.title
+    if isValid(m.posterText) then m.posterText.color = colors.title
+    if isValid(m.itemIcon) then m.itemIcon.blendcolor = colors.icon
 end sub
+
+' Every read of the session copies all of it and a row binds its cards as it scrolls, so the
+' colors are only worked out again after the session changes
+function cardColors(settings = invalid as dynamic) as object
+    version = themeChrome.SessionVersion()
+    cached = m.cardColors
+    if isValid(version) and isValid(cached) and cached.version = version then return cached
+
+    if not isValid(settings) then settings = chainLookupReturn(sessionNow(), "user.settings", {})
+    m.cardColors = {
+        version: version,
+        progress: settings.colorHomeRowItemProgress ?? ColorPalette.TRIADBLUE,
+        progressBackground: settings.colorHomeRowItemProgressBackground ?? ColorPalette.BLACK90,
+        card: themeChrome.Token("card", settings.colorHomeRowItemBackground ?? ColorPalette.ELEMENTBACKGROUND, settings),
+        title: settings.colorHomeRowItemTitle ?? ColorPalette.WHITE,
+        icon: settings.colorHomeMyListIcon ?? ColorPalette.WHITE
+    }
+    return m.cardColors
+end function
 
 sub findNodes()
     initItemText()
@@ -153,6 +176,8 @@ sub itemContentChanged()
     itemData = m.top.itemContent
 
     if not isValid(itemData) then return
+    ' onModernShiftChanged slides the card, so a shift alone leaves the rest of it as it is
+    if onlyModernShiftChanged(itemData) then return
     localGlobal = m.global
 
     ' A card's content hangs off the row it was appended to, which says whether its cards widen
@@ -183,7 +208,9 @@ sub itemContentChanged()
         }
     end if
 
-    itemData.AddReplace("Title", itemData.LookupCI("name"))
+    ' HomeData carries its title already, so this only writes for content built some other way
+    name = itemData.LookupCI("name")
+    if isValid(name) and itemData.LookupCI("title") <> name then itemData.AddReplace("Title", name)
 
     setColors()
     initItemIcon()
@@ -938,13 +965,18 @@ sub showGrowth()
     height = m.backdrop.height
     ' Masked art draws over what shares its edge, so the ring sits just outside it. It takes the
     ' list's cursor color as it appears, which Home keeps up to date.
-    if amount > 0 and not m.focusRing.visible then m.focusRing.blendColor = m.growHost.focusBitmapBlendColor
+    look = themeChrome.CardLook()
+    if amount > 0 and not m.focusRing.visible
+        m.focusRing.blendColor = m.growHost.focusBitmapBlendColor
+        m.focusRing.uri = look.ring
+    end if
+    m.cardGlow = themeChrome.CardGlow(m.artGroup, m.cardGlow, look.glow, 0, 0, width, height, amount)
     m.focusRing.translation = [-homeCards.RING_OUTSET, -homeCards.RING_OUTSET]
     m.focusRing.width = width + homeCards.RING_OUTSET * 2
     m.focusRing.height = height + homeCards.RING_OUTSET * 2
     m.focusRing.visible = amount > 0
     m.focusRing.opacity = amount
-    scaled = 1 + (homeCards.GROW_SCALE - 1) * amount
+    scaled = 1 + (homeCards.GrowScale() - 1) * amount
     m.artGroup.scaleRotateCenter = [homeCards.GrowCenterX(width), height]
     room = homeCards.GrowRoom(height)
     if m.scaleGroup.translation[1] <> room then m.scaleGroup.translation = [0, room]
@@ -1129,6 +1161,7 @@ sub onPosterLoadStatusChanged()
         if posterW < posterH then mask = "pkg:/images/posterVertMask.webp"
         if posterW = posterH then mask = "pkg:/images/posterSquareMask.webp"
         if posterW > posterH * 3 then mask = "pkg:/images/posterBannerMask.webp"
+        if themeChrome.CardLook().square then mask = ""
         m.posterMask.maskUri = mask
         m.posterMask.size = [posterW, posterH]
     else

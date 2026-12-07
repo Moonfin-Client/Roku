@@ -6,9 +6,11 @@ screens name, and each glyph is moved to its own private use codepoint from U+E0
 one of them sits in the basic plane. Run it again after naming a new glyph anywhere in
 settings, then commit what it writes.
 
-Needs fontTools (pip install fonttools) and a Flutter checkout for the source font.
+Needs fontTools (pip install fonttools) and a Flutter checkout for the source font. A glyph
+only Material Symbols has comes from the material_symbols_icons package in the pub cache.
 """
 
+import glob
 import json
 import math
 import os
@@ -21,6 +23,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FLUTTER = os.environ.get('FLUTTER_ROOT', os.path.expanduser('~/flutter'))
 SOURCE_FONT = os.path.join(FLUTTER, 'bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
 ICONS_DART = os.path.join(FLUTTER, 'packages/flutter/lib/src/material/icons.dart')
+PUB_CACHE = os.environ.get('PUB_CACHE', os.path.expanduser('~/.pub-cache'))
+SYMBOLS_LIBS = sorted(glob.glob(os.path.join(PUB_CACHE, 'hosted/pub.dev/material_symbols_icons-*/lib')))
 
 FONT_OUT = os.path.join(ROOT, 'fonts/SettingsIcons.ttf')
 TABLE_OUT = os.path.join(ROOT, 'source/utils/settingsGlyphs.bs')
@@ -95,9 +99,10 @@ def build_font(names):
     with open(ICONS_DART) as handle:
         codes = {name: int(code, 16) for name, code in re.findall(
             r'static const IconData (\w+) = IconData\(\s*0x([0-9a-fA-F]+)', handle.read())}
-    unknown = [name for name in names if name not in codes]
+    symbols = symbol_glyphs([name for name in names if name not in codes])
+    unknown = [name for name in names if name not in codes and name not in symbols]
     if unknown:
-        sys.exit('Not in the Material Icons font: ' + ', '.join(unknown))
+        sys.exit('Not in the Material Icons or Material Symbols fonts: ' + ', '.join(unknown))
 
     font = TTFont(SOURCE_FONT, recalcTimestamp=False)
     options = subset.Options()
@@ -107,7 +112,7 @@ def build_font(names):
     options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
     options.notdef_outline = False
     subsetter = subset.Subsetter(options)
-    subsetter.populate(unicodes=[codes[name] for name in names])
+    subsetter.populate(unicodes=[codes[name] for name in names if name in codes])
     subsetter.subset(font)
     by_code = font.getBestCmap()
 
@@ -119,6 +124,10 @@ def build_font(names):
         pen = TTGlyphPen(glyph_set)
         glyph_set[glyph_name].draw(Cu2QuPen(pen, 1.0, reverse_direction=True))
         glyphs[glyph_name] = pen.glyph()
+    for name, glyph in symbols.items():
+        glyphs['symbol_' + name] = glyph
+        order.append('symbol_' + name)
+    font.setGlyphOrder(order)
     font['loca'] = newTable('loca')
     glyf = font['glyf'] = newTable('glyf')
     glyf.glyphOrder = order
@@ -127,7 +136,8 @@ def build_font(names):
     glyf.compile(font)
     hmtx = font['hmtx']
     for glyph_name, glyph in glyphs.items():
-        hmtx[glyph_name] = (hmtx[glyph_name][0], getattr(glyph, 'xMin', 0))
+        advance = hmtx.metrics.get(glyph_name, (font['head'].unitsPerEm, 0))[0]
+        hmtx[glyph_name] = (advance, getattr(glyph, 'xMin', 0))
     maxp = font['maxp'] = newTable('maxp')
     maxp.tableVersion = 0x00010000
     maxp.maxZones = 1
@@ -137,7 +147,7 @@ def build_font(names):
     font['post'].formatType = 3.0
     font.sfntVersion = '\x00\x01\x00\x00'
 
-    mapping = {FIRST_CODE + index: by_code[codes[name]] for index, name in enumerate(names)}
+    mapping = {FIRST_CODE + index: by_code[codes[name]] if name in codes else 'symbol_' + name for index, name in enumerate(names)}
     tables = []
     for platform, encoding in ((0, 3), (3, 1)):
         table = cmap_format_4(4)
@@ -148,6 +158,37 @@ def build_font(names):
     font['OS/2'].usFirstCharIndex = FIRST_CODE
     font['OS/2'].usLastCharIndex = FIRST_CODE + len(names) - 1
     font.save(FONT_OUT)
+
+
+def symbol_glyphs(names):
+    """Glyphs only Material Symbols has, filled at its default weight like the Material Icons
+    beside them, and scaled from its 960 unit grid onto their 512 unit one."""
+    if not names or not SYMBOLS_LIBS:
+        return {}
+    from fontTools.pens.recordingPen import DecomposingRecordingPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+
+    lib = SYMBOLS_LIBS[-1]
+    with open(os.path.join(lib, 'iconname_to_unicode_map.dart')) as handle:
+        codes = {name: int(code, 16) for name, code in re.findall(r"'(\w+)': 0x([0-9a-fA-F]+)", handle.read())}
+    source = TTFont(os.path.join(lib, 'fonts/MaterialSymbolsOutlined.ttf'))
+    filled = instancer.instantiateVariableFont(source, {'FILL': 1, 'wght': 400, 'GRAD': 0, 'opsz': 24})
+    cmap = filled.getBestCmap()
+    glyph_set = filled.getGlyphSet()
+    scale = 512 / filled['head'].unitsPerEm
+    found = {}
+    for name in names:
+        if name not in codes or codes[name] not in cmap:
+            continue
+        recording = DecomposingRecordingPen(glyph_set)
+        glyph_set[cmap[codes[name]]].draw(recording)
+        pen = TTGlyphPen(None)
+        recording.replay(TransformPen(pen, (scale, 0, 0, scale, 0, 0)))
+        found[name] = pen.glyph()
+    return found
 
 
 def write_table(names):
@@ -324,6 +365,8 @@ def write_pill_images():
     for radius in range(16, 41):
         write_fill(os.path.join(pill, f'fill{radius}.9.png'), radius)
         write_stroke(os.path.join(pill, f'ring{radius}.9.png'), radius, 4)
+    # Rounds off the shuffle pick's backdrop at the corners of its panel, which draws with fill30
+    write_cover(os.path.join(pill, 'cover30.9.png'), 30, 0)
 
 
 def write_detail_button_images():

@@ -7785,5 +7785,49 @@
         <source>Trending</source>
         <translation>趋势</translation>
     </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>剧集影院模式</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>在剧集播出前也播放片头广告</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>个人评分样式</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>喜欢 / 不喜欢</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 星</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>10 分制数字评分</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>预览</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>首页行主题音乐</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>浏览主屏幕时播放</translation>
+    </message>
+    <message>
+        <source>All libraries</source>
+        <translation>所有媒体库</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>重试</translation>
+    </message>
 </context>
 </TS>

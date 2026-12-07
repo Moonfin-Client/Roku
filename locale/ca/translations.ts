@@ -10034,5 +10034,389 @@
         <source>Featured: {0}</source>
         <translation>Destacat: {0}</translation>
     </message>
+    <message>
+        <source>Show Full Date</source>
+        <translation>Mostra la data completa</translation>
+    </message>
+    <message>
+        <source>Show the full release or air date instead of only the year on details pages</source>
+        <translation>Mostra la data completa d&apos;estrena o d&apos;emissió en lloc de només l&apos;any a les pàgines de detalls</translation>
+    </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Mode Cinema per a episodis</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>També reprodueix prerolls abans dels episodis de televisió</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Estil de puntuació personal</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>M&apos;agrada / no m&apos;agrada</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 estrelles</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>Puntuació numèrica d&apos;1 a 10</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Vista prèvia</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Música temàtica a Home Rows</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Reprodueix quan navegues per la pantalla d&apos;inici</translation>
+    </message>
+    <message>
+        <source>Show Original Title</source>
+        <translation>Mostra el títol original</translation>
+    </message>
+    <message>
+        <source>Display the original title on detail pages when it differs from the localized title</source>
+        <translation>Mostra el títol original a les pàgines de detalls quan és diferent del títol localitzat</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <translation>Mostra com a subtítol</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <translation>Mostra entre parèntesis</translation>
+    </message>
+    <message>
+        <source>How the Rate button scores a title</source>
+        <translation>Com puntua un títol el botó «Valora»</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <translation>Stage mostra com a màxim 5 botons, i Quick Look i Frost, com a màxim 6. La resta són a «Més».</translation>
+    </message>
+    <message>
+        <source>^0 has its own layout</source>
+        <translation>^0 té el seu propi disseny</translation>
+    </message>
+    <message>
+        <source>Use its layout on this device too? It changes: ^0.</source>
+        <translation>Vols fer servir el seu disseny també en aquest dispositiu? Canviarà: ^0.</translation>
+    </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>Fes servir el seu disseny</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Mantén el meu</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>Restaura el meu disseny anterior</translation>
+    </message>
+    <message>
+        <source>Put back the layout settings a theme changed</source>
+        <translation>Restaura la configuració de disseny que ha canviat un tema</translation>
+    </message>
+    <message>
+        <source>Try a theme&apos;s colors and fonts without saving it</source>
+        <translation>Prova els colors i les fonts d&apos;un tema sense desar-lo</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Reverteix</translation>
+    </message>
+    <message>
+        <source>All libraries</source>
+        <translation>Totes les biblioteques</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Torna-ho a provar</translation>
+    </message>
+    <message>
+        <source>A movie</source>
+        <translation>Una pel·lícula</translation>
+    </message>
+    <message>
+        <source>A normal movie night</source>
+        <translation>Una nit de cinema normal</translation>
+    </message>
+    <message>
+        <source>A rewatch</source>
+        <translation>Una per tornar a veure</translation>
+    </message>
+    <message>
+        <source>A show</source>
+        <translation>Una sèrie</translation>
+    </message>
+    <message>
+        <source>ALSO FITS</source>
+        <translation>TAMBÉ ENCAIXA</translation>
+    </message>
+    <message>
+        <source>About 2 hours</source>
+        <translation>Unes 2 hores</translation>
+    </message>
+    <message>
+        <source>An epic</source>
+        <translation>Una epopeia</translation>
+    </message>
+    <message>
+        <source>An old favorite</source>
+        <translation>Una preferida de sempre</translation>
+    </message>
+    <message>
+        <source>Any genre</source>
+        <translation>Qualsevol gènere</translation>
+    </message>
+    <message>
+        <source>Any genre in mind?</source>
+        <translation>Tens algun gènere en ment?</translation>
+    </message>
+    <message>
+        <source>Any length</source>
+        <translation>Qualsevol durada</translation>
+    </message>
+    <message>
+        <source>Anything goes</source>
+        <translation>Tant se val</translation>
+    </message>
+    <message>
+        <source>CLOSEST MATCH</source>
+        <translation>COINCIDÈNCIA MÉS PROPERA</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Canvia</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t matter</source>
+        <translation>Tant se val</translation>
+    </message>
+    <message>
+        <source>Either</source>
+        <translation>Qualsevol de les dues</translation>
+    </message>
+    <message>
+        <source>HELP ME PICK</source>
+        <translation>AJUDA&apos;M A TRIAR</translation>
+    </message>
+    <message>
+        <source>Haven&apos;t watched it</source>
+        <translation>No l&apos;he vista</translation>
+    </message>
+    <message>
+        <source>How much time do you have?</source>
+        <translation>Quant de temps tens?</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation>En curs</translation>
+    </message>
+    <message>
+        <source>Keep watching</source>
+        <translation>Continua veient</translation>
+    </message>
+    <message>
+        <source>Long ones welcome</source>
+        <translation>Les llargues són benvingudes</translation>
+    </message>
+    <message>
+        <source>More info</source>
+        <translation>Més informació</translation>
+    </message>
+    <message>
+        <source>Movie or a show?</source>
+        <translation>Pel·lícula o sèrie?</translation>
+    </message>
+    <message>
+        <source>Movie or show</source>
+        <translation>Pel·lícula o sèrie</translation>
+    </message>
+    <message>
+        <source>New or started</source>
+        <translation>Nou o començat</translation>
+    </message>
+    <message>
+        <source>Not this one</source>
+        <translation>Aquest no</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answer.</source>
+        <translation>Res no coincidia amb totes les respostes, així que aquesta proposta no té en compte la teva resposta de ^0.</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answers.</source>
+        <translation>Res no coincidia amb totes les respostes, així que aquesta proposta no té en compte les teves respostes de ^0.</translation>
+    </message>
+    <message>
+        <source>Nothing to pick from</source>
+        <translation>No hi ha res per triar</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies are listed.</source>
+        <translation>Només es mostren les biblioteques amb pel·lícules.</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies or shows are listed.</source>
+        <translation>Només es mostren les biblioteques amb pel·lícules o sèries.</translation>
+    </message>
+    <message>
+        <source>Only libraries with shows are listed.</source>
+        <translation>Només es mostren les biblioteques amb sèries.</translation>
+    </message>
+    <message>
+        <source>PICKED FOR YOU</source>
+        <translation>TRIAT PER A TU</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 match</source>
+        <translation>Proposta ^0 de ^1 coincidència</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 matches</source>
+        <translation>Proposta ^0 de ^1 coincidències</translation>
+    </message>
+    <message>
+        <source>Pick one, or leave it open.</source>
+        <translation>Tria&apos;n un o deixa-ho obert.</translation>
+    </message>
+    <message>
+        <source>Pick one, or let it be either.</source>
+        <translation>Tria&apos;n una o deixa que sigui qualsevol de les dues.</translation>
+    </message>
+    <message>
+        <source>Pick up where you left off</source>
+        <translation>Reprèn on ho vas deixar</translation>
+    </message>
+    <message>
+        <source>QUESTION ^0</source>
+        <translation>PREGUNTA ^0</translation>
+    </message>
+    <message>
+        <source>Question ^0 of ^1</source>
+        <translation>Pregunta ^0 de ^1</translation>
+    </message>
+    <message>
+        <source>Seen it before?</source>
+        <translation>Ja l&apos;has vista?</translation>
+    </message>
+    <message>
+        <source>Seen or not</source>
+        <translation>Vist o no</translation>
+    </message>
+    <message>
+        <source>Shows you haven&apos;t started</source>
+        <translation>Sèries que no has començat</translation>
+    </message>
+    <message>
+        <source>Shuffle again</source>
+        <translation>Torna a barrejar</translation>
+    </message>
+    <message>
+        <source>Something new</source>
+        <translation>Alguna cosa nova</translation>
+    </message>
+    <message>
+        <source>Something new or keep watching?</source>
+        <translation>Alguna cosa nova o continuar veient?</translation>
+    </message>
+    <message>
+        <source>Something quick</source>
+        <translation>Alguna cosa ràpida</translation>
+    </message>
+    <message>
+        <source>Start a new show or pick one back up.</source>
+        <translation>Comença una sèrie nova o reprèn-ne una.</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Torna a començar</translation>
+    </message>
+    <message>
+        <source>Start something new</source>
+        <translation>Comença alguna cosa nova</translation>
+    </message>
+    <message>
+        <source>Stick to new ones, or go back to an old favorite.</source>
+        <translation>Limita&apos;t a les noves o torna a una de les teves preferides de sempre.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Sorprèn-me</translation>
+    </message>
+    <message>
+        <source>Under 90 minutes</source>
+        <translation>Menys de 90 minuts</translation>
+    </message>
+    <message>
+        <source>We&apos;ll only pick movies that fit.</source>
+        <translation>Només triarem pel·lícules que hi encaixin.</translation>
+    </message>
+    <message>
+        <source>Which library?</source>
+        <translation>Quina biblioteca?</translation>
+    </message>
+    <message>
+        <source>YOUR ANSWERS</source>
+        <translation>LES TEVES RESPOSTES</translation>
+    </message>
+    <message>
+        <source>^0 movie</source>
+        <translation>^0 pel·lícula</translation>
+    </message>
+    <message>
+        <source>^0 movies</source>
+        <translation>^0 pel·lícules</translation>
+    </message>
+    <message>
+        <source>^0 show</source>
+        <translation>^0 sèrie</translation>
+    </message>
+    <message>
+        <source>^0 shows</source>
+        <translation>^0 sèries</translation>
+    </message>
+    <message>
+        <source>^0 title</source>
+        <translation>^0 títol</translation>
+    </message>
+    <message>
+        <source>^0 titles</source>
+        <translation>^0 títols</translation>
+    </message>
+    <message>
+        <source>genre</source>
+        <translation>gènere</translation>
+    </message>
+    <message>
+        <source>library</source>
+        <translation>biblioteca</translation>
+    </message>
+    <message>
+        <source>new or started</source>
+        <translation>nou o començat</translation>
+    </message>
+    <message>
+        <source>seen it</source>
+        <translation>ja l&apos;he vista</translation>
+    </message>
+    <message>
+        <source>time</source>
+        <translation>temps</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation> i </translation>
+    </message>
 </context>
 </TS>

@@ -5382,5 +5382,45 @@
         <source>Trending</source>
         <translation>Tendências</translation>
     </message>
+    <message>
+        <source>Cinema Mode for episodes</source>
+        <translation>Modo cinema para episódios</translation>
+    </message>
+    <message>
+        <source>Also play prerolls before TV episodes</source>
+        <translation>Reproduzir também vídeos de abertura antes dos episódios</translation>
+    </message>
+    <message>
+        <source>Personal Rating Style</source>
+        <translation>Estilo da classificação pessoal</translation>
+    </message>
+    <message>
+        <source>Like / dislike</source>
+        <translation>Gostei/Não gostei</translation>
+    </message>
+    <message>
+        <source>5 stars</source>
+        <translation>5 estrelas</translation>
+    </message>
+    <message>
+        <source>Numeric score out of 10</source>
+        <translation>Pontuação até 10</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Pré-visualização</translation>
+    </message>
+    <message>
+        <source>Theme Music on Home Rows</source>
+        <translation>Música temática na página inicial</translation>
+    </message>
+    <message>
+        <source>Play when browsing home screen</source>
+        <translation>Reproduzir ao navegar no ecrã inicial</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Tentar novamente</translation>
+    </message>
 </context>
 </TS>

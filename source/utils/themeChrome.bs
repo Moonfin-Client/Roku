@@ -9,11 +9,35 @@ namespace themeChrome
         return chainLookupReturn(sessionNow(), "user.settings", invalid)
     end function
 
+    ' One setting as the session holds it, which is where a theme being previewed lives
+    function Setting(key as string) as dynamic
+        themeSettings = themeChrome.UserSettings()
+        if not isValid(themeSettings) then return invalid
+        return themeSettings[key]
+    end function
+
     function IsActive(themeSettings = invalid as dynamic) as boolean
         if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
         if not isValid(themeSettings) then return false
-        themeId = themeSettings["ui.theme.customThemeId"]
-        return isValidAndNotEmpty(themeId) and themeId <> "moonfin"
+        themeId = themeChrome.DrawnThemeId(themeSettings)
+        return themeId <> "" and themeId <> "moonfin"
+    end function
+
+    ' A look flag of the theme on screen, which the session keeps as a boolean or its text
+    function Flag(flagName as string, themeSettings = invalid as dynamic) as boolean
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        if not isValid(themeSettings) then return false
+        return toString(themeSettings[`ui.theme.${flagName}`]) = "true"
+    end function
+
+    ' The theme on screen. That's the pick, unless the pick couldn't be found and another shows in
+    ' its place.
+    function DrawnThemeId(themeSettings = invalid as dynamic) as string
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        if not isValid(themeSettings) then return ""
+        drawn = LCase(toString(themeSettings["ui.theme.drawnThemeId"]))
+        if drawn <> "" then return drawn
+        return LCase(toString(themeSettings["ui.theme.customThemeId"]))
     end function
 
     ' The look of the detail screen's action buttons for a StandardButton outline pill: glass and a
@@ -31,7 +55,7 @@ namespace themeChrome
         chip.color = themeChrome.Token("onButtonNormal", "#FFFFFFFF", themeSettings)
         chip.focusColor = themeChrome.Token("onButtonFocused", "#000000FF", themeSettings)
         chip.borderColor = "#FFFFFF59"
-        chip.focusBorderColor = coreFocusColor(chainLookupReturn(currentSession, "user.id", invalid))
+        chip.focusBorderColor = coreFocusColor(themeSettings)
     end sub
 
     function Accent(themeSettings = invalid as dynamic) as string
@@ -54,6 +78,122 @@ namespace themeChrome
 
     function SurfaceVariant() as string
         return themeChrome.Token("surfaceVariant", "0x252525FF")
+    end function
+
+    ' The theme's scrim color at the strength a site draws it, black with no theme on
+    function ScrimColor(alphaHex = "FF" as string, themeSettings = invalid as dynamic) as string
+        return themeChrome.WithAlpha(themeChrome.Token("scrim", "0x000000FF", themeSettings), alphaHex)
+    end function
+
+    ' The session's change count, or invalid where there's none (tests hand in a plain AA)
+    function SessionVersion() as dynamic
+        if type(m.global) <> "roSGNode" or not m.global.hasField("sessionVersion") then return invalid
+        return m.global.sessionVersion
+    end function
+
+    function Borders(themeSettings = invalid as dynamic) as object
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        if not isValid(themeSettings) then return {}
+        groupText = toString(themeSettings["ui.theme.borders"])
+        if groupText = "" then return {}
+        parsed = ParseJson(groupText)
+        if type(parsed) <> "roAssociativeArray" then return {}
+        return parsed
+    end function
+
+    ' What the theme on screen does to cards. scale is how much a focused card grows: invalid
+    ' leaves it to the screen, and with Card Focus Expansion off it's 1. glow is the color of the
+    ' glow drawn around a focused card, or invalid. A corner of 2 or less is square, which drops the
+    ' rounded mask and rings the card square. Cards ask on every frame of a focus move, so this is
+    ' read again only after the session changes.
+    function CardLook(themeSettings = invalid as dynamic) as object
+        version = themeChrome.SessionVersion()
+        cached = m.themeCardLook
+        if isValid(version) and isValid(cached) and cached.version = version then return cached
+
+        parts = { version: version, scale: invalid, glow: invalid, square: false, ring: "pkg:/images/posterFocus.9.png" }
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        if isValid(themeSettings)
+            named = toString(themeSettings["ui.theme.cardFocusScale"])
+            if named <> ""
+                parts.scale = 1.0
+                if toString(themeSettings["ui.cardFocusExpansion"]) <> "false" then parts.scale = val(named)
+            end if
+            groups = themeChrome.Borders(themeSettings)
+            radiusText = toString(groups.cardRadius)
+            if radiusText <> "" and val(radiusText) <= 2
+                parts.square = true
+                parts.ring = "pkg:/images/settings/square3s.9.png"
+            end if
+            glows = groups.focusGlow
+            if toString(themeSettings["ui.theme.cardFocusEffect"]) = "glow" and type(glows) = "roArray"
+                if glows.count() > 0 and type(glows[0]) = "roAssociativeArray" and isValidAndNotEmpty(glows[0].color) then parts.glow = glows[0].color
+            end if
+        end if
+        m.themeCardLook = parts
+        return parts
+    end function
+
+    function CardGrowScale(fallback as float) as float
+        themed = themeChrome.CardLook().scale
+        if isValid(themed) then return themed
+        return fallback
+    end function
+
+    ' A soft glow behind a focused card, made the first time it shows since Home holds hundreds of
+    ' cards. The caller keeps what this returns and hands it back.
+    function CardGlow(parent as object, glow as dynamic, color as dynamic, x as float, y as float, width as float, height as float, amount as float) as dynamic
+        if not isValid(glow)
+            if not isValid(color) or amount <= 0 then return invalid
+            glow = CreateObject("roSGNode", "Poster")
+            glow.uri = "pkg:/images/settings/glow.9.png"
+            parent.insertChild(glow, 0)
+        end if
+        glow.visible = isValid(color) and amount > 0
+        if not glow.visible then return glow
+        glow.blendColor = color
+        glow.opacity = amount
+        glow.translation = [x - CARD_GLOW_MARGIN, y - CARD_GLOW_MARGIN]
+        glow.width = width + CARD_GLOW_MARGIN * 2
+        glow.height = height + CARD_GLOW_MARGIN * 2
+        return glow
+    end function
+
+    ' How the theme fills bars and rails: solid, translucent, transparent or glass
+    function NavSurface(themeSettings = invalid as dynamic) as string
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        if not isValid(themeSettings) then return "solid"
+        named = toString(themeSettings["ui.theme.navSurface"])
+        if named = "" then return "solid"
+        return named
+    end function
+
+    ' A glass theme, or a glass nav surface, draws bars as a sheen: its tint, a hairline and a top
+    ' highlight
+    function NavSheen(themeSettings = invalid as dynamic) as boolean
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        return themeChrome.Flag("isGlass", themeSettings) or themeChrome.NavSurface(themeSettings) = "glass"
+    end function
+
+    ' How much of a bar's or rail's fill the theme keeps: all of it for solid and under a sheen, 70
+    ' percent for translucent and none for transparent. A sidebar keepsBacking under transparent so
+    ' its labels stay readable over the art.
+    function NavFill(themeSettings = invalid as dynamic, keepsBacking = false as boolean) as float
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        if themeChrome.NavSheen(themeSettings) then return 1.0
+        named = themeChrome.NavSurface(themeSettings)
+        if named = "translucent" then return 0.7
+        if named = "transparent" and not keepsBacking then return 0.0
+        return 1.0
+    end function
+
+    ' The theme's nav border color, or invalid. A sheen's own hairline is a glass bar's edge.
+    function NavBorder(themeSettings = invalid as dynamic) as dynamic
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        if themeChrome.NavSheen(themeSettings) then return invalid
+        edge = themeChrome.Borders(themeSettings).navBorder
+        if type(edge) <> "roAssociativeArray" or not isValidAndNotEmpty(edge.color) then return invalid
+        return edge.color
     end function
 
     function OnSurface(themeSettings = invalid as dynamic) as string
@@ -80,10 +220,10 @@ namespace themeChrome
         return formatSceneGraphColor(chainLookupReturn(themeSettings, "colorBackground", ""), "0x000000FF")
     end function
 
-    sub ApplyThemeChrome(root as dynamic, restore = false as boolean)
+    sub ApplyThemeChrome(root as dynamic, restore = false as boolean, themeSettings = invalid as dynamic)
         if not isValid(root) then return
 
-        themeSettings = themeChrome.UserSettings()
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
         active = themeChrome.IsActive(themeSettings)
         if not active and not restore then return
 
@@ -214,6 +354,8 @@ namespace themeChrome
 
     ' What a line of ordinary text needs against the surface behind it
     const MIN_LIGHT_INK_CONTRAST = 4.5
+    ' How far a card's glow reaches past it, as the settings cards draw the same art
+    const CARD_GLOW_MARGIN = 44
 
     function Channel(value as float) as float
         v = value / 255.0
@@ -227,6 +369,33 @@ namespace themeChrome
 
     function ContrastWithWhite(parts as object) as float
         return 1.05 / (Luminance(parts) + 0.05)
+    end function
+
+    function Contrast(a as object, b as object) as float
+        la = themeChrome.Luminance(a)
+        lb = themeChrome.Luminance(b)
+        if la < lb then return (lb + 0.05) / (la + 0.05)
+        return (la + 0.05) / (lb + 0.05)
+    end function
+
+    ' A color laid over opaque parts, as the opaque parts that show
+    function Over(colorString as string, under as object) as object
+        parts = themeChrome.RgbParts(colorString)
+        a = val((themeChrome.BareHex(colorString) + "FF").mid(6, 2), 16) / 255
+        return { r: parts.r * a + under.r * (1 - a), g: parts.g * a + under.g * (1 - a), b: parts.b * a + under.b * (1 - a) }
+    end function
+
+    ' The ink for a label on a buttonActive fill laid over the page: onAccent where it reads at 3:1,
+    ' otherwise black or white. A built in theme keeps the ink the site always drew.
+    function ActiveInk(fill as string, builtIn as string, themeSettings = invalid as dynamic) as string
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        if not themeChrome.IsActive(themeSettings) or inArray(["neon_pulse", "glass", "8bit_hero"], themeChrome.DrawnThemeId(themeSettings)) then return builtIn
+        black = { r: 0, g: 0, b: 0 }
+        under = themeChrome.Over(fill, themeChrome.Over(themeChrome.Token("background", "0x000000FF", themeSettings), black))
+        ink = themeChrome.OnAccent(themeSettings)
+        if themeChrome.Contrast(themeChrome.Over(ink, under), under) >= 3 then return ink
+        if themeChrome.ContrastWithWhite(under) >= themeChrome.Contrast(under, black) then return "0xFFFFFFFF"
+        return "0x000000FF"
     end function
 
     ' A colour taken down until light text reads against it, keeping its hue.
