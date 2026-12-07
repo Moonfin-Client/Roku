@@ -7199,44 +7199,44 @@
         <translation>Hide media descriptions from various detail pages.</translation>
     </message>
     <message>
-        <source>Hide Movie Description</source>
-        <translation>Hide Movie Description</translation>
+        <source>Movie Pages</source>
+        <translation>Movie Pages</translation>
     </message>
     <message>
-        <source>Hide descriptive text on movie details pages.</source>
-        <translation>Hide descriptive text on movie details pages.</translation>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Hide descriptions on movie detail pages</translation>
     </message>
     <message>
-        <source>Hide Show Description</source>
-        <translation>Hide Show Description</translation>
+        <source>Show Pages</source>
+        <translation>Show Pages</translation>
     </message>
     <message>
-        <source>Hide descriptive text on TV show details pages.</source>
-        <translation>Hide descriptive text on TV show details pages.</translation>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Hide descriptions on TV show detail pages</translation>
     </message>
     <message>
-        <source>Hide Season Description</source>
-        <translation>Hide Season Description</translation>
+        <source>Season Pages</source>
+        <translation>Season Pages</translation>
     </message>
     <message>
-        <source>Hide descriptive text on season details pages.</source>
-        <translation>Hide descriptive text on season details pages.</translation>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Hide descriptions on season detail pages</translation>
     </message>
     <message>
-        <source>Hide Episode Description</source>
-        <translation>Hide Episode Description</translation>
+        <source>Episode Pages</source>
+        <translation>Episode Pages</translation>
     </message>
     <message>
-        <source>Hide descriptive text on episode details pages.</source>
-        <translation>Hide descriptive text on episode details pages.</translation>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Hide descriptions on episode detail pages, season episode lists, and player drawer</translation>
     </message>
     <message>
-        <source>Hide Collection Description</source>
-        <translation>Hide Collection Description</translation>
+        <source>Collection Pages</source>
+        <translation>Collection Pages</translation>
     </message>
     <message>
-        <source>Hide descriptive text on collection details pages.</source>
-        <translation>Hide descriptive text on collection details pages.</translation>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Hide descriptions on collection and box set pages</translation>
     </message>
     <message>
         <source>Home Screen Backdrop</source>
