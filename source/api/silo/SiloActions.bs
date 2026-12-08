@@ -1,4 +1,5 @@
 import "pkg:/source/api/silo/SiloCatalog.bs"
+import "pkg:/source/api/silo/SiloHome.bs"
 import "pkg:/source/api/silo/SiloMapper.bs"
 import "pkg:/source/utils/misc.bs"
 
@@ -61,6 +62,8 @@ namespace silo
             return silo.UserDataAfter(r, itemId, { Played: turnOn, PlaybackPositionTicks: 0& })
         end if
 
+        if first = "useritems" and count = 3 and method = "POST" and route[2] = "hidefromresume" then return silo.HideFromHome(r, segments[1])
+
         if first = "useritems" and count = 3
             itemId = segments[1]
             action = route[2]
@@ -97,6 +100,38 @@ namespace silo
             if count = 3 and route[2] = "items" then return silo.EditCollection(r, segments[1], method)
         end if
         return invalid
+    end function
+
+    ' Silo's own hide of a Home card, which keeps the resume point and watched state and holds until the
+    ' title is played again. Continue Watching's needs the card's progress_updated_at as Silo sent it
+    ' (compared to the second); Next Up's names the show. Either way an episode takes its whole show off
+    ' both rows. Ported from Core's SiloItemsApi.hideFromContinueWatching and hideFromNextUp
+    function HideFromHome(r as object, itemId as string) as object
+        if not silo.IsTitleId(itemId) then return silo.StatusOnly(400)
+        ' Only hiding is supported; Emby's Hide=false (show again) has no Silo route here
+        if LCase(r.query.LookupCI("Hide") ?? "true") = "false" then return silo.StatusOnly(400)
+        path = "/api/v2/home/dismissals/"
+        if LCase(r.query.LookupCI("Surface") ?? "") = "nextup"
+            seriesId = r.query.LookupCI("SeriesId") ?? ""
+            parsed = siloMap.ParseEpisodeId(itemId)
+            if not isValidAndNotEmpty(seriesId) and parsed <> invalid then seriesId = parsed.seriesId
+            if not isValidAndNotEmpty(seriesId) then return silo.StatusOnly(404)
+            answer = silo.Write(r, "PUT", path + "next_up/" + itemId.EncodeUriComponent(), { "series_id": seriesId })
+        else
+            stamp = silo.ProgressUpdatedAt(r, itemId)
+            if stamp = "" then return silo.StatusOnly(404)
+            answer = silo.Write(r, "PUT", path + "continue_watching/" + itemId.EncodeUriComponent(), { "progress_updated_at": stamp })
+        end if
+        if not answer.ok then return silo.StatusOnly(answer.status)
+        return silo.NoContent()
+    end function
+
+    ' The resume time Silo's Continue Watching holds for the title, or "" when it has none
+    function ProgressUpdatedAt(r as object, itemId as string) as string
+        for each card in silo.CardsOf(r, "continue_watching") ?? []
+            if card.content_id = itemId and isValidAndNotEmpty(card.progress_updated_at) then return card.progress_updated_at
+        end for
+        return ""
     end function
 
     ' Only manual collections the profile made itself can be changed; a library's belong to the library

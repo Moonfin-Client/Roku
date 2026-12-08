@@ -351,6 +351,29 @@ end sub
 ' is stored.
 sub itemMenuHide(subject as object, nextUp as boolean)
     menuJson = subject.json
+    hideAction = nextUp ? "hideNextUp" : "hideContinueWatching"
+    serverUrl = chainLookupReturn(itemMenuServer(menuJson), "serverUrl", "")
+
+    ' This device's list as well, since Continue Watching read from Silo's progress list (a home
+    ' layout without that section) doesn't follow Silo's own hide
+    itemMenuHideHere(subject, nextUp)
+    if isSiloServer(serverUrl)
+        ' Silo's own hide keeps the resume point and watched state, as in Core; marking it unwatched
+        ' would erase both
+        extra = { hideAction: hideAction }
+        if nextUp then extra.append({ surface: "NextUp", seriesId: menuJson.SeriesId ?? "" })
+        runItemMenuTask(itemMenuRequest(subject, "hideFromResume", extra), "onItemMenuHidden")
+    else if itemMenu.KeepsProgressOnHide(menuJson, isEmbyServer(serverUrl) or isPlexServer(serverUrl))
+        runItemMenuTask(itemMenuRequest(subject, "hideFromResume", { hideAction: hideAction }), "onItemMenuHidden")
+    else
+        ' Clearing the play state is what takes the resume point away with it
+        runItemMenuTask(itemMenuRequest(subject, "played", { value: false, hideAction: hideAction }), "onItemMenuHidden")
+    end if
+end sub
+
+' The hide on this device's list, which settings sync carries to the profile's other devices
+sub itemMenuHideHere(subject as object, nextUp as boolean)
+    menuJson = subject.json
     settings = m.global.session.user.settings
     stamp = CreateObject("roDateTime").ToISOString()
     watchingKey = "ui.home.hiddenContinueWatchingItems"
@@ -369,15 +392,6 @@ sub itemMenuHide(subject as object, nextUp as boolean)
         watchingMap = itemMenu.HiddenMapWith(settings[watchingKey], hideId, stamp)
         set_user_setting(watchingKey, watchingMap)
         itemMenuPushSettings({ hiddenContinueWatchingItems: watchingMap })
-    end if
-
-    hideAction = nextUp ? "hideNextUp" : "hideContinueWatching"
-    serverUrl = chainLookupReturn(itemMenuServer(menuJson), "serverUrl", "")
-    if itemMenu.KeepsProgressOnHide(menuJson, isEmbyServer(serverUrl) or isPlexServer(serverUrl))
-        runItemMenuTask(itemMenuRequest(subject, "hideFromResume", { hideAction: hideAction }), "onItemMenuHidden")
-    else
-        ' Clearing the play state is what takes the resume point away with it
-        runItemMenuTask(itemMenuRequest(subject, "played", { value: false, hideAction: hideAction }), "onItemMenuHidden")
     end if
 end sub
 
