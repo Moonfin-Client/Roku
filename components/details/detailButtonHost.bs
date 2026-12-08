@@ -312,6 +312,9 @@ function itemContentIsNew() as boolean
 end function
 
 sub updateButtonVisibility(itemData as object)
+    ' A row rebuilt while the remote is elsewhere on the page (Resume coming or going on return)
+    ' leaves the focus where it is
+    focusElsewhere = m.top.isInFocusChain() and not m.top.hasFocus() and isValid(m.buttonRow) and not m.buttonRow.isInFocusChain()
     clearButtonRow()
 
     addButtons(itemData)
@@ -319,6 +322,7 @@ sub updateButtonVisibility(itemData as object)
 
     if m.buttonGroups.count() > 0
         m.currentButtonIndex = 0
+        if focusElsewhere then return
         timer = CreateObject("roSGNode", "Timer")
         timer.duration = 0.05
         timer.repeat = false
@@ -813,14 +817,32 @@ end sub
 
 ' A change made somewhere else to the item on this screen puts its buttons and badges in step
 sub userDataApplied(changes as object)
+    episodesChanged = patchEpisodeNodes(changes, true)
+    if episodesChanged then redrawEpisodes()
+    ownChanged = applyOwnUserData(changes)
+
+    ' Marking a season or show reaches its episodes on the server only, and an episode marked on a
+    ' season page moves the season's Resume, so those are asked for again. A page under another one
+    ' asks when it's shown again
+    if not m.top.visible then return
+    ownPatch = changes[toString(chainLookupReturn(m.top.itemContent, "id", ""))]
+    played = isValid(ownPatch) and isValid(ownPatch.LookupCI("Played"))
+    if (ownChanged and played and (isSeasonPage() or isSeries())) or (episodesChanged and isSeasonPage())
+        refreshEpisodeUserData()
+    end if
+end sub
+
+' Lays a change meant for the page's own item over it and its buttons, and says whether it took
+function applyOwnUserData(changes as object) as boolean
     itemContent = m.top.itemContent
-    if not isValid(itemContent) or not userDataSync.ApplyToNode(itemContent, changes) then return
+    if not isValid(itemContent) or not userDataSync.ApplyToNode(itemContent, changes) then return false
 
     json = itemContent.json
     updatePlayedIndicator()
     showWatchedState(chainLookupReturn(json, "UserData.Played", false) = true)
     showFavoriteState(chainLookupReturn(json, "UserData.IsFavorite", false) = true)
-end sub
+    return true
+end function
 
 sub showWatchedState(played as boolean)
     label = tr("Unwatched")
