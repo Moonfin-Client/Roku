@@ -7,6 +7,8 @@ import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/themeChrome.bs"
 import "pkg:/source/utils/tvKeyboard.bs"
 
+const SILO_ISSUE_MAX = 2000
+
 ' Asking Seerr for a title, taking the ask back, answering open requests and reporting an issue,
 ' each in a Seerr sheet. Shared so every detail screen behaves the same.
 
@@ -20,7 +22,7 @@ end sub
 ' The detail screens hand over what they already fetched rather than asking again
 sub begin(action as string)
     ' Silo's report needs no Seerr details, which Silo may not have for the title
-    if action = "seerrReportIssue" and HasSiloIssues()
+    if action = "seerrReportIssue" and isValidAndNotEmpty(m.top.siloIssues)
         ShowSiloReport()
         return
     end if
@@ -347,11 +349,6 @@ end sub
 
 ' Silo takes a report on the open item, in the categories it lists, and needs words only under
 ' Other. Silo hands the report on to Seerr itself.
-function HasSiloIssues() as boolean
-    categories = chainLookupReturn(m.top.siloIssues, "categories", invalid)
-    return type(categories) = "roArray" and categories.count() > 0
-end function
-
 sub ShowSiloReport()
     m.siloIssues = m.top.siloIssues
     m.reportCategory = m.siloIssues.categories[0]
@@ -369,10 +366,6 @@ function NewSubmissionId() as string
     return LCase(CreateObject("roDeviceInfo").GetRandomUUID())
 end function
 
-function SiloIssueMax() as integer
-    return 2000
-end function
-
 ' Silo's docs say a category the app doesn't know reads as Other
 function SiloCategoryLabel(category as string) as string
     if category = "video" then return tr("Video")
@@ -388,11 +381,7 @@ end function
 function SiloSharedWithTracker(category as string) as boolean
     if m.siloIssues.sharedWithTracker <> true then return false
     only = m.siloIssues.trackerCategories
-    if type(only) <> "roArray" or only.count() = 0 then return true
-    for each one in only
-        if one = category then return true
-    end for
-    return false
+    return only.count() = 0 or inArray(only, category)
 end function
 
 sub RenderSiloReport()
@@ -402,7 +391,7 @@ sub RenderSiloReport()
     end for
     text = m.reportMessage.Trim()
     required = m.reportCategory = "other"
-    tooLong = Len(text) > SiloIssueMax()
+    tooLong = Len(text) > SILO_ISSUE_MAX
     label = tr("Details (optional)")
     if required then label = tr("What's wrong?")
     elements.push({ kind: "label", text: label, size: 13, color: "#FFFFFFB3", gap: 16 })
@@ -411,7 +400,7 @@ sub RenderSiloReport()
     if m.reportError <> ""
         hint = m.reportError
     else if tooLong
-        hint = Substitute(tr("Keep it under ^0 characters."), SiloIssueMax().ToStr())
+        hint = Substitute(tr("Keep it under ^0 characters."), SILO_ISSUE_MAX.ToStr())
     else if required and text = ""
         hint = tr("Describe the issue to report it under Other.")
     end if
@@ -464,33 +453,18 @@ sub onSiloReportMessage(event as object)
     RenderSiloReport()
 end sub
 
-function SiloReportTarget() as object
-    target = m.top.siloTarget
-    if isValid(target) and isValidAndNotEmpty(target.contentId) then return target
-    kind = "movie"
-    if IsTv() then kind = "series"
-    return { kind: kind, contentId: toString(chainLookupReturn(m.top.details, "mediaInfo.jellyfinMediaId", "")) }
-end function
-
+' Submit only works once the report is complete, and Silo's issue route trims the description
 sub SendSiloReport()
-    text = m.reportMessage.Trim()
-    if m.reportSending or Len(text) > SiloIssueMax() then return
-    if m.reportCategory = "other" and text = "" then return
-    target = SiloReportTarget()
-    if target.contentId = ""
-        m.reportError = tr("Couldn't report this issue. Try again.")
-        RenderSiloReport()
-        return
-    end if
     m.reportSending = true
     m.reportError = ""
     RenderSiloReport()
 
+    target = m.top.siloTarget
     m.issueTask = CreateObject("roSGNode", "SeerrAPITask")
     m.issueTask.request = {
         method: "POST",
         endpoint: "/api/v1/issue/silo",
-        bodyJson: FormatJson({ submissionId: m.reportSubmission, kind: target.kind, contentId: target.contentId, category: m.reportCategory, description: text })
+        bodyJson: FormatJson({ submissionId: m.reportSubmission, kind: target.kind, contentId: target.contentId, category: m.reportCategory, description: m.reportMessage })
     }
     m.issueTask.observeField("response", "onSiloIssueReported")
     m.issueTask.control = TaskControl.RUN

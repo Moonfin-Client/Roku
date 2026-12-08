@@ -1711,7 +1711,7 @@ assert.match(await readFile('source/utils/seerrDetailHost.bs', 'utf8'), /initial
 assert.match(await readFile('source/utils/seerrButtons.bs', 'utf8'), /seerrRequestRules\.Cancelable\(requests, true, CanManageRequests\(permissions\), CurrentSeerrUserId\(\)\)/, 'Cancel only shows for a request the viewer can take back');
 assert.match(await readFile('source/utils/seerrButtons.bs', 'utf8'), /seerrButtons\.Entry\("seerrManage", "[^"]+", tr\("Get a different release"\), "seerrDifferentRelease"\)/, 'Get a different release rides in the Manage Requests slot, so the synced arrangement needs no new id');
 assert.match(await readFile('components/details/detailButtonHost.bs', 'utf8'), /seerrButtons\.Candidates\(m\.seerrDetails, seerrMediaType\(\), seerrSwapQueue\(\)\)/, 'The detail row hands the arr queue to its Seerr buttons');
-assert.match(await readFile('source/utils/seerrButtons.bs', 'utf8'), /function OffersReport\([^)]*\) as boolean\n\s+if isSiloServer\(\) then return false/, "Seerr's Report Issue is never offered on Silo, which takes reports itself");
+assert.match(await readFile('source/utils/seerrButtons.bs', 'utf8'), /if not isSiloServer\(\) and CanCreateIssues\(permissions\) and seerrButtons\.Reportable\(mediaInfo\)/, "Seerr's Report Issue is never offered on Silo, which takes reports itself");
 for (const file of ['components/details/detailButtonHost.bs', 'components/tvshows/SeasonDetails.bs']) {
     assert.match(await readFile(file, 'utf8'), /seerrButtons\.SiloReport\(m\.siloIssueStatus\)/, `${file} offers Silo's Report Issue without a Seerr lookup`);
 }
