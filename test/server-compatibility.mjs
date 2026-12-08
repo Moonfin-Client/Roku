@@ -1740,6 +1740,7 @@ process.stdout.write('PASS: Seerr request wiring\n');
 const trackHostWiring = await readFile('components/details/detailTrackHost.bs', 'utf8');
 assert.match(trackHostWiring, /trackMemory\.RememberedSubtitle\(trackMemory\.Load\(\)/, 'The details screen shows a remembered subtitle as chosen');
 assert.match(trackHostWiring, /SetDefaultAudioTrack\(itemData, false\)/, 'and a new version starts from the server\'s audio rather than a remembered one');
+assert.match(trackHostWiring, /playback\.preferAudioDescription`", false\)\) then preferredAudioTrackIndex = trackLabels\.FindOriginalAudioIndex\(itemData\.mediaStreams, itemData, true\)\n        if preferredAudioTrackIndex < 0 then preferredAudioTrackIndex = trackLabels\.FindOriginalAudioIndex\(itemData\.mediaStreams, itemData\)\n/, 'With audio description preferred, details picks the described original track before the plain one, as playback does');
 assert.match(trackHostWiring, /rememberTrack\("audio", m\.top\.selectedAudioStreamIndex\)/, 'An audio pick on details is remembered');
 assert.match(await readFile('components/manager/ViewCreator.bs', 'utf8'), /trackMemory\.Remember\(m\.view\.videoId, m\.view\.showID, "subtitle"/, 'and so is a subtitle pick in the player');
 assert.match(await readFile('components/ItemGrid/LoadVideoContentTask.bs', 'utf8'), /not rememberedSubtitle and toBoolean/, 'A remembered subtitle isn\'t dropped by the text only setting');
