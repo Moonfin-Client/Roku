@@ -10418,5 +10418,101 @@
         <source> and </source>
         <translation> i </translation>
     </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Commuta la visibilitat de les descripcions dels mitjans</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Amaga les descripcions dels mitjans a diverses pàgines de detalls.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Pàgines de pel·lícules</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Amaga les descripcions a les pàgines de detalls de les pel·lícules</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Pàgines de sèries</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Amaga les descripcions a les pàgines de detalls de les sèries</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Pàgines de temporades</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Amaga les descripcions a les pàgines de detalls de les temporades</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Pàgines d&apos;episodis</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Amaga les descripcions a les pàgines de detalls dels episodis, a les llistes d&apos;episodis de les temporades i al calaix del reproductor</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Pàgines de col·leccions</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Amaga les descripcions a les pàgines de col·leccions i de recopilatoris</translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>Detalls o il·lustracions</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>Versió o edició incorrecta</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>Detalls (opcional)</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>Descriu la incidència per informar-ne a «Altres».</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>Només tu i els administradors podeu veure el teu informe.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>Només tu i els administradors podeu veure el teu informe a Silo. També s&apos;envia, amb el teu nom, al sistema de seguiment d&apos;incidències que fan servir els administradors.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>S&apos;ha informat de la incidència</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>Aquest títol ja no està disponible per a tu.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>Les incidències estan desactivades en aquest servidor.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>Ara mateix no pots informar de més incidències. Torna-ho a provar més tard.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>Tens massa incidències obertes. Podràs informar-ne de més quan se n&apos;hagin resolt algunes.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>No s&apos;ha pogut informar d&apos;aquesta incidència. Torna-ho a provar.</translation>
+    </message>
 </context>
 </TS>
