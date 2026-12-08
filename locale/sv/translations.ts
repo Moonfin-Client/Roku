@@ -10169,5 +10169,101 @@
         <source> and </source>
         <translation> och </translation>
     </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Visa/dölj beskrivningen av mediet</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Dölj mediebeskrivningar på olika detaljsidor.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Filmsidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Dölj beskrivningar på filmsidorna</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Seriesidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Dölj beskrivningar på seriernas detaljsidor</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Säsongssidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Dölj beskrivningarna på säsongsöversiktssidorna</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Avsnittssidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Dölj beskrivningar på avsnittssidor, i säsongernas avsnittslistor och i spelarens sidopanel</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Samlingssidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Dölj beskrivningarna på sidorna för samlingar och boxset</translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>Information eller bilder</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>Fel version eller utgåva</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>Beskrivning (valfritt)</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>Beskriv problemet om du vill rapportera det under Övrigt.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>Bara du och administratörerna kan se din rapport.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>Bara du och administratörerna kan se rapporten i Silo. Rapporten skickas även med ditt namn till administratörernas ärendehanteringssystem.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>Problemet har rapporterats</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>Du har inte längre tillgång till den här titeln.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>Felrapportering är avstängd på den här servern.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>Du kan inte rapportera fler problem just nu. Försök igen senare.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>Du har för många öppna ärenden. Du kan rapportera fler problem när några av ärendena är lösta.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>Det gick inte att rapportera problemet. Försök igen.</translation>
+    </message>
 </context>
 </TS>
