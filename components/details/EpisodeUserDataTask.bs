@@ -37,13 +37,13 @@ sub loadEpisodeUserData()
     end if
 
     ' Resume follows hasSeasonEpisodeToResume: an episode in progress, or a season started but
-    ' not finished. Like its isMissing:false, an episode the library lacks counts only until it
-    ' has aired
+    ' not finished
     now = CreateObject("roDateTime").ToISOString()
     anyInProgress = false
     anyPlayed = false
     anyUnplayed = false
     unplayedCount = 0
+    seasonEpisodes = 0
     for each item in data.Items
         id = toString(item.LookupCI("Id"))
         if id = "" then continue for
@@ -62,21 +62,30 @@ sub loadEpisodeUserData()
             "IsFavorite": userData.LookupCI("IsFavorite") = true
         }
 
-        missing = isStringEqual(item.LookupCI("LocationType"), "Virtual") and toString(item.LookupCI("PremiereDate")) <> "" and toString(item.LookupCI("PremiereDate")) < now
-        if isSeason and not missing
+        if not isSeason then continue for
+        ' Like the server's isMissing, an episode the library lacks is missing unless it has yet to air
+        virtual = isStringEqual(item.LookupCI("LocationType"), "Virtual")
+        premiere = toString(item.LookupCI("PremiereDate"))
+        missing = virtual and not (premiere <> "" and premiere > now)
+        if not missing
             if ticks > 0 then anyInProgress = true
             if played
                 anyPlayed = true
             else
                 anyUnplayed = true
-                unplayedCount++
             end if
+        end if
+        ' The season's own state, as the server keeps it, counts only its library episodes, not
+        ' unaired ones or specials shown inside it
+        if not virtual and isStringEqual(item.LookupCI("SeasonId"), m.top.seasonId)
+            seasonEpisodes++
+            if not played then unplayedCount++
         end if
     end for
 
     ' The season's own watched state follows its episodes, so it needs no request of its own
-    if isSeason and (anyPlayed or anyUnplayed)
-        changes[m.top.seasonId] = { "Played": not anyUnplayed, "UnplayedItemCount": unplayedCount }
+    if isSeason and seasonEpisodes > 0
+        changes[m.top.seasonId] = { "Played": unplayedCount = 0, "UnplayedItemCount": unplayedCount }
     end if
 
     if isSeason then m.top.hasResume = anyInProgress or (anyPlayed and anyUnplayed)
