@@ -351,6 +351,30 @@ end sub
 ' is stored.
 sub itemMenuHide(subject as object, nextUp as boolean)
     menuJson = subject.json
+    hideAction = nextUp ? "hideNextUp" : "hideContinueWatching"
+    serverUrl = chainLookupReturn(itemMenuServer(menuJson), "serverUrl", "")
+
+    ' Silo's own hide holds on every device and keeps the resume point and watched state, so this
+    ' device's list is only the fallback when it fails (onItemMenuHidden), as in Core
+    if isSiloServer(serverUrl)
+        extra = { hideAction: hideAction, siloHide: true }
+        if nextUp then extra.append({ surface: "NextUp", seriesId: menuJson.SeriesId ?? "" })
+        runItemMenuTask(itemMenuRequest(subject, "hideFromResume", extra), "onItemMenuHidden")
+        return
+    end if
+
+    itemMenuHideHere(subject, nextUp)
+    if itemMenu.KeepsProgressOnHide(menuJson, isEmbyServer(serverUrl) or isPlexServer(serverUrl))
+        runItemMenuTask(itemMenuRequest(subject, "hideFromResume", { hideAction: hideAction }), "onItemMenuHidden")
+    else
+        ' Clearing the play state is what takes the resume point away with it
+        runItemMenuTask(itemMenuRequest(subject, "played", { value: false, hideAction: hideAction }), "onItemMenuHidden")
+    end if
+end sub
+
+' The hide on this device's list, which settings sync carries to the profile's other devices
+sub itemMenuHideHere(subject as object, nextUp as boolean)
+    menuJson = subject.json
     settings = m.global.session.user.settings
     stamp = CreateObject("roDateTime").ToISOString()
     watchingKey = "ui.home.hiddenContinueWatchingItems"
@@ -370,15 +394,6 @@ sub itemMenuHide(subject as object, nextUp as boolean)
         set_user_setting(watchingKey, watchingMap)
         itemMenuPushSettings({ hiddenContinueWatchingItems: watchingMap })
     end if
-
-    hideAction = nextUp ? "hideNextUp" : "hideContinueWatching"
-    serverUrl = chainLookupReturn(itemMenuServer(menuJson), "serverUrl", "")
-    if itemMenu.KeepsProgressOnHide(menuJson, isEmbyServer(serverUrl) or isPlexServer(serverUrl))
-        runItemMenuTask(itemMenuRequest(subject, "hideFromResume", { hideAction: hideAction }), "onItemMenuHidden")
-    else
-        ' Clearing the play state is what takes the resume point away with it
-        runItemMenuTask(itemMenuRequest(subject, "played", { value: false, hideAction: hideAction }), "onItemMenuHidden")
-    end if
 end sub
 
 sub onItemMenuHidden(event as object)
@@ -387,6 +402,7 @@ sub onItemMenuHidden(event as object)
 
     subject = response.request.subject
     if response.success and response.request.op = "played" then itemMenuPatchUserData(subject, { Played: false, PlaybackPositionTicks: 0, PlayedPercentage: invalid })
+    if not response.success and response.request.siloHide = true then itemMenuHideHere(subject, response.request.hideAction = "hideNextUp")
 
     ' The settings changed either way, so the rows are read again either way
     itemMenuNotify(response.request.hideAction, subject)

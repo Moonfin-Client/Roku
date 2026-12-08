@@ -442,6 +442,12 @@ for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMappe
         assert.ok(text.includes(removeCall), 'The Silo Remove call is where the tests expect it');
         text = text.replace(removeCall, 'answer = testSiloCall(r.server, "/api/v2/requests/" + requestPath, { method: "DELETE"');
     }
+    if (file.endsWith('SiloActions.bs')) {
+        // The home dismissals go to a recorded fake, so the tests can check what is sent
+        const hideWrite = 'answer = silo.Write(r, "PUT", path + ';
+        assert.equal(text.split(hideWrite).length, 3, 'The two Silo dismissal writes are where the tests expect them');
+        text = text.replaceAll(hideWrite, 'answer = testSiloWrite(r, "PUT", path + ');
+    }
     source += '\n' + text;
 }
 source += '\n' + await readFile('test/silo.bs', 'utf8');
@@ -1796,7 +1802,7 @@ assert.match(await readFile('components/seerr/SeerrPoster.bs', 'utf8'), /if item
 process.stdout.write('PASS: details wiring\n');
 
 // Libraries, sign in and accounts
-assert.match(await readFile('components/itemMenu/ItemMenuTask.bs', 'utf8'), /op = "hideFromResume"[^]*?UserItems\/\$\{itemId\}\/HideFromResume`, \{ UserId: taskUserId\(\), Hide: "true" \}\), "POST"\)/, 'Emby hides an item from resume through its own route');
+assert.match(await readFile('components/itemMenu/ItemMenuTask.bs', 'utf8'), /op = "hideFromResume"[^]*?params = \{ UserId: taskUserId\(\), Hide: "true" \}[^]*?UserItems\/\$\{itemId\}\/HideFromResume`, params\), "POST"\)/, 'Emby hides an item from resume through its own route');
 assert.match(await readFile('components/itemMenu/itemMenuHost.bs', 'utf8'), /if response\.success and response\.request\.op = "played" then itemMenuPatchUserData/, 'and keeps the progress it showed');
 const calendarTask = await readFile('components/home/LoadItemsTask.bs', 'utf8');
 assert.match(calendarTask, /day = calendarEntries\.DayOfText\(when\)\s+if day >= today/, 'A Radarr release stays on the row through its own day');

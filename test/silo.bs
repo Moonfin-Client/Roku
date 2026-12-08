@@ -209,6 +209,36 @@ sub testSiloCatalog()
     assertEqual(recent.Items[0].Name + "," + recent.Items[1].Name + " " + recent.TotalRecordCount.ToStr(), "2026-11-10,2026-11-09 3", "A date floor and newest first by date come before the limit")
 end sub
 
+' Hide from Continue Watching and Next Up use Silo's home dismissals, which keep the resume point
+sub testSiloHideFromHome()
+    r = { query: {}, method: "POST", route: ["useritems", "movie-tmdb-1", "hidefromresume"], segments: ["UserItems", "movie-tmdb-1", "HideFromResume"], server: "http://silo.test", profileId: "p1" }
+    silo.KeepAnswer("siloLayouts", "p1|home", [{ id: "cw", sectionType: "continue_watching", title: "" }])
+    silo.KeepAnswer("siloSectionCards", "p1|home#cw#0", [{ content_id: "movie-tmdb-1", progress_updated_at: "2026-12-07T20:15:42.123456Z" }])
+    m.testSiloAnswer = { ok: true, status: 204 }
+    answer = silo.WriteRoute(r, "useritems", 3)
+    assertEqual(m.testSiloWrites[0].method + " " + m.testSiloWrites[0].path, "PUT /api/v2/home/dismissals/continue_watching/movie-tmdb-1", "Hide from Continue Watching is Silo's dismissal")
+    assertEqual(m.testSiloWrites[0].body.progress_updated_at, "2026-12-07T20:15:42.123456Z", "with the card's resume time as Silo sent it")
+    assertEqual(answer.status, 204, "A hidden card answers like Emby's route")
+
+    m.testSiloWrites = invalid
+    assertEqual(silo.HideFromHome(r, "movie-tmdb-2").status, 404, "A title Continue Watching doesn't hold can't be hidden there")
+    assertEqual(m.testSiloWrites, invalid, "and nothing is sent")
+    assertEqual(silo.HideFromHome(r, "silo-collection:4").status, 400, "Only titles can be hidden")
+
+    r.query = { Surface: "NextUp", SeriesId: "series-tmdb-5" }
+    silo.HideFromHome(r, "episode-tmdb-5-1-2")
+    assertEqual(m.testSiloWrites[0].method + " " + m.testSiloWrites[0].path + " " + m.testSiloWrites[0].body.series_id, "PUT /api/v2/home/dismissals/next_up/episode-tmdb-5-1-2 series-tmdb-5", "Hide from Next Up is Silo's Next Up dismissal for the show")
+    r.query = { Surface: "NextUp" }
+    silo.HideFromHome(r, "episode-tmdb-6-1-2")
+    assertEqual(m.testSiloWrites[1].body.series_id, "series-tmdb-6", "An episode without its show's id names it from its own id")
+
+    r.query = {}
+    m.testSiloAnswer = { ok: false, status: 409 }
+    assertEqual(silo.HideFromHome(r, "movie-tmdb-1").status, 409, "A refusal reaches the menu, which then hides the card on this device")
+    m.testSiloWrites = invalid
+    m.testSiloAnswer = invalid
+end sub
+
 sub testSiloPlayback()
     version = { file_id: 94, container: "mp4", duration: 6328.5, bitrate: 26585, file_name: "The.Drama.2026.mp4", video_tracks: [{ codec: "hevc", width: 3836, height: 2072, dv_profile: 8, dv_bl_compat_id: 1, color_transfer: "smpte2084" }], audio_tracks: [{ codec: "eac3", channels: 6, language: "eng" }, { codec: "aac", channels: 2, language: "spa", default: true }], subtitle_tracks: [{ codec: "subrip", language: "en", index: 5 }, { codec: "hdmv_pgs_subtitle", language: "fr", forced: true }] }
     source = siloMap.VersionToMediaSource(version, "movie-1")
@@ -526,6 +556,13 @@ end sub
 function RegistryReadAll(section as string) as dynamic
     if section = "ServerTypes" then return m.serverTypes
     return {}
+end function
+
+' Stands in for silo.Write in HideFromHome (server-compatibility.mjs swaps it in)
+function testSiloWrite(r as object, method as string, path as string, body = invalid as dynamic) as object
+    if m.testSiloWrites = invalid then m.testSiloWrites = []
+    m.testSiloWrites.Push({ method: method, path: path, body: body })
+    return m.testSiloAnswer
 end function
 
 ' Stands in for silo.Call on the Remove route (server-compatibility.mjs swaps it in)
