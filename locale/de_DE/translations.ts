@@ -10672,5 +10672,101 @@
         <source> and </source>
         <translation> und </translation>
     </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Sichtbarkeit der Medienbeschreibungen umschalten</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Medienbeschreibungen auf verschiedenen Detailseiten ausblenden.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Filmseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Beschreibungen auf Filmdetailseiten ausblenden</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Serienseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Beschreibungen auf Seriendetailseiten ausblenden</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Staffelseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Beschreibungen auf Staffeldetailseiten ausblenden</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Episodenseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Beschreibungen auf Episodendetailseiten, in den Episodenlisten der Staffeln und in der Player-Seitenleiste ausblenden</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Sammlungsseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Beschreibungen auf Sammlungs- und Box-Set-Seiten ausblenden</translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>Details oder Artwork</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>Falsche Version oder Edition</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>Details (optional)</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>Beschreibe das Problem, um es unter „Sonstiges“ zu melden.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>Nur du und die Admins können deine Meldung sehen.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>Nur du und die Admins können deine Meldung in Silo sehen. Sie wird außerdem mit deinem Namen an den Issue-Tracker der Admins gesendet.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>Problem gemeldet</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>Dieser Titel ist für dich nicht mehr verfügbar.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>Problemmeldungen sind auf diesem Server deaktiviert.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>Du kannst gerade keine weiteren Probleme melden. Versuche es später erneut.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>Du hast zu viele offene Meldungen. Du kannst weitere melden, sobald einige erledigt sind.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>Das Problem konnte nicht gemeldet werden. Versuche es erneut.</translation>
+    </message>
 </context>
 </TS>
