@@ -7076,5 +7076,129 @@
         <source>Technical</source>
         <translation>Técnica</translation>
     </message>
+    <message>
+        <source>Countries watched</source>
+        <translation>Países observados</translation>
+    </message>
+    <message>
+        <source>This isn&apos;t available</source>
+        <translation>Esto no está disponible</translation>
+    </message>
+    <message>
+        <source>{count} trailers</source>
+        <translation>{count} trailers</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. The order is saved to your server account, so other apps you sign in to use it too.</source>
+        <translation>Tus bibliotecas aparecen en este orden en Mi Contenido Multimedia, en las filas de archivos añadidos recientemente y en la barra de navegación. El orden se guarda en tu cuenta de servidor, por lo que otras aplicaciones con las que inicies sesión también lo usarán.</translation>
+    </message>
+    <message>
+        <source>What your friends can see</source>
+        <translation>Lo que tus amigos pueden ver</translation>
+    </message>
+    <message>
+        <source>Waiting for you</source>
+        <translation>Esperando por ti</translation>
+    </message>
+    <message>
+        <source>edited</source>
+        <translation>editado</translation>
+    </message>
+    <message>
+        <source>Write a message</source>
+        <translation>Escribe un mensaje</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Tu</translation>
+    </message>
+    <message>
+        <source>Frame Rate</source>
+        <translation>Velocidad de Fotogramas</translation>
+    </message>
+    <message>
+        <source>Delivery</source>
+        <translation>Entrega</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Archivo</translation>
+    </message>
+    <message>
+        <source>Playing the original file as is.</source>
+        <translation>Reproduciendo el archivo original tal cual esta.</translation>
+    </message>
+    <message>
+        <source>Track Number</source>
+        <translation>Número de Pista</translation>
+    </message>
+    <message>
+        <source>Z to A</source>
+        <translation>Z a A</translation>
+    </message>
+    <message>
+        <source>Your top 100</source>
+        <translation>Tus 100 mejores</translation>
+    </message>
+    <message>
+        <source>{minutes} min already aired</source>
+        <translation>{minutes} minutos ya emitidos</translation>
+    </message>
+    <message>
+        <source>{day} at {time}</source>
+        <translation>{day} a las {time}</translation>
+    </message>
+    <message>
+        <source>When the next episode isn&apos;t in your library yet, the end of episode card says when it airs</source>
+        <translation>Cuando el siguiente episodio aún no está en tu biblioteca, la tarjeta al final del episodio indica cuándo se emitirá</translation>
+    </message>
+    <message>
+        <source>Week starts on</source>
+        <translation>La semana comienza el</translation>
+    </message>
+    <message>
+        <source>What OK or a tap does on something that&apos;s already in your library</source>
+        <translation>Qué sucede al pulsar Aceptar o al hacer clic en algo que ya está en tu biblioteca</translation>
+    </message>
+    <message>
+        <source>Too many tries. Wait a minute.</source>
+        <translation>Demasiados intentos. Espera un minuto.</translation>
+    </message>
+    <message>
+        <source>Watch with friends on this server, everyone in step</source>
+        <translation>Mira con tus amigos en este servidor, todos a la vez</translation>
+    </message>
+    <message>
+        <source>Returning Shows</source>
+        <translation>Regresando Programas</translation>
+    </message>
+    <message>
+        <source>Top Picks Today</source>
+        <translation>Las mejores selecciones de hoy</translation>
+    </message>
+    <message>
+        <source>Top Rated</source>
+        <translation>Mejor Valorados</translation>
+    </message>
+    <message>
+        <source>Trending on Server</source>
+        <translation>Tendencias en el Servidor</translation>
+    </message>
+    <message>
+        <source>Trending This Week</source>
+        <translation>Tendencias de esta semana</translation>
+    </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>Use su diseño</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>Restaurar mi diseño anterior</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Revertir</translation>
+    </message>
 </context>
 </TS>
