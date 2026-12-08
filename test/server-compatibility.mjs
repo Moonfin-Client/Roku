@@ -65,7 +65,6 @@ const selections = {
     'source/utils/seerrMissingCollection.bs': null,
     'source/utils/settingsIcons.bs': null,
     'source/utils/episodeBrowser.bs': null,
-    'source/utils/deepLinkStart.bs': null,
     'source/utils/animeMarkers.bs': null,
     'source/utils/settingsMetrics.bs': null,
     'source/utils/ratingSourceList.bs': null,
@@ -199,7 +198,6 @@ source += '\n' + await readFile('test/subtitle-burn-in.bs', 'utf8');
 source += '\n' + await readFile('test/seasonal-row.bs', 'utf8');
 source += '\n' + await readFile('test/after-hours.bs', 'utf8');
 source += '\n' + await readFile('test/live-recovery.bs', 'utf8');
-source += '\n' + await readFile('test/deep-link-start.bs', 'utf8');
 source += '\n' + await readFile('test/caption-download.bs', 'utf8');
 source += '\n' + await readFile('test/subtitle-profiles.bs', 'utf8');
 source += '\n' + (await readFile('components/extras/collectionLookup.bs', 'utf8')).match(/^const MAX_COLLECTIONS = .+$/m)[0];
@@ -1230,6 +1228,10 @@ for (const screen of ['components/details/ModernItemDetails.bs', 'components/det
     assert.match(await readFile(screen, 'utf8'), /sub handleScreenButtonAction\(action as string\)\s+if playlistViewAction\(action\) then return/, `${screen} hands a playlist's buttons to the shared actions`);
 }
 process.stdout.write('PASS: playlist sort and filter wiring (9 checks)\n');
+
+const deepLinkVideo = mainEventHandlers.match(/sub onDeepLinkingEvent\([^]*?end sub/)[0];
+assert.match(deepLinkVideo, /if not isStringEqual\(args\.LookupCI\("resume"\), "false"\)[^]*?getJsonWithin\([^]*?json = \{ UserData: \{ PlaybackPositionTicks: episodeBrowser\.ResumeTicks\(\{ json: item \}\) \} \}[^]*?json: json/, 'A deep-linked video resumes from its saved place unless the link says resume=false');
+process.stdout.write('PASS: deep link resume wiring (1 check)\n');
 
 // Unlock notifications only run against a plugin that serves them, read in the background for as
 // long as the account is signed in, and follow the switch on the achievements screen straight away
