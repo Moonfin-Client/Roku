@@ -23,8 +23,8 @@ sub loadEpisodeUserData()
         "EnableImages": false,
         "EnableUserData": true
     }
-    isSeason = isValidAndNotEmpty(m.top.seasonId)
-    if isSeason then params.seasonId = m.top.seasonId
+    isSeason = m.top.forSeasonPage
+    if isValidAndNotEmpty(m.top.seasonId) then params.seasonId = m.top.seasonId
 
     if remote
         data = getJson(APIRequestForServer(m.top.serverUrl, m.top.serverUserId, m.top.serverAuthToken, `Shows/${m.top.seriesId}/Episodes`, params))
@@ -37,10 +37,13 @@ sub loadEpisodeUserData()
     end if
 
     ' Resume follows hasSeasonEpisodeToResume: an episode in progress, or a season started but
-    ' not finished. Episodes the library doesn't have don't count
+    ' not finished. Like its isMissing:false, an episode the library lacks counts only until it
+    ' has aired
+    now = CreateObject("roDateTime").ToISOString()
     anyInProgress = false
     anyPlayed = false
     anyUnplayed = false
+    unplayedCount = 0
     for each item in data.Items
         id = toString(item.LookupCI("Id"))
         if id = "" then continue for
@@ -59,27 +62,21 @@ sub loadEpisodeUserData()
             "IsFavorite": userData.LookupCI("IsFavorite") = true
         }
 
-        if isSeason and not isStringEqual(item.LookupCI("LocationType"), "Virtual")
+        missing = isStringEqual(item.LookupCI("LocationType"), "Virtual") and toString(item.LookupCI("PremiereDate")) <> "" and toString(item.LookupCI("PremiereDate")) < now
+        if isSeason and not missing
             if ticks > 0 then anyInProgress = true
             if played
                 anyPlayed = true
             else
                 anyUnplayed = true
+                unplayedCount++
             end if
         end if
     end for
 
-    ' The season's own watched state follows its episodes
-    if isSeason and not remote
-        season = api.items.GetByID(m.top.seasonId, { "UserId": params.UserId, "EnableImages": false })
-        seasonData = chainLookupReturn(season, "UserData", invalid)
-        if type(seasonData) = "roAssociativeArray"
-            changes[m.top.seasonId] = {
-                "Played": seasonData.LookupCI("Played") = true,
-                "UnplayedItemCount": seasonData.LookupCI("UnplayedItemCount"),
-                "IsFavorite": seasonData.LookupCI("IsFavorite") = true
-            }
-        end if
+    ' The season's own watched state follows its episodes, so it needs no request of its own
+    if isSeason and (anyPlayed or anyUnplayed)
+        changes[m.top.seasonId] = { "Played": not anyUnplayed, "UnplayedItemCount": unplayedCount }
     end if
 
     if isSeason then m.top.hasResume = anyInProgress or (anyPlayed and anyUnplayed)

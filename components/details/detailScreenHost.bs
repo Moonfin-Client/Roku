@@ -146,7 +146,7 @@ sub OnScreenShown(_isReturning = false as boolean)
     end if
 end sub
 
-function isSeasonPage() as boolean
+function isSeason() as boolean
     return LCase(m.top.itemType) = "season"
 end function
 
@@ -158,7 +158,7 @@ sub refreshEpisodeUserData()
     if type(itemData) <> "roAssociativeArray" then return
 
     seasonId = ""
-    if isSeasonPage()
+    if isSeason()
         seriesId = toString(itemData.LookupCI("SeriesId"))
         seasonId = toString(itemData.LookupCI("Id"))
     else if isSeries()
@@ -169,8 +169,13 @@ sub refreshEpisodeUserData()
         return
     end if
     if seriesId = "" then return
-    ' A season always asks, for its Resume and its own state; elsewhere only a page showing episodes
-    if seasonId = "" and not holdsEpisodes() then return
+    ' A season always asks, for its Resume and its own state; elsewhere only a page showing episodes,
+    ' and only for their season when they all sit in one (an episode's own season rows)
+    forSeasonPage = seasonId <> ""
+    if not forSeasonPage
+        if not holdsEpisodes() then return
+        seasonId = heldSeasonId()
+    end if
 
     if isValid(m.episodeUserDataTask)
         m.episodeUserDataTask.unobserveField("changes")
@@ -179,6 +184,8 @@ sub refreshEpisodeUserData()
     task = CreateObject("roSGNode", "EpisodeUserDataTask")
     task.seriesId = seriesId
     task.seasonId = seasonId
+    task.forSeasonPage = forSeasonPage
+    task.pageItemId = toString(itemData.LookupCI("Id"))
     if isValidAndNotEmpty(itemData.LookupCI("_serverUrl"))
         task.serverUrl = itemData._serverUrl
         task.serverUserId = itemData._userId
@@ -188,6 +195,21 @@ sub refreshEpisodeUserData()
     task.control = TaskControl.RUN
     m.episodeUserDataTask = task
 end sub
+
+' The one season every episode the page holds belongs to, or "" when they span several
+function heldSeasonId() as string
+    found = ""
+    for each list in episodeNodeLists()
+        if not isValid(list) then continue for
+        for each node in list
+            if not isValid(node) or not node.hasField("seasonID") then return ""
+            id = toString(node.seasonID)
+            if id = "" or (found <> "" and id <> found) then return ""
+            found = id
+        end for
+    end for
+    return found
+end function
 
 function holdsEpisodes() as boolean
     for each list in episodeNodeLists()
@@ -203,13 +225,14 @@ sub onEpisodeUserDataLoaded(event as object)
     m.episodeUserDataTask = invalid
     changes = event.getData()
     if not isValidAndNotEmpty(changes) then return
+    if not isStringEqual(task.pageItemId, chainLookupReturn(m.top.itemContent, "id", "")) then return
 
     ' The screen's own copies first: a list holding the same node would otherwise take the change
     ' and leave nothing to tell the cards to draw again
     if patchEpisodeNodes(changes, false) then redrawEpisodes()
     userDataSync.ApplyToLists(m.top, changes)
     applyOwnUserData(changes)
-    if task.seasonId <> "" then m.top.displayResumeButton = task.hasResume
+    if task.forSeasonPage then m.top.displayResumeButton = task.hasResume
 end sub
 
 ' Lays the changes over the episodes the screen draws from. Says whether the cards need drawing
