@@ -1,10 +1,7 @@
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/silo/SiloSession.bs"
-import "pkg:/source/utils/misc.bs"
 
-' Ends logins on their server after the app has already forgotten them, as Moonfin Core does when a
-' server is removed or a user signs out. Best effort: a server that is off or slow only costs the
-' wait, and the login stays valid there.
+' Ends logins the app has already forgotten. A server that's off or slow only costs the wait
 
 const END_LOGIN_TIMEOUT_MS = 5000
 
@@ -13,52 +10,24 @@ sub init()
 end sub
 
 sub endLogins()
-    for each login in m.top.logins ?? []
+    for each login in m.top.logins
         try
             if login.kind = "silo"
                 endSiloLogin(login)
             else
-                headers = { "Authorization": login.authorization, "X-Emby-Authorization": login.authorization }
-                postWithin(buildServerURL(login.server, "Sessions/Logout"), headers)
+                silo.Exchange("POST", buildServerURL(login.server, "Sessions/Logout"), { "Authorization": login.authorization, "X-Emby-Authorization": login.authorization }, invalid, END_LOGIN_TIMEOUT_MS)
             end if
         catch error
-            print "[Moonfin] Ending a saved login failed: " + error.message
+            diagnostics.Auth("Ending a saved login failed: " + error.message, diagnostics.LEVEL_WARN)
         end try
     end for
-    m.top.logins = []
 end sub
 
-' The pair isn't saved anywhere any more, so an expired access token is renewed here, once
+' The pair isn't saved anymore, so an expired access token is renewed here, once
 sub endSiloLogin(login as object)
-    server = silo.ServerKey(login.server)
-    status = postWithin(server + "/api/v2/auth/logout", silo.HeadersFor(login.access ?? "")).status
-    if status <> 401 or not isValidAndNotEmpty(login.refresh) then return
-    renewed = postWithin(server + "/api/v2/auth/refresh", silo.HeadersFor(), FormatJson({ refresh_token: login.refresh }))
-    if renewed.status < 200 or renewed.status >= 300 then return
-    tokens = silo.TokensFrom(ParseJson(renewed.text))
-    if tokens.access <> "" then postWithin(server + "/api/v2/auth/logout", silo.HeadersFor(tokens.access))
+    logout = login.server + "/api/v2/auth/logout"
+    if silo.Exchange("POST", logout, silo.HeadersFor(login.access), invalid, END_LOGIN_TIMEOUT_MS).status <> 401 or login.refresh = "" then return
+    renewed = silo.Exchange("POST", login.server + "/api/v2/auth/refresh", silo.HeadersFor(), { refresh_token: login.refresh }, END_LOGIN_TIMEOUT_MS)
+    access = silo.TokensFrom(renewed.data).access
+    if access <> "" then silo.Exchange("POST", logout, silo.HeadersFor(access), invalid, END_LOGIN_TIMEOUT_MS)
 end sub
-
-function postWithin(url as string, headers as object, body = "" as string) as object
-    req = CreateObject("roUrlTransfer")
-    req.SetUrl(url)
-    if LCase(url).Left(8) = "https://"
-        req.SetCertificatesFile("common:/certs/ca-bundle.crt")
-        req.InitClientCertificates()
-    end if
-    req.RetainBodyOnError(true)
-    req.AddHeader("Accept", "application/json")
-    for each name in headers
-        req.AddHeader(name, headers[name])
-    end for
-    if body <> "" then req.AddHeader("Content-Type", "application/json")
-    port = CreateObject("roMessagePort")
-    req.SetMessagePort(port)
-    if not req.AsyncPostFromString(body) then return { status: 0, text: "" }
-    event = wait(END_LOGIN_TIMEOUT_MS, port)
-    if type(event) <> "roUrlEvent"
-        req.AsyncCancel()
-        return { status: 0, text: "" }
-    end if
-    return { status: event.GetResponseCode(), text: event.GetString() ?? "" }
-end function
