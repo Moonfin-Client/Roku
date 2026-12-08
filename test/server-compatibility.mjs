@@ -1715,6 +1715,7 @@ assert.match(await readFile('source/utils/seerrButtons.bs', 'utf8'), /if not isS
 for (const file of ['components/details/detailButtonHost.bs', 'components/tvshows/SeasonDetails.bs']) {
     assert.match(await readFile(file, 'utf8'), /seerrButtons\.SiloReport\(m\.siloIssueStatus\)/, `${file} offers Silo's Report Issue without a Seerr lookup`);
 }
+assert.match(await readFile('components/seerr/SeerrRequestController.bs', 'utf8'), /if isValid\(returnTo\) and not inScene\(returnTo\)\n(?:.*\n){2}.*host\.findNode\(returnTo\.id\)/, 'A sheet closed after its host drew the buttons again hands focus to the button drawn in its place');
 assert.match(await readFile('source/utils/seerrDetailHost.bs', 'utf8'), /function seerrSwapQueue\(\) as dynamic\n    if isValid\(m\.seerrSeries\) then return invalid\n    if IsSeerrSeriesPart\(seerrItemJson\(\)\) then return invalid/, 'Only the title\'s own page offers a release swap, never a season or episode page');
 assert.match(await readFile('components/seerr/SeerrAPITask.bs', 'utf8'), /if usePluginRoot then urlTransfer\.RetainBodyOnError\(true\)/, 'A plugin endpoint keeps its error body, so a swap can tell a download already gone from a failure');
 assert.match(await readFile('components/seerr/SeerrRequestsScreen.bs', 'utf8'), /sub loadArrQueues\(entries as object\)\n    ' [^\n]+\n    if m\.tab = "issues" then return/, 'The Issues tab reads no arr queues');
