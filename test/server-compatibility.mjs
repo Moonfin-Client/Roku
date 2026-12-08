@@ -1229,6 +1229,10 @@ for (const screen of ['components/details/ModernItemDetails.bs', 'components/det
 }
 process.stdout.write('PASS: playlist sort and filter wiring (9 checks)\n');
 
+const deepLinkVideo = mainEventHandlers.match(/sub onDeepLinkingEvent\([^]*?end sub/)[0];
+assert.match(deepLinkVideo, /if not isStringEqual\(args\.LookupCI\("resume"\), "false"\)[^]*?getJsonWithin\([^]*?json = \{ UserData: \{ PlaybackPositionTicks: episodeBrowser\.ResumeTicks\(\{ json: item \}\) \} \}[^]*?json: json/, 'A deep-linked video resumes from its saved place unless the link says resume=false');
+process.stdout.write('PASS: deep link resume wiring (1 check)\n');
+
 // Unlock notifications only run against a plugin that serves them, read in the background for as
 // long as the account is signed in, and follow the switch on the achievements screen straight away
 const achievementsApi = await readFile('source/api/Achievements.bs', 'utf8');
