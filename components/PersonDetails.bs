@@ -42,6 +42,13 @@ sub init()
     m.displayButtonLabel.text = tr("Display")
     m.displayButtonGroup.observeField("focusedChild", "onDisplayButtonFocusChanged")
 
+    ' Silo and Plex can't favorite a person, so Display takes the first slot
+    m.canFavorite = not isSiloServer() and not isPlexServer()
+    if not m.canFavorite
+        m.favoriteButtonGroup.visible = false
+        m.displayButtonGroup.translation = [0, 0]
+    end if
+
     m.tabBar = m.top.findNode("tabBar")
     m.filmographyRow = m.top.findNode("filmographyRow")
 
@@ -449,22 +456,39 @@ sub onOverviewFocusChanged()
     m.overviewToggle.color = isFocused ? "#FFFFFF" : LINK_COLOR
 end sub
 
+' The leftmost button showing: Favorite, else Display, else none (a Seerr person on Silo or Plex)
+function firstPersonButton() as object
+    if isValid(m.favoriteButtonGroup) and m.favoriteButtonGroup.visible then return m.favoriteButtonGroup
+    if m.displayButtonGroup.visible then return m.displayButtonGroup
+    return invalid
+end function
+
 sub focusPersonButtons()
-    if isValid(m.favoriteButtonGroup)
-        timer = CreateObject("roSGNode", "Timer")
-        timer.duration = 0.05
-        timer.repeat = false
-        timer.observeField("fire", "onFocusTimerFired")
-        timer.control = "start"
-        m.focusTimer = timer
+    if not isValid(firstPersonButton())
+        if isValid(m.tabBar) and m.tabBar.visible and not m.tabBar.isInFocusChain()
+            m.tabBar.setFocus(true)
+            setLastFocus(m.tabBar)
+            m.top.lastFocus = m.tabBar
+        else if isValid(m.overviewGroup) and isValid(m.overviewToggle) and m.overviewToggle.visible
+            m.overviewGroup.setFocus(true)
+            onOverviewFocusChanged()
+        end if
+        return
     end if
+    timer = CreateObject("roSGNode", "Timer")
+    timer.duration = 0.05
+    timer.repeat = false
+    timer.observeField("fire", "onFocusTimerFired")
+    timer.control = "start"
+    m.focusTimer = timer
 end sub
 
 sub onFocusTimerFired()
-    if isValid(m.favoriteButtonGroup)
-        m.favoriteButtonGroup.setFocus(true)
-        setLastFocus(m.favoriteButtonGroup)
-        m.top.lastFocus = m.favoriteButtonGroup
+    button = firstPersonButton()
+    if isValid(button)
+        button.setFocus(true)
+        setLastFocus(button)
+        m.top.lastFocus = button
     end if
     updateFavoriteVisual()
 end sub
@@ -562,8 +586,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = KeyCode.DOWN
         if isValid(m.overviewGroup) and m.overviewGroup.hasFocus()
             if m.overviewExpanded and isValid(m.buttonRow) and not m.buttonRow.visible then return true
-            if isValid(m.favoriteButtonGroup)
-                m.favoriteButtonGroup.setFocus(true)
+            button = firstPersonButton()
+            if not isValid(button) and isValid(m.tabBar) and m.tabBar.visible then button = m.tabBar
+            if isValid(button)
+                button.setFocus(true)
                 updateFavoriteVisual()
                 onOverviewFocusChanged()
                 return true
@@ -594,10 +620,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
             end if
         end if
     else if key = KeyCode.LEFT
-        if m.displayButtonGroup.hasFocus()
+        if m.displayButtonGroup.hasFocus() and m.favoriteButtonGroup.visible
             m.favoriteButtonGroup.setFocus(true)
             m.top.lastFocus = m.favoriteButtonGroup
             return true
+        end if
+        if m.displayButtonGroup.hasFocus()
+            return FocusSidebar(m.top)
         end if
         if isValid(m.favoriteButtonGroup) and m.favoriteButtonGroup.hasFocus()
             return FocusSidebar(m.top)
