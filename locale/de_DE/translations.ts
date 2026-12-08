@@ -10768,5 +10768,9 @@
         <source>Couldn&apos;t report this issue. Try again.</source>
         <translation>Das Problem konnte nicht gemeldet werden. Versuche es erneut.</translation>
     </message>
+    <message>
+        <source>Keep it under ^0 characters.</source>
+        <translation>Bleib unter ^0 Zeichen.</translation>
+    </message>
 </context>
 </TS>
