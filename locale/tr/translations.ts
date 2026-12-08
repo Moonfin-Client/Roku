@@ -6737,5 +6737,325 @@
         <source>Try Again</source>
         <translation>Tekrar deneyin</translation>
     </message>
+    <message>
+        <source>A movie</source>
+        <translation>Bir film</translation>
+    </message>
+    <message>
+        <source>A normal movie night</source>
+        <translation>Sıradan bir film gecesi</translation>
+    </message>
+    <message>
+        <source>A rewatch</source>
+        <translation>Tekrar izleme</translation>
+    </message>
+    <message>
+        <source>A show</source>
+        <translation>Bir dizi</translation>
+    </message>
+    <message>
+        <source>ALSO FITS</source>
+        <translation>BUNLAR DA UYAR</translation>
+    </message>
+    <message>
+        <source>About 2 hours</source>
+        <translation>Yaklaşık 2 saat</translation>
+    </message>
+    <message>
+        <source>An epic</source>
+        <translation>Epik bir film</translation>
+    </message>
+    <message>
+        <source>An old favorite</source>
+        <translation>Eski bir favori</translation>
+    </message>
+    <message>
+        <source>Any genre</source>
+        <translation>Herhangi bir tür</translation>
+    </message>
+    <message>
+        <source>Any genre in mind?</source>
+        <translation>Aklınızda bir tür var mı?</translation>
+    </message>
+    <message>
+        <source>Any length</source>
+        <translation>Herhangi bir süre</translation>
+    </message>
+    <message>
+        <source>Anything goes</source>
+        <translation>Her şey olur</translation>
+    </message>
+    <message>
+        <source>CLOSEST MATCH</source>
+        <translation>EN YAKIN EŞLEŞME</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Değiştir</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t matter</source>
+        <translation>Fark etmez</translation>
+    </message>
+    <message>
+        <source>Either</source>
+        <translation>İkisi de</translation>
+    </message>
+    <message>
+        <source>HELP ME PICK</source>
+        <translation>SEÇMEME YARDIM ET</translation>
+    </message>
+    <message>
+        <source>Haven&apos;t watched it</source>
+        <translation>Henüz izlenmemiş</translation>
+    </message>
+    <message>
+        <source>How much time do you have?</source>
+        <translation>Ne kadar vaktiniz var?</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation>Devam ediyor</translation>
+    </message>
+    <message>
+        <source>Keep watching</source>
+        <translation>İzlemeye devam et</translation>
+    </message>
+    <message>
+        <source>Long ones welcome</source>
+        <translation>Uzun olması sorun değil</translation>
+    </message>
+    <message>
+        <source>More info</source>
+        <translation>Daha fazla bilgi</translation>
+    </message>
+    <message>
+        <source>Movie or a show?</source>
+        <translation>Film mi, dizi mi?</translation>
+    </message>
+    <message>
+        <source>Movie or show</source>
+        <translation>Film veya dizi</translation>
+    </message>
+    <message>
+        <source>New or started</source>
+        <translation>Yeni veya başlanmış</translation>
+    </message>
+    <message>
+        <source>Not this one</source>
+        <translation>Bu değil</translation>
+    </message>
+    <message>
+        <source>Nothing to pick from</source>
+        <translation>Seçilecek bir şey yok</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies are listed.</source>
+        <translation>Yalnızca film içeren kütüphaneler listelenir.</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies or shows are listed.</source>
+        <translation>Yalnızca film veya dizi içeren kütüphaneler listelenir.</translation>
+    </message>
+    <message>
+        <source>Only libraries with shows are listed.</source>
+        <translation>Yalnızca dizi içeren kütüphaneler listelenir.</translation>
+    </message>
+    <message>
+        <source>PICKED FOR YOU</source>
+        <translation>SİZİN İÇİN SEÇİLDİ</translation>
+    </message>
+    <message>
+        <source>Pick one, or leave it open.</source>
+        <translation>Birini seçin ya da boş bırakın.</translation>
+    </message>
+    <message>
+        <source>Pick one, or let it be either.</source>
+        <translation>Birini seçin ya da fark etmesin.</translation>
+    </message>
+    <message>
+        <source>Pick up where you left off</source>
+        <translation>Kaldığınız yerden devam edin</translation>
+    </message>
+    <message>
+        <source>Seen it before?</source>
+        <translation>Daha önce izlediniz mi?</translation>
+    </message>
+    <message>
+        <source>Seen or not</source>
+        <translation>İzlenmiş ya da izlenmemiş</translation>
+    </message>
+    <message>
+        <source>Shows you haven&apos;t started</source>
+        <translation>Başlamadığınız diziler</translation>
+    </message>
+    <message>
+        <source>Shuffle again</source>
+        <translation>Yeniden karıştır</translation>
+    </message>
+    <message>
+        <source>Something new</source>
+        <translation>Yeni bir şey</translation>
+    </message>
+    <message>
+        <source>Something new or keep watching?</source>
+        <translation>Yeni bir şey mi, izlemeye devam mı?</translation>
+    </message>
+    <message>
+        <source>Something quick</source>
+        <translation>Kısa bir şey</translation>
+    </message>
+    <message>
+        <source>Start a new show or pick one back up.</source>
+        <translation>Yeni bir diziye başlayın ya da yarım bıraktığınıza dönün.</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Baştan başla</translation>
+    </message>
+    <message>
+        <source>Start something new</source>
+        <translation>Yeni bir şeye başla</translation>
+    </message>
+    <message>
+        <source>Stick to new ones, or go back to an old favorite.</source>
+        <translation>Yeni bir şey seçin ya da eski bir favoriye dönün.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Beni şaşırt</translation>
+    </message>
+    <message>
+        <source>Under 90 minutes</source>
+        <translation>90 dakikadan kısa</translation>
+    </message>
+    <message>
+        <source>We&apos;ll only pick movies that fit.</source>
+        <translation>Yalnızca uygun filmleri seçeceğiz.</translation>
+    </message>
+    <message>
+        <source>Which library?</source>
+        <translation>Hangi kütüphane?</translation>
+    </message>
+    <message>
+        <source>YOUR ANSWERS</source>
+        <translation>CEVAPLARINIZ</translation>
+    </message>
+    <message>
+        <source>genre</source>
+        <translation>tür</translation>
+    </message>
+    <message>
+        <source>library</source>
+        <translation>kütüphane</translation>
+    </message>
+    <message>
+        <source>new or started</source>
+        <translation>başlama durumu</translation>
+    </message>
+    <message>
+        <source>seen it</source>
+        <translation>izleme durumu</translation>
+    </message>
+    <message>
+        <source>time</source>
+        <translation>süre</translation>
+    </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Medya Açıklaması Görünürlüğünü Değiştir</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Çeşitli ayrıntı sayfalarındaki medya açıklamalarını gizleyin.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Film Sayfaları</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Film ayrıntı sayfalarındaki açıklamaları gizle</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Dizi Sayfaları</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Dizi ayrıntı sayfalarındaki açıklamaları gizle</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Sezon Sayfaları</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Sezon ayrıntı sayfalarındaki açıklamaları gizle</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Bölüm Sayfaları</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Bölüm ayrıntı sayfalarındaki, sezon bölüm listelerindeki ve oynatıcı panelindeki açıklamaları gizle</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Koleksiyon Sayfaları</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Koleksiyon ve box set sayfalarındaki açıklamaları gizle</translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>Ayrıntılar veya görseller</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>Yanlış sürüm veya baskı</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>Ayrıntılar (isteğe bağlı)</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>Sorunu “Diğer” altında bildirmek için açıklayın.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>Bildiriminizi yalnızca siz ve yöneticiler görebilir.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>Bildiriminizi Silo’da yalnızca siz ve yöneticiler görebilir. Ayrıca adınızla birlikte, yöneticilerin kullandığı sorun takip sistemine de gönderilir.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>Sorun bildirildi</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>Bu yapıma artık erişiminiz yok.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>Bu sunucuda sorun bildirme özelliği kapalı.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>Şu anda daha fazla sorun bildiremezsiniz. Daha sonra tekrar deneyin.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>Çok fazla açık sorun bildiriminiz var. Bazıları çözüldüğünde yenilerini bildirebilirsiniz.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>Bu sorun bildirilemedi. Tekrar deneyin.</translation>
+    </message>
 </context>
 </TS>
