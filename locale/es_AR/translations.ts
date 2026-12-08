@@ -10125,5 +10125,101 @@
         <source> and </source>
         <translation> y </translation>
     </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Alternar visibilidad de descripciones de contenido</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Oculta las descripciones de contenido en distintas páginas de detalles.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Páginas de películas</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Oculta las descripciones en las páginas de detalles de películas</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Páginas de series</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Oculta las descripciones en las páginas de detalles de series</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Páginas de temporadas</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Oculta las descripciones en las páginas de detalles de temporadas</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Páginas de episodios</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Oculta las descripciones en las páginas de detalles de episodios, listas de episodios de temporada y el panel del reproductor</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Páginas de colecciones</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Oculta las descripciones en las páginas de colecciones y packs</translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>Detalles o carátulas</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>Versión o edición incorrecta</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>Detalles (opcional)</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>Describí el problema para reportarlo en Otro.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>Solo vos y los administradores pueden ver tu reporte.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>Solo vos y los administradores pueden ver tu reporte en Silo. También se envía, con tu nombre, al gestor de incidencias que usan los administradores.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>Problema reportado</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>Este título ya no está disponible para vos.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>Los reportes de problemas están desactivados en este servidor.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>No podés reportar más problemas ahora. Intentá más tarde.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>Tenés demasiados problemas abiertos. Podés reportar más cuando se resuelvan algunos.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>No se pudo reportar este problema. Intentá de nuevo.</translation>
+    </message>
 </context>
 </TS>
