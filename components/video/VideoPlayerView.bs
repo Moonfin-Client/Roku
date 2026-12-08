@@ -3593,9 +3593,29 @@ function seekBounds() as dynamic
     return [0, duration - 1]
 end function
 
-' The window grows as the stream does, and the controls show it once there's a minute to rewind
+' How far short of the playlist's end this stream's live point sits: where Roku first played it,
+' else the usual holdback
+function liveHoldback() as float
+    if isValid(m.liveStartup) and isValid(m.liveStartup.holdback) then return m.liveStartup.holdback
+    return LIVE_HOLDBACK_SECONDS
+end function
+
+' Notes this stream's live point from the first position the player reports while it plays, measured
+' against its duration. A report with no duration or position yet, or one while it buffers, is left
+' for the next.
+sub noteLivePoint()
+    startup = m.liveStartup
+    if not isValid(startup) or isValid(startup.holdback) then return
+    if not isStringEqual(m.top.state, MediaPlaybackState.PLAYING) then return
+    if m.top.duration <= 0 or m.top.position <= 0 then return
+    startup.holdback = liveWindow.HoldbackAt(m.top.duration, m.top.position)
+end sub
+
+' The window grows as the stream does, and the controls show it once there's a minute to rewind. Its
+' edge moves to the live point the moment that is noted, before any seek can use the old one.
 sub updateLiveWindow()
-    m.liveWindow = liveWindow.WindowFor(m.top.duration)
+    noteLivePoint()
+    m.liveWindow = liveWindow.WindowFor(m.top.duration, liveHoldback())
     m.osd.liveWindow = m.liveWindow
     m.osd.liveRewind = isValid(m.liveWindow)
     if isValid(m.liveWindow) then m.osd.progressPercentage = liveWindow.Progress(m.liveWindow, m.top.position)
@@ -4432,8 +4452,12 @@ sub onLiveStreamLoaded(load as string)
 
     closeReplacedLiveSession()
     m.liveSession = playbackReportParams()
-    ' Each stream gets its own first 30s, and one go back in them
-    m.liveStartup = { playedAt: invalid, done: false }
+    ' Each stream gets its own first 30s, one go back in them, and its own live point
+    m.liveStartup = { playedAt: invalid, done: false, holdback: invalid }
+    ' The last stream's window is not this one's, so nothing seeks by it until this one reports
+    m.liveWindow = invalid
+    m.osd.liveWindow = invalid
+    m.osd.liveRewind = false
     hideLiveFailedCard()
     if not isValid(m.liveRecovery) then m.liveRecovery = liveRecovery.Create()
     m.liveRecovery.directPlay = not m.isTranscoded

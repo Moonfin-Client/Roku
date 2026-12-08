@@ -143,7 +143,7 @@ const selections = {
     'source/ShowScenes.bs': ['ServerVersionCheck', 'startDetailExtras', 'isSeerrCastMember'],
     'source/utils/multiserver.bs': ['buildURLForSession', 'buildImageURLForServer', 'librariesByServer'],
     'source/api/Items.bs': ['ItemMetaData', 'playbackDeviceProfile', 'asksForServerStream', 'asksToEncodeVideo', 'audioQualityLabel'],
-    'components/video/VideoPlayerView.bs': ['startEmbyPreview', 'nextTranscodeStep', 'retryAction', 'retryFrom', 'streamSummary', 'liveFallbackMethod', 'liveReResolveRequest', 'rewindStartupStall', 'liveReconnectingLabel', 'rokuAudioTrack'],
+    'components/video/VideoPlayerView.bs': ['startEmbyPreview', 'nextTranscodeStep', 'retryAction', 'retryFrom', 'streamSummary', 'liveFallbackMethod', 'liveReResolveRequest', 'rewindStartupStall', 'liveHoldback', 'noteLivePoint', 'liveReconnectingLabel', 'rokuAudioTrack'],
     'components/itemMenu/ItemMenuTask.bs': ['playlistRenumbered'],
     'components/home/Home.bs': ['blurMatchingLoadWidth'],
     'components/home/HomeItem.bs': ['onPosterLoadStatusChanged', 'retryPoster'],
@@ -1836,9 +1836,11 @@ assert.match(heldPlayer, /if secondary\s+m\.subtitleOffsetOverlay\.limit = SECON
 assert.match(await readFile('components/manager/ViewCreator.bs', 'utf8'), /if m\.view\.callFunc\("offersSecondarySubtitles"\)\s+m\.subtitleSelector\.mode = "slot"/, 'The Subtitles button asks which track first while a second one is on offer');
 const subtitleSettings = await readFile('components/settings/settings.bs', 'utf8');
 assert.match(subtitleSettings, /"playback\.subs\.language", "playback\.subs\.secondary\.enabled", "playback\.subs\.secondary\.language", "playback\.subs\.fallbackLanguage"/, 'The secondary settings sit after the default language');
-assert.match(heldPlayer, /m\.liveWindow = liveWindow\.WindowFor\(m\.top\.duration\)/, 'A live stream works out its rewind window from the duration');
+assert.match(heldPlayer, /m\.liveWindow = liveWindow\.WindowFor\(m\.top\.duration, liveHoldback\(\)\)/, 'A live stream works out its rewind window from the duration and the live point Roku first played it at');
 assert.match(heldPlayer, /sub jumpToLive\(\)[^]*?m\.top\.seek = 999999/, 'Jump to Live seeks past the end, which Roku holds at its live point');
-process.stdout.write('PASS: held seek, secondary subtitle and live rewind wiring (8 checks)\n');
+assert.match(heldPlayer, /sub updateLiveWindow\(\)\s+noteLivePoint\(\)\s+m\.liveWindow = /, 'The window moves to the live point the moment it is noted');
+assert.match(heldPlayer, /m\.liveStartup = \{ playedAt: invalid, done: false, holdback: invalid \}\s+'[^\n]*\s+m\.liveWindow = invalid\s+m\.osd\.liveWindow = invalid\s+m\.osd\.liveRewind = false/, 'A new live stream drops the last one\'s window before anything can seek by it');
+process.stdout.write('PASS: held seek, secondary subtitle and live rewind wiring (10 checks)\n');
 
 // Back from Watch Parties goes one step: settings stays open under the screen, and the screen leaves
 // the stack before it says it closed, so settings takes focus after the screen under it has
