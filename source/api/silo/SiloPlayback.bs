@@ -800,7 +800,7 @@ namespace silo
         return silo.StartPlayback(r, itemId, body)
     end function
 
-    function StartPlayback(r as object, itemId as string, body as object) as object
+    function StartPlayback(r as object, itemId as string, body as object, pinned = false as boolean) as object
         q = r.query
         if r.profileId = "" then return silo.StatusOnly(401)
         file = silo.PlaybackFileOf(r, itemId, q.LookupCI("MediaSourceId") ?? "")
@@ -844,7 +844,7 @@ namespace silo
         if cap <> invalid then startBody.bandwidth_cap_kbps = cap
         ' A version the viewer picked plays as that version, and so does the file a Watch Party pinned,
         ' since the room refuses a session playing any other
-        if (file.explicit or silo.IsPartyFile(file.itemId, file.fileId)) and siloContains(server.features, "fixed_media_file_v1") then startBody.allow_alternate_versions = false
+        if silo.PinsVersion(file, q, pinned) and siloContains(server.features, "fixed_media_file_v1") then startBody.allow_alternate_versions = false
 
         answer = silo.SendWithRetries(r, "POST", "/api/v2/playback/start", startBody, silo.START_RETRY_MS)
         if not answer.ok and answer.status = 409 and isValid(answer.problem) and answer.problem.code = "installation_changed"
@@ -891,6 +891,19 @@ namespace silo
             bandwidthCapKbps: cap
         }
         return silo.PlayingAnswer(r, playing, silo.QueryIndex(q, "SubtitleStreamIndex"))
+    end function
+
+    ' Whether Silo should be told not to swap this file for another version
+    function PinsVersion(file as object, query as object, pinned = false as boolean) as boolean
+        if file.explicit then return true
+        if pinned then return true
+        if type(query) = "roAssociativeArray" and LCase((query.LookupCI("PinVersion") ?? "").ToStr()) = "true" then return true
+        return silo.IsPartyFile(file.itemId, file.fileId)
+    end function
+
+    ' Whether a session being restarted after 404/410/installation_changed was pinned
+    function WasPinned(playing as object) as boolean
+        return type(playing) = "roAssociativeArray" and type(playing.startBody) = "roAssociativeArray" and playing.startBody.allow_alternate_versions = false
     end function
 
     ' Whether this device's Watch Party is playing this file
@@ -1016,7 +1029,12 @@ namespace silo
                 silo.SavePlaybackSession(invalid, playing.sessionId)
                 body = r.body
                 if type(body) <> "roAssociativeArray" then body = {}
-                return silo.StartPlayback(r, playing.itemId, body)
+                keepPin = silo.WasPinned(playing)
+                restartId = playing.itemId
+                if keepPin and type(playing.source) = "roAssociativeArray" and isValidAndNotEmpty(playing.source.Id) and (r.query.LookupCI("MediaSourceId") ?? "") = ""
+                    restartId = playing.source.Id
+                end if
+                return silo.StartPlayback(r, restartId, body, keepPin)
             end if
             return silo.StatusOnly(answer.status)
         end if
