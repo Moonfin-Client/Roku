@@ -660,6 +660,11 @@ const seriesRemote = quickplaySource.slice(seriesRemoteStart, seriesRemoteEnd);
 assert.match(seriesRemote, /quickplayFromResume[^]*?resumeUrl = "UserItems\/Resume"[^]*?if quickplayFromResume[^]*?APIRequestForServer\([^]*?resumeUrl/, 'Remote series Resume queries the resumable endpoint first');
 assert.match(seriesRemote, /applyResumeStartingPoint\(data\.Items\[0\]\)/, 'Remote series Resume copies the saved playback position');
 
+const seasonQuickplay = quickplaySource.match(/sub season\(itemNode as object\)[^]*?end sub/)[0];
+assert.match(seasonQuickplay, /for i = 0 to unwatchedData\.Items\.count\(\) - 1[^]*?firstUnwatchedEpisodeIndex = i\b/, 'Season Play starts from the first unwatched episode\'s place in the list, not its episode number');
+const modernDetails = await readFile('components/details/ModernItemDetails.bs', 'utf8');
+assert.match(modernDetails.match(/function findSeasonResumeEpisode\(\)[^]*?end function/)[0], /for each ep in episodeBrowser\.PlayableOnly\(m\.seasonEpisodes\)/, 'Season Resume never picks a missing episode');
+
 const videoLoader = await readFile('components/ItemGrid/LoadVideoContentTask.bs', 'utf8');
 const episodeWindow = videoLoader.match(/sub addNextEpisodesToQueue\([^]*?end sub/)[0];
 assert.match(episodeWindow, /if i = targetIndex and isValid\(playingItem\)\s+windowQueue\.push\(playingItem\)/, 'The rebuilt episode queue keeps the playing item and its start position');
