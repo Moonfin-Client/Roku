@@ -108,7 +108,7 @@ const selections = {
     'source/utils/watchPartyModel.bs': null,
     'source/utils/recentRows.bs': null,
     'source/utils/homeCache.bs': null,
-    'components/settings/SettingsLivePreview.bs': ['headerLayout', 'navbarButtons', 'librariesIndividually', 'inLibraryOrder', 'optionRange', 'optionsFit', 'playerMoment', 'drawsHomeRows', 'sampleReleaseShows', 'seerrStyleOf', 'homeBlur', 'followerTarget'],
+    'components/settings/SettingsLivePreview.bs': ['headerLayout', 'navbarButtons', 'librariesIndividually', 'inLibraryOrder', 'optionRange', 'optionsFit', 'playerMoment', 'drawsHomeRows', 'sampleReleaseShows', 'seerrStyleOf', 'homeBlur', 'followerTarget', 'withDetailDates'],
     'components/settings/SettingsPlayerPreview.bs': ['arrangedOsdButtons', 'osdTimeText', 'clockAt', 'subtitleBottom', 'seekBarY', 'timeRowShows', 'promptAt', 'segmentSpan', 'scrubPauses'],
     'components/calendar/calendarHost.bs': ['calendarUsePrefs'],
     'components/settings/settingsEditors.bs': ['editorArrangement'],
