@@ -10852,5 +10852,13 @@
         <source>No subtitles available</source>
         <translation>Keine Untertitel verfügbar</translation>
     </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Reihenfolge, in der die ausgewählten Folien der Medienleiste angezeigt werden.</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>Drücke bei ausgeblendeter Steuerung nach oben, um Untertitel ein- und auszuschalten. Über die Player-Steuerung wählst du eine Spur aus.</translation>
+    </message>
 </context>
 </TS>
