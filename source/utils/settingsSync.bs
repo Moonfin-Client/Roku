@@ -4,6 +4,7 @@ import "pkg:/source/utils/buttonLayout.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/homeRowLayout.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/plexServers.bs"
 import "pkg:/source/utils/seasonalEffects.bs"
 import "pkg:/source/utils/seerrSliders.bs"
 import "pkg:/source/utils/themeApply.bs"
@@ -1442,21 +1443,31 @@ namespace settingsSync
         passthrough = []
         gates = {}
         serverKey = homeRowLayout.ServerId()
+        others = settingsSync.OtherServerKeys()
+        seenPicks = {}
+        shownPicks = {}
 
         for each section in sections
             if LCase(homeRowLayout.AsText(chainLookupReturn(section, "kind", ""))) = "plugindynamic"
-                picked = settingsSync.PickedRowFromSection(section, serverKey)
+                picked = settingsSync.PickedRowFromSection(section, serverKey, others)
                 if not isValid(picked)
                     passthrough.push(section)
                     continue for
                 end if
+
+                if picked.enabled and isValid(picked.gate) then gates[picked.gate] = true
+                ' The same item stamped with two of this server's addresses is one row, shown if either copy is
+                if seenPicks.DoesExist(picked.id)
+                    if picked.enabled then shownPicks[picked.id] = true
+                    continue for
+                end if
+                seenPicks[picked.id] = true
 
                 order.push(picked.id)
                 if not picked.enabled then hidden.push(picked.id)
                 record = { id: picked.id, source: picked.source, itemId: picked.itemId, title: picked.title }
                 if isValid(picked.section) then record.section = picked.section
                 dynamicRows.push(record)
-                if picked.enabled and isValid(picked.gate) then gates[picked.gate] = true
                 continue for
             end if
 
@@ -1471,6 +1482,14 @@ namespace settingsSync
                 hidden.push(rowId)
             end if
         end for
+
+        if shownPicks.Count() > 0
+            stillHidden = []
+            for each id in hidden
+                if not shownPicks.DoesExist(id) then stillHidden.push(id)
+            end for
+            hidden = stillHidden
+        end if
 
         favorites = settingsSync.WithCombinedFavorites(order, hidden)
         order = favorites.order
@@ -1531,7 +1550,7 @@ namespace settingsSync
     ' of the three list sources, for the server this session is on, naming an item. The id
     ' is rebuilt the way the picker builds it so the arriving row and a local pick of the
     ' same item stay one row.
-    function PickedRowFromSection(section as object, serverKey as string) as object
+    function PickedRowFromSection(section as object, serverKey as string, others = invalid as dynamic) as object
         source = LCase(homeRowLayout.AsText(chainLookupReturn(section, "pluginSource", "")))
         if source = "seerr" then return settingsSync.SliderRowFromSection(section, serverKey)
         listEntry = homeRowLayout.SourceFor(source)
@@ -1551,7 +1570,7 @@ namespace settingsSync
         owner = serverKey
         ' Moonbase's admin defaults name a Silo row by its kind for whatever server reads them
         if source = "server" and sectionServer = "" and Left(itemId, 5) = "type." then sectionServer = serverKey
-        if not settingsSync.IsSameServer(sectionServer, serverKey)
+        if not settingsSync.IsActiveServerRow(sectionServer, serverKey, others)
             if sectionServer = "" or source <> "collections" then return invalid
             owner = sectionServer
         end if
@@ -1611,6 +1630,47 @@ namespace settingsSync
     ' Clients spell the same server with and without a trailing slash
     function IsSameServer(a as string, b as string) as boolean
         return LCase(settingsSync.WithoutTrailingSlash(a)) = LCase(settingsSync.WithoutTrailingSlash(b))
+    end function
+
+    ' Moonbase stamps the rows its config page saves with whatever address the page was opened at,
+    ' often not the one this device uses. So a row stamped with an address none of the other saved
+    ' servers has is this server's too. While the others are unknown (invalid), only the same address counts.
+    function IsActiveServerRow(rowServer as string, activeServer as string, others as dynamic) as boolean
+        if settingsSync.IsSameServer(rowServer, activeServer) then return true
+        if not isValid(others) then return false
+        return not others.DoesExist(serverIdentityKey(rowServer))
+    end function
+
+    ' The addresses of every other server saved on this device, including a Plex server's home and away
+    ' addresses. The active server can be saved under a second address too, which its accounts tie to it
+    ' by server id. Returns invalid when the saved list can't be read.
+    function OtherServerKeys() as dynamic
+        saved = ParseJson(get_setting("saved_servers", ""))
+        if type(saved) <> "roAssociativeArray" or type(saved.serverList) <> "roArray" then return invalid
+
+        own = {}
+        own[serverIdentityKey(homeRowLayout.ServerId())] = true
+        activeId = homeRowLayout.AsText(chainLookupReturn(m.global, "session.server.id", ""))
+        if activeId <> ""
+            for each section in getRegistrySections()
+                if homeRowLayout.AsText(registry_read("serverId", section)) = activeId
+                    own[serverIdentityKey(homeRowLayout.AsText(registry_read("serverUrl", section)))] = true
+                end if
+            end for
+        end if
+
+        others = {}
+        for each server in saved.serverList
+            address = plexUrls.Str(server.baseUrl ?? "")
+            if address = "" or own.DoesExist(serverIdentityKey(address)) then continue for
+            others[serverIdentityKey(address)] = true
+            plex = plexServers.Find(plexServers.MachineIdAt(address))
+            if plex = invalid then continue for
+            for each candidate in plex.candidates ?? []
+                others[serverIdentityKey(plexUrls.Str(candidate))] = true
+            end for
+        end for
+        return others
     end function
 
     function WithoutTrailingSlash(url as string) as string
