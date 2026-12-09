@@ -2726,5 +2726,17 @@
         <source>Try Again</source>
         <translation>حاول ثانية</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 ثانية</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>تاريخ الإضافة (الأحدث أولاً)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>تاريخ الإضافة (الأقدم أولاً)</translation>
+    </message>
 </context>
 </TS>
