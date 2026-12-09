@@ -1,8 +1,7 @@
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/utils/calendarEntries.bs"
-import "pkg:/source/utils/detailsBackdropCycle.bs"
-import "pkg:/source/utils/diagnostics.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
+import "pkg:/source/utils/detailsBackdropCycle.bs"
 import "pkg:/source/utils/detailSectionLayout.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
@@ -304,171 +303,34 @@ function showsOriginalTitleLine(lineNode as dynamic, hasLogo as boolean, width a
     return lineNode.visible
 end function
 
-sub observeDetailsBackdropSettings()
-    if m.detailsBackdropSettingsObserved = true then return
-    if isValid(m.global) and m.global.hasField("sessionVersion")
-        m.global.observeFieldScoped("sessionVersion", "onDetailsBackdropSettingsChanged")
-        m.detailsBackdropSettingsObserved = true
-    end if
-end sub
-
-sub unobserveDetailsBackdropSettings()
-    if m.detailsBackdropSettingsObserved <> true then return
-    if isValid(m.global) and m.global.hasField("sessionVersion")
-        m.global.unobserveFieldScoped("sessionVersion")
-    end if
-    m.detailsBackdropSettingsObserved = false
-end sub
-
-sub onDetailsBackdropSettingsChanged()
-    if m.detailsScreenActive <> true then return
-    backdropPoster = m.top.findNode("backdrop")
-    shown = get_user_setting_bool("ui.itemdetail.showBackdrop", true)
-    if isValid(backdropPoster)
-        backdropPoster.visible = shown
-    end if
-    applyBackdropTreatment()
-    if not isValid(m.detailsBackdropSource) or m.detailsBackdropSource.count() <= 1 then return
-    if not shown
-        stopDetailsBackdropCycle()
-        return
-    end if
-    if isValid(m.detailsBackdropTimer) and m.detailsBackdropTimer.control = "start"
-        nextDuration = detailsBackdropCycle.IntervalSeconds()
-        if m.detailsBackdropTimer.duration <> nextDuration
-            m.detailsBackdropTimer.control = "stop"
-            m.detailsBackdropTimer.duration = nextDuration
-            m.detailsBackdropTimer.control = "start"
-        end if
-    else
-        resumeDetailsBackdropCycle()
-    end if
-end sub
-
-sub stopDetailsBackdropCycle()
-    if m.detailsScreenActive <> true then unobserveDetailsBackdropSettings()
-    if isValid(m.detailsBackdropTimer)
-        m.detailsBackdropTimer.control = "stop"
-    end if
-end sub
-
-sub resumeDetailsBackdropCycle()
-    if m.detailsScreenActive <> true then return
-    observeDetailsBackdropSettings()
-    if not isValid(m.detailsBackdropSource) or m.detailsBackdropSource.count() <= 1 then return
-    if not get_user_setting_bool("ui.itemdetail.showBackdrop", true)
-        stopDetailsBackdropCycle()
-        return
-    end if
-    subtype = m.top.subtype()
-    if subtype = "QuickLookItemDetails" or subtype = "FrostItemDetails" then return
-
-    if not isValid(m.detailsBackdropTimer)
-        m.detailsBackdropTimer = CreateObject("roSGNode", "Timer")
-        m.detailsBackdropTimer.repeat = true
-        m.detailsBackdropTimer.observeField("fire", "onDetailsBackdropTimerFire")
-    end if
-    m.detailsBackdropTimer.duration = detailsBackdropCycle.IntervalSeconds()
-    m.detailsBackdropTimer.control = "start"
-end sub
-
-sub observeDetailsBackdropLoadStatus(backdropPoster as object)
-    if m.detailsBackdropLoadObserved = true then return
-    backdropPoster.observeField("loadStatus", "onDetailsBackdropLoadStatus")
-    m.detailsBackdropLoadObserved = true
-end sub
-
-sub onDetailsBackdropLoadStatus()
-    backdropPoster = m.top.findNode("backdrop")
-    if not isValid(backdropPoster) then return
-    status = backdropPoster.loadStatus
-    if status = "ready" and isValidAndNotEmpty(backdropPoster.uri)
-        m.detailsBackdropLastGoodUri = backdropPoster.uri
-        m.detailsBackdropReverting = false
-    else if status = "failed"
-        diagnostics.Network("[DetailsBackdrop] load failed: " + backdropPoster.uri, diagnostics.LEVEL_WARN)
-        if m.detailsBackdropReverting <> true and isValidAndNotEmpty(m.detailsBackdropLastGoodUri) and backdropPoster.uri <> m.detailsBackdropLastGoodUri
-            m.detailsBackdropReverting = true
-            backdropPoster.uri = m.detailsBackdropLastGoodUri
-        end if
-    end if
-end sub
-
-sub onDetailsBackdropTimerFire()
-    if not isValid(m.detailsBackdropOrder) or m.detailsBackdropOrder.count() <= 1 then return
-    backdropPoster = m.top.findNode("backdrop")
-    if not isValid(backdropPoster) or not backdropPoster.visible then return
-
-    nextDuration = detailsBackdropCycle.IntervalSeconds()
-    if isValid(m.detailsBackdropTimer) and m.detailsBackdropTimer.duration <> nextDuration
-        m.detailsBackdropTimer.duration = nextDuration
-    end if
-
-    nextIndex = (m.detailsBackdropIndex ?? 0) + 1
-    if nextIndex >= m.detailsBackdropOrder.count()
-        lastShown = m.detailsBackdropOrder[m.detailsBackdropOrder.count() - 1]
-        m.detailsBackdropOrder = detailsBackdropCycle.BuildCycleOrder(m.detailsBackdropSource, detailsBackdropCycle.ShuffleEnabled(), lastShown)
-        nextIndex = 0
-    end if
-    m.detailsBackdropIndex = nextIndex
-    m.detailsBackdropReverting = false
-    backdropPoster.uri = m.detailsBackdropOrder[nextIndex]
-end sub
-
 sub setBackdropImage(itemData as object)
     backdropPoster = m.top.findNode("backdrop")
     if not isValid(backdropPoster) then return
-    stopDetailsBackdropCycle()
-    m.detailsBackdropSource = []
-    m.detailsBackdropOrder = []
-    m.detailsBackdropIndex = 0
-    m.detailsBackdropLastGoodUri = ""
-    m.detailsBackdropReverting = false
-    observeDetailsBackdropLoadStatus(backdropPoster)
-
     ' Hidden rather than left empty, since some cards fall back to this picture for their art
     backdropPoster.visible = get_user_setting_bool("ui.itemdetail.showBackdrop", true)
-    backdropPoster.loadWidth = detailsBackdropCycle.MAX_WIDTH
-    backdropPoster.loadHeight = detailsBackdropCycle.MAX_HEIGHT
 
-    params = backdropRequestParams({ "maxWidth": detailsBackdropCycle.MAX_WIDTH, "maxHeight": detailsBackdropCycle.MAX_HEIGHT, "quality": 90 })
-    urls = detailsBackdropCycle.BackdropUrlsForItem(itemData, params)
-    if urls.count() = 0
-        backdropUrl = backdropImageUrl(itemData, params)
-        if isValid(backdropUrl) then backdropPoster.uri = backdropUrl
-        return
-    end if
-
-    subtype = m.top.subtype()
-    ' Frost and Quick Look intentionally display a static backdrop without cycling
-    if urls.count() = 1 or subtype = "QuickLookItemDetails" or subtype = "FrostItemDetails"
-        backdropPoster.uri = urls[0]
-        return
-    end if
-
-    m.detailsBackdropSource = urls
-    m.detailsBackdropOrder = detailsBackdropCycle.BuildCycleOrder(urls, detailsBackdropCycle.ShuffleEnabled())
-    m.detailsBackdropIndex = 0
-    backdropPoster.uri = m.detailsBackdropOrder[0]
-    if backdropPoster.visible then resumeDetailsBackdropCycle()
+    urls = backdropUrls(itemData, backdropRequestParams({ "maxWidth": 1920, "maxHeight": 1080, "quality": 90 }))
+    ' Quick Look keeps one still picture in its frame
+    if urls.count() > 1 and m.top.subtype() = "QuickLookItemDetails" then urls = [urls[0]]
+    startBackdropCycle(backdropPoster, urls)
 end sub
 
 function backdropImageUrl(itemData as object, params as object) as dynamic
-    ' A Seerr title has no library images, so it carries finished TMDB urls instead
-    if isValidAndNotEmpty(itemData._externalBackdropUrl) then return itemData._externalBackdropUrl
+    return backdropUrls(itemData, params)[0]
+end function
 
-    serverBaseUrl = invalid
-    if isChainValid(itemData, "_serverUrl")
-        serverBaseUrl = itemData._serverUrl
-        if serverBaseUrl.right(1) = "/"
-            serverBaseUrl = serverBaseUrl.left(serverBaseUrl.len() - 1)
-        end if
-    end if
+' Every backdrop of the item or the parent it borrows them from, or the one picture standing in for them
+function backdropUrls(itemData as object, params as object) as object
+    ' A Seerr title has no library images, so it carries finished TMDB urls instead
+    if isValidAndNotEmpty(itemData._externalBackdropUrl) then return [itemData._externalBackdropUrl]
 
     backdropSource = backdropSourceFor(itemData)
-    if not isValid(backdropSource.imageTag) then return invalid
+    if not isValid(backdropSource.imageTag) then return []
 
-    params["Tag"] = backdropSource.imageTag
-    if isValid(serverBaseUrl) then return buildImageURLForServer(serverBaseUrl, backdropSource.backdropItemId, backdropSource.imageVersion, params)
-    return ImageURL(backdropSource.backdropItemId, backdropSource.imageVersion, params)
+    tags = [backdropSource.imageTag]
+    if backdropSource.imageVersion = ImageType.BACKDROP
+        tags = itemData.BackdropImageTags
+        if not isValidAndNotEmpty(tags) then tags = itemData.ParentBackdropImageTags
+    end if
+    return backdropCycleUrls(itemData, backdropSource.backdropItemId, backdropSource.imageVersion, tags, params)
 end function
