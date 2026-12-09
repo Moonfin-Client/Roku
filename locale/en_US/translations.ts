@@ -9240,9 +9240,19 @@
         <translation>New Season</translation>
     </message>
     <message>
+        <source>New Episode</source>
+        <extracomment>Media bar label on a series with a single episode that aired recently</extracomment>
+        <translation>New Episode</translation>
+    </message>
+    <message>
         <source>New Episodes</source>
-        <extracomment>Media bar label on a series with one or more episodes that aired recently</extracomment>
+        <extracomment>Media bar label on a series with several episodes that aired recently</extracomment>
         <translation>New Episodes</translation>
+    </message>
+    <message>
+        <source>{0} Seasons</source>
+        <extracomment>Media bar season count detail for an unstarted multi-season series</extracomment>
+        <translation>{0} Seasons</translation>
     </message>
     <message>
         <source>7 days</source>
