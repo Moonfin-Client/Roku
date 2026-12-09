@@ -144,8 +144,6 @@ sub init()
     m.top.SelectedSubtitle = isChainValid(preferredSubtitle, "StreamIndex") ? preferredSubtitle.StreamIndex : SubtitleSelection.NOTSET
     m.originalClosedCaptionState = invalid
     m.quickSubIndex = SubtitleSelection.NONE
-    m.quickSubMediaSourceId = ""
-    m.quickSubOffDuringLoad = false
 
     ' Load meta data
     m.LoadMetaDataTask = CreateObject("roSGNode", "LoadVideoContentTask")
@@ -1352,136 +1350,87 @@ sub reloadWithSubtitle(index as integer)
     runLoad()
 end sub
 
-sub rememberQuickSubtitle(index as integer)
-    if index >= 0
-        m.quickSubIndex = index
-        m.quickSubMediaSourceId = toString(m.top.videoId) + "|" + toString(m.top.mediaSourceId)
-    end if
-end sub
-
-sub toggleSubtitlesQuick()
-    userSettings = m.global.session.user.settings
-    showToast = toBoolean(userSettings["playback.quickSubtitleToggleToast"]) <> false
-    fullSubs = m.top.fullSubtitleData ?? []
-    currentSourceId = toString(m.top.videoId) + "|" + toString(m.top.mediaSourceId)
-
-    if m.top.selectedSubtitle <> SubtitleSelection.NONE and m.top.selectedSubtitle <> SubtitleSelection.NOTSET
-        activeIndex = m.top.selectedSubtitle
-        for each item in fullSubs
-            if item.Index = activeIndex
-                m.top.previousSubtitleWasEncoded = item.IsEncoded
-                exit for
-            end if
-        end for
-        m.quickSubIndex = activeIndex
-        m.quickSubMediaSourceId = currentSourceId
-
-        noneSub = {
-            "Index": SubtitleSelection.NONE,
-            "IsExternal": false,
-            "IsEncoded": false,
-            "Track": { "description": "None", "TrackName": "" }
-        }
-        m.pendingEmbeddedSubtitle = invalid
-        ' Keep Off if an unrelated reload (e.g. bitrate change) finishes without restarting the load
-        m.quickSubOffDuringLoad = (m.loadInFlight = true)
-        m.top.globalCaptionMode = "Off"
-        m.top.subtitleTrack = ""
-        m.top.selectedSubtitle = SubtitleSelection.NONE
-        m.global.queueManager.callFunc("setPreferredSubtitleTrack", noneSub)
-        trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", SubtitleSelection.NONE, fullSubs)
-        if showToast then showRecordToast(tr("Subtitles: Off"))
-        return
-    end if
-
-    playableSubs = []
-    for each item in fullSubs
-        if item.NeedsReload = true or item.IsEncoded = true
-            playableSubs.push(item)
-        else if item.IsEmbeddedNative = true
-            if embeddedTrackNameFor(item.Index) <> "" then playableSubs.push(item)
-        else if availSubtitleTrackIdx(chainLookupReturn(item, "Track.TrackName", "")) <> SubtitleSelection.NONE
-            playableSubs.push(item)
+' The subtitle menu and the quick toggle put a track on here, and Index NONE turns subtitles off
+sub applySubtitle(choice as object)
+    for each item in m.top.fullSubtitleData
+        if item.index = m.top.selectedSubtitle
+            m.top.previousSubtitleWasEncoded = item.IsEncoded
+            exit for
         end if
     end for
 
-    if not isValidAndNotEmpty(playableSubs)
-        m.quickSubIndex = SubtitleSelection.NONE
-        if showToast then showRecordToast(tr("No subtitles available"))
-        return
-    end if
-
-    targetSub = invalid
-    if m.quickSubIndex >= 0 and m.quickSubMediaSourceId = currentSourceId and m.quickSubIndex <> m.top.secondarySubtitleIndex
-        for each item in playableSubs
-            if item.Index = m.quickSubIndex
-                targetSub = item
-                exit for
-            end if
-        end for
-    end if
-
-    if not isValid(targetSub)
-        audioLang = ""
-        audioStream = audioStreamAt(m.top.audioIndex)
-        if isValid(audioStream) then audioLang = trackLabels.Field(audioStream, "Language")
-        uiLang = ""
-        deviceInfo = CreateObject("roDeviceInfo")
-        if isValid(deviceInfo) then uiLang = toString(deviceInfo.GetCurrentLocale())
-        pickedIndex = trackLabels.QuickToggleSubtitleIndex(playableSubs, userSettings, uiLang, audioLang, m.top.secondarySubtitleIndex)
-        if pickedIndex >= 0
-            for each item in playableSubs
-                if item.Index = pickedIndex
-                    targetSub = item
-                    exit for
-                end if
-            end for
-        end if
-    end if
-
-    if not isValid(targetSub)
-        if showToast then showRecordToast(tr("No subtitles available"))
-        return
-    end if
-
-    m.quickSubOffDuringLoad = false
-    m.top.previousSubtitleWasEncoded = false
-    if targetSub.NeedsReload = true
+    if choice.Index = SubtitleSelection.NONE
+        ' An embedded track still waiting on the device would turn them back on
+        m.pendingEmbeddedSubtitle = invalid
         m.top.globalCaptionMode = "Off"
-        m.global.queueManager.callFunc("setPreferredSubtitleTrack", targetSub)
-        m.top.selectedSubtitle = targetSub.Index
-        trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", targetSub.Index, fullSubs)
-        m.quickSubIndex = targetSub.Index
-        m.quickSubMediaSourceId = currentSourceId
-    else
-        if targetSub.IsEmbeddedNative = true
-            selectEmbeddedSubtitle(targetSub.Index)
-        else if targetSub.IsEncoded = true
-            m.top.globalCaptionMode = "Off"
-        else
-            availIdx = availSubtitleTrackIdx(chainLookupReturn(targetSub, "Track.TrackName", ""))
-            if availIdx = SubtitleSelection.NONE
-                m.quickSubIndex = SubtitleSelection.NONE
-                if showToast then showRecordToast(tr("No subtitles available"))
-                return
-            end if
-            m.top.globalCaptionMode = "On"
-            m.top.subtitleTrack = m.top.availableSubtitleTracks[availIdx].TrackName
-        end if
-        m.global.queueManager.callFunc("setPreferredSubtitleTrack", targetSub)
-        m.top.selectedSubtitle = targetSub.Index
-        trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", targetSub.Index, fullSubs)
-        releaseSecondaryIfPrimary(targetSub.Index)
-        m.quickSubIndex = targetSub.Index
-        m.quickSubMediaSourceId = currentSourceId
+        m.top.subtitleTrack = ""
+        if m.top.selectedSubtitle <> SubtitleSelection.NONE then m.top.selectedSubtitle = SubtitleSelection.NONE
+        m.global.queueManager.callFunc("setPreferredSubtitleTrack", choice)
+        trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", SubtitleSelection.NONE, m.top.fullSubtitleData)
+        return
     end if
 
-    if showToast
-        label = chainLookupReturn(targetSub, "Track.description", "")
-        if label = "" then label = chainLookupReturn(targetSub, "Track.Language", "")
-        if label = "" then label = tr("Subtitle")
-        showRecordToast(tr("Subtitles: {track}").Replace("{track}", label))
+    ' Captions off makes the player reload, for a track the stream doesnt hold or one burned into the picture
+    if choice.NeedsReload = true or choice.IsEncoded = true
+        m.top.globalCaptionMode = "Off"
+    else if choice.IsEmbeddedNative = true
+        selectEmbeddedSubtitle(choice.Index)
+    else
+        m.top.globalCaptionMode = "On"
+        available = availSubtitleTrackIdx(chainLookupReturn(choice, "Track.TrackName", ""))
+        if available = SubtitleSelection.NONE then return
+        m.top.subtitleTrack = m.top.availableSubtitleTracks[available].TrackName
     end if
+
+    m.global.queueManager.callFunc("setPreferredSubtitleTrack", choice)
+    m.top.selectedSubtitle = choice.Index
+    trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", choice.Index, m.top.fullSubtitleData)
+    if choice.NeedsReload <> true then releaseSecondaryIfPrimary(choice.Index)
+end sub
+
+' Up with the controls away, when the viewer turned on Quick Subtitle Toggle
+function quickSubtitleKey() as boolean
+    return not m.osd.visible and not m.pauseDescriptionOn and not isValid(m.liveChannel) and m.LoadMetaDataTask.isIntro <> true and get_user_setting_bool("playback.quickSubtitleToggle", false)
+end function
+
+' Nothing changes while a stream loads, since the load puts its own track on when it lands
+sub toggleSubtitlesQuick()
+    if m.loadInFlight then return
+    toast = get_user_setting_bool("playback.quickSubtitleToggleToast", true)
+
+    if m.top.selectedSubtitle >= 0
+        m.quickSubIndex = m.top.selectedSubtitle
+        applySubtitle({ Index: SubtitleSelection.NONE })
+        if toast then showRecordToast(tr("Subtitles: Off"))
+        return
+    end if
+
+    ' Only tracks that would show, leaving out the one already up as the second subtitle
+    playable = []
+    for each item in m.top.fullSubtitleData
+        if item.Index <> m.top.secondarySubtitleIndex
+            if item.NeedsReload = true or item.IsEncoded = true
+                playable.push(item)
+            else if item.IsEmbeddedNative = true
+                if embeddedTrackNameFor(item.Index) <> "" then playable.push(item)
+            else if availSubtitleTrackIdx(chainLookupReturn(item, "Track.TrackName", "")) <> SubtitleSelection.NONE
+                playable.push(item)
+            end if
+        end if
+    end for
+
+    pick = trackLabels.QuickSubtitle(playable, m.global.session.user.settings, m.quickSubIndex)
+    if not isValid(pick)
+        if toast then showRecordToast(tr("No subtitles available"))
+        return
+    end if
+
+    applySubtitle(pick)
+    if not toast then return
+    label = chainLookupReturn(pick, "Track.description", "")
+    if label = "" then label = chainLookupReturn(pick, "Track.Language", "")
+    if label = "" then label = tr("Subtitle")
+    showRecordToast(tr("Subtitles: {track}").Replace("{track}", label))
 end sub
 
 ' Event handler for when audioIndex changes
@@ -1824,7 +1773,6 @@ end sub
 sub runLoad()
     ' Nothing loads into a player that closed, such as a seek that settles after Back
     if m.endedOnServer or m.closed then return
-    m.quickSubOffDuringLoad = false
     ' A start the delay holds is of the stream this load replaces. It stays marked held, so closing the
     ' player still stops its session and restores the captions
     if m.startHeld then m.startDelayTimer.control = "stop"
@@ -2010,8 +1958,6 @@ sub onVideoContentLoaded(event as object)
     ' Only the load the player still waits on may hand it a stream
     if not m.loadInFlight or not event.getRoSGNode().isSameNode(m.LoadMetaDataTask) then return
     m.loadInFlight = false
-    preserveQuickOff = (m.quickSubOffDuringLoad = true)
-    m.quickSubOffDuringLoad = false
     m.LoadMetaDataTask.unobserveField("content")
     m.LoadMetaDataTask.control = TaskControl.STOP
 
@@ -2093,14 +2039,10 @@ sub onVideoContentLoaded(event as object)
         m.controlSession = ""
         m.controlKey = handedKey
     end if
+    ' A remembered track's index only means something in the file it came from
+    if toString(videoContent[0].id) <> m.top.videoId or toString(videoContent[0].mediaSourceId) <> m.top.mediaSourceId then m.quickSubIndex = SubtitleSelection.NONE
     m.top.videoId = videoContent[0].id
     m.top.container = videoContent[0].container
-    newSourceId = toString(videoContent[0].id) + "|" + toString(videoContent[0].mediaSourceId)
-    if newSourceId <> m.quickSubMediaSourceId
-        m.quickSubIndex = SubtitleSelection.NONE
-        m.quickSubMediaSourceId = newSourceId
-        preserveQuickOff = false
-    end if
     m.top.mediaSourceId = videoContent[0].mediaSourceId
     m.top.fullSubtitleData = videoContent[0].fullSubtitleData
     m.osd.hasSubtitles = isValidAndNotEmpty(m.top.fullSubtitleData)
@@ -2210,7 +2152,6 @@ sub onVideoContentLoaded(event as object)
     m.top.unobserveField("selectedSubtitle")
 
     ' Set subtitleTrack property if subs are natively supported by Roku
-    loadedSubtitleIndex = preserveQuickOff ? SubtitleSelection.NONE : videoContent[0].selectedSubtitle
     selectedSubtitle = invalid
     updatedSubtitleData = []
     for each subtitle in m.top.fullSubtitleData
@@ -2219,7 +2160,7 @@ sub onVideoContentLoaded(event as object)
             updatedSubtitleData.push(subtitle)
         end if
 
-        if subtitle.Index = loadedSubtitleIndex
+        if subtitle.Index = videoContent[0].selectedSubtitle
             selectedSubtitle = subtitle
         end if
     end for
@@ -2248,15 +2189,11 @@ sub onVideoContentLoaded(event as object)
     end if
 
     ' Check if video content selected a subtitle
-    if m.top.selectedSubtitle <> loadedSubtitleIndex
-        m.top.selectedSubtitle = loadedSubtitleIndex
+    if m.top.selectedSubtitle <> videoContent[0].selectedSubtitle
+        m.top.selectedSubtitle = videoContent[0].selectedSubtitle
     end if
 
     m.top.observeField("selectedSubtitle", "onSubtitleChange")
-    if preserveQuickOff and subtitlesBurnedIn
-        reloadWithSubtitle(SubtitleSelection.NONE)
-        return
-    end if
     prepareSecondaryForItem(m.top.videoId)
     restoreSecondarySubtitle()
 
@@ -2798,9 +2735,8 @@ function handleSkipPromptKey(key as string) as boolean
     if key = KeyCode.BACK and now < m.skipBackHeldUntil then return true
     if not isValid(m.skipPrompt) or cinemaSkipShown() then return false
 
-    if key = KeyCode.UP and not m.osd.visible and not m.pauseDescriptionOn and not isValid(m.liveChannel) and m.LoadMetaDataTask.isIntro <> true and toBoolean(m.global.session.user.settings["playback.quickSubtitleToggle"]) = true
-        if not stateAllowsOSD() then return true
-        toggleSubtitlesQuick()
+    if key = KeyCode.UP and quickSubtitleKey()
+        if stateAllowsOSD() then toggleSubtitlesQuick()
         return true
     end if
 
@@ -5098,19 +5034,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     ' A pre-roll gets the controls too, so the remote can reach its Skip button from the seek bar
-    if key = KeyCode.UP
+    if key = KeyCode.UP or key = KeyCode.DOWN
         if not stateAllowsOSD() then return true
-        if not m.osd.visible and m.LoadMetaDataTask.isIntro <> true and toBoolean(m.global.session.user.settings["playback.quickSubtitleToggle"]) = true
-            toggleSubtitlesQuick()
-            return true
-        end if
-        showOSD()
-        return true
-    end if
-
-    if key = KeyCode.DOWN
-        if not stateAllowsOSD() then return true
-        showOSD()
+        if key = KeyCode.UP and quickSubtitleKey() then toggleSubtitlesQuick() else showOSD()
         return true
     end if
 
