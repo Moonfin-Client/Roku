@@ -7137,5 +7137,9 @@
         <source>No subtitles available</source>
         <translation>Kullanılabilir altyazı yok</translation>
     </message>
+    <message>
+        <source>Issues</source>
+        <translation>Sorunlar</translation>
+    </message>
 </context>
 </TS>
