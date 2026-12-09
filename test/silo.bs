@@ -507,36 +507,33 @@ sub testSiloSubtitleSync()
     assertEqual(silo.SubtitleSyncErrorText(503, false), "The server can't sync subtitles right now. Try again later.", "A busy server says so")
     assertEqual(silo.SubtitleTimingText({ offsetMs: 0, scale: 1 }), "Current timing: Original timing", "The original timing reads as such")
 
+    assertEqual(silo.ResultOf({ status: 200, data: invalid, retryAfter: "", etag: """r2""" }).etag, """r2""", "Silo's answer keeps the version a reset names")
+
     ctx = { server: "http://silo.test", account: "a1", profileId: "p1" }
     ' A stale version is read again and the reset sent once more
-    m.testSyncCalls = []
-    m.testSyncAnswers = [{ ok: false, status: 412, data: invalid }, answer, { ok: true, status: 200, data: { subtitle: { key: "stored-9", timing: { offset_ms: 0, scale: 1 } } } }]
+    stale = { ok: false, status: 412, data: invalid }
+    m.testSiloCalls = []
+    m.testSiloAnswers = {
+        "PUT /api/v2/subtitles/61/sync/stored-9/timing": [stale, { ok: true, status: 200, data: { subtitle: { key: "stored-9", timing: { offset_ms: 0, scale: 1 } } } }],
+        "GET /api/v2/subtitles/61/sync/stored-9": answer
+    }
     reset = silo.ResetSubtitleTiming(ctx, "61", "stored-9", """r1""")
     assertEqual(reset.ok, true, "A reset retried after a stale version succeeds")
-    calls = m.testSyncCalls
+    calls = m.testSiloCalls
     assertEqual(calls.Count(), 3, "It puts, reads and puts again")
-    assertEqual(calls[0].method + " " + calls[0].path + " " + calls[0].ifMatch, "PUT /api/v2/subtitles/61/sync/stored-9/timing ""r1""", "The reset names the version it had")
-    assertEqual(calls[2].ifMatch, """r2""", "and then the version read")
+    assertEqual(calls[0].method + " " + calls[0].headers["If-Match"], "PUT ""r1""", "The reset names the version it had")
+    assertEqual(calls[2].headers["If-Match"], """r2""", "and then the version read")
     assertEqual(FormatJson(calls[0].body), FormatJson({ offset_ms: 0, scale: 1 }), "The original timing is sent")
-    m.testSyncCalls = []
-    m.testSyncAnswers = [{ ok: false, status: 412, data: invalid }, answer, { ok: false, status: 412, data: invalid }]
+    m.testSiloAnswers["PUT /api/v2/subtitles/61/sync/stored-9/timing"] = [stale, stale]
     assertEqual(silo.ResetSubtitleTiming(ctx, "61", "stored-9", """r1""").status, 412, "A second stale version gives up")
-    m.testSyncCalls = []
-    m.testSyncAnswers = [{ ok: false, status: 404, data: invalid }]
+    m.testSiloAnswers = { "GET /api/v2/subtitles/sync/status": { ok: false, status: 404, data: invalid } }
     status = silo.SubtitleSyncStatus(ctx)
     assertEqual(status.ok and status.sync.allowed = false, true, "A Silo without sync reads as off")
-    m.testSyncAnswers = [{ ok: false, status: 503, data: invalid }]
+    m.testSiloAnswers["GET /api/v2/subtitles/sync/status"] = { ok: false, status: 503, data: invalid }
     assertEqual(silo.SubtitleSyncStatus(ctx).ok, false, "A busy Silo is asked again later")
-    m.testSyncCalls = invalid
-    m.testSyncAnswers = invalid
+    m.testSiloCalls = invalid
+    m.testSiloAnswers = invalid
 end sub
-
-' Stands in for silo.Call in SiloSubtitleSync.bs (server-compatibility.mjs swaps it in), answering from a queue
-function testSyncCall(server as string, path as string, options = {} as object) as object
-    headers = options.headers ?? {}
-    m.testSyncCalls.Push({ path: path, method: options.method ?? "GET", ifMatch: headers["If-Match"] ?? "", body: options.body })
-    return m.testSyncAnswers.Shift()
-end function
 
 sub testSiloSeerr()
     assertEqual(silo.StableId("tmdb_chart_top"), 2026997823, "Row ids match the other Moonfin clients'")

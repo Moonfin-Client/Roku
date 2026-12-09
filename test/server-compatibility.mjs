@@ -453,9 +453,9 @@ for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMappe
         text = text.replace(posterRead, 'item = testSiloGetItem(r, id)');
     }
     if (file.endsWith('SiloSubtitleSync.bs')) {
-        // The sync routes go to a queued fake, so the tests can check the If-Match retry
+        // The sync routes go to the scripted fake, so the tests can check each route and the If-Match retry
         assert.ok(text.includes('silo.Call('), 'The sync routes call Silo where the tests expect it');
-        text = text.replaceAll('silo.Call(', 'testSyncCall(');
+        text = text.replaceAll('silo.Call(', 'testSiloCall(');
     }
     source += '\n' + text;
 }
