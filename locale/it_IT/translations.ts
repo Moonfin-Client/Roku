@@ -7944,5 +7944,17 @@
         <source>Try Again</source>
         <translation>Riprova</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 secondi</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Data di Aggiunta (Prima i Più Recenti)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Data di Aggiunta (Prima i Meno Recenti)</translation>
+    </message>
 </context>
 </TS>
