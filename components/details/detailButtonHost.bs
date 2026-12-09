@@ -12,6 +12,7 @@ import "pkg:/source/utils/detailButtons.bs"
 import "pkg:/source/utils/detailCompatibility.bs"
 import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/rewatch.bs"
 import "pkg:/source/utils/seerrButtons.bs"
 import "pkg:/source/utils/seerrDetailHost.bs"
 import "pkg:/source/utils/userDataSync.bs"
@@ -335,8 +336,9 @@ sub addButton(config as object)
 end sub
 
 sub addButtons(itemData as object)
-    if isSeries()
-        addSeriesButtons()
+    kind = LCase(m.top.itemType)
+    if kind = "series" or kind = "season"
+        addSeriesButtons(kind)
         return
     end if
 
@@ -431,13 +433,14 @@ sub addButtons(itemData as object)
     addArrangedButtons(candidates)
 end sub
 
-sub addSeriesButtons()
+' A season gets the same row plus Go to Series, and the actions take the kind's name, like seasonPlay
+sub addSeriesButtons(kind as string)
     hasResume = m.top.displayResumeButton
     if hasResume
         addButton({
             icon: "pkg:/images/icons/detail_play.webp",
             label: tr("Resume"),
-            action: "seriesResume",
+            action: kind + "Resume",
             id: "resumeButton"
         })
     end if
@@ -447,8 +450,8 @@ sub addSeriesButtons()
     addButton({
         icon: hasResume ? "pkg:/images/icons/detail_restart.webp" : "pkg:/images/icons/detail_play.webp",
         label: hasResume ? tr("Restart") : tr("Play"),
-        action: "seriesPlay",
-        id: "playButton"
+        action: kind + "Play",
+        id: hasResume ? "restartButton" : "playButton"
     })
 
     itemData = chainLookupReturn(m.top.itemContent, "json", {})
@@ -457,7 +460,7 @@ sub addSeriesButtons()
         id: "shuffle", config: {
             icon: "pkg:/images/icons/detail_shuffle.webp",
             label: tr("Shuffle"),
-            action: "seriesShuffle",
+            action: kind + "Shuffle",
             id: "shuffleButton"
         }
     })
@@ -470,8 +473,24 @@ sub addSeriesButtons()
     candidates.push(watchedCandidate(itemData))
     candidates.push(favoriteCandidate(itemData))
 
+    goToSeries = goToSeriesCandidate(itemData)
+    if isValid(goToSeries) then candidates.push(goToSeries)
+
     addArrangedButtons(candidates)
 end sub
+
+' The unplayed episode in progress, otherwise the first unplayed one. A watched season resumes the
+' episode being rewatched.
+function findSeasonResumeEpisode() as object
+    episodes = chainLookupReturn(m.top, "seasonEpisodesData.Items", [])
+    titles = []
+    for each ep in episodes
+        titles.push(ep.json)
+    end for
+    index = rewatch.ResumeIndex(titles)
+    if index < 0 then return invalid
+    return episodes[index]
+end function
 
 function trailerCandidate() as object
     return { id: "trailer", config: { icon: "pkg:/images/icons/detail_trailer.webp", label: tr("Trailer"), action: "trailer", id: "trailerButton" } }
@@ -669,6 +688,15 @@ sub runButtonAction(buttonAction as string)
             m.getShuffleEpisodesTask.observeField("data", "onShuffleEpisodeDataLoaded")
             m.getShuffleEpisodesTask.control = "RUN"
         end if
+    else if buttonAction = "seasonResume"
+        ep = findSeasonResumeEpisode()
+        if isValid(ep) then m.top.quickPlayNode = ep
+    else if buttonAction = "seasonPlay"
+        m.top.shufflePlay = false
+        m.top.playSeasonFromStart = not m.top.playSeasonFromStart
+    else if buttonAction = "seasonShuffle"
+        m.top.shufflePlay = true
+        m.top.playSeasonFromStart = not m.top.playSeasonFromStart
     else
         handleScreenButtonAction(buttonAction)
     end if

@@ -556,6 +556,8 @@ assert.match(toggleWatched, /itemData\.UserData\.PlaybackPositionTicks = 0[^]*?i
 const rebuildRow = buttonHost.match(/sub rebuildButtonRow\(\)[^]*?end sub/)[0];
 assert.match(rebuildRow, /selectedId = m\.buttonGroups\[previousIndex\]\.id/, 'Async button rebuild remembers logical selection');
 assert.match(rebuildRow, /m\.currentButtonIndex = i[^]*?if focusedId <> "" then focusButton\(i\)/, 'Async button rebuild restores index without stealing focus');
+assert.match(buttonHost.match(/sub addButtons\([^]*?end sub/)[0], /if kind = "series" or kind = "season"\s+addSeriesButtons\(kind\)/, 'A season gets the series row');
+assert.match(buttonHost, /buttonAction = "seasonPlay"\s+m\.top\.shufflePlay = false\s+m\.top\.playSeasonFromStart/, 'Play after Shuffle plays the season in order');
 
 const remoteItems = await readFile('source/api/Items.bs', 'utf8');
 const remoteMetadata = remoteItems.match(/function ItemMetaDataForServer\([^]*?end function/)[0];
