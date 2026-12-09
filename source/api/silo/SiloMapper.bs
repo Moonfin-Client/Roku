@@ -858,7 +858,19 @@ namespace siloMap
                 dto["ParentId"] = seriesId
             end if
         else
-            if siloMap.IsNumber(item.episode_number) then dto["IndexNumber"] = Int(item.episode_number)
+            if siloMap.IsNumber(item.episode_number)
+                number = Int(item.episode_number)
+                dto["IndexNumber"] = number
+                ' A multi-episode file comes back as one row for its first episode, with the
+                ' last one it covers in episode_number_end (E03-E04 → 4). An episode's own
+                ' detail carries the range on its files instead.
+                lastEpisode = invalid
+                if siloMap.IsNumber(item.episode_number_end) then lastEpisode = Int(item.episode_number_end)
+                if lastEpisode = invalid then lastEpisode = siloMap.MultiEpisodeEnd(item, number)
+                if lastEpisode <> invalid and lastEpisode > number then dto["IndexNumberEnd"] = lastEpisode
+            end if
+            foldedName = siloMap.SpannedJoin(item, "title")
+            if foldedName <> "" then dto["Name"] = foldedName
             if siloMap.IsNumber(item.season_number)
                 season = Int(item.season_number)
                 dto["ParentIndexNumber"] = season
@@ -878,6 +890,47 @@ namespace siloMap
             siloMap.AddParentArtwork(dto, server, seriesId)
         end if
     end sub
+
+    ' [field] of a folded season-list row and of each episode folded into it, joined
+    ' with " / " as Jellyfin names a multi-episode file ("Boxed In / Beekeepers"),
+    ' leaving out parts without one. Empty when nothing is folded into the row, the
+    ' row has none of its own, or no part adds one.
+    function SpannedJoin(item as object, field as string) as string
+        parts = item.spanned_episodes
+        first = siloMap.TextOf(item[field])
+        if type(parts) <> "roArray" or parts.Count() = 0 or first = "" then return ""
+        joined = first
+        added = 0
+        for each part in parts
+            if type(part) = "roAssociativeArray"
+                text = siloMap.TextOf(part[field])
+                if text <> ""
+                    joined = joined + " / " + text
+                    added++
+                end if
+            end if
+        end for
+        if added = 0 then return ""
+        return joined
+    end function
+
+    ' The last episode every file of episode [number] covers, when each one is a
+    ' multi-episode file starting at it, which is when Silo's season list folds the
+    ' later episodes into this one. Invalid when any file holds this episode alone,
+    ' since that copy plays only it.
+    function MultiEpisodeEnd(item as object, number as integer) as dynamic
+        files = item.versions
+        if type(files) <> "roArray" or files.Count() = 0 then return invalid
+        lastEpisode = invalid
+        for each file in files
+            if type(file) <> "roAssociativeArray" then return invalid
+            if not siloMap.IsNumber(file.multi_episode_start) or not siloMap.IsNumber(file.multi_episode_end) then return invalid
+            fileEnd = Int(file.multi_episode_end)
+            if Int(file.multi_episode_start) <> number or fileEnd <= number then return invalid
+            if lastEpisode = invalid or fileEnd < lastEpisode then lastEpisode = fileEnd
+        end for
+        return lastEpisode
+    end function
 
     function PlayedPercentage(position as dynamic, duration as dynamic) as dynamic
         if not siloMap.IsNumber(position) or position <= 0 then return invalid
@@ -1077,6 +1130,10 @@ namespace siloMap
         if siloMap.TextOf(item.original_title) <> "" then dto["OriginalTitle"] = siloMap.TextOf(item.original_title)
         if typeInfo.mediaType <> "" then dto["MediaType"] = typeInfo.mediaType
         if siloMap.TextOf(item.overview) <> "" then dto["Overview"] = siloMap.TextOf(item.overview)
+        if kind = "episode"
+            foldedOverview = siloMap.SpannedJoin(item, "overview")
+            if foldedOverview <> "" then dto["Overview"] = foldedOverview
+        end if
         if type(item.extras) = "roArray"
             trailers = 0
             others = 0

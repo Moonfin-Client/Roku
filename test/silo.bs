@@ -169,6 +169,39 @@ sub testSiloCatalog()
     assertEqual(movie.People[0].Name + movie.People[0].Id + movie.People[1].Name + movie.People[2].Type, "A9BDirector", "Cast in billing order, then crew")
     assertEqual(siloMap.ItemToBaseItem({ content_id: "book-1", type: "audiobook" }, "http://silo.test"), invalid, "Types the app can't show are left out")
 
+    ' A multi-episode file: the season list folds E04 into the E03 row, and the episode's own detail has the range only on its files
+    folded = siloMap.ItemToBaseItem({ content_id: "episode-tmdb-90-1-3", title: "Boxed In", overview: "One.", season_number: 1, episode_number: 3, episode_number_end: 4, spanned_episodes: [{ episode_number: 4, title: "Beekeepers", overview: "Two." }], series_id: "series-tmdb-90" }, "http://silo.test", { type: "episode" })
+    assertEqual(folded.IndexNumber.ToStr() + "-" + folded.IndexNumberEnd.ToStr(), "3-4", "A folded row carries its last episode")
+    assertEqual(folded.Name, "Boxed In / Beekeepers", "and is named after every episode it holds")
+    assertEqual(folded.Overview, "One. / Two.", "with their overviews joined the same way")
+    untitled = siloMap.ItemToBaseItem({ content_id: "episode-tmdb-90-1-3", title: "Boxed In", season_number: 1, episode_number: 3, episode_number_end: 4, spanned_episodes: [{ episode_number: 4 }], series_id: "series-tmdb-90" }, "http://silo.test", { type: "episode" })
+    assertEqual(untitled.Name, "Boxed In", "A folded episode without a title of its own leaves the name alone")
+    assertEqual(untitled.Overview, invalid, "and a row without an overview gets none")
+    same = siloMap.ItemToBaseItem({ content_id: "episode-tmdb-90-1-5", season_number: 1, episode_number: 5, episode_number_end: 5 }, "http://silo.test", { type: "episode" })
+    assertEqual(same.IndexNumberEnd, invalid, "An end that isn't a later episode is no range")
+    fromFiles = siloMap.ItemToBaseItem({ content_id: "episode-tmdb-90-1-3", type: "episode", season_number: 1, episode_number: 3, versions: [{ file_id: "a", multi_episode_start: 3, multi_episode_end: 5 }, { file_id: "b", multi_episode_start: 3, multi_episode_end: 4 }] }, "http://silo.test")
+    assertEqual(fromFiles.IndexNumberEnd, 4, "A detail whose every file starts here takes the range they all cover")
+    mixed = siloMap.ItemToBaseItem({ content_id: "episode-tmdb-90-1-3", type: "episode", season_number: 1, episode_number: 3, versions: [{ file_id: "a", multi_episode_start: 3, multi_episode_end: 4 }, { file_id: "b" }] }, "http://silo.test")
+    assertEqual(mixed.IndexNumberEnd, invalid, "A copy holding the episode alone means no range")
+    later = siloMap.ItemToBaseItem({ content_id: "episode-tmdb-90-1-4", type: "episode", season_number: 1, episode_number: 4, versions: [{ file_id: "a", multi_episode_start: 3, multi_episode_end: 4 }] }, "http://silo.test")
+    assertEqual(later.IndexNumberEnd, invalid, "A file that starts at an earlier episode gives this one no range")
+
+    ' The detail takes the range, name and overview from its season-list row
+    rangeReader = { server: "http://silo.test", serverId: "", account: invalid, profileId: "" }
+    silo.KeepAnswer("siloEpisodeLists", "season-tmdb-90-1", [{ content_id: "episode-tmdb-90-1-3", title: "Boxed In", overview: "One.", season_number: 1, episode_number: 3, episode_number_end: 4, spanned_episodes: [{ episode_number: 4, title: "Beekeepers", overview: "Two." }] }, { content_id: "episode-tmdb-90-1-5", season_number: 1, episode_number: 5 }])
+    detail = { Id: "episode-tmdb-90-1-3", Type: "Episode", SeasonId: "season-tmdb-90-1", IndexNumber: 3, IndexNumberEnd: 5, Name: "Boxed In", Overview: "One." }
+    silo.MatchSeasonRow(rangeReader, detail)
+    assertEqual(detail.IndexNumberEnd.ToStr() + " " + detail.Name + " " + detail.Overview, "4 Boxed In / Beekeepers One. / Two.", "A detail takes its season row's range, name and overview")
+    silo.KeepAnswer("siloEpisodeLists", "season-tmdb-91-1", [{ content_id: "episode-tmdb-91-1-3", title: "Row", season_number: 1, episode_number: 3 }, { content_id: "episode-tmdb-91-1-5", season_number: 1, episode_number: 5, episode_number_end: 6, spanned_episodes: [{ episode_number: 6 }] }])
+    unfolded = { Id: "episode-tmdb-91-1-3", Type: "Episode", SeasonId: "season-tmdb-91-1", IndexNumber: 3, IndexNumberEnd: 4, Name: "Detail" }
+    silo.MatchSeasonRow(rangeReader, unfolded)
+    assertEqual(unfolded.IndexNumberEnd, invalid, "A folding list that keeps the episode as a single row drops the files' range")
+    assertEqual(unfolded.Name, "Detail", "and an unfolded row leaves the detail's own name")
+    silo.KeepAnswer("siloEpisodeLists", "season-tmdb-92-1", [{ content_id: "episode-tmdb-92-1-3", title: "Row", season_number: 1, episode_number: 3 }, { content_id: "episode-tmdb-92-1-4", season_number: 1, episode_number: 4 }])
+    oldServer = { Id: "episode-tmdb-92-1-3", Type: "Episode", SeasonId: "season-tmdb-92-1", IndexNumber: 3, IndexNumberEnd: 4, Name: "Detail" }
+    silo.MatchSeasonRow(rangeReader, oldServer)
+    assertEqual(oldServer.IndexNumberEnd, 4, "A Silo from before folding keeps the files' range")
+
     ' An episode's detail brings its series' poster but not its logo, so read alone it takes the logo from the series' detail
     alone = siloMap.ItemToBaseItem({ content_id: "episode-tmdb-77-1-1", type: "episode", season_number: 1, episode_number: 1, series_id: "series-tmdb-77", series_poster_url: "/a/series-poster.webp" }, "http://silo.test")
     assertEqual(alone.SeriesPrimaryImageTag, "/a/series-poster.webp", "An episode records its series' poster")
