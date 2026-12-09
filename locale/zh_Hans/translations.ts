@@ -7829,5 +7829,17 @@
         <source>Try Again</source>
         <translation>重试</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 秒</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>添加日期（最新优先）</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>添加日期（最旧优先）</translation>
+    </message>
 </context>
 </TS>
