@@ -10514,5 +10514,9 @@
         <source>Couldn&apos;t report this issue. Try again.</source>
         <translation>No s&apos;ha pogut informar d&apos;aquesta incidència. Torna-ho a provar.</translation>
     </message>
+    <message>
+        <source>Keep it under ^0 characters.</source>
+        <translation>Ha de tenir menys de ^0 caràcters.</translation>
+    </message>
 </context>
 </TS>
