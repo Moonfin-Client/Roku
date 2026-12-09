@@ -793,6 +793,7 @@ end function
 
 const SUBTITLE_DOWNLOAD_LANGUAGES_SETTING = "playback.subs.downloadLanguages"
 const TRANSCODE_AUDIO_CODECS_SETTING = "playback.transcodeAudioCodecs"
+const RATING_INTERVALS_SETTING = "ui.itemdetail.personalRatingIntervals"
 const SEERR_SLIDER_SETTING = "seerr.slider"
 const SEERR_SLIDERS_TITLE = "Seerr Discover Sliders"
 
@@ -1269,6 +1270,7 @@ function getSettingCurrentValueLabel(settingItem as dynamic) as string
     end if
 
     if isStringEqual(settingItem.settingName, "ui.home.mediaPreviewMode") then currentValue = homePreview.Mode(m.global.session.user.settings)
+    if isStringEqual(settingItem.settingName, RATING_INTERVALS_SETTING) then currentValue = fitRatingIntervalsRow(settingItem)
     if isStringEqual(settingItem.settingName, "ui.home.backdropStyle") then currentValue = getHomeBackdropStyle(m.global.session.user.settings)
 
     if isStringEqual(settingItem.settingName, seasonalRow.HIDDEN_HOLIDAYS_SETTING)
@@ -1430,6 +1432,7 @@ end function
 
 function currentOptionIndex(settingItem as object) as integer
     stored = dynamicToDisplayString(getUserSettingValue(settingItem.settingName, settingItem.default))
+    if isStringEqual(settingItem.settingName, RATING_INTERVALS_SETTING) then stored = fitRatingIntervalsRow(settingItem)
     for i = 0 to settingItem.options.Count() - 1
         if isStringEqual(dynamicToDisplayString(settingItem.options[i].id), stored) then return i
     end for
@@ -2658,7 +2661,7 @@ function reorderSettingsForFlutter(configTree as object) as object
         { title: "STUDIOS", settings: takeSettings(configTree, ["ui.home.displayStudiosRows"]) }
     ]
 
-    detailsDisplay = takeSettings(configTree, ["ui.itemdetail.style", "ui.itemdetail.showBackdrop", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible", "ui.itemdetail.personalRatingStyle"])
+    detailsDisplay = takeSettings(configTree, ["ui.itemdetail.style", "ui.itemdetail.showBackdrop", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible", "ui.itemdetail.personalRatingStyle", "ui.itemdetail.personalRatingIntervals"])
     detailsContent = takeSettings(configTree, ["ui.itemdetail.metadataLayout", "ui.itemdetail.sections", "ui.itemdetail.expandedTabs", "ui.library.showTechnicalDetails", "ui.itemdetail.showFullDate", "ui.itemdetail.originalTitleMode", "ui.itemdetail.useSeriesThumbnails"])
     recommendations = takeSettings(configTree, ["ui.home.recommendationSource"])
     ratingSettings = takeSettings(configTree, ["plugin.mdblist.enabled", "plugin.mdblist.ratingSources", "plugin.tmdb.episodeRatings", "plugin.mdblist.showRatingNames", "plugin.mdblist.showRatingBadges", "ui.itemdetail.showRatings"])
@@ -3462,6 +3465,7 @@ sub settingSelected()
             selectedValue = m.global.session.user.settings[selectedItem.settingName] ?? selectedItem.default
             if isStringEqual(selectedItem.settingName, "ui.home.mediaPreviewMode") then selectedValue = homePreview.Mode(m.global.session.user.settings)
             if isStringEqual(selectedItem.settingName, "ui.home.backdropStyle") then selectedValue = getHomeBackdropStyle(m.global.session.user.settings)
+            if isStringEqual(selectedItem.settingName, RATING_INTERVALS_SETTING) then selectedValue = fitRatingIntervalsRow(selectedItem)
             radioOptions = selectedItem.options
 
             if Left(chainLookupReturn(selectedItem, "settingName", ""), 17) = "homeScreenSection"
@@ -3932,6 +3936,17 @@ sub onQrLinkDialogClosed(_obj as object)
     m.settingsMenu.setFocus(true)
 end sub
 
+' The row offers the steps the chosen rating style has, as in Core, and shows the saved count as one of them
+function fitRatingIntervalsRow(item as object) as string
+    style = LCase(dynamicToDisplayString(getUserSettingValue("ui.itemdetail.personalRatingStyle", "thumbs")))
+    ids = ["11", "21", "41"]
+    if style = "stars" then ids = ["6", "11", "21"]
+    for i = 0 to 2
+        item.options[i].id = ids[i]
+    end for
+    return ratingIntervalsFor(style, getUserSettingValue(RATING_INTERVALS_SETTING, "11")).ToStr()
+end function
+
 ' Classic reads ui.backdrop.detailBlurAmount as a blur radius and the other styles read it as the
 ' backdrop scrim's strength, so the menu entry is retitled for the style picked, as in Core.
 sub adjustDetailsBackdropBlurItem(item as dynamic)
@@ -4316,6 +4331,11 @@ function settingRequirementMet(requirement as string) as boolean
     if requirement = "kidsMode" then return kidsMode.Enabled()
     if requirement = "notKidsMode" then return not kidsMode.Enabled()
     if requirement = "signInPin" then return signInPin.IsEnabled(signInPinRecord())
+    ' Silo keeps whole scores and Plex only a like or a dislike
+    if requirement = "fractionalRatings" then return not isSiloServer() and not isPlexServer()
+    ' A named check can lead a setting rule, joined with &&
+    joined = Instr(1, requirement, "&&setting:")
+    if joined > 0 and Left(requirement, 8) <> "setting:" then return settingRequirementMet(Left(requirement, joined - 1)) and settingRequirementMet(Mid(requirement, joined + 2))
     ' Either side of an || is enough, and each side can still join conditions with &&
     if Left(requirement, 8) = "setting:"
         for each alternative in requirement.Split("||")

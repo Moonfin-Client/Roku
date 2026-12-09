@@ -11532,6 +11532,26 @@
         <translation>Numeric score out of 10</translation>
     </message>
     <message>
+        <source>Rating Intervals</source>
+        <extracomment>Details screen setting for how fine a step the Rate button moves in</extracomment>
+        <translation>Rating Intervals</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <extracomment>Rating Intervals option</extracomment>
+        <translation>Whole (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <extracomment>Rating Intervals option</extracomment>
+        <translation>Half (0.5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <extracomment>Rating Intervals option</extracomment>
+        <translation>Quarter (0.25)</translation>
+    </message>
+    <message>
         <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
         <extracomment>Action Buttons on Screen, on the details styles that cap their button row</extracomment>
         <translation>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</translation>
