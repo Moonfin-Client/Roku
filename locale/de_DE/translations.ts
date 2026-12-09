@@ -10860,5 +10860,107 @@
         <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
         <translation>Drücke bei ausgeblendeter Steuerung nach oben, um Untertitel ein- und auszuschalten. Über die Player-Steuerung wählst du eine Spur aus.</translation>
     </message>
+    <message>
+        <source>New Episode</source>
+        <translation>Neue Episode</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Probleme</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <translation>Verworfen</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <translation>Meldung zurückziehen</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <translation>Allen antworten, die dies gemeldet haben</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <translation>Das Problem konnte nicht aktualisiert werden. Versuche es erneut.</translation>
+        <source>Sync to audio</source>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>Warten auf den Server</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>Der Server analysiert das Audio und verschiebt die Untertitel passend dazu. Bei einem langen Video kann das einige Minuten dauern.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Synchronisieren</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Timing zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Audio wird analysiert</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Untertitel werden abgeglichen</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>Synchronisiert ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>Die Untertitel passen bereits zum Audio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>Diese Untertitel passen nicht zum Audio. Sie sind wahrscheinlich für ein anderes Release.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Ursprüngliches Timing wiederhergestellt.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>Der Server kann das Audio dieses Videos nicht lesen.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>Der Server kann Untertitel gerade nicht synchronisieren. Versuche es später erneut.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>Die Untertitel wurden während der Synchronisierung geändert. Versuche es erneut.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>Die Untertitel konnten nicht synchronisiert werden.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>Der Server synchronisiert noch. Das neue Timing ist beim nächsten Laden der Untertitel zu sehen.</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>Dieses Konto kann keine Untertitel synchronisieren.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>Die Untertitel-Synchronisierung des Servers ist nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Ursprüngliches Timing</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>Aktuelles Timing: {timing}</translation>
+    </message>
 </context>
 </TS>
