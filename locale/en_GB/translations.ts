@@ -4983,5 +4983,17 @@
         <source>Try Again</source>
         <translation>Try Again</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 seconds</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Date Added (Newest First)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Date Added (Oldest First)</translation>
+    </message>
 </context>
 </TS>
