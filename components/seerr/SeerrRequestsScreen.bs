@@ -77,22 +77,28 @@ sub OnScreenShown(_isReturning = false as boolean)
         m.top.lastFocus.setFocus(true)
         setLastFocus(m.top.lastFocus)
         ' Leaving dropped the observer of a Silo issues read still on its way, so it's asked again
-        if m.siloIssues = true and m.issuesShown <> true then readSiloIssues()
+        if m.siloIssues = true and m.siloIssuesRead <> true then readSiloIssues()
         return
     end if
 
     m.tab = isStringEqual(m.top.initialTab, "issues") ? "issues" : "requests"
-    ' On Silo the Issues tab waits for Silo to say its issues are on, and who manages them
+    ' On Silo the Issues tab waits for Silo to say its issues are on, and who manages them. With
+    ' requests off but issues on it's the only tab.
     m.siloIssues = isSiloServer()
-    m.issuesShown = not m.siloIssues
-    if m.siloIssues
+    m.issuesOnly = m.siloIssues and SeerrIssuesOnly()
+    m.issuesShown = not m.siloIssues or m.issuesOnly
+    m.wantedIssues = false
+    if m.issuesOnly
+        m.tab = "issues"
+        m.titleLabel.text = tr("Issues")
+    else if m.siloIssues
         m.wantedIssues = m.tab = "issues"
         m.tab = "requests"
-        readSiloIssues()
     end if
+    if m.siloIssues then readSiloIssues()
     buildTabs()
     buildFilters()
-    loadCounts()
+    if not m.issuesOnly then loadCounts()
     reload()
 
     m.tabBar.setFocus(true)
@@ -105,22 +111,24 @@ sub readSiloIssues()
     m.siloIssueTask.control = TaskControl.RUN
 end sub
 
-' Silo's admin gets the whole queue and its count whenever issues are on; anyone else their own
-' reports while Silo takes reports from them
+' Silo's admin gets the whole queue and its count whenever issues are on. Anyone else gets their own
+' reports while Silo takes reports from them.
 sub onSiloIssues(event as object)
     response = event.getData()
     state = chainLookupReturn(response, "data", invalid)
-    if type(state) <> "roAssociativeArray" or state.available <> true then return
+    if type(state) <> "roAssociativeArray" then return
+    m.siloIssuesRead = true
+    if state.available <> true then return
     m.canManageIssues = state.admin = true
     if not m.canManageIssues and state.allowed <> true then return
     m.issuesShown = true
-    if m.wantedIssues = true
+    if m.wantedIssues
         m.wantedIssues = false
         m.tab = "issues"
         buildTabs()
         buildFilters()
         reload()
-    else
+    else if not m.issuesOnly
         buildTabs()
     end if
     ' A task of its own, so it can't cut off the request count still on its way
@@ -141,12 +149,13 @@ end sub
 ' ===== The two bars =====
 
 sub buildTabs()
-    tabs = [{ id: "requests", label: tabLabel(tr("Requests"), m.counts.pending) }]
+    tabs = []
+    if not m.issuesOnly then tabs.push({ id: "requests", label: tabLabel(tr("Requests"), m.counts.pending) })
     if m.issuesShown then tabs.push({ id: "issues", label: tabLabel(tr("Issues"), m.counts.open) })
 
-    ' The bar draws when its tabs change, so the pick goes in first; Silo's Issues tab can arrive
-    ' after the screen is up
-    index = m.tab = "issues" ? 1 : 0
+    ' The bar draws when its tabs change, so the pick goes in first. Silo's Issues tab can arrive
+    ' after the screen is up.
+    index = filterIndex(tabs, m.tab)
     m.tabBar.focusIndex = index
     m.tabBar.selectedIndex = index
     m.tabBar.tabs = tabs
@@ -192,9 +201,10 @@ end function
 
 sub onTabSelected(event as object)
     index = event.getData()
-    if index < 0 then return
-
-    wanted = index = 1 ? "issues" : "requests"
+    tabs = m.tabBar.tabs
+    ' buildTabs makes its pick before the bar has the new tabs, and m.tab already holds that pick
+    if index < 0 or not isValid(tabs) or index >= tabs.count() then return
+    wanted = tabs[index].id
     if wanted = m.tab then return
 
     m.tab = wanted

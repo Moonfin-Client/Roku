@@ -582,12 +582,18 @@ namespace silo
     function SeerrStatus(r as object) as object
         answer = silo.SeerrGet(r, "/requests/status")
         enabled = answer.requests_enabled = true
-        out = { enabled: enabled, authenticated: enabled and answer.allowed <> false, seerrUserId: invalid, displayName: invalid, permissions: 0 }
+        out = { enabled: enabled, authenticated: enabled and answer.allowed <> false, issuesOnly: false, seerrUserId: invalid, displayName: invalid, permissions: 0 }
         if enabled
             user = silo.SeerrCurrentUser(r)
             out.seerrUserId = user.id
             out.displayName = user.displayName
             out.permissions = user.permissions
+        end if
+        ' Silo keeps issues apart from requests, so with requests off they can still be on, and then
+        ' only the Issues tab shows. Only a requests status Silo answered can lead there.
+        if not out.authenticated and answer.DoesExist("requests_enabled")
+            state = silo.IssueState(r)
+            out.issuesOnly = state <> invalid and state.allowed
         end if
         return out
     end function
@@ -640,18 +646,23 @@ namespace silo
             if by <> invalid then query.requested_by_user_id = by
             found = silo.ReadSeerrRequests(r, "/admin/requests", query, skip + take, filter)
         end if
-        results = silo.Slice(found.requests, skip, take).Items
-        for each req in results
+        page = silo.SeerrPageOf(found.requests, found.more, skip, take)
+        for each req in page.results
             req.requestedByViewer = not admin or (req.requestedBy <> invalid and req.requestedBy.id = me)
         end for
-        silo.AddRequesterNames(r, results)
-        known = found.requests.Count()
-        if found.more then known++
+        silo.AddRequesterNames(r, page.results)
+        return page
+    end function
+
+    ' Seerr's page of take entries from skip, out of the entries read so far. more says Silo has more
+    function SeerrPageOf(found as object, more as boolean, skip as integer, take as integer) as object
+        known = found.Count()
+        if more then known++
         pages = 1
         if take > 0 then pages = Int((known + take - 1) / take)
         pageAt = 1
         if take > 0 then pageAt = Int(skip / take) + 1
-        return { pageInfo: { pages: pages, pageSize: take, results: known, page: pageAt }, results: results }
+        return { pageInfo: { pages: pages, pageSize: take, results: known, page: pageAt }, results: silo.Slice(found, skip, take).Items }
     end function
 
     ' ---- Issues, in Seerr's shape, for the Issues tab
@@ -819,15 +830,9 @@ namespace silo
             found = silo.ReadSeerrIssues(r, path, query, skip + take, filter, queue, silo.SeerrIssueMe(r), state.commentsSupported)
             if found.failed <> invalid and found.failed.status <> 409 then return silo.Refused(found.failed)
         end if
-        results = silo.Slice(found.issues, skip, take).Items
-        silo.AddIssuePosters(r, results)
-        known = found.issues.Count()
-        if found.more then known++
-        pages = 1
-        if take > 0 then pages = Int((known + take - 1) / take)
-        pageAt = 1
-        if take > 0 then pageAt = Int(skip / take) + 1
-        return silo.Ok({ pageInfo: { pages: pages, pageSize: take, results: known, page: pageAt }, results: results })
+        page = silo.SeerrPageOf(found.issues, found.more, skip, take)
+        silo.AddIssuePosters(r, page.results)
+        return silo.Ok(page)
     end function
 
     ' The badge counts what's open in the admin's queue. A viewer's own reports have no count
@@ -910,9 +915,13 @@ namespace silo
                 answer = silo.Call(r.server, path + suffix, { method: "POST", body: {}, account: r.account, profileId: r.profileId })
             end if
         end if
-        if answer <> invalid and not answer.ok then return silo.Refused(answer)
+        ' Silo refuses an admin's change the issue already has, like one another admin made after the
+        ' list loaded. That's done, not a failure, once the issue reads that way
+        already = queue and answer <> invalid and answer.status = 409 and (action = "resolved" or action = "open")
+        if answer <> invalid and not answer.ok and not already then return silo.Refused(answer)
         read = silo.ReadSeerrIssue(r, path, queue)
-        ' The change went through; the thread reads the issue again itself
+        if already and (read.issue = invalid or (read.issue.status = 1) <> (action = "open")) then return silo.Refused(answer)
+        ' The change went through, and the thread reads the issue again itself
         if read.issue = invalid and answer <> invalid then return silo.Ok({})
         if read.issue = invalid then return silo.Refused(read.answer)
         return silo.Ok(read.issue)

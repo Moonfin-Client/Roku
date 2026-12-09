@@ -11495,6 +11495,11 @@
         <translation>Requests</translation>
     </message>
     <message>
+        <source>Issues</source>
+        <extracomment>Seerr's Issues tab and Discover tile, and the Seerr panel link and screen title when a Silo server only has issues on</extracomment>
+        <translation>Issues</translation>
+    </message>
+    <message>
         <source>Trending</source>
         <extracomment>Atlas top bar Seerr panel heading over the trending titles</extracomment>
         <translation>Trending</translation>
@@ -12111,6 +12116,11 @@
         <source>Couldn&apos;t send your comment.</source>
         <extracomment>A comment on an issue didn&apos;t go through</extracomment>
         <translation>Couldn&apos;t send your comment.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <extracomment>Resolving, reopening or deleting an issue didn&apos;t go through</extracomment>
+        <translation>Couldn&apos;t update this issue. Try again.</translation>
     </message>
 </context>
 </TS>

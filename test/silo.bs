@@ -622,6 +622,23 @@ sub testSiloIssueQueue()
     assertEqual(patches.Join(","), "e1 resolved,e2 resolved", "A 412 reads the issue again and resolves once more with the new etag")
     assertEqual(resolved.status, 200, "and answers with the issue")
 
+    closed = {}
+    closed.Append(detail2)
+    closed.status = "resolved"
+    conflict = { ok: false, status: 409, data: invalid, problem: { code: "conflict", detail: "" }, retryAfter: "" }
+    m.testSiloAnswers["PATCH /api/v2/admin/issues/155"] = conflict
+    m.testSiloAnswers["GET /api/v2/admin/issues/155"] = [testOk(detail2), testOk(closed)]
+    again = silo.SeerrAnswer({ server: r.server, account: "a1", profileId: "p-admin", query: { scope: "issue" }, method: "POST", body: invalid }, ["issue", "155", "resolved"])
+    assertEqual(again.status.ToStr() + " " + again.data.status.ToStr(), "200 2", "Resolving what another admin already resolved counts as done")
+    m.testSiloAnswers["GET /api/v2/admin/issues/155"] = [testOk(detail2), testOk(detail2)]
+    stuck = silo.SeerrAnswer({ server: r.server, account: "a1", profileId: "p-admin", query: { scope: "issue" }, method: "POST", body: invalid }, ["issue", "155", "resolved"])
+    assertEqual(stuck.status, 409, "A refused resolve that left the issue open still fails")
+    stale = { ok: false, status: 412, data: invalid, problem: { code: "precondition_failed", detail: "" }, retryAfter: "" }
+    m.testSiloAnswers["PATCH /api/v2/admin/issues/155"] = [stale, stale]
+    m.testSiloAnswers["GET /api/v2/admin/issues/155"] = [testOk(detail2), testOk(detail2)]
+    raced = silo.SeerrAnswer({ server: r.server, account: "a1", profileId: "p-admin", query: { scope: "issue" }, method: "POST", body: invalid }, ["issue", "155", "resolved"])
+    assertEqual(raced.status, 412, "A second 412 fails rather than retrying forever")
+
     m.testSiloAnswers["GET /api/v2/admin/issues/155"] = [testOk(detail2), testOk(detail2)]
     m.testSiloCalls = []
     silo.SeerrAnswer({ server: r.server, account: "a1", profileId: "p-admin", query: {}, method: "POST", body: { message: "On it", trackerNoticeShown: true } }, ["issue", "155", "comment"])
@@ -697,6 +714,19 @@ sub testSiloIssueReporting()
     assertEqual(silo.SeerrAnswer(r, ["issue", "silo"]).data.available, false, "Issues read as off when Silo says so")
     m.testSiloAnswer = { ok: false, status: 404, data: invalid, problem: invalid, retryAfter: "" }
     assertEqual(silo.SeerrAnswer(r, ["issue", "silo"]).data.Count(), 0, "No report on a Silo without issues")
+
+    m.testSiloAnswer = invalid
+    m.testSiloAnswers = {
+        "GET /api/v2/requests/status": testOk({ requests_enabled: false }),
+        "GET /api/v2/issues/status": testOk({ state: "available", allowed: true, categories: ["video"] })
+    }
+    assertEqual(silo.SeerrStatus(r).issuesOnly, true, "Requests off with issues on opens the Issues tab alone")
+    m.testSiloAnswers["GET /api/v2/issues/status"] = testOk({ state: "available", allowed: false, categories: ["video"] })
+    assertEqual(silo.SeerrStatus(r).issuesOnly, false, "Not when the viewer can't report")
+    m.testSiloAnswers["GET /api/v2/issues/status"] = testOk({ state: "available", allowed: true, categories: ["video"] })
+    m.testSiloAnswers["GET /api/v2/requests/status"] = { ok: false, status: 500, data: invalid, problem: invalid, retryAfter: "" }
+    assertEqual(silo.SeerrStatus(r).issuesOnly, false, "Not when Silo never said requests are off")
+    m.testSiloAnswers = invalid
 
     post = { server: "http://silo.test", account: "a1", profileId: "p-issues", query: {}, method: "POST", body: { submissionId: "0b6f", kind: "episode", contentId: "episode-tvdb-1-4-2", category: "audio", description: "  drifts  " } }
     m.testSiloCalls = []
