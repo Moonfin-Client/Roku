@@ -7956,5 +7956,9 @@
         <source>Date Added (Oldest First)</source>
         <translation>Data di Aggiunta (Prima i Meno Recenti)</translation>
     </message>
+    <message>
+        <source>Issues</source>
+        <translation>Segnalazioni</translation>
+    </message>
 </context>
 </TS>
