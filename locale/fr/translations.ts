@@ -8629,5 +8629,17 @@
         <source>Try Again</source>
         <translation>Réessayer</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 secondes</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Date d&apos;ajout (les plus récents d&apos;abord)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Date d&apos;ajout (les plus anciens d&apos;abord)</translation>
+    </message>
 </context>
 </TS>
