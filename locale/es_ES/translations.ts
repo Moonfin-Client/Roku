@@ -7200,5 +7200,81 @@
         <source>Revert</source>
         <translation>Revertir</translation>
     </message>
+    <message>
+        <source>Covers one missed day. Only one can be banked.</source>
+        <translation>Cubre un día de ausencia. Solo se puede acumular uno.</translation>
+    </message>
+    <message>
+        <source>Days signed in</source>
+        <translation>Días registrados en</translation>
+    </message>
+    <message>
+        <source>Days watched</source>
+        <translation>Dias vistos</translation>
+    </message>
+    <message>
+        <source>Decades watched</source>
+        <translation>Décadas observadas</translation>
+    </message>
+    <message>
+        <source>Double Credit</source>
+        <translation>Doble Crédito</translation>
+    </message>
+    <message>
+        <source>Doubles score for an hour. Using it again restarts the hour.</source>
+        <translation>Duplica la puntuación durante una hora. Si lo usas de nuevo, la hora se reinicia.</translation>
+    </message>
+    <message>
+        <source>Exit Kids Mode</source>
+        <translation>Salir del Modo Infantil</translation>
+    </message>
+    <message>
+        <source>Films watched</source>
+        <translation>Películas vistas</translation>
+    </message>
+    <message>
+        <source>Custom Order</source>
+        <translation>Orden Personalizada</translation>
+    </message>
+    <message>
+        <source>{count} artists</source>
+        <translation>{count} artistas</translation>
+    </message>
+    <message>
+        <source>{count} songs</source>
+        <translation>{count} canciones</translation>
+    </message>
+    <message>
+        <source>{count} plays</source>
+        <translation>{count} reproducciones</translation>
+    </message>
+    <message>
+        <source>Failed to connect. Check the address and try again.</source>
+        <translation>No se pudo conectar. Compruebe la dirección e inténtelo de nuevo.</translation>
+    </message>
+    <message>
+        <source>What the Calendar button opens. The full month is one button away in both.</source>
+        <translation>Lo que se abre al pulsar el botón Calendario. El mes completo está a un solo botón de distancia en ambos casos.</translation>
+    </message>
+    <message>
+        <source>You don&apos;t have access to what they&apos;re watching.</source>
+        <translation>No tienes acceso a lo que están viendo.</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 segundos</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Fuente Por defecto</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Fecha de adición (más recientes primero)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Fecha de adición (más antiguas primero)</translation>
+    </message>
 </context>
 </TS>
