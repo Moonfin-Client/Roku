@@ -3,6 +3,8 @@ import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/trackDialog.bs"
+import "pkg:/source/utils/tvKeyboard.bs"
+import "pkg:/components/itemMenu/itemMenuToastHost.bs"
 
 sub init()
     m.rowMenu = m.top.findNode("rowMenu")
@@ -37,7 +39,8 @@ sub showThread()
 
     m.detailTask.request = {
         method: "GET",
-        endpoint: `/api/v1/issue/${issueId.toStr()}`
+        endpoint: `/api/v1/issue/${issueId.toStr()}`,
+        queryParams: siloScopeParams()
     }
     m.detailTask.unobserveField("response")
     m.detailTask.observeField("response", "onIssueLoaded")
@@ -49,7 +52,9 @@ sub onIssueLoaded(event as object)
     if not isValid(response) or not response.success or not isValid(response.data) then return
 
     m.top.issue = response.data
-    rebuild(m.rowMenu.itemFocused)
+    action = m.focusAfterLoad ?? ""
+    m.focusAfterLoad = invalid
+    rebuild(action <> "" ? focusAfter(action) : m.rowMenu.itemFocused)
 end sub
 
 sub rebuild(focusIndex as integer)
@@ -80,13 +85,19 @@ sub rebuild(focusIndex as integer)
         end for
     end if
 
+    if mayComment(issue)
+        addRow(content, tr("Add Comment"), "", "comment", true)
+    end if
+
     if mayAct(issue)
         resolved = chainLookupReturn(issue, "status", SEERR_ISSUE_OPEN) = SEERR_ISSUE_RESOLVED
-        addRow(content, resolved ? tr("Reopen") : tr("Resolve"), "", "status", true)
+        addRow(content, resolved ? tr("Reopen") : tr("Resolve"), "", "status", not mayComment(issue))
     end if
 
     if mayDelete(issue)
-        addRow(content, m.deleteArmed ? tr("Press again to confirm") : tr("Delete Issue"), "", "delete", false)
+        ' A Silo viewer takes back their own report; the issue stays for anyone else who reported it
+        label = issue.siloScope = "report" ? tr("Withdraw Report") : tr("Delete Issue")
+        addRow(content, m.deleteArmed ? tr("Press again to confirm") : label, "", "delete", false)
     end if
 
     addRow(content, tr("Close"), "", "close", true)
@@ -99,7 +110,7 @@ end sub
 
 ' What the issue is about, in the line the list rows use
 function headline(issue as object) as string
-    line = SeerrIssueTypeLabel(chainLookupReturn(issue, "issueType", 4))
+    line = SeerrIssueKindLabel(issue)
 
     season = chainLookupReturn(issue, "problemSeason", 0)
     episode = chainLookupReturn(issue, "problemEpisode", 0)
@@ -128,6 +139,9 @@ sub addRow(content as object, title as string, description as string, action as 
 end sub
 
 function mayAct(issue as object) as boolean
+    ' A Silo report is the viewer's own and an issue in the queue the admin's, though a report on a
+    ' title the viewer can't open anymore can only be withdrawn
+    if isValid(issue.siloScope) then return issue.receipt <> true
     if m.top.canManage then return true
 
     return chainLookupReturn(issue, "createdBy.id", -1) = m.top.seerrUserId
@@ -135,6 +149,7 @@ end function
 
 ' The author can take back an issue only while nobody has replied to it
 function mayDelete(issue as object) as boolean
+    if isValid(issue.siloScope) then return true
     if m.top.canManage then return true
     if chainLookupReturn(issue, "createdBy.id", -1) <> m.top.seerrUserId then return false
 
@@ -157,7 +172,68 @@ sub onRowSelected()
         toggleStatus()
     else if action = "delete"
         confirmDelete(index)
+    else if action = "comment"
+        openComment()
     end if
+end sub
+
+' Whoever may act on the issue may write in it, unless Silo keeps comments closed
+function mayComment(issue as object) as boolean
+    if issue.commentsClosed = true then return false
+    return mayAct(issue)
+end function
+
+' The keyboard's title says who reads the comment when that isn't only the issue's people
+function commentTitle() as string
+    issue = m.top.issue
+    if issue.siloScope = "issue" then return tr("Reply to everyone who reported this")
+    if issue.commentsSharedWithTracker = true then return tr("Add a comment (also sent to the issue tracker)")
+    return tr("Add Comment")
+end function
+
+' Silo's issue routes are told whether the id is a queue issue or the viewer's report
+function siloScopeParams() as object
+    scope = chainLookupReturn(m.top.issue, "siloScope", "")
+    if isValidAndNotEmpty(scope) then return { scope: scope }
+    return {}
+end function
+
+' Whether the viewer was told the comment goes to the tracker is Silo's alone, never sent to Seerr
+function commentBody(message as string) as object
+    body = { message: message }
+    if isValid(m.top.issue.siloScope) then body.trackerNoticeShown = m.top.issue.commentsSharedWithTracker = true
+    return body
+end function
+
+sub openComment()
+    m.keyboard = tvKeyboard.Open(m.top.getScene(), { title: commentTitle(), text: "" })
+    m.keyboard.observeField("submitted", "onCommentWritten")
+    m.keyboard.observeField("cancelled", "onCommentKeyboardClosed")
+end sub
+
+sub onCommentKeyboardClosed(_event as object)
+    tvKeyboard.Release(m.keyboard, ["submitted", "cancelled"])
+    m.keyboard = invalid
+    m.rowMenu.setFocus(true)
+end sub
+
+sub onCommentWritten(event as object)
+    message = event.getRoSGNode().text.Trim()
+    onCommentKeyboardClosed(event)
+    if message = "" then return
+    issueId = chainLookupReturn(m.top.issue, "id", invalid)
+    if not isValid(issueId) then return
+    m.pendingAction = "comment"
+    startLoadingSpinner()
+    m.actionTask.request = {
+        method: "POST",
+        endpoint: `/api/v1/issue/${issueId.toStr()}/comment`,
+        bodyJson: FormatJson(commentBody(message)),
+        queryParams: siloScopeParams()
+    }
+    m.actionTask.unobserveField("response")
+    m.actionTask.observeField("response", "onActionDone")
+    m.actionTask.control = TaskControl.RUN
 end sub
 
 sub toggleStatus()
@@ -170,7 +246,8 @@ sub toggleStatus()
     startLoadingSpinner()
     m.actionTask.request = {
         method: "POST",
-        endpoint: `/api/v1/issue/${issueId.toStr()}/${resolved ? "open" : "resolved"}`
+        endpoint: `/api/v1/issue/${issueId.toStr()}/${resolved ? "open" : "resolved"}`,
+        queryParams: siloScopeParams()
     }
     m.actionTask.unobserveField("response")
     m.actionTask.observeField("response", "onActionDone")
@@ -192,7 +269,8 @@ sub confirmDelete(index as integer)
     startLoadingSpinner()
     m.actionTask.request = {
         method: "DELETE",
-        endpoint: `/api/v1/issue/${issueId.toStr()}`
+        endpoint: `/api/v1/issue/${issueId.toStr()}`,
+        queryParams: siloScopeParams()
     }
     m.actionTask.unobserveField("response")
     m.actionTask.observeField("response", "onActionDone")
@@ -204,6 +282,7 @@ sub onActionDone(event as object)
     stopLoadingSpinner()
 
     if not isValid(response) or not response.success
+        showItemMenuToast(m.pendingAction = "comment" ? tr("Couldn't send your comment.") : tr("Couldn't update this issue. Try again."))
         m.deleteArmed = false
         rebuild(m.rowMenu.itemFocused)
         return
@@ -215,15 +294,34 @@ sub onActionDone(event as object)
     end if
 
     issue = m.top.issue
-    if isValid(response.data)
+    if type(response.data) = "roAssociativeArray" and isValid(response.data.id) and isValid(response.data.status)
         issue = response.data
+    else if m.pendingAction = "comment"
+        ' Seerr answers a comment with the comment alone, so the thread is read again, and focus goes
+        ' back to Add Comment once it's in
+        m.focusAfterLoad = "comment"
+        showThread()
+        return
     else
         issue.status = chainLookupReturn(issue, "status", SEERR_ISSUE_OPEN) = SEERR_ISSUE_RESOLVED ? SEERR_ISSUE_OPEN : SEERR_ISSUE_RESOLVED
     end if
 
     m.top.issue = issue
-    rebuild(m.rowMenu.itemFocused)
+    rebuild(focusAfter(m.pendingAction))
 end sub
+
+' After a comment the new entry pushes Add Comment down, so focus goes back to it
+function focusAfter(action as string) as integer
+    if action = "comment"
+        issue = m.top.issue
+        comments = chainLookupReturn(issue, "comments", invalid)
+        count = 0
+        if type(comments) = "roArray" then count = comments.count()
+        ' The headline, then each comment
+        return 1 + count
+    end if
+    return m.rowMenu.itemFocused
+end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false

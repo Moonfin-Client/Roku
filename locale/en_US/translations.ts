@@ -11495,6 +11495,11 @@
         <translation>Requests</translation>
     </message>
     <message>
+        <source>Issues</source>
+        <extracomment>Seerr's Issues tab and Discover tile, and the Seerr panel link and screen title when a Silo server only has issues on</extracomment>
+        <translation>Issues</translation>
+    </message>
+    <message>
         <source>Trending</source>
         <extracomment>Atlas top bar Seerr panel heading over the trending titles</extracomment>
         <translation>Trending</translation>
@@ -12076,6 +12081,46 @@
         <source>No subtitles available</source>
         <extracomment>Player toast shown when quick subtitle toggle is pressed on media with no subtitle tracks</extracomment>
         <translation>No subtitles available</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <extracomment>A Silo issue closed without a fix</extracomment>
+        <translation>Dismissed</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <extracomment>How many accounts reported the same Silo issue, ^0 is the number</extracomment>
+        <translation>^0 reports</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <extracomment>Opens the keyboard to write in an issue&apos;s thread</extracomment>
+        <translation>Add Comment</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <extracomment>Takes back the viewer&apos;s own report of a Silo issue</extracomment>
+        <translation>Withdraw Report</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <extracomment>Keyboard title for a Silo admin&apos;s reply to an issue</extracomment>
+        <translation>Reply to everyone who reported this</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <extracomment>Keyboard title when Silo shares the comment with an issue tracker</extracomment>
+        <translation>Add a comment (also sent to the issue tracker)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <extracomment>A comment on an issue didn&apos;t go through</extracomment>
+        <translation>Couldn&apos;t send your comment.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <extracomment>Resolving, reopening or deleting an issue didn&apos;t go through</extracomment>
+        <translation>Couldn&apos;t update this issue. Try again.</translation>
     </message>
 </context>
 </TS>
