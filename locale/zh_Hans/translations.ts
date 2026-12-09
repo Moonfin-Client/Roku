@@ -7841,5 +7841,9 @@
         <source>Date Added (Oldest First)</source>
         <translation>添加日期（最旧优先）</translation>
     </message>
+    <message>
+        <source>Issues</source>
+        <translation>媒体问题反馈</translation>
+    </message>
 </context>
 </TS>
