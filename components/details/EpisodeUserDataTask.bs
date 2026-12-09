@@ -1,6 +1,7 @@
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/sdk.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/rewatch.bs"
 
 ' Coming back to a page that lists episodes, only their watched state and progress are asked for
 ' again, off the render thread, so the page can lay them over the cards it already has rather
@@ -11,11 +12,6 @@ end sub
 
 sub loadEpisodeUserData()
     changes = {}
-    if not isValidAndNotEmpty(m.top.seriesId)
-        m.top.changes = changes
-        return
-    end if
-
     remote = isValidAndNotEmpty(m.top.serverUrl)
     ' No fields, no images: the cards only need the UserData every episode carries
     params = {
@@ -25,6 +21,15 @@ sub loadEpisodeUserData()
     }
     isSeason = m.top.forSeasonPage
     if isValidAndNotEmpty(m.top.seasonId) then params.seasonId = m.top.seasonId
+
+    ' Back from the player, its stop report can still be on its way, and asking first reads the old
+    ' position and misses a finished episode
+    report = m.global.playstateTask
+    waited = 0
+    while isValid(report) and report.state = "run" and waited < 3000
+        sleep(100)
+        waited += 100
+    end while
 
     if remote
         data = getJson(APIRequestForServer(m.top.serverUrl, m.top.serverUserId, m.top.serverAuthToken, `Shows/${m.top.seriesId}/Episodes`, params))
@@ -36,8 +41,7 @@ sub loadEpisodeUserData()
         return
     end if
 
-    ' Resume follows hasSeasonEpisodeToResume: an episode in progress, or a season started but
-    ' not finished
+    ' Resume shows for an episode in progress, or for a season started but not finished
     now = CreateObject("roDateTime").ToISOString()
     anyInProgress = false
     anyPlayed = false
@@ -63,12 +67,12 @@ sub loadEpisodeUserData()
         }
 
         if not isSeason then continue for
-        ' Like the server's isMissing, an episode the library lacks is missing unless it has yet to air
+        ' An episode the library lacks counts as missing unless it has yet to air
         virtual = isStringEqual(item.LookupCI("LocationType"), "Virtual")
         premiere = toString(item.LookupCI("PremiereDate"))
         missing = virtual and not (premiere <> "" and premiere > now)
         if not missing
-            if ticks > 0 then anyInProgress = true
+            if rewatch.HasResumePosition(item) then anyInProgress = true
             if played
                 anyPlayed = true
             else

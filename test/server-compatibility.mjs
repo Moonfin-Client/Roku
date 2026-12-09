@@ -870,7 +870,7 @@ const modalHandOvers = [...sectionModal.matchAll(/m\.top\.(sectionItemSelected|s
 assert.equal(modalHandOvers.length, 5, 'The Spotlight section popup clears every card it hands to the page');
 for (const [, field, cleared] of modalHandOvers) assert.equal(cleared, field, `The Spotlight section popup clears ${field} itself`);
 const applyToNode = (await readFile('source/utils/userDataSync.bs', 'utf8')).match(/function ApplyToNode\([^]*?end function/)[0];
-assert.match(applyToNode, /cardType = node\.type\s+node\.json = updated\s+if isValid\(cardType\) then node\.type = cardType/, 'A user data change keeps the type a card was built with');
+assert.match(applyToNode, /for each field in \["type", "posterURL", "thumbnailURL", "widePosterURL"\][^]*?node\.json = updated\s+node\.setFields\(kept\)/, 'A user data change keeps the type and art a card was built with');
 process.stdout.write(`PASS: card selections (${extrasSelections.length * 2 + modalHandOvers.length + 2} checks)\n`);
 
 // Only a transcode the task asked to burn in drops the player's own subtitle tracks
