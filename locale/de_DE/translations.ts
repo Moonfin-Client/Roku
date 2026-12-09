@@ -10772,5 +10772,85 @@
         <source>Keep it under ^0 characters.</source>
         <translation>Bleib unter ^0 Zeichen.</translation>
     </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>Bewertungsschritte</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>Ganz (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>Halb (0,5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>Viertel (0,25)</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Den Originaltitel bei Bibliothekselementen anzeigen, wenn er vom lokalisierten Titel abweicht</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 Sekunden</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Hintergründe zufällig anzeigen</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Hintergründe in der Reihenfolge des Servers oder zufällig anzeigen</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Anzeigedauer der Hintergründe</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Standard der Quelle</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Hinzugefügt am (neueste zuerst)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Hinzugefügt am (älteste zuerst)</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Erscheinungsdatum (neueste zuerst)</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Erscheinungsdatum (älteste zuerst)</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>Untertitel per Tastendruck</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>Hinweis beim Umschalten der Untertitel</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>Beim schnellen Umschalten der Untertitel kurz einen Hinweis anzeigen.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>Untertitel: Aus</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>Untertitel: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>Keine Untertitel verfügbar</translation>
+    </message>
 </context>
 </TS>
