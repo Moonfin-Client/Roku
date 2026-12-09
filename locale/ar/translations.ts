@@ -2738,5 +2738,9 @@
         <source>Date Added (Oldest First)</source>
         <translation>تاريخ الإضافة (الأقدم أولاً)</translation>
     </message>
+    <message>
+        <source>Issues</source>
+        <translation>المشكلات</translation>
+    </message>
 </context>
 </TS>
