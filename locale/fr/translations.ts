@@ -8641,5 +8641,9 @@
         <source>Date Added (Oldest First)</source>
         <translation>Date d&apos;ajout (les plus anciens d&apos;abord)</translation>
     </message>
+    <message>
+        <source>Issues</source>
+        <translation>Problèmes</translation>
+    </message>
 </context>
 </TS>
