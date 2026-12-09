@@ -31,6 +31,7 @@ import "pkg:/source/utils/watchPartyPick.bs"
 '   sub setToggleButtonLabel(buttonId as string, label as string, isActive as boolean)
 '   sub handleScreenButtonAction(action as string)
 '   sub highlightButton(index as integer)
+'   sub unhighlightAllButtons()
 '   sub updatePlayedIndicator()
 '
 ' A screen that folds buttons behind More Actions also keeps m.overflowMenu, a
@@ -246,6 +247,40 @@ sub focusButton(index as integer)
     setLastFocus(m.buttonGroups[index])
 end sub
 
+' After the row is rebuilt: a remote resting elsewhere on the page (the episode list) stays there,
+' one that was on a button goes back to it, and otherwise the first button takes focus
+sub refocusButtonRow(event as object)
+    ' Only the last rebuild's timer decides
+    if not event.getRoSGNode().isSameNode(m.focusTimer) then return
+    m.focusTimer = invalid
+    keep = m.keepButtonId
+    m.keepButtonId = ""
+    ' A page under another one, or a remote resting elsewhere on the page, stays put. The row was
+    ' laid out around a focused button, so it closes up
+    if not m.top.visible or focusRestsOffButtonRow()
+        unhighlightAllButtons()
+        return
+    end if
+    if isValidAndNotEmpty(keep)
+        for i = 0 to m.buttonGroups.count() - 1
+            if m.buttonGroups[i].id = keep
+                focusButton(i)
+                return
+            end if
+        end for
+    end if
+    focusFirstButton()
+    ' Back from a page opened next returns to this button, not the one the rebuild removed
+    if m.buttonGroups.count() > 0 and m.buttonGroups[0].isInFocusChain()
+        m.top.lastFocus = m.buttonGroups[0]
+        setLastFocus(m.buttonGroups[0])
+    end if
+end sub
+
+function focusRestsOffButtonRow() as boolean
+    return m.top.isInFocusChain() and not m.top.hasFocus() and isValid(m.buttonRow) and not m.buttonRow.isInFocusChain()
+end function
+
 sub focusFirstButton()
     if m.buttonGroups.count() > 0
         m.buttonGroups[0].setFocus(true)
@@ -312,6 +347,14 @@ function itemContentIsNew() as boolean
 end function
 
 sub updateButtonVisibility(itemData as object)
+    ' A row rebuilt while the remote is on it (Resume coming or going) goes back to the same button
+    ' A second rebuild before the first one's refocus finds the row without focus, so it keeps the
+    ' button the first one saw
+    if isValid(m.buttonRow) and m.buttonRow.isInFocusChain() and m.currentButtonIndex >= 0 and m.currentButtonIndex < m.buttonGroups.count()
+        m.keepButtonId = m.buttonGroups[m.currentButtonIndex].id
+    else if not isValid(m.focusTimer)
+        m.keepButtonId = ""
+    end if
     clearButtonRow()
 
     addButtons(itemData)
@@ -322,7 +365,7 @@ sub updateButtonVisibility(itemData as object)
         timer = CreateObject("roSGNode", "Timer")
         timer.duration = 0.05
         timer.repeat = false
-        timer.observeField("fire", "focusFirstButton")
+        timer.observeField("fire", "refocusButtonRow")
         timer.control = "start"
         m.focusTimer = timer
     end if
@@ -813,14 +856,33 @@ end sub
 
 ' A change made somewhere else to the item on this screen puts its buttons and badges in step
 sub userDataApplied(changes as object)
+    episodesChanged = patchEpisodeNodes(changes, true)
+    if episodesChanged then redrawEpisodes()
+    applyOwnUserData(changes)
+
+    ' Marking a season or show reaches its episodes on the server only, and an episode marked on a
+    ' season page moves the season's Resume, so those are asked for again. A page under another one
+    ' asks when it's shown again
+    if not m.top.visible then return
+    ownPatch = changes[toString(chainLookupReturn(m.top.itemContent, "id", ""))]
+    ' The page's own Watched button already wrote Played, so its echo may change nothing here
+    played = isValid(ownPatch) and isValid(ownPatch.LookupCI("Played"))
+    if (played and (isSeason() or isSeries())) or (episodesChanged and isSeason())
+        refreshEpisodeUserData()
+    end if
+end sub
+
+' Lays a change meant for the page's own item over it and its buttons, and says whether it took
+function applyOwnUserData(changes as object) as boolean
     itemContent = m.top.itemContent
-    if not isValid(itemContent) or not userDataSync.ApplyToNode(itemContent, changes) then return
+    if not isValid(itemContent) or not userDataSync.ApplyToNode(itemContent, changes) then return false
 
     json = itemContent.json
     updatePlayedIndicator()
     showWatchedState(chainLookupReturn(json, "UserData.Played", false) = true)
     showFavoriteState(chainLookupReturn(json, "UserData.IsFavorite", false) = true)
-end sub
+    return true
+end function
 
 sub showWatchedState(played as boolean)
     label = tr("Unwatched")

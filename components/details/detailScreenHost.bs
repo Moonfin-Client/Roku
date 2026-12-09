@@ -1,7 +1,9 @@
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/userDataSync.bs"
 
 import "pkg:/source/enums/PlaybackMethod.bs"
 import "pkg:/source/enums/String.bs"
+import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/enums/ViewLoadStatus.bs"
 
 ' Item type checks, page scrolling and the small field observers, shared by the
@@ -16,6 +18,8 @@ import "pkg:/source/enums/ViewLoadStatus.bs"
 '   sub layoutContainer()
 '   sub updateButtonVisibility(itemData as object)
 '   sub focusFirstVisibleButton()
+'   function episodeNodeLists() as object   the arrays of episode nodes the screen draws cards from
+'   sub redrawEpisodes()                    draws those cards again after their UserData changed
 
 function isEpisode() as boolean
     return LCase(m.top.itemType) = "episode"
@@ -131,6 +135,7 @@ sub OnScreenShown(_isReturning = false as boolean)
     end if
 
     m.loadStatus = ViewLoadStatus.RELOAD
+    refreshEpisodeUserData()
 
     if isEpisode()
         m.top.refreshEpisodeDetailsData = not m.top.refreshEpisodeDetailsData
@@ -140,6 +145,106 @@ sub OnScreenShown(_isReturning = false as boolean)
         m.top.refreshMovieDetailsData = not m.top.refreshMovieDetailsData
     end if
 end sub
+
+function isSeason() as boolean
+    return LCase(m.top.itemType) = "season"
+end function
+
+' Episodes watched or started since the page was built (in the player, on their own page, or a
+' whole season marked) leave its cards and Resume behind. Only their UserData is asked for again,
+' off the render thread, and the cards are drawn again only when something changed
+sub refreshEpisodeUserData()
+    itemData = chainLookupReturn(m.top.itemContent, "json", invalid)
+    if type(itemData) <> "roAssociativeArray" then return
+
+    seasonId = ""
+    if isSeason()
+        seriesId = toString(itemData.LookupCI("SeriesId"))
+        seasonId = toString(itemData.LookupCI("Id"))
+    else if isSeries()
+        seriesId = toString(itemData.LookupCI("Id"))
+    else if isEpisode()
+        seriesId = toString(itemData.LookupCI("SeriesId"))
+    else
+        return
+    end if
+    if seriesId = "" then return
+    ' A season always asks, for its Resume and its own state. Elsewhere only a page showing episodes
+    ' asks, and only for their season when they all sit in one (an episode's own season rows)
+    forSeasonPage = seasonId <> ""
+    if not forSeasonPage
+        seasonId = heldSeasonId()
+        if not isValid(seasonId) then return
+    end if
+
+    if isValid(m.episodeUserDataTask)
+        m.episodeUserDataTask.unobserveField("changes")
+        m.episodeUserDataTask.control = TaskControl.STOP
+    end if
+    task = CreateObject("roSGNode", "EpisodeUserDataTask")
+    task.seriesId = seriesId
+    task.seasonId = seasonId
+    task.forSeasonPage = forSeasonPage
+    task.pageItemId = toString(itemData.LookupCI("Id"))
+    setTaskServerFromItem(task, itemData)
+    task.observeField("changes", "onEpisodeUserDataLoaded")
+    task.control = TaskControl.RUN
+    m.episodeUserDataTask = task
+end sub
+
+' The one season every episode the page holds belongs to, "" when they span several, or invalid when
+' the page holds none
+function heldSeasonId() as dynamic
+    found = invalid
+    for each list in episodeNodeLists()
+        if not isValid(list) then continue for
+        for each node in list
+            if not isValid(node) or not node.hasField("seasonID") then return ""
+            id = toString(node.seasonID)
+            if id = "" or (isValid(found) and id <> found) then return ""
+            found = id
+        end for
+    end for
+    return found
+end function
+
+sub onEpisodeUserDataLoaded(event as object)
+    task = event.getRoSGNode()
+    if not isValid(task) or not task.isSameNode(m.episodeUserDataTask) then return
+    task.unobserveField("changes")
+    m.episodeUserDataTask = invalid
+    changes = event.getData()
+    if not isValidAndNotEmpty(changes) then return
+    if not isStringEqual(task.pageItemId, chainLookupReturn(m.top.itemContent, "id", "")) then return
+    ' A page under another one asks again when it's shown
+    if not m.top.visible then return
+
+    ' The screen's own copies first: a list holding the same node would otherwise take the change
+    ' and leave nothing to tell the cards to draw again
+    if patchEpisodeNodes(changes, false) then redrawEpisodes()
+    userDataSync.ApplyToLists(m.top, changes)
+    applyOwnUserData(changes)
+    if task.forSeasonPage then m.top.displayResumeButton = task.hasResume
+end sub
+
+' Lays the changes over the episodes the screen draws from. Says whether the cards need drawing
+' again: a change that took, or with matchIsEnough, any episode the changes name (a list may
+' already have laid that change over the same node)
+function patchEpisodeNodes(changes as object, matchIsEnough as boolean) as boolean
+    redraw = false
+    for each list in episodeNodeLists()
+        if not isValid(list) then continue for
+        for each node in list
+            if not isValid(node) then continue for
+            if userDataSync.ApplyToNode(node, changes)
+                redraw = true
+            else if matchIsEnough and isValid(changes[chainLookupReturn(node, "id", "")])
+                redraw = true
+            end if
+        end for
+    end for
+    return redraw
+end function
 
 ' A track pick can leave playback forced to transcode. Putting it back builds and posts the whole
 ' device profile, so that only happens when something forced it.

@@ -1,0 +1,97 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/sdk.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/rewatch.bs"
+
+' Coming back to a page that lists episodes, only their watched state and progress are asked for
+' again, off the render thread, so the page can lay them over the cards it already has rather
+' than build itself again
+sub init()
+    m.top.functionName = "loadEpisodeUserData"
+end sub
+
+sub loadEpisodeUserData()
+    changes = {}
+    remote = isValidAndNotEmpty(m.top.serverUrl)
+    ' No fields, no images: the cards only need the UserData every episode carries
+    params = {
+        "UserId": remote ? m.top.serverUserId : m.global.session.user.id,
+        "EnableImages": false,
+        "EnableUserData": true
+    }
+    isSeason = m.top.forSeasonPage
+    if isValidAndNotEmpty(m.top.seasonId) then params.seasonId = m.top.seasonId
+
+    ' Back from the player, its stop report can still be on its way, and asking first reads the old
+    ' position and misses a finished episode
+    report = m.global.playstateTask
+    waited = 0
+    while isValid(report) and report.state = "run" and waited < 3000
+        sleep(100)
+        waited += 100
+    end while
+
+    if remote
+        data = getJson(APIRequestForServer(m.top.serverUrl, m.top.serverUserId, m.top.serverAuthToken, `Shows/${m.top.seriesId}/Episodes`, params))
+    else
+        data = api.shows.GetEpisodes(m.top.seriesId, params)
+    end if
+    if not isChainValid(data, "Items")
+        m.top.changes = changes
+        return
+    end if
+
+    ' Resume shows for an episode in progress, or for a season started but not finished
+    now = CreateObject("roDateTime").ToISOString()
+    anyInProgress = false
+    anyPlayed = false
+    anyUnplayed = false
+    unplayedCount = 0
+    seasonEpisodes = 0
+    for each item in data.Items
+        id = toString(item.LookupCI("Id"))
+        if id = "" then continue for
+        userData = item.LookupCI("UserData")
+        if type(userData) <> "roAssociativeArray" then userData = {}
+        played = userData.LookupCI("Played") = true
+        ticks = userData.LookupCI("PlaybackPositionTicks")
+        if not isValid(ticks) then ticks = 0
+        percentage = userData.LookupCI("PlayedPercentage")
+        if isValid(percentage) and percentage <= 0 then percentage = invalid
+        ' An empty value takes the old one away, so a finished episode loses its bar
+        changes[id] = {
+            "Played": played,
+            "PlaybackPositionTicks": ticks,
+            "PlayedPercentage": percentage,
+            "IsFavorite": userData.LookupCI("IsFavorite") = true
+        }
+
+        if not isSeason then continue for
+        ' An episode the library lacks counts as missing unless it has yet to air
+        virtual = isStringEqual(item.LookupCI("LocationType"), "Virtual")
+        premiere = toString(item.LookupCI("PremiereDate"))
+        missing = virtual and not (premiere <> "" and premiere > now)
+        if not missing
+            if rewatch.HasResumePosition(item) then anyInProgress = true
+            if played
+                anyPlayed = true
+            else
+                anyUnplayed = true
+            end if
+        end if
+        ' The season's own state, as the server keeps it, counts only its library episodes, not
+        ' unaired ones or specials shown inside it
+        if not virtual and isStringEqual(item.LookupCI("SeasonId"), m.top.seasonId)
+            seasonEpisodes++
+            if not played then unplayedCount++
+        end if
+    end for
+
+    ' The season's own watched state follows its episodes, so it needs no request of its own
+    if isSeason and seasonEpisodes > 0
+        changes[m.top.seasonId] = { "Played": unplayedCount = 0, "UnplayedItemCount": unplayedCount }
+    end if
+
+    if isSeason then m.top.hasResume = anyInProgress or (anyPlayed and anyUnplayed)
+    m.top.changes = changes
+end sub
