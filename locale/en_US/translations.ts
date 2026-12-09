@@ -11618,6 +11618,10 @@
         <translation>Display the original title on detail pages when it differs from the localized title</translation>
     </message>
     <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Display the original title on library items when it differs from the localized title</translation>
+    </message>
+    <message>
         <source>Show as Sub-Title</source>
         <extracomment>Show Original Title option that puts the original title on a smaller line under the title</extracomment>
         <translation>Show as Sub-Title</translation>
