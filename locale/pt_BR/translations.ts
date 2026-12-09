@@ -6827,5 +6827,17 @@
         <source>Try Again</source>
         <translation>Tente novamente</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 segundos</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Data de adição (mais recentes primeiro)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Data de adição (mais antigas primeiro)</translation>
+    </message>
 </context>
 </TS>
