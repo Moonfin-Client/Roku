@@ -10772,5 +10772,195 @@
         <source>Keep it under ^0 characters.</source>
         <translation>Bleib unter ^0 Zeichen.</translation>
     </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>Bewertungsschritte</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>Ganz (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>Halb (0,5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>Viertel (0,25)</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Den Originaltitel bei Bibliothekselementen anzeigen, wenn er vom lokalisierten Titel abweicht</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 Sekunden</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Hintergründe zufällig anzeigen</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Hintergründe in der Reihenfolge des Servers oder zufällig anzeigen</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Anzeigedauer der Hintergründe</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Standard der Quelle</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Hinzugefügt am (neueste zuerst)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Hinzugefügt am (älteste zuerst)</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Erscheinungsdatum (neueste zuerst)</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Erscheinungsdatum (älteste zuerst)</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>Untertitel per Tastendruck</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>Hinweis beim Umschalten der Untertitel</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>Beim schnellen Umschalten der Untertitel kurz einen Hinweis anzeigen.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>Untertitel: Aus</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>Untertitel: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>Keine Untertitel verfügbar</translation>
+    </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Reihenfolge, in der die ausgewählten Folien der Medienleiste angezeigt werden.</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>Drücke bei ausgeblendeter Steuerung nach oben, um Untertitel ein- und auszuschalten. Über die Player-Steuerung wählst du eine Spur aus.</translation>
+    </message>
+    <message>
+        <source>New Episode</source>
+        <translation>Neue Episode</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Probleme</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <translation>Verworfen</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <translation>Meldung zurückziehen</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <translation>Allen antworten, die dies gemeldet haben</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <translation>Das Problem konnte nicht aktualisiert werden. Versuche es erneut.</translation>
+        <source>Sync to audio</source>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>Warten auf den Server</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>Der Server analysiert das Audio und verschiebt die Untertitel passend dazu. Bei einem langen Video kann das einige Minuten dauern.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Synchronisieren</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Timing zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Audio wird analysiert</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Untertitel werden abgeglichen</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>Synchronisiert ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>Die Untertitel passen bereits zum Audio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>Diese Untertitel passen nicht zum Audio. Sie sind wahrscheinlich für ein anderes Release.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Ursprüngliches Timing wiederhergestellt.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>Der Server kann das Audio dieses Videos nicht lesen.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>Der Server kann Untertitel gerade nicht synchronisieren. Versuche es später erneut.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>Die Untertitel wurden während der Synchronisierung geändert. Versuche es erneut.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>Die Untertitel konnten nicht synchronisiert werden.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>Der Server synchronisiert noch. Das neue Timing ist beim nächsten Laden der Untertitel zu sehen.</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>Dieses Konto kann keine Untertitel synchronisieren.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>Die Untertitel-Synchronisierung des Servers ist nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Ursprüngliches Timing</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>Aktuelles Timing: {timing}</translation>
+    </message>
 </context>
 </TS>

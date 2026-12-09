@@ -7057,5 +7057,89 @@
         <source>Couldn&apos;t report this issue. Try again.</source>
         <translation>Bu sorun bildirilemedi. Tekrar deneyin.</translation>
     </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>Puanlama Aralıkları</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>Tam (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>Yarım (0,5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>Çeyrek (0,25)</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Yerelleştirilmiş başlıktan farklıysa kütüphane öğelerinde orijinal başlığı göster</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 saniye</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Arka Planları Karıştır</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Arka planları sunucu sırasıyla veya rastgele sırayla göster</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Arka Plan Süresi</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Kaynak Varsayılanı</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Ekleme Tarihi (Önce En Yeni)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Ekleme Tarihi (Önce En Eski)</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Yayın Tarihi (Önce En Yeni)</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Yayın Tarihi (Önce En Eski)</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>Hızlı Altyazı Aç/Kapat</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>Altyazı Aç/Kapat Bildirimi</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>Altyazılar hızlıca açılıp kapatılırken kısa bir bildirim göster.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>Altyazı: Kapalı</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>Altyazı: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>Kullanılabilir altyazı yok</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Sorunlar</translation>
+    </message>
 </context>
 </TS>

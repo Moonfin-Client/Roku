@@ -10265,5 +10265,89 @@
         <source>Couldn&apos;t report this issue. Try again.</source>
         <translation>Det gick inte att rapportera problemet. Försök igen.</translation>
     </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>Betygsintervall</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>Hela poäng (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>Halva poäng (0,5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>Kvartspoäng (0,25)</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Visa originaltiteln på biblioteksobjekten när den skiljer sig från den lokaliserade titeln</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 sekunder</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Blanda bakgrundsbilder</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Visa bakgrunder i serverordning eller slumpmässig ordning</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Visningstid per bakgrundsbild</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Källans standardordning</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Datum tillagt (nyast först)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Datum tillagt (äldst först)</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Utgivningsdatum (nyaste först)</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Utgivningsdatum (äldsta först)</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>Snabbväxling av undertexter</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>Meddelande om att visa eller dölja undertexter</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>Visa ett kort meddelande när undertexterna snabbt slås på eller av.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>Undertexter: Avstängda</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>Undertexter: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>Det finns inga undertexter tillgängliga</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Problem</translation>
+    </message>
 </context>
 </TS>
