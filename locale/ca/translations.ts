@@ -10518,5 +10518,85 @@
         <source>Keep it under ^0 characters.</source>
         <translation>Ha de tenir menys de ^0 caràcters.</translation>
     </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>Intervals de valoració</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>Enter (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>Mig (0,5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>Quart (0,25)</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Mostra el títol original als elements de la biblioteca quan és diferent del títol localitzat</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 segons</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Telons de fons en ordre aleatori</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Mostra els telons de fons en l&apos;ordre del servidor o en ordre aleatori</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Durada del teló de fons</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Per defecte de la font</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Data d&apos;addició (més recents primer)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Data d&apos;addició (més antigues primer)</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Data de llançament (més recents primer)</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Data de llançament (més antigues primer)</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>Commutació ràpida de subtítols</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>Notificació de commutació de subtítols</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>Mostra una notificació breu en commutar ràpidament els subtítols.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>Subtítols: desactivats</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>Subtítols: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>No hi ha subtítols disponibles</translation>
+    </message>
 </context>
 </TS>
