@@ -138,7 +138,7 @@ const selections = {
     'components/captionTask.bs': ['trackAddress'],
     'components/ItemGrid/LoadVideoContentTask.bs': ['playbackResourceURL', 'resolvePlaybackURL', 'playbackPort', 'normalizedPlaybackPort', 'playbackUsesServerAuth', 'isHTTPStream', 'getTranscodeReasons', 'addVideoContentURL', 'addSourceCodecs', 'shouldBurnInSubtitle', 'transcodeCopiesVideo', 'audioPlaysDirect', 'containersOverlap', 'liveDirectStreamFormat'],
     'components/ItemGrid/LoadItemsTask2.bs': ['getTargetImageURL', 'getTargetServerUrl', 'isUsingRemoteServer'],
-    'source/api/userauth.bs': ['passwordLoginRequest', 'validPasswordLogin', 'passwordLoginError', 'signInRefusedMessage', 'AuthenticateViaQuickConnect'],
+    'source/api/userauth.bs': ['passwordLoginRequest', 'validPasswordLogin', 'passwordLoginError', 'signInRefusedMessage', 'AuthenticateViaQuickConnect', 'sessionLoginOf'],
     'source/utils/config.bs': ['current_user_id', 'get_user_setting', 'settingOr', 'getSavedUsers', 'savedUserFirst', 'findConfigTreeKey'],
     'source/utils/misc.bs': ['normalizeDetailScreenStyleToken', 'coreFocusColor', 'focusColorIn', 'formatSceneGraphColor', 'normalizeSceneGraphColorString', 'sessionNow', 'storeSession', 'serverIdentityNow', 'reusableOnTask', 'onTaskThread', 'startupPrefetchAnswer', 'isLocalhost', 'isSupportedMediaServer', 'isSiloSystemInfo', 'urlCandidates', 'isValid', 'isAllValid', 'isStringEqual', 'isChainValid', 'chainLookupReturn', 'chainLookup', 'isValidAndNotEmpty', 'serverVersionMeetsMinimumRequirements', 'playlistRenumbersAfterDelete', 'toString', 'isSeerrFilterRow', 'getHomeBackdropBlurAmount', 'getHomeBackdropStyle', 'inArray', 'guidKey', 'isString', 'toBoolean', 'leftPad', 'secondsToHuman', 'isServerDate', 'releaseDay', 'ratingIntervalsFor', 'stableSorted', 'arrangeByStoredOrder', 'collectionPlaylist', 'collectionGroups', 'collectionLabel', 'nearsCollectionEnd', 'collectionPeople', 'shuffleArray'],
     'source/ShowScenes.bs': ['ServerVersionCheck', 'startDetailExtras', 'isSeerrCastMember'],
@@ -574,6 +574,11 @@ assert.match(await readFile('components/video/VideoPlayerView.bs', 'utf8'), /sen
 
 const signOut = (await readFile('source/api/userauth.bs', 'utf8')).match(/sub SignOut\([^]*?end sub/)[0];
 assert.match(signOut, /m\.global\.removeField\("collectionOwners"\)/, 'Signing out drops the collections the last account was told about');
+assert.match(showScenes.match(/sub DeleteFromServerList\([^]*?end sub/)[0], /ForgetServerLogins\(urlToDelete\)[^]*?registry_delete\(serverIdentityKey\(urlToDelete\), "ServerTypes"\)/, 'Removing a server ends its logins before its type, which their sign-out headers need, is forgotten');
+assert.match((await readFile('source/api/userauth.bs', 'utf8')).match(/sub DeleteUserRegistrySection\([^]*?end sub/)[0], /login = sessionLoginOf\(userId\)\s+endSiloLoginIfLast\(userId\)[^]*?m\.pendingEndLogins\.push\(login\)/, 'A Jellyfin or Emby user who signs out is signed out on the server too');
+assert.match(signOut, /session\.user\.Logout\(\)[^]*?endLoginsInBackground\(m\.pendingEndLogins\)/, 'A sign out ends the login on the server once the app is through with it');
+assert.match(await readFile('components/tasks/EndLoginsTask.bs', 'utf8'), /\.status <> 401 or login\.refresh = "" then return\n[^]*?\/api\/v2\/auth\/refresh/, 'A removed Silo login whose access token expired is renewed once to end it');
+assert.match(showScenes.match(/sub DeleteFromServerList\([^]*?end sub/)[0], /plexMachineId = plexServers\.MachineIdAt\(urlToDelete\)\n\s+if plexMachineId <> "" then registry_delete\(plexMachineId, PLEX_SERVERS_SECTION\)/, 'A removed Plex server loses its saved addresses, so discovery offers it again');
 const handlers = await readFile('source/MainEventHandlers.bs', 'utf8');
 assert.equal(handlers.match(/isLiveTvChannel\((selectedItemType|node\.type)\)/g).length, 3, 'Quick play and both selection paths tune either channel type');
 assert.match(await readFile('components/home/HomeRows.bs', 'utf8'), /tr\("Since you watched %1"\)\.Replace\("%1", seedName\)/, 'The Since you watched title is translated whole, so a language can put the title where it reads right');

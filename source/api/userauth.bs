@@ -151,6 +151,10 @@ sub SignOut(deleteSavedEntry = true as boolean)
     m.global.sceneManager.currentUser = ""
     group = m.global.sceneManager.callFunc("getActiveScene")
     if isValid(group) then group.optionsAvailable = false
+
+    ' Ends the logins DeleteUserRegistrySection queued, once the SyncPlay leave above has gone out
+    if isValid(m.pendingEndLogins) then endLoginsInBackground(m.pendingEndLogins)
+    m.pendingEndLogins = invalid
 end sub
 
 ' Signing out of a server lets go of a playback control lane on it, while another server's title
@@ -177,9 +181,19 @@ end sub
 
 ' Each signed in user gets its own registry section keyed by their id
 sub DeleteUserRegistrySection(userId as string)
+    ' Jellyfin and Emby keep a token valid until it's signed out on the server
+    login = sessionLoginOf(userId)
     endSiloLoginIfLast(userId)
     serverUrl = registry_read("serverUrl", userId)
     forgetServerIdentity(serverUrl, userId)
+    deleteUserEntry(userId)
+    if isValid(login)
+        if not isValid(m.pendingEndLogins) then m.pendingEndLogins = []
+        m.pendingEndLogins.push(login)
+    end if
+end sub
+
+sub deleteUserEntry(userId as string)
     registry_delete("token", userId)
     registry_delete("username", userId)
     registry_delete("serverId", userId)
@@ -260,6 +274,75 @@ sub ForgetSavedUser(userId as string)
     set_setting("available_users", FormatJson(remaining))
 end sub
 
+' Forgets a removed server's saved users and ends their logins on the server in the background. Runs
+' before the server's type is forgotten, which the Jellyfin and Emby sign-out headers depend on
+sub ForgetServerLogins(url as string)
+    key = serverIdentityKey(url)
+    if key = "" then return
+    logins = []
+    remaining = []
+    activeUser = get_setting("active_user") ?? ""
+    for each user in AvailableUsers()
+        savedUrl = registry_read("serverUrl", user.id)
+        if not isValidAndNotEmpty(savedUrl) then savedUrl = user.server ?? ""
+        if serverIdentityKey(savedUrl) = key
+            login = sessionLoginOf(user.id)
+            if isValid(login) then logins.push(login)
+            silo.ForgetProfile(user.id)
+            deleteUserEntry(user.id)
+            if user.id = activeUser then unset_setting("active_user")
+        else
+            remaining.push(user)
+        end if
+    end for
+    set_setting("available_users", FormatJson(remaining))
+
+    ' A Silo account's profiles share one login, so it's ended once per account
+    siloKey = silo.ServerKey(url)
+    for each sessionKey in CreateObject("roRegistrySection", silo.SESSIONS_SECTION).GetKeyList()
+        if sessionKey.Left(siloKey.Len() + 1) = siloKey + "|"
+            account = sessionKey.Mid(siloKey.Len() + 1)
+            tokens = silo.LoadTokens(siloKey, account)
+            if isValid(tokens) then logins.push({ kind: "silo", server: siloKey, access: tokens.access, refresh: tokens.refresh ?? "" })
+            silo.CloseSession(siloKey, account)
+        end if
+    end for
+    endLoginsInBackground(logins)
+end sub
+
+' A saved Jellyfin or Emby user's login, invalid for Silo, which ends its logins per account, and
+' Plex, which has no sign-out on the server
+function sessionLoginOf(userId as string) as dynamic
+    if isValid(silo.ProfileEntry(userId)) then return invalid
+    ' The session holds the signed-in user's live token, and a sign-in that wasn't saved can leave an
+    ' older one in the registry
+    active = activeServerContext()
+    if isValid(active) and active.userId = userId
+        token = active.authToken
+        serverUrl = active.serverUrl
+    else
+        token = registry_read("token", userId)
+        serverUrl = registry_read("serverUrl", userId)
+    end if
+    if not isValidAndNotEmpty(token) or not isValidAndNotEmpty(serverUrl) then return invalid
+    if isSiloServer(serverUrl) or isPlexServer(serverUrl) then return invalid
+    return { kind: "session", server: serverUrl, authorization: buildAuthHeaderForServer({ serverUrl: serverUrl, userId: userId, authToken: token }) }
+end function
+
+' The task is kept until it finishes so it isn't let go of part way
+sub endLoginsInBackground(logins as object)
+    if logins.Count() = 0 then return
+    running = []
+    for each task in m.endLoginTasks ?? []
+        if task.state <> "done" and task.state <> "stop" then running.push(task)
+    end for
+    task = CreateObject("roSGNode", "EndLoginsTask")
+    task.logins = logins
+    task.control = "RUN"
+    running.push(task)
+    m.endLoginTasks = running
+end sub
+
 sub SignOutAllUsers()
     for each user in AvailableUsers()
         DeleteUserRegistrySection(user.id)
@@ -271,6 +354,7 @@ end sub
 
 function AvailableUsers()
     users = parseJson(get_setting("available_users", "[]"))
+    if type(users) <> "roArray" then return []
     return users
 end function
 
