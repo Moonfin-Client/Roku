@@ -4995,5 +4995,9 @@
         <source>Date Added (Oldest First)</source>
         <translation>Date Added (Oldest First)</translation>
     </message>
+    <message>
+        <source>Issues</source>
+        <translation>Issues</translation>
+    </message>
 </context>
 </TS>
