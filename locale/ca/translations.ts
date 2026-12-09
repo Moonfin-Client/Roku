@@ -10598,5 +10598,108 @@
         <source>No subtitles available</source>
         <translation>No hi ha subtítols disponibles</translation>
     </message>
+    <message>
+        <source>New Episode</source>
+        <translation>Nou episodi</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Incidències</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <translation>Descartada</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <translation>Retira l&apos;informe</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <translation>Respon a tothom que ho ha informat</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <translation>No s&apos;ha pogut actualitzar aquesta incidència. Torna-ho a provar.</translation>
+        <source>Sync to audio</source>
+        <extracomment>Title of the panel and picker row that lines the subtitles up with the audio</extracomment>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>S&apos;està esperant el servidor</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>El servidor escolta l&apos;àudio i desplaça els subtítols perquè hi coincideixin. En un vídeo llarg, això pot trigar uns minuts.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Sincronitza</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Restableix la temporització</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>S&apos;està escoltant l&apos;àudio</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>S&apos;estan ajustant els subtítols</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>Sincronitzats ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>Els subtítols ja coincideixen amb l&apos;àudio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>Aquests subtítols no coincideixen amb l&apos;àudio. Probablement són d&apos;una altra versió.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>S&apos;ha restaurat la temporització original.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>El servidor no pot llegir l&apos;àudio d&apos;aquest vídeo.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>Ara mateix el servidor no pot sincronitzar els subtítols. Torna-ho a provar més tard.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>Els subtítols han canviat mentre es sincronitzaven. Torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>No s&apos;han pogut sincronitzar els subtítols.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>El servidor encara està sincronitzant. La nova temporització es mostrarà la pròxima vegada que es carreguin els subtítols.</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>Aquest compte no pot sincronitzar subtítols.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>No s&apos;ha pogut connectar amb la sincronització de subtítols del servidor.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Temporització original</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>Temporització actual: {timing}</translation>
+    </message>
 </context>
 </TS>
