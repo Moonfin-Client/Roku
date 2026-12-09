@@ -7276,5 +7276,101 @@
         <source>Date Added (Oldest First)</source>
         <translation>Fecha de adición (más antiguas primero)</translation>
     </message>
+    <message>
+        <source>Early morning sessions</source>
+        <translation>Sesiones a primera hora de la mañana</translation>
+    </message>
+    <message>
+        <source>Default Action</source>
+        <translation>Acción Predeterminada</translation>
+    </message>
+    <message>
+        <source>Diwali</source>
+        <translation>Diwali</translation>
+    </message>
+    <message>
+        <source>Details Screen Backdrop</source>
+        <translation>Detalles de Fondo de pantalla</translation>
+    </message>
+    <message>
+        <source>Display Rewatch Row</source>
+        <translation>Mostrar Fila de Repetición</translation>
+    </message>
+    <message>
+        <source>Display Studio Row</source>
+        <translation>Mostrar Fila de Estudio</translation>
+    </message>
+    <message>
+        <source>Download failed</source>
+        <translation>Descarga Fallida</translation>
+    </message>
+    <message>
+        <source>Directors</source>
+        <translation>Directores</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Fecha de Lanzamiento (del más antiguo al más reciente)</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Problemas</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>Esperando al servidor</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>El servidor escucha el audio y ajusta los subtítulos para que coincidan. En un vídeo largo, esto puede tardar unos minutos.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Sincronizar</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>Sincronizado ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>Los subtítulos ya coinciden con el audio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>Estos subtítulos no coinciden con el audio. Probablemente sean para otro lanzamiento.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>El servidor no puede leer el audio de este vídeo.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>El servidor no puede sincronizar los subtítulos en este momento. Inténtalo de nuevo más tarde.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>Los subtítulos cambiaron durante la sincronización. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>Los subtítulos no se pudieron sincronizar.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>El servidor aún se está sincronizando. La nueva hora indica cuándo se cargarán los subtítulos la próxima vez.</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>Esta cuenta no puede sincronizar los subtítulos.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>No se pudo sincronizar el subtítulo con el servidor.</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>Sincronización actual: {timing}</translation>
+    </message>
 </context>
 </TS>
