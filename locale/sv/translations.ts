@@ -10345,5 +10345,9 @@
         <source>No subtitles available</source>
         <translation>Det finns inga undertexter tillgängliga</translation>
     </message>
+    <message>
+        <source>Issues</source>
+        <translation>Problem</translation>
+    </message>
 </context>
 </TS>
