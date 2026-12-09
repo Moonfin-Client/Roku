@@ -7,6 +7,8 @@ namespace mediaBarNewRelease
     ' aired week by week.
     const SEASON_DROP_EPISODES = 3
     const SECONDS_PER_DAY = 86400
+    ' Streaming services often put an episode out a few days before the air date metadata records
+    const EARLY_RELEASE_DAYS = 7
 
     ' When an episode aired in seconds since the epoch, or 0 when the server sent no date
     function AiredAt(episode as object) as integer
@@ -18,37 +20,22 @@ namespace mediaBarNewRelease
         return date.AsSeconds()
     end function
 
-    ' An episode that's really on the server and aired within the last days. A Virtual episode is
-    ' one the server only knows from metadata.
+    ' An episode that's really on the server and aired within the last days, or is already there up to
+    ' a week before its air date. A Virtual episode is one the server only knows from metadata.
     function IsRecentlyAired(episode as dynamic, now as integer, days as integer) as boolean
         if type(episode) <> "roAssociativeArray" then return false
         if LCase(toString(episode.LookupCI("LocationType"))) = "virtual" then return false
         aired = mediaBarNewRelease.AiredAt(episode)
-        return aired > 0 and aired <= now and aired >= now - days * mediaBarNewRelease.SECONDS_PER_DAY
+        return aired > 0 and aired <= now + mediaBarNewRelease.EARLY_RELEASE_DAYS * mediaBarNewRelease.SECONDS_PER_DAY and aired >= now - days * mediaBarNewRelease.SECONDS_PER_DAY
     end function
 
-    function RecentlyAired(episodes as dynamic, now as integer, days as integer, hideWatched = false as boolean) as object
+    function RecentlyAired(episodes as dynamic, now as integer, days as integer) as object
         result = []
         if type(episodes) <> "roArray" then return result
         for each episode in episodes
-            if mediaBarNewRelease.IsRecentlyAired(episode, now, days) and (not hideWatched or not recentRows.IsWatched(episode)) then result.push(episode)
+            if mediaBarNewRelease.IsRecentlyAired(episode, now, days) then result.push(episode)
         end for
         return result
-    end function
-
-    ' Whether the user has started watching this series: true, false, or invalid when counts are missing.
-    function SeriesStartedOf(item as dynamic) as dynamic
-        if type(item) <> "roAssociativeArray" then return invalid
-        if LCase(toString(item.LookupCI("Type"))) <> "series" then return invalid
-        userData = item.LookupCI("UserData")
-        if type(userData) <> "roAssociativeArray" then return invalid
-        played = userData.LookupCI("Played")
-        if (type(played) = "roBoolean" or type(played) = "Boolean") and played then return true
-        if isValidAndNotEmpty(userData.LookupCI("LastPlayedDate")) then return true
-        total = item.LookupCI("RecursiveItemCount")
-        unplayed = userData.LookupCI("UnplayedItemCount")
-        if recentRows.IsNumber(total) and recentRows.IsNumber(unplayed) then return unplayed < total
-        return invalid
     end function
 
     function SeasonOf(episode as object) as integer
@@ -97,7 +84,7 @@ namespace mediaBarNewRelease
     ' latestSeason holds every episode of the latest season when SeasonToCheck asked for it. A
     ' season whose episodes on the server all came out on one day was released at once. Anything
     ' else is new episodes, a split season's second part too.
-    function ReleaseOf(recent as object, latestSeason as dynamic, seriesMeta = invalid as dynamic) as dynamic
+    function ReleaseOf(recent as object, latestSeason as dynamic) as dynamic
         if recent.count() = 0 then return invalid
 
         if type(latestSeason) = "roArray"
@@ -120,49 +107,35 @@ namespace mediaBarNewRelease
         season = mediaBarNewRelease.HighestSeason(recent)
         latest = invalid
         latestDay = ""
-        latestNum = -1
-        inSeasonCount = 0
-        uniqueNumbers = {}
-        minEpisode = invalid
-        maxEpisode = invalid
+        latestNumber = 0
+        count = 0
+        numbers = {}
+        first = 0
+        last = 0
         for each episode in recent
             if mediaBarNewRelease.SeasonOf(episode) = season
-                inSeasonCount++
+                count++
                 day = mediaBarNewRelease.AirDay(episode)
-                epNum = episode.LookupCI("IndexNumber")
-                hasNum = recentRows.IsNumber(epNum)
-                cmpNum = hasNum ? epNum : 0
-                if hasNum
-                    uniqueNumbers[epNum.toStr()] = true
-                    if minEpisode = invalid or epNum < minEpisode then minEpisode = epNum
-                    if maxEpisode = invalid or epNum > maxEpisode then maxEpisode = epNum
-                end if
-                if latest = invalid or day > latestDay or (day = latestDay and cmpNum >= latestNum)
+                number = episode.LookupCI("IndexNumber") ?? 0
+                ' Servers stamp episodes out the same day with arbitrary times, so those go by their number
+                if latest = invalid or day > latestDay or (day = latestDay and number >= latestNumber)
                     latest = episode
                     latestDay = day
-                    latestNum = cmpNum
+                    latestNumber = number
+                end if
+                if number > 0
+                    numbers[number.toStr()] = true
+                    if first = 0 or number < first then first = number
+                    if number > last then last = number
                 end if
             end if
         end for
-
-        if type(seriesMeta) = "roAssociativeArray"
-            started = seriesMeta.seriesStarted
-            if (type(started) = "roBoolean" or type(started) = "Boolean") and not started
-                totalSeasons = season
-                if recentRows.IsNumber(seriesMeta.seasonCount) and seriesMeta.seasonCount > 0 then totalSeasons = seriesMeta.seasonCount
-                if totalSeasons <= 1 then return { kind: "newSeries", season: season }
-                return { kind: "newEpisodes", season: season, episodeCount: inSeasonCount, seasonCount: totalSeasons }
-            end if
-        end if
-
-        release = { kind: "newEpisodes", season: season, episodeCount: inSeasonCount }
-        lastEpisode = latest.LookupCI("IndexNumber")
-        if recentRows.IsNumber(lastEpisode)
-            release.episode = lastEpisode
-            if uniqueNumbers.count() >= 2 and minEpisode <> invalid and maxEpisode <> invalid and minEpisode < lastEpisode and lastEpisode = maxEpisode and uniqueNumbers.count() = maxEpisode - minEpisode + 1
-                release.firstEpisode = minEpisode
-            end if
-        end if
+        release = { kind: "newEpisodes", season: season, episodeCount: count }
+        number = latest.LookupCI("IndexNumber")
+        if not isValid(number) then return release
+        release.episode = number
+        ' Unbroken numbers that end on the latest episode read as a range
+        if numbers.count() > 1 and number = last and last - first + 1 = numbers.count() then release.firstEpisode = first
         return release
     end function
 
@@ -171,9 +144,7 @@ namespace mediaBarNewRelease
         if kind = "newSeries" then return tr("New Series")
         if kind = "newSeason" then return tr("New Season")
         if kind = "newEpisodes"
-            seasonCount = release.seasonCount ?? 0
-            episodeCount = release.episodeCount ?? 1
-            if seasonCount <= 1 and episodeCount = 1 then return tr("New Episode")
+            if not (release.unstarted ?? false) and (release.episodeCount ?? 0) = 1 then return tr("New Episode")
             return tr("New Episodes")
         end if
         return ""
@@ -182,13 +153,22 @@ namespace mediaBarNewRelease
     function Detail(release as object) as string
         season = (release.season ?? 0).toStr()
         if release.kind <> "newEpisodes" then return Substitute(tr("Season {0}"), season)
-        if recentRows.IsNumber(release.seasonCount) and release.seasonCount > 1
-            return Substitute(tr("{0} Seasons"), release.seasonCount.toStr())
-        end if
-        if recentRows.IsNumber(release.firstEpisode) and recentRows.IsNumber(release.episode) and release.firstEpisode < release.episode
-            return Substitute(tr("S{0}:E{1}–E{2}"), season, release.firstEpisode.toStr(), release.episode.toStr())
-        end if
-        if not recentRows.IsNumber(release.episode) then return ""
-        return Substitute(tr("S{0}:E{1}"), season, release.episode.toStr())
+        if release.unstarted ?? false then return Substitute(tr("{0} Seasons"), season)
+        if not isValid(release.episode) then return ""
+        episode = release.episode.toStr()
+        if isValid(release.firstEpisode) then episode = `${release.firstEpisode.toStr()}–${episode}`
+        return `S${season}:E${episode}`
+    end function
+
+    ' A series the user hasn't started. Without both counts a started series would read as unstarted.
+    function IsUnstarted(series as dynamic) as boolean
+        if type(series) <> "roAssociativeArray" then return false
+        userData = series.LookupCI("UserData")
+        if type(userData) <> "roAssociativeArray" then return false
+        total = series.LookupCI("RecursiveItemCount")
+        unplayed = userData.LookupCI("UnplayedItemCount")
+        if not recentRows.IsNumber(total) or not recentRows.IsNumber(unplayed) or total <= 0 then return false
+        if recentRows.IsWatched(series) or isValid(userData.LookupCI("LastPlayedDate")) then return false
+        return unplayed >= total
     end function
 end namespace

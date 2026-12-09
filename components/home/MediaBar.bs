@@ -6,9 +6,7 @@ import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/galleryGlow.bs"
-import "pkg:/source/utils/mediaBarNewRelease.bs"
 import "pkg:/source/utils/misc.bs"
-import "pkg:/source/utils/parentalControls.bs"
 import "pkg:/source/utils/recentRows.bs"
 import "pkg:/source/utils/themeApply.bs"
 import "pkg:/source/utils/themeChrome.bs"
@@ -673,8 +671,7 @@ sub loadMediaBarItems()
     m.mediaBarTask.excludedGenreIds = settings["ui.home.mediaBarExcludedGenres"] ?? "[]"
     m.mediaBarTask.externalListIds = settings["ui.home.mediaBarExternalLists"] ?? "[]"
     m.mediaBarTask.newReleaseDays = newReleaseDays()
-    m.mediaBarTask.newReleaseBanner = get_user_setting_bool("ui.home.mediaBarNewReleaseBanner", true)
-    m.mediaBarTask.hideWatched = get_user_setting_bool("ui.home.mediaBarHideWatched", false)
+    m.mediaBarTask.hideWatched = get_user_setting_bool(recentRows.HIDE_WATCHED_SETTING, false)
     m.mediaBarTask.observeFieldScoped("mediaBarData", "onMediaBarDataLoaded")
     m.mediaBarTask.control = "RUN"
 end sub
@@ -692,13 +689,9 @@ sub onMediaBarDataLoaded(event as object)
     end if
 
     allItems = isChainValid(data, "items") ? data.items : []
-    loadFailed = (data.failed ?? false) = true
     newSet = isValid(m.newSetTask)
     m.newSetTask = invalid
-    if allItems.count() = 0 and (loadFailed or (newSet and not get_user_setting_bool("ui.home.mediaBarHideWatched", false)))
-        pruneBlockedCachedSlides()
-        return
-    end if
+    if newSet and allItems.count() = 0 then return
 
     m.mediaBarItems = []
     titles = []
@@ -710,33 +703,7 @@ sub onMediaBarDataLoaded(event as object)
     end for
     m.top.titles = titles
     loadNewReleases()
-    renderMediaBarItems()
-end sub
 
-' Re-applies active parental controls to cached slides so a failed reload cannot keep newly blocked titles
-sub pruneBlockedCachedSlides()
-    filter = parentalControls.ActiveFilter()
-    if not filter.active or m.mediaBarItems.count() = 0 then return
-
-    kept = []
-    titles = []
-    for each item in m.mediaBarItems
-        rating = parentalFilter.Normalize(item.rating)
-        blocked = (item.isExternal and rating = "") or parentalFilter.IsBlockedRating(filter, rating)
-        if not blocked
-            kept.push(item)
-            titles.push({ title: item.title, genres: item.genres })
-        end if
-    end for
-    if kept.count() = m.mediaBarItems.count() then return
-
-    stopTrailer()
-    m.mediaBarItems = kept
-    m.top.titles = titles
-    renderMediaBarItems()
-end sub
-
-sub renderMediaBarItems()
     m.top.isEmpty = m.mediaBarItems.count() = 0
     ' A reload starts the new titles from the first
     m.currentIndex = 0
@@ -767,13 +734,6 @@ sub renderMediaBarItems()
             ' Display first item (single backdrop update)
             displayMediaBarItem(0)
         end if
-    else
-        if isValid(m.autoAdvanceTimer) then m.autoAdvanceTimer.control = "stop"
-        m.top.currentBackdrop = ""
-        if isValid(m.featuredRelease) then m.featuredRelease.release = {}
-        if isValid(m.makdRelease) then m.makdRelease.release = {}
-        if isValid(m.bannerRelease) then m.bannerRelease.release = {}
-        if isValid(m.ayaRelease) then m.ayaRelease.release = {}
     end if
 end sub
 
@@ -788,29 +748,23 @@ sub loadNewReleases()
     if not get_user_setting_bool("ui.home.mediaBarNewReleaseBanner", true) then return
 
     seriesIds = []
-    seriesMetaById = {}
     for each item in m.mediaBarItems
-        if isStringEqual(item.itemType ?? "", "Series") and not item.isExternal
-            seriesIds.push(item.id)
-            seriesMetaById[item.id] = { seriesStarted: item.seriesStarted, seasonCount: item.childCount }
-        end if
+        if isStringEqual(item.itemType ?? "", "Series") and not item.isExternal then seriesIds.push(item.id)
     end for
     if seriesIds.count() = 0 then return
 
     m.newReleasesTask = createObject("roSGNode", "MediaBarNewReleasesTask")
     m.newReleasesTask.userId = sessionNow().user.id
     m.newReleasesTask.seriesIds = seriesIds
-    m.newReleasesTask.seriesMetaById = seriesMetaById
     m.newReleasesTask.days = newReleaseDays()
-    m.newReleasesTask.hideWatched = get_user_setting_bool("ui.home.mediaBarHideWatched", false)
+    m.newReleasesTask.hideWatched = get_user_setting_bool(recentRows.HIDE_WATCHED_SETTING, false)
     m.newReleasesTask.observeFieldScoped("releases", "onNewReleasesLoaded")
     m.newReleasesTask.control = "RUN"
 end sub
 
 sub onNewReleasesLoaded(event as object)
-    if not isValid(m.newReleasesTask) or not m.newReleasesTask.isSameNode(event.getRoSGNode()) then return
     releases = event.getData()
-    m.newReleasesTask.unobserveFieldScoped("releases")
+    if isValid(m.newReleasesTask) then m.newReleasesTask.unobserveFieldScoped("releases")
     m.newReleasesTask = invalid
     if not isValid(releases) or releases.count() = 0 then return
 
@@ -872,7 +826,6 @@ function processItem(item as object) as object
         isExternal: isValid(item.external),
         criticRating: item.criticRating,
         childCount: item.childCount,
-        seriesStarted: mediaBarNewRelease.SeriesStartedOf(item),
         runTimeTicks: item.runTimeTicks,
         isFavorite: chainLookupReturn(item, "UserData.IsFavorite", false) = true,
         playbackPositionTicks: chainLookupReturn(item, "UserData.PlaybackPositionTicks", 0)
