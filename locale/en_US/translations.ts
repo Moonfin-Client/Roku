@@ -12121,6 +12121,93 @@
         <source>Couldn&apos;t update this issue. Try again.</source>
         <extracomment>Resolving, reopening or deleting an issue didn&apos;t go through</extracomment>
         <translation>Couldn&apos;t update this issue. Try again.</translation>
+        <source>Sync to audio</source>
+        <extracomment>Title of the panel and picker row that lines the subtitles up with the audio</extracomment>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>Line the subtitles up with the speech</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>Waiting for the server</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <extracomment>A button that lines the subtitles up with the audio</extracomment>
+        <translation>Sync</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Reset timing</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Listening to the audio</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Matching the subtitles</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <extracomment>The subtitles were moved to match the audio, by an offset such as -0.3s</extracomment>
+        <translation>Synced ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>The subtitles already match the audio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don't match the audio. They're probably for another release.</source>
+        <translation>These subtitles don't match the audio. They're probably for another release.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Original timing restored.</translation>
+    </message>
+    <message>
+        <source>The server can't read this video's audio.</source>
+        <translation>The server can't read this video's audio.</translation>
+    </message>
+    <message>
+        <source>The server can't sync subtitles right now. Try again later.</source>
+        <translation>The server can't sync subtitles right now. Try again later.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>The subtitles changed while they were being synced. Try again.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn't be synced.</source>
+        <translation>The subtitles couldn't be synced.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>The server is still syncing. The new timing shows the next time the subtitles load.</translation>
+    </message>
+    <message>
+        <source>This account can't sync subtitles.</source>
+        <translation>This account can't sync subtitles.</translation>
+    </message>
+    <message>
+        <source>Couldn't reach the server's subtitle sync.</source>
+        <translation>Couldn't reach the server's subtitle sync.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <extracomment>The subtitles' timing before any sync</extracomment>
+        <translation>Original timing</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <extracomment>The timing is an offset such as +1.3s, or Original timing</extracomment>
+        <translation>Current timing: {timing}</translation>
     </message>
 </context>
 </TS>
