@@ -10301,5 +10301,103 @@
         <source>No subtitles available</source>
         <translation>No hay subtítulos disponibles</translation>
     </message>
+    <message>
+        <source>New Episode</source>
+        <translation>Nuevo episodio</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Problemas</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <translation>Descartado</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <translation>Retirar reporte</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <translation>Responder a todos los que reportaron esto</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <translation>No se pudo actualizar este problema. Intentá de nuevo.</translation>
+        <source>Sync to audio</source>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>Esperando al servidor</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>El servidor escucha el audio y mueve los subtítulos para que coincidan. En un video largo esto puede tardar unos minutos.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Sincronizar</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Restablecer tiempos</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Escuchando el audio</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Alineando los subtítulos</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>Sincronizado ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>Los subtítulos ya coinciden con el audio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>Estos subtítulos no coinciden con el audio. Probablemente sean de otra versión.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Se restauraron los tiempos originales.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>El servidor no puede leer el audio de este video.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>El servidor no puede sincronizar subtítulos en este momento. Intentá más tarde.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>Los subtítulos cambiaron mientras se sincronizaban. Intentá de nuevo.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>No se pudieron sincronizar los subtítulos.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>El servidor sigue sincronizando. Los nuevos tiempos se verán la próxima vez que carguen los subtítulos.</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>Esta cuenta no puede sincronizar subtítulos.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>No se pudo conectar con la sincronización de subtítulos del servidor.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Tiempos originales</translation>
+    </message>
 </context>
 </TS>
