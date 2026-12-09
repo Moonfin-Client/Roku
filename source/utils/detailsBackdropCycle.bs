@@ -1,0 +1,114 @@
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/multiserver.bs"
+
+' The details and season screens take turns through an item's backdrops. These run in the scope of
+' the screen that imports them, so m is that screen's.
+
+' Each tag's address, on the server the item came from
+function backdropCycleUrls(itemData as object, itemId as string, imageVersion as string, tags as object, params as object) as object
+    serverBaseUrl = invalid
+    if isChainValid(itemData, "_serverUrl")
+        serverBaseUrl = itemData._serverUrl
+        if serverBaseUrl.right(1) = "/" then serverBaseUrl = serverBaseUrl.left(serverBaseUrl.len() - 1)
+    end if
+
+    urls = []
+    for i = 0 to tags.count() - 1
+        version = imageVersion
+        if i > 0 then version = `Backdrop/${i}`
+        tagged = {}
+        tagged.append(params)
+        tagged["Tag"] = tags[i]
+        if isValid(serverBaseUrl)
+            urls.push(buildImageURLForServer(serverBaseUrl, itemId, version, tagged))
+        else
+            urls.push(ImageURL(itemId, version, tagged))
+        end if
+    end for
+    return urls
+end function
+
+' Shows urls on poster, taking turns when there's more than one. The same list again carries on
+' where it was instead of starting over.
+sub startBackdropCycle(poster as object, urls as object)
+    if isValid(m.backdropCycleUrls) and urls.Join(" ") = m.backdropCycleUrls.Join(" ")
+        runBackdropCycle()
+        return
+    end if
+
+    m.backdropCyclePoster = poster
+    m.backdropCycleUrls = urls
+    m.backdropCycleOrder = backdropCycleOrder(urls, "")
+    m.backdropCycleIndex = 0
+    ' Two pictures held at once while they take turns can run out of texture memory, so they're read at 720p
+    cycles = urls.count() > 1
+    poster.loadWidth = cycles ? 1280 : 0
+    poster.loadHeight = cycles ? 720 : 0
+    if urls.count() > 0 then poster.uri = m.backdropCycleOrder[0]
+    runBackdropCycle()
+end sub
+
+' The screen going out of sight stops the turns, and coming back starts them again
+sub pauseBackdropCycle(paused as boolean)
+    m.backdropCyclePaused = paused
+    runBackdropCycle()
+end sub
+
+sub runBackdropCycle()
+    if not isValid(m.backdropCycleUrls) or m.backdropCycleUrls.count() < 2 or m.backdropCyclePaused = true or not m.backdropCyclePoster.visible
+        if isValid(m.backdropCycleTimer) then m.backdropCycleTimer.control = "stop"
+        return
+    end if
+
+    if not isValid(m.backdropCycleTimer)
+        m.backdropCycleTimer = CreateObject("roSGNode", "Timer")
+        m.backdropCycleTimer.repeat = true
+        m.backdropCycleTimer.observeField("fire", "onBackdropCycleTick")
+    end if
+    interval = get_user_setting("ui.itemdetail.backdropIntervalMs")
+    if not inArray(["5000", "10000", "30000"], interval) then interval = "15000"
+    m.backdropCycleTimer.duration = Val(interval) / 1000
+    m.backdropCycleTimer.control = "start"
+end sub
+
+sub onBackdropCycleTick()
+    ' Settings draws over the screen without hiding it, so the turns wait for it to close
+    if not m.backdropCyclePoster.visible or m.global.sceneManager.settingsOpen = true then return
+    m.backdropCycleIndex++
+    if m.backdropCycleIndex >= m.backdropCycleOrder.count()
+        m.backdropCycleOrder = backdropCycleOrder(m.backdropCycleUrls, m.backdropCycleOrder.peek())
+        m.backdropCycleIndex = 0
+    end if
+    ' The next picture loads in a hidden copy of the poster and swaps in once it's ready, so the screen
+    ' never goes blank and one that won't load leaves the last one up
+    if not isValid(m.backdropCycleNext)
+        m.backdropCycleNext = m.backdropCyclePoster.clone(false)
+        m.backdropCycleNext.observeField("loadStatus", "onBackdropCycleLoaded")
+    end if
+    m.backdropCycleNext.uri = m.backdropCycleOrder[m.backdropCycleIndex]
+end sub
+
+sub onBackdropCycleLoaded()
+    upcoming = m.backdropCycleNext
+    if upcoming.loadStatus = "ready" and upcoming.uri = m.backdropCycleOrder[m.backdropCycleIndex] then m.backdropCyclePoster.uri = upcoming.uri
+end sub
+
+' Every picture once per pass, in the server's order or shuffled. The first pass opens on the
+' server's first picture as Details always has, and a later one doesn't open on the one just shown.
+function backdropCycleOrder(urls as object, lastShown as string) as object
+    order = []
+    order.append(urls)
+    if not get_user_setting_bool("ui.itemdetail.backdropShuffle", true) then return order
+    kept = 0
+    if lastShown = "" then kept = 1
+    for i = order.count() - 1 to kept + 1 step -1
+        j = kept + Rnd(i - kept + 1) - 1
+        picked = order[j]
+        order[j] = order[i]
+        order[i] = picked
+    end for
+    if order.count() > 1 and order[0] = lastShown then order.push(order.shift())
+    return order
+end function

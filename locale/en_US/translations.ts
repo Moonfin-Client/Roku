@@ -11982,5 +11982,21 @@
         <extracomment>A report didn&apos;t go through</extracomment>
         <translation>Couldn&apos;t report this issue. Try again.</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 seconds</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Shuffle Backdrops</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Display backdrops in server or randomized order</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Backdrop Duration</translation>
+    </message>
 </context>
 </TS>

@@ -1,6 +1,7 @@
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/utils/calendarEntries.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
+import "pkg:/source/utils/detailsBackdropCycle.bs"
 import "pkg:/source/utils/detailSectionLayout.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
@@ -308,26 +309,28 @@ sub setBackdropImage(itemData as object)
     ' Hidden rather than left empty, since some cards fall back to this picture for their art
     backdropPoster.visible = get_user_setting_bool("ui.itemdetail.showBackdrop", true)
 
-    backdropUrl = backdropImageUrl(itemData, backdropRequestParams({ "maxWidth": 1920, "maxHeight": 1080, "quality": 90 }))
-    if isValid(backdropUrl) then backdropPoster.uri = backdropUrl
+    urls = backdropUrls(itemData, backdropRequestParams({ "maxWidth": 1920, "maxHeight": 1080, "quality": 90 }))
+    ' Quick Look keeps one still picture in its frame
+    if urls.count() > 1 and m.top.subtype() = "QuickLookItemDetails" then urls = [urls[0]]
+    startBackdropCycle(backdropPoster, urls)
 end sub
 
 function backdropImageUrl(itemData as object, params as object) as dynamic
-    ' A Seerr title has no library images, so it carries finished TMDB urls instead
-    if isValidAndNotEmpty(itemData._externalBackdropUrl) then return itemData._externalBackdropUrl
+    return backdropUrls(itemData, params)[0]
+end function
 
-    serverBaseUrl = invalid
-    if isChainValid(itemData, "_serverUrl")
-        serverBaseUrl = itemData._serverUrl
-        if serverBaseUrl.right(1) = "/"
-            serverBaseUrl = serverBaseUrl.left(serverBaseUrl.len() - 1)
-        end if
-    end if
+' Every backdrop of the item or the parent it borrows them from, or the one picture standing in for them
+function backdropUrls(itemData as object, params as object) as object
+    ' A Seerr title has no library images, so it carries finished TMDB urls instead
+    if isValidAndNotEmpty(itemData._externalBackdropUrl) then return [itemData._externalBackdropUrl]
 
     backdropSource = backdropSourceFor(itemData)
-    if not isValid(backdropSource.imageTag) then return invalid
+    if not isValid(backdropSource.imageTag) then return []
 
-    params["Tag"] = backdropSource.imageTag
-    if isValid(serverBaseUrl) then return buildImageURLForServer(serverBaseUrl, backdropSource.backdropItemId, backdropSource.imageVersion, params)
-    return ImageURL(backdropSource.backdropItemId, backdropSource.imageVersion, params)
+    tags = [backdropSource.imageTag]
+    if backdropSource.imageVersion = ImageType.BACKDROP
+        tags = itemData.BackdropImageTags
+        if not isValidAndNotEmpty(tags) then tags = itemData.ParentBackdropImageTags
+    end if
+    return backdropCycleUrls(itemData, backdropSource.backdropItemId, backdropSource.imageVersion, tags, params)
 end function
