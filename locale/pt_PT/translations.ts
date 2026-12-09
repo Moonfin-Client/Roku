@@ -5434,5 +5434,9 @@
         <source>Date Added (Oldest First)</source>
         <translation>Data de adição (mais antigas primeiro)</translation>
     </message>
+    <message>
+        <source>Issues</source>
+        <translation>Problemas</translation>
+    </message>
 </context>
 </TS>
