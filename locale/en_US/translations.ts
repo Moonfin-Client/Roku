@@ -7095,34 +7095,6 @@
         <translation>Details Screen Style</translation>
     </message>
     <message>
-        <source>Rating Intervals</source>
-        <translation>Rating Intervals</translation>
-    </message>
-    <message>
-        <source>Whole stars (0–5)</source>
-        <translation>Whole stars (0–5)</translation>
-    </message>
-    <message>
-        <source>Half stars (0.5 steps)</source>
-        <translation>Half stars (0.5 steps)</translation>
-    </message>
-    <message>
-        <source>Quarter stars (0.25 steps)</source>
-        <translation>Quarter stars (0.25 steps)</translation>
-    </message>
-    <message>
-        <source>Whole numbers (0–10)</source>
-        <translation>Whole numbers (0–10)</translation>
-    </message>
-    <message>
-        <source>Half points (0.5 steps)</source>
-        <translation>Half points (0.5 steps)</translation>
-    </message>
-    <message>
-        <source>Quarter points (0.25 steps)</source>
-        <translation>Quarter points (0.25 steps)</translation>
-    </message>
-    <message>
         <source>Diagnostics &amp; Logging</source>
         <translation>Diagnostics &amp; Logging</translation>
     </message>
@@ -11558,6 +11530,26 @@
         <source>Numeric score out of 10</source>
         <extracomment>Personal Rating Style option</extracomment>
         <translation>Numeric score out of 10</translation>
+    </message>
+    <message>
+        <source>Rating Intervals</source>
+        <extracomment>Details screen setting for how fine a step the Rate button moves in</extracomment>
+        <translation>Rating Intervals</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <extracomment>Rating Intervals option</extracomment>
+        <translation>Whole (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <extracomment>Rating Intervals option</extracomment>
+        <translation>Half (0.5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <extracomment>Rating Intervals option</extracomment>
+        <translation>Quarter (0.25)</translation>
     </message>
     <message>
         <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
