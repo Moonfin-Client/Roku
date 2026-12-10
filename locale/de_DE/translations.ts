@@ -10962,5 +10962,49 @@
         <source>Current timing: {timing}</source>
         <translation>Aktuelles Timing: {timing}</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Benachrichtigungen</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Neue Medien hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Alles, was neu zur Serverbibliothek hinzugefügt wird</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Benachrichtigungen zu neuen Anfragen</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Benachrichtigen, wenn jemand eine Anfrage stellt</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Anfrage-Updates</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Genehmigt, abgelehnt und zur Bibliothek hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Problem-Updates</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Neue Probleme, Antworten und Lösungen</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Testbenachrichtigung senden</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>Testbenachrichtigung konnte nicht gesendet werden</translation>
+    </message>
 </context>
 </TS>
