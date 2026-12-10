@@ -12469,5 +12469,15 @@
         <extracomment>Kids Mode ask that couldn&apos;t be sent</extracomment>
         <translation>The message didn&apos;t go through. Try again.</translation>
     </message>
+    <message>
+        <source>Words on screen</source>
+        <extracomment>Switch in the Kids Mode player that turns subtitles on and off. Written for a young child</extracomment>
+        <translation>Words on screen</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <extracomment>Shown next to the Kids Mode player&apos;s progress bar near the end of an episode or movie. Written for a young child</extracomment>
+        <translation>Almost done!</translation>
+    </message>
 </context>
 </TS>

@@ -24,6 +24,7 @@ import "pkg:/source/utils/diagnostics.bs"
 import "pkg:/source/utils/embyFeatures.bs"
 import "pkg:/source/utils/episodeBrowser.bs"
 import "pkg:/source/utils/heldSeek.bs"
+import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/liveRecovery.bs"
 import "pkg:/source/utils/liveTvGuide.bs"
 import "pkg:/source/utils/liveTvLastChannel.bs"
@@ -223,6 +224,11 @@ sub init()
     m.osdSeekbar = m.osd.findNode("seekbarGroup")
     m.pauseOverlay = m.top.findNode("pauseOverlay")
     m.osd.observeField("action", "onOSDAction")
+    ' Kids Mode keeps this player and swaps its controls for the big kid ones
+    m.kidsMode = kidsMode.Enabled()
+    m.kidsControls = m.osd.findNode("kidsControls")
+    m.kidsTitle = { showName: "", episodeName: "", logo: "" }
+    m.osd.kidsMode = m.kidsMode
     m.clock = m.osd.findNode("clock")
     currentTimeTimer = m.clock.findNode("currentTimeTimer")
     currentTimeTimer.observeField("fire", "setVideoEndingTime")
@@ -1031,6 +1037,30 @@ sub onOSDAction()
         refreshRecordState(true)
         return
     end if
+
+    ' Home leaves the way Back does, and closes the screen itself since no key goes on to the scene
+    if action = "kidshome"
+        hideNextItem()
+        m.bufferCheckTimer.control = "stop"
+        stopAsViewer()
+        m.global.sceneManager.callFunc("popScene")
+        return
+    end if
+
+    if action = "kidswords"
+        toggleKidsWords()
+        return
+    end if
+
+    if action = "kidslanguage"
+        nextKidsLanguage()
+        return
+    end if
+
+    if action = "kidsnext"
+        playNextUpItem()
+        return
+    end if
 end sub
 
 ' A seek button skips by its length, and a live stream only inside its window
@@ -1524,21 +1554,7 @@ sub toggleSubtitlesQuick()
         return
     end if
 
-    ' Only tracks that would show, leaving out the one already up as the second subtitle
-    playable = []
-    for each item in m.top.fullSubtitleData
-        if item.Index <> m.top.secondarySubtitleIndex
-            if item.NeedsReload = true or item.IsEncoded = true
-                playable.push(item)
-            else if item.IsEmbeddedNative = true
-                if embeddedTrackNameFor(item.Index) <> "" then playable.push(item)
-            else if availSubtitleTrackIdx(chainLookupReturn(item, "Track.TrackName", "")) <> SubtitleSelection.NONE
-                playable.push(item)
-            end if
-        end if
-    end for
-
-    pick = trackLabels.QuickSubtitle(playable, m.global.session.user.settings, m.quickSubIndex)
+    pick = trackLabels.QuickSubtitle(playableSubtitles(), m.global.session.user.settings, m.quickSubIndex)
     if not isValid(pick)
         if toast then showRecordToast(tr("No subtitles available"))
         return
@@ -1551,6 +1567,23 @@ sub toggleSubtitlesQuick()
     if label = "" then label = tr("Subtitle")
     showRecordToast(tr("Subtitles: {track}").Replace("{track}", label))
 end sub
+
+' Only tracks that would show, leaving out the one already up as the second subtitle
+function playableSubtitles() as object
+    playable = []
+    for each item in m.top.fullSubtitleData ?? []
+        if item.Index <> m.top.secondarySubtitleIndex
+            if item.NeedsReload = true or item.IsEncoded = true
+                playable.push(item)
+            else if item.IsEmbeddedNative = true
+                if embeddedTrackNameFor(item.Index) <> "" then playable.push(item)
+            else if availSubtitleTrackIdx(chainLookupReturn(item, "Track.TrackName", "")) <> SubtitleSelection.NONE
+                playable.push(item)
+            end if
+        end if
+    end for
+    return playable
+end function
 
 ' Event handler for when audioIndex changes
 sub onAudioIndexChange()
@@ -2256,6 +2289,12 @@ sub onVideoContentLoaded(event as object)
         m.osd.itemSecondaryText = videoContent[0].seriesName ?? string.EMPTY
     end if
 
+    m.kidsTitle = { showName: m.top.content.title, episodeName: "", logo: "" }
+    if m.top.content.contenttype = 4 and isValidAndNotEmpty(videoContent[0].seriesName)
+        m.kidsTitle = { showName: videoContent[0].seriesName, episodeName: m.top.content.title, logo: "" }
+    end if
+    if isValidAndNotEmpty(videoContent[0].logoImage) then m.kidsTitle.logo = videoContent[0].logoImage
+
     ' Attempt to add logo to OSD. A live channel has its badge and name there instead.
     if isValidAndNotEmpty(videoContent[0].logoImage) and not isValid(m.liveChannel)
         m.osd.logoImage = videoContent[0].logoImage
@@ -2445,7 +2484,10 @@ sub onNextEpisodeDataLoaded()
 end sub
 
 sub onSkipSegmentResized()
-    m.skipSegmentButton.translation = [1920 - OVERLAY_EDGE - m.skipSegmentButton.overlayWidth, SKIP_PROMPT_TOP]
+    top = SKIP_PROMPT_TOP
+    ' The kid controls reach higher than the usual ones, so the prompt sits above their panel
+    if m.kidsMode then top = m.kidsControls.panelTop - 24 - m.skipSegmentButton.overlayHeight
+    m.skipSegmentButton.translation = [1920 - OVERLAY_EDGE - m.skipSegmentButton.overlayWidth, top]
 end sub
 
 sub onNextUpResized()
@@ -2992,6 +3034,7 @@ sub onPositionChanged()
     else
         m.osd.progressPercentage = position / duration
     end if
+    if m.kidsMode then drawKidsProgress()
     if isValid(m.liveChannel) then updateLiveWindow()
 
     ' Ensure position text is accurate
@@ -3590,7 +3633,7 @@ function skipSegmentTo(endTicks as dynamic) as boolean
 end function
 
 function pauseDescriptionAvailable() as boolean
-    return m.pauseDescription.overview <> string.EMPTY and get_user_setting_bool("playback.showDescriptionOnPause", false)
+    return not m.kidsMode and m.pauseDescription.overview <> string.EMPTY and get_user_setting_bool("playback.showDescriptionOnPause", false)
 end function
 
 function pauseDescriptionAllowed() as boolean
@@ -3614,6 +3657,7 @@ sub showControlsOn(buttonId as string)
 end sub
 
 sub showOSD(focusTarget = "seekbar" as string)
+    if m.kidsMode then refreshKidsControls()
     m.osd.focusTarget = focusTarget
     m.osd.visible = true
     m.osd.hasFocus = true
@@ -3623,6 +3667,105 @@ sub showOSD(focusTarget = "seekbar" as string)
     ' The controls coming up is the cue that a scrub may follow, so the sheets ahead start loading
     if not m.scrubHold.active then prefetchSheets(mediaPosition() * 1000, true)
     applySkipPrompt()
+end sub
+
+' ------------------------------------------------------------------------------------------------
+' Kids Mode
+' ------------------------------------------------------------------------------------------------
+
+' What the kid controls show, read again each time they come up
+sub refreshKidsControls()
+    spoken = trackLabels.Field(kidsVoice(), "Language")
+    languageName = ""
+    if spoken <> "" and trackLabels.KidsLanguages(m.top.fullAudioData).Count() > 0 then languageName = trackLabels.LanguageOwnName(spoken)
+    wordsOn = m.top.selectedSubtitle >= 0
+    m.kidsControls.state = {
+        showName: m.kidsTitle.showName,
+        episodeName: m.kidsTitle.episodeName,
+        logo: m.kidsTitle.logo,
+        wordsOn: wordsOn,
+        ' Off with nothing to turn on, the switch is left out
+        hasWords: wordsOn or isValid(kidsWords(spoken)),
+        languageName: languageName,
+        upNext: kidsUpNext()
+    }
+end sub
+
+' The audio playing. A load can name no track, and then the server plays the one the file flags.
+function kidsVoice() as dynamic
+    stream = audioStreamAt(m.top.audioIndex)
+    if isValid(stream) then return stream
+    streams = m.top.fullAudioData ?? []
+    for each candidate in streams
+        if candidate.IsDefault = true then return candidate
+    end for
+    if streams.Count() > 0 then return streams[0]
+    return invalid
+end function
+
+function kidsWords(spoken as string) as dynamic
+    return trackLabels.KidsWords(playableSubtitles(), spoken, m.global.session.user.settings, Left(chainLookupReturn(m.global, "device.locale", "en"), 2))
+end function
+
+' The next episode in the queue, which the Up next card plays
+function kidsUpNext() as dynamic
+    if wpActive() then return invalid
+    position = m.global.queueManager.callFunc("getPosition")
+    if position >= m.global.queueManager.callFunc("getCount") - 1 then return invalid
+    upcoming = m.global.queueManager.callFunc("getItemByIndex", position + 1)
+    if not isValid(upcoming) or not isStringEqual(upcoming.lookupCI("Type"), ItemType.EPISODE) then return invalid
+    if isStringEqual(upcoming.lookupCI("id"), m.top.id) then return invalid
+    image = ""
+    primaryTag = chainLookupReturn(upcoming.lookupCI("ImageTags"), ImageType.PRIMARY, invalid)
+    if isValid(primaryTag) then image = ImageURL(upcoming.lookupCI("id"), ImageType.PRIMARY, { "maxWidth": 400, "Tag": primaryTag })
+    return { title: upcoming.lookupCI("name") ?? "", image: image, number: upcoming.lookupCI("IndexNumber") }
+end function
+
+' The star follows a skip's target until playback catches up with it
+sub drawKidsProgress()
+    duration = mediaDuration()
+    if duration <= 0 then return
+    m.kidsControls.progress = (m.pendingSeek ?? mediaPosition()) / duration
+end sub
+
+' The words switch turns subtitles off, or on in a language the home reads
+sub toggleKidsWords()
+    if m.loadInFlight then return
+    if m.top.selectedSubtitle >= 0
+        applySubtitle({ Index: SubtitleSelection.NONE })
+    else
+        words = kidsWords(trackLabels.Field(kidsVoice(), "Language"))
+        if isValid(words) then applySubtitle(words)
+    end if
+    refreshKidsControls()
+end sub
+
+' Each press moves to the next language, and words that are on follow the new voices
+sub nextKidsLanguage()
+    if m.loadInFlight then return
+    choices = trackLabels.KidsLanguages(m.top.fullAudioData)
+    if choices.Count() = 0 then return
+    spoken = trackLabels.LanguageKey(trackLabels.Field(kidsVoice(), "Language"))
+    at = -1
+    for i = 0 to choices.Count() - 1
+        if trackLabels.LanguageKey(trackLabels.Field(choices[i], "Language")) = spoken then at = i
+    end for
+    chosen = choices[(at + 1) mod choices.Count()]
+
+    words = invalid
+    if m.top.selectedSubtitle >= 0 then words = kidsWords(trackLabels.Field(chosen, "Language"))
+    ' A track change that reloads the stream brings these words with it, or keeps them off
+    keep = m.top.selectedSubtitle
+    if isValid(words) then keep = words.Index
+    m.LoadMetaDataTask.selectedSubtitleIndex = keep
+    inPlace = not (m.isTranscoded ?? true) and audioSwitchesInPlace(chosen)
+
+    m.global.queueManager.callFunc("setPreferredAudioTrackName", chosen.RokuTrackName ?? "")
+    m.global.queueManager.callFunc("setPreferredAudioTrackIndex", chosen.Index)
+    m.top.audioIndex = chosen.Index
+    trackMemory.Remember(m.top.videoId, m.top.showID, "audio", chosen.Index, m.top.fullAudioData)
+    if inPlace and isValid(words) and words.Index <> m.top.selectedSubtitle then applySubtitle(words)
+    refreshKidsControls()
 end sub
 
 ' ------------------------------------------------------------------------------------------------
@@ -3724,6 +3867,7 @@ sub skipBy(delta as integer)
     if not isValid(bounds) then return
     target = clampSeconds((m.pendingSeek ?? mediaPosition()) + delta, bounds)
     m.pendingSeek = target
+    if m.kidsMode then drawKidsProgress()
     if syncPlayIntercepts()
         holdSkipPrompts(target)
     else if streamHolds(target)
@@ -5143,6 +5287,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' key does. A live stream scrubs on its bar from the window's start to the live point.
     if key = KeyCode.LEFT or key = KeyCode.RIGHT
         if not stateAllowsOSD() then return true
+
+        ' The kid controls have no seek bar, so Left and Right only bring them up
+        if m.kidsMode
+            showOSD()
+            return true
+        end if
 
         direction = -1
         if key = KeyCode.RIGHT then direction = 1
