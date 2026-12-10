@@ -10349,5 +10349,49 @@
         <source>Issues</source>
         <translation>Problem</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Aviseringar</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Nya medier har lagts till</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>När något nytt läggs till i serverbiblioteket</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Meddelanden om nya förfrågningar</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Meddela mig när någon skickar en förfrågan</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Uppdateringar om förfrågningar</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Godkända, nekade och tillagda i ditt bibliotek</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Uppdateringar om ärendet</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Nya problem, svar och lösningar</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Skicka testmeddelande</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>Det gick inte att skicka testmeddelandet</translation>
+    </message>
 </context>
 </TS>
