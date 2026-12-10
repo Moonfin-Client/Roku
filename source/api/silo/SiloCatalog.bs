@@ -464,12 +464,16 @@ namespace silo
     end function
 
     ' [seasonId]'s episode list as Silo answers it, invalid when it can't be read. A read with
-    ' [timeoutMs] gives up after that long
+    ' [timeoutMs] gives up after that long, and skips the token refresh and replay, whose own wait
+    ' is longer
     function SeasonEpisodeRows(r as object, seasonId as string, timeoutMs = 0 as integer) as dynamic
         raw = silo.RecallAnswer("siloEpisodeLists", seasonId, 10)
         if raw <> invalid then return raw
         options = { account: r.account, profileId: r.profileId, query: silo.ArtworkWidths({ image_size: silo.LIST_IMAGE_SIZE }) }
-        if timeoutMs > 0 then options.timeoutMs = timeoutMs
+        if timeoutMs > 0
+            options.timeoutMs = timeoutMs
+            options.refresh = false
+        end if
         answer = silo.Call(r.server, silo.CATALOG + "/items/" + seasonId.EncodeUriComponent() + "/episodes", options)
         if not answer.ok then return invalid
         raw = silo.ItemsOf(answer.data)
@@ -487,10 +491,16 @@ namespace silo
     ' (/Items/{id}, Items?Ids=, a series' next episode) do this; playback and watched-state reads
     ' skip the extra request.
     sub MatchSeasonRow(r as object, episode as object)
-        if episode.Type <> "Episode" or episode.IndexNumberEnd = invalid then return
+        if episode.Type <> "Episode" then return
         seasonId = episode.SeasonId
         if not isString(seasonId) or seasonId = "" then return
-        rows = silo.SeasonEpisodeRows(r, seasonId, silo.SEASON_ROW_TIMEOUT_MS)
+        ' Without a range from its files (a detail whose versions couldn't be read, say) only a list
+        ' read already is looked at, so a single episode adds no request
+        if episode.IndexNumberEnd = invalid
+            rows = silo.RecallAnswer("siloEpisodeLists", seasonId, 10)
+        else
+            rows = silo.SeasonEpisodeRows(r, seasonId, silo.SEASON_ROW_TIMEOUT_MS)
+        end if
         if type(rows) <> "roArray" then return
         for each raw in rows
             if type(raw) = "roAssociativeArray" and siloMap.IdOf(raw.content_id) = episode.Id
