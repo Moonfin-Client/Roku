@@ -10701,5 +10701,37 @@
         <source>Current timing: {timing}</source>
         <translation>Temporització actual: {timing}</translation>
     </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Ordre en què es mostren les diapositives seleccionades de la barra multimèdia.</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>Prem Amunt mentre els controls estan amagats per activar i desactivar els subtítols. Fes servir els controls del reproductor per triar una pista.</translation>
+    </message>
+    <message>
+        <source>{0} Seasons</source>
+        <translation>{0} temporades</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <translation>^0 informes</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <translation>Afegeix un comentari</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <translation>Afegeix un comentari (també s&apos;envia al sistema de seguiment d&apos;incidències)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <translation>No s&apos;ha pogut enviar el comentari.</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>Sincronitza els subtítols amb el diàleg</translation>
+    </message>
 </context>
 </TS>
