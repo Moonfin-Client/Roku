@@ -10733,5 +10733,69 @@
         <source>Line the subtitles up with the speech</source>
         <translation>Sincronitza els subtítols amb el diàleg</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notificacions</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Nou contingut afegit</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Qualsevol contingut multimèdia nou afegit a la biblioteca</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <translation>Només les sèries que veig</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <translation>Les pel·lícules sempre envien notificacions. Les sèries que veus són les que has marcat com a preferides o que has començat.</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <translation>Quan un enregistrament que has programat acaba o falla</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Notificacions de sol·licituds noves</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Avisa&apos;m quan algú enviï una sol·licitud</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Actualitzacions de sol·licituds</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Aprovades, rebutjades i afegides a la teva biblioteca</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Actualitzacions d&apos;incidències</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Incidències noves, respostes i resolucions</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <translation>Historial de notificacions</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Envia una notificació de prova</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <translation>Encara no hi ha cap notificació</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>No s&apos;ha pogut enviar la notificació de prova</translation>
+    </message>
 </context>
 </TS>
