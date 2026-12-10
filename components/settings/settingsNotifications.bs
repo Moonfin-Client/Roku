@@ -1,0 +1,345 @@
+' The Notifications screen. The plugin keeps these choices per user, so they're read when the screen
+' opens and each change is sent on its own, which leaves the others following the admin's defaults.
+
+const NOTIFICATION_LIBRARY = "notifications.library:"
+const NOTIFICATION_ITEM = "notifications.item:"
+
+function isNotificationRow(settingName as dynamic) as boolean
+    return isString(settingName) and Left(settingName, 14) = "notifications."
+end function
+
+sub notificationRowSelected(row as object)
+    name = row.settingName
+    if name = "notifications.open"
+        m.notificationsSection = row
+        startLoadingSpinner()
+        callNotifications({ kind: "load" })
+    else if name = "notifications.libraries"
+        openNotificationLibraries(row)
+    else if name = "notifications.history"
+        m.notificationHistoryRow = row
+        startLoadingSpinner()
+        callNotifications({ kind: "history" })
+    else if name = "notifications.clear"
+        callNotifications({ kind: "clear" })
+    else if name = "notifications.test"
+        m.notificationTestRow = row
+        row.description = tr("Sending")
+        refreshCurrentItemValue(row)
+        callNotifications({ kind: "test" })
+    else if Left(name, NOTIFICATION_LIBRARY.Len()) = NOTIFICATION_LIBRARY
+        toggleNotificationLibrary(row)
+    else if Left(name, NOTIFICATION_ITEM.Len()) = NOTIFICATION_ITEM
+        openNotificationRoute(row.route)
+    else if isValid(row.prefKey)
+        toggleNotificationPref(row)
+    end if
+end sub
+
+' Saves wait for the one before them, so two quick presses reach the server in order
+sub callNotifications(request as object)
+    if request.kind = "save"
+        if not isValid(m.notificationSaves) then m.notificationSaves = []
+        m.notificationSaves.push(request)
+        if m.notificationSaves.Count() > 1 then return
+    end if
+    startNotificationsTask(request)
+end sub
+
+sub startNotificationsTask(request as object)
+    if not isValid(m.notificationCalls) then m.notificationCalls = []
+    task = CreateObject("roSGNode", "NotificationsTask")
+    task.request = request
+    task.observeField("result", "onNotificationsAnswer")
+    task.control = "RUN"
+    m.notificationCalls.push(task)
+end sub
+
+sub onNotificationsAnswer(event as object)
+    task = event.getRoSGNode()
+    task.unobserveField("result")
+    for i = 0 to m.notificationCalls.Count() - 1
+        if m.notificationCalls[i].isSameNode(task)
+            m.notificationCalls.Delete(i)
+            exit for
+        end if
+    end for
+
+    result = event.getData()
+    if result.kind = "load"
+        stopLoadingSpinner()
+        showNotifications(result)
+    else if result.kind = "save"
+        if not result.ok then ShowToast(tr("Couldn't save that change. Check your connection and try again."), "error")
+        m.notificationSaves.Shift()
+        if m.notificationSaves.Count() > 0 then startNotificationsTask(m.notificationSaves[0])
+    else if result.kind = "history"
+        stopLoadingSpinner()
+        showNotificationHistory(result.history)
+    else if result.kind = "clear"
+        if result.ok then showNotificationHistory({ items: [], unreadCount: 0 })
+    else if result.kind = "test"
+        if not isValid(m.notificationTestRow) then return
+        m.notificationTestRow.description = testNotificationLabel(result.answer)
+        refreshCurrentItemValue(m.notificationTestRow)
+    end if
+end sub
+
+sub showNotifications(result as object)
+    if type(result.prefs) <> "roAssociativeArray"
+        ShowToast(tr("Notifications couldn't be loaded"), "error")
+        return
+    end if
+    m.notificationPrefs = result.prefs
+    m.notificationsSection.children = notificationRows(result.unread)
+    LoadMenu(m.notificationsSection)
+    m.settingsMenu.setFocus(true)
+end sub
+
+function notificationRows(unread as integer) as object
+    rows = [settingsSection("Library")]
+    rows.push(notificationSwitch("notifyOnNewMedia", "New Media Added", "Anything new added to the server library", "new_releases_outlined"))
+    scope = notificationSwitch("newMediaScope", "Only shows I watch", "Movies always notify. Shows you watch are ones you favorited or have started.", "live_tv")
+    scope.requires = "newMediaOn"
+    rows.push(scope)
+    if notificationLibraries().Count() > 0 then rows.push({ title: "Libraries", settingName: "notifications.libraries", glyph: "video_library_outlined", requires: "newMediaOn" })
+    ' Moonbase for Plex sends no recording notifications
+    if not isPlexServer() then rows.push(notificationSwitch("notifyOnRecordings", "Recordings", "When a recording you scheduled finishes or fails", "event_available_outlined"))
+
+    if GetSeerrConfig().enabled
+        rows.push(settingsSection("Seerr"))
+        if CanManageRequests(GetCurrentUserSeerrPermissions()) then rows.push(notificationSwitch("notifyOnNewRequests", "New Request Notifications", "Alert me when someone submits a request", "playlist_add"))
+        rows.push(notificationSwitch("notifyOnLibraryAdded", "Request Updates", "Approved, declined, and added to your library", "library_add"))
+        rows.push(notificationSwitch("notifyOnIssues", "Issue Updates", "New issues, replies, and resolutions", "report_problem_outlined"))
+    end if
+
+    rows.push(settingsSection("Other"))
+    rows.push({ title: "Notification History", description: unreadNotificationsLabel(unread), settingName: "notifications.history", glyph: "history" })
+    ' A test isn't kept in the history Roku reads, so it only shows up on phones
+    rows.push({ title: "Send Test Notification", description: "Sends a test alert to your phones", settingName: "notifications.test", glyph: "notifications_active", type: "action" })
+    return rows
+end function
+
+' Library picks draw as checks, and the Libraries row and each history entry carry a bubble
+function notificationRowSpec(row as object, spec as object) as dynamic
+    name = row.settingName
+    if Left(name, NOTIFICATION_LIBRARY.Len()) = NOTIFICATION_LIBRARY
+        spec.kind = "check"
+        spec.boolValue = notificationSwitchDisplay(row) = "true"
+        spec.glyph = "check_box_outline_blank"
+        if spec.boolValue then spec.glyph = "check_box"
+        return spec
+    end if
+    if name = "notifications.libraries"
+        spec.chip = pickedLibrariesLabel()
+        spec.subtitle = ""
+    else if Left(name, NOTIFICATION_ITEM.Len()) = NOTIFICATION_ITEM
+        spec.chip = row.chip
+        spec.subtitle = row.description
+    else
+        return invalid
+    end if
+    spec.kind = "picker"
+    return spec
+end function
+
+function notificationSwitch(key as string, title as string, description as string, glyph as string) as object
+    return { title: title, description: description, settingName: "notifications." + key, prefKey: key, glyph: glyph, type: SettingType.BOOL }
+end function
+
+function notificationSwitchDisplay(row as object) as string
+    if Left(row.settingName, NOTIFICATION_LIBRARY.Len()) = NOTIFICATION_LIBRARY then return inArray(notificationLibraryIds(), row.libraryId) ? "true" : "false"
+    value = m.notificationPrefs[row.prefKey]
+    if row.prefKey = "newMediaScope" then return isStringEqual(value, "watching") ? "true" : "false"
+    return isOn(value) ? "true" : "false"
+end function
+
+sub toggleNotificationPref(row as object)
+    turnOn = notificationSwitchDisplay(row) <> "true"
+    value = turnOn
+    if row.prefKey = "newMediaScope" then value = turnOn ? "watching" : "all"
+    m.notificationPrefs[row.prefKey] = value
+    callNotifications({ kind: "save", key: row.prefKey, value: value })
+    refreshCurrentItemValue(row)
+    if row.prefKey <> "notifyOnNewMedia" then return
+
+    ' The scope and the libraries only show while New Media is on
+    refreshMenu()
+    for i = 0 to m.visibleItemsMap.Count() - 1
+        if isStringEqual(chainLookupReturn(m.visibleItemsMap[i], "settingName", ""), row.settingName)
+            m.settingsMenu.jumpToItem = i
+            exit for
+        end if
+    end for
+end sub
+
+' Movies, shows and mixed libraries. Moonbase knows a Plex library by its section key alone.
+function notificationLibraries() as object
+    libraries = []
+    for each library in libraryOrder.Loaded()
+        if not inArray(["movies", "tvshows", "mixed", ""], LCase(library.collectionType ?? "")) then continue for
+        id = library.id ?? ""
+        if Left(id, 8) = "section-" then id = Mid(id, 9)
+        libraries.push({ id: id, name: library.name ?? "" })
+    end for
+    return libraries
+end function
+
+function notificationLibraryIds() as object
+    ids = m.notificationPrefs.newMediaLibraryIds
+    if type(ids) <> "roArray" then return []
+    return ids
+end function
+
+' None picked means every library
+function pickedLibrariesLabel() as string
+    names = []
+    picked = notificationLibraryIds()
+    for each library in notificationLibraries()
+        if inArray(picked, library.id) then names.push(library.name)
+    end for
+    if names.Count() = 0 then return tr("All Libraries")
+    return names.Join(", ")
+end function
+
+sub openNotificationLibraries(row as object)
+    children = []
+    for each library in notificationLibraries()
+        children.push({ title: library.name, settingName: NOTIFICATION_LIBRARY + library.id, libraryId: library.id, type: SettingType.BOOL })
+    end for
+    row.pathTitle = "Libraries"
+    row.children = children
+    LoadMenu(row)
+end sub
+
+sub toggleNotificationLibrary(row as object)
+    picked = []
+    found = false
+    for each id in notificationLibraryIds()
+        if id = row.libraryId then found = true else picked.push(id)
+    end for
+    if not found then picked.push(row.libraryId)
+    m.notificationPrefs.newMediaLibraryIds = picked
+    callNotifications({ kind: "save", key: "newMediaLibraryIds", value: picked })
+    refreshCurrentItemValue(row)
+end sub
+
+' Newest first, with the unread ones marked New. Opening it marked them all read.
+sub showNotificationHistory(history as dynamic)
+    row = m.notificationHistoryRow
+    items = chainLookupReturn(history, "items", invalid)
+    unread = chainLookupReturn(history, "unreadCount", 0)
+    children = []
+    if type(items) <> "roArray"
+        children.push({ title: "Notifications couldn't be loaded", type: SettingType.NOTE, tone: "error" })
+    else if items.Count() = 0
+        children.push({ title: "No notifications yet", type: SettingType.NOTE })
+    else
+        for i = 0 to items.Count() - 1
+            item = items[i]
+            chip = notificationDate(item.createdUtc ?? "")
+            if i < unread then chip = tr("New")
+            children.push({ title: item.title ?? "", description: item.body ?? "", chip: chip, settingName: NOTIFICATION_ITEM + i.ToStr(), route: item.route ?? "", glyph: notificationGlyph(item.category ?? "") })
+        end for
+        children.push({ title: "Clear History", settingName: "notifications.clear", glyph: "delete_outline", type: "action" })
+    end if
+
+    ' Back on the Notifications screen the row no longer counts them
+    row.description = unreadNotificationsLabel(0)
+    row.pathTitle = "Notification History"
+    row.children = children
+    if isStringEqual(chainLookupReturn(m.userLocation.peek(), "settingName", ""), "notifications.history")
+        refreshMenu()
+    else
+        LoadMenu(row)
+    end if
+    m.settingsMenu.setFocus(true)
+end sub
+
+function notificationDate(stamp as string) as string
+    if Len(stamp) < 19 then return ""
+    moment = CreateObject("roDateTime")
+    moment.FromISO8601String(Left(stamp, 19) + "Z")
+    if moment.AsSeconds() = 0 then return ""
+    moment.ToLocalTime()
+    return moment.AsDateString("short-month-no-weekday")
+end function
+
+function notificationGlyph(category as string) as string
+    if Left(category, 5) = "issue" or category = "requestFailed" then return "report_problem_outlined"
+    if category = "requestApproved" or category = "requestAvailable" then return "library_add"
+    if Left(category, 7) = "request" then return "playlist_add"
+    if Left(category, 8) = "newMedia" then return "new_releases_outlined"
+    if Left(category, 9) = "recording" then return "event_available_outlined"
+    if category = "message" then return "forum"
+    if category = "stuckDownload" then return "timer_outlined"
+    return "notifications_active"
+end function
+
+' The plugin's routes: /item/<id>, /seerr/media/<tmdb>?mediaType=, /seerr/requests?tab= and
+' messages. Anything else, like a test, opens nothing.
+sub openNotificationRoute(route as string)
+    parts = route.Split("?")
+    path = parts[0]
+    query = ""
+    if parts.Count() > 1 then query = parts[1]
+
+    if Left(path, 6) = "/item/"
+        dismissPanel()
+        m.global.sceneManager.itemMenuRequest = { action: "openItem", item: { Id: Mid(path, 7) } }
+    else if Left(path, 13) = "/seerr/media/" and GetSeerrConfig().enabled
+        dismissPanel()
+        ShowSeerrDetails({ tmdbId: Mid(path, 14).ToInt(), mediaType: Instr(1, query, "mediaType=tv") > 0 ? "tv" : "movie" })
+    else if path = "/seerr/requests" and GetSeerrConfig().enabled
+        dismissPanel()
+        screen = CreateObject("roSGNode", "SeerrRequestsScreen")
+        if Instr(1, query, "tab=issues") > 0 then screen.initialTab = "issues"
+        m.global.sceneManager.callFunc("pushScene", screen)
+    else if path = "messages"
+        dismissPanel()
+        m.global.sceneManager.callFunc("serverMessagesDialog")
+    end if
+end sub
+
+function unreadNotificationsLabel(count as integer) as string
+    if count <= 0 then return tr("Nothing unread")
+    if count = 1 then return tr("1 unread")
+    return tr("{count} unread").Replace("{count}", count.ToStr())
+end function
+
+' Each phone answers for itself
+function testNotificationLabel(answer as dynamic) as string
+    if type(answer) <> "roAssociativeArray" then return tr("Failed to send test notification")
+    if not isOn(answer.success) then return tr("Failed to send test notification")
+    if not isOn(answer.pushEnabled) then return tr("Server push is not enabled.")
+    devices = answer.devices
+    if type(devices) <> "roArray" or devices.Count() = 0 then return tr("No devices are registered for push.")
+
+    sent = 0
+    removed = 0
+    for each device in devices
+        if isOn(device.ok)
+            sent++
+        else if isOn(device.dead)
+            removed++
+        end if
+    end for
+    unreachable = devices.Count() - sent - removed
+
+    parts = []
+    if sent > 0 then parts.push(countedLabel(sent, "Sent to 1 device.", "Sent to {count} devices."))
+    if removed > 0 then parts.push(countedLabel(removed, "1 device is no longer registered and was removed.", "{count} devices are no longer registered and were removed."))
+    if unreachable > 0 then parts.push(countedLabel(unreachable, "1 device couldn't be reached.", "{count} devices couldn't be reached."))
+    return parts.Join(" ")
+end function
+
+function countedLabel(count as integer, one as string, many as string) as string
+    if count = 1 then return tr(one)
+    return tr(many).Replace("{count}", count.ToStr())
+end function
+
+' Unset reads as off, since comparing invalid with true crashes
+function isOn(value as dynamic) as boolean
+    if type(value) <> "roBoolean" and type(value) <> "Boolean" then return false
+    return value
+end function

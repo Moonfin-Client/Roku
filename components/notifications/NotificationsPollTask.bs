@@ -1,0 +1,38 @@
+import "pkg:/source/api/MoonfinPlugin.bs"
+
+' Roku can't hold the plugin's event stream open, so the history is read instead. The plugin gives
+' each user 60 requests a minute across all of its routes.
+const NOTIFICATIONS_POLL_MS = 60000
+const NOTIFICATIONS_POLL_LIMIT = 20
+
+sub init()
+    m.top.functionName = "pollNotifications"
+end sub
+
+' The first read only notes what is already there, so nothing old pops up at launch
+sub pollNotifications()
+    port = CreateObject("roMessagePort")
+    m.top.observeField("control", port)
+
+    seen = invalid
+    while true
+        history = moonfinPlugin.NotificationHistory(NOTIFICATIONS_POLL_LIMIT)
+        items = chainLookupReturn(history, "items", invalid)
+        if type(items) = "roArray"
+            if isValid(seen)
+                fresh = []
+                for each item in items
+                    if not seen.DoesExist(item.id ?? "") then fresh.Unshift(item)
+                end for
+                if fresh.Count() > 0 then m.top.notices = fresh
+            end if
+            seen = {}
+            for each item in items
+                seen[item.id ?? ""] = true
+            end for
+        end if
+
+        msg = wait(NOTIFICATIONS_POLL_MS, port)
+        if type(msg) = "roSGNodeEvent" and msg.getField() = "control" and LCase(msg.getData()) = "stop" then return
+    end while
+end sub

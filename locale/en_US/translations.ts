@@ -12209,5 +12209,175 @@
         <extracomment>The timing is an offset such as +1.3s, or Original timing</extracomment>
         <translation>Current timing: {timing}</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <extracomment>Settings entry and screen for the server plugin&apos;s notification choices and history</extracomment>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <extracomment>Description of the Notifications settings entry</extracomment>
+        <translation>Alerts from your server and their history</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <extracomment>Switch for a notification when anything new is added to the server library</extracomment>
+        <translation>New Media Added</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <extracomment>Description of the New Media Added switch</extracomment>
+        <translation>Anything new added to the server library</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <extracomment>Switch that limits new episode notifications to shows the user watches</extracomment>
+        <translation>Only shows I watch</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <extracomment>Description of the Only shows I watch switch</extracomment>
+        <translation>Movies always notify. Shows you watch are ones you favorited or have started.</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <extracomment>Description of the Recordings notification switch</extracomment>
+        <translation>When a recording you scheduled finishes or fails</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <extracomment>Switch for a notification when someone submits a Seerr request</extracomment>
+        <translation>New Request Notifications</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <extracomment>Description of the New Request Notifications switch</extracomment>
+        <translation>Alert me when someone submits a request</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <extracomment>Switch for notifications about the user&apos;s own Seerr requests</extracomment>
+        <translation>Request Updates</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <extracomment>Description of the Request Updates switch</extracomment>
+        <translation>Approved, declined, and added to your library</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <extracomment>Switch for notifications about Seerr issues</extracomment>
+        <translation>Issue Updates</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <extracomment>Description of the Issue Updates switch</extracomment>
+        <translation>New issues, replies, and resolutions</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <extracomment>Settings entry and screen listing the notifications the server sent</extracomment>
+        <translation>Notification History</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <extracomment>Settings entry that asks the server to send a test notification</extracomment>
+        <translation>Send Test Notification</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <extracomment>Description of the Send Test Notification entry</extracomment>
+        <translation>Sends a test alert to your phones</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <extracomment>Shown while a test notification is being sent</extracomment>
+        <translation>Sending</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <extracomment>Shown when a notification choice couldn&apos;t be saved on the server</extracomment>
+        <translation>Couldn&apos;t save that change. Check your connection and try again.</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <extracomment>Shown when the server couldn&apos;t be asked for notifications</extracomment>
+        <translation>Notifications couldn&apos;t be loaded</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <extracomment>Shown in Notification History when the list is empty</extracomment>
+        <translation>No notifications yet</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <extracomment>Entry that deletes every notification in the history</extracomment>
+        <translation>Clear History</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <extracomment>Bubble on a notification the user hasn&apos;t seen yet</extracomment>
+        <translation>New</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <extracomment>Under Notification History when every notification has been seen</extracomment>
+        <translation>Nothing unread</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <extracomment>Under Notification History when one notification is unseen</extracomment>
+        <translation>1 unread</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <extracomment>Under Notification History, count is the number of unseen notifications</extracomment>
+        <translation>{count} unread</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <extracomment>Result of a test notification that didn&apos;t go out</extracomment>
+        <translation>Failed to send test notification</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <extracomment>Result of a test notification when the server has push turned off</extracomment>
+        <translation>Server push is not enabled.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <extracomment>Result of a test notification when no phone is registered</extracomment>
+        <translation>No devices are registered for push.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <extracomment>Result of a test notification</extracomment>
+        <translation>Sent to 1 device.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <extracomment>Result of a test notification, count is a number of phones</extracomment>
+        <translation>Sent to {count} devices.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <extracomment>Result of a test notification</extracomment>
+        <translation>1 device is no longer registered and was removed.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <extracomment>Result of a test notification, count is a number of phones</extracomment>
+        <translation>{count} devices are no longer registered and were removed.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <extracomment>Result of a test notification</extracomment>
+        <translation>1 device couldn&apos;t be reached.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <extracomment>Result of a test notification, count is a number of phones</extracomment>
+        <translation>{count} devices couldn&apos;t be reached.</translation>
+    </message>
 </context>
 </TS>
