@@ -6843,5 +6843,41 @@
         <source>Issues</source>
         <translation>Problemas</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notificações</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Notificar sobre novas mídias</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Receba notificações quando novas mídias solicitadas estiverem disponíveis</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Notificações de novas solicitações</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Avisar quando alguém enviar uma solicitação</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Atualizações de solicitações</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Aprovadas, recusadas e adicionadas à sua biblioteca</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Atualizações de problemas</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Novos problemas, respostas e resoluções</translation>
+    </message>
 </context>
 </TS>
