@@ -1,0 +1,632 @@
+import "pkg:/components/kids/kidsPieces.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/kidsMode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/settingsGlyphs.bs"
+
+sub init()
+    m.top.optionsAvailable = false
+    m.board = m.top.findNode("board")
+    m.spot = "keep"
+    m.seasonFocus = 0
+    m.railIndex = 0
+    m.railMemory = {}
+    m.season = invalid
+    m.seasons = []
+    m.loose = []
+    m.upNextShown = ""
+    m.data = invalid
+    m.isMovie = false
+    m.k = 0
+    m.top.observeField("focusedChild", "showFocus")
+end sub
+
+sub load()
+    if not isValid(m.top.itemContent) then return
+    m.item = m.top.itemContent.json
+    m.isMovie = isStringEqual(m.item.Type, "Movie")
+    m.loved = chainLookupReturn(m.item, "UserData.IsFavorite", false) = true
+    if m.k > 0 then build()
+    reload()
+end sub
+
+sub reload()
+    if isValid(m.loadTask) then m.loadTask.unobserveField("result")
+    m.loadTask = CreateObject("roSGNode", "KidsLoadTask")
+    if m.isMovie
+        m.loadTask.request = { kind: "movie", movieId: m.item.Id }
+    else
+        m.loadTask.request = { kind: "series", seriesId: m.item.Id }
+    end if
+    m.loadTask.observeField("result", "onLoaded")
+    m.loadTask.control = "RUN"
+end sub
+
+sub onLoaded(event as object)
+    m.loadTask.unobserveField("result")
+    m.data = event.getData().data
+    if m.isMovie
+        ' Read again so the resume spot is fresh after the player
+        if isChainValid(m.data, "userData") then m.item.UserData = m.data.userData
+        m.loved = chainLookupReturn(m.item, "UserData.IsFavorite", false) = true
+    else
+        if not isValid(m.data.episodes) then m.data.episodes = []
+        sortEpisodes()
+        followUpNext()
+    end if
+    if m.k > 0 then build()
+end sub
+
+' Laid out once the screen is on, since where it sits depends on which nav is showing. Back from
+' the player the episodes or the movie are read again, so Keep watching moves on.
+sub OnScreenShown(isReturning = false as boolean)
+    if m.k = 0
+        frame = kidsMode.Frame(m.top.getScene(), 688)
+        m.k = frame.k
+        side = 56 * m.k
+        if (frame.width - 1168 * m.k) / 2 > side then side = (frame.width - 1168 * m.k) / 2
+        m.board.translation = [frame.x + side, frame.y]
+        ' A row scrolled sideways stops at the sidebar rather than running under it
+        m.board.clippingRect = [-side, -frame.y, frame.width, 1080]
+        build()
+    else if isReturning and isValid(m.item)
+        reload()
+    end if
+    m.top.setFocus(true)
+    showFocus()
+end sub
+
+' The seasons by number and each one's episodes in order, specials first the way Core lists them
+sub sortEpisodes()
+    m.bySeason = {}
+    m.seasons = []
+    m.loose = []
+    for each episode in m.data.episodes
+        number = episode.ParentIndexNumber
+        if isValid(number)
+            key = number.toStr()
+            if not m.bySeason.DoesExist(key)
+                m.bySeason[key] = []
+                m.seasons.push(number)
+            end if
+            m.bySeason[key].push(episode)
+        else
+            m.loose.push(episode)
+        end if
+    end for
+    m.seasons.Sort()
+end sub
+
+function episodesOf(season as dynamic) as object
+    if not isValid(season) then return m.data.episodes
+    return m.bySeason[season.toStr()] ?? []
+end function
+
+' The episode Keep watching plays: the server's next up, or with nothing part way through, the
+' first one not watched yet, else the very first
+function upNext() as dynamic
+    if not isValid(m.data) or m.isMovie then return invalid
+    regular = []
+    for each episode in m.data.episodes
+        if episode.Id = m.data.nextUpId then return episode
+        if (episode.ParentIndexNumber ?? 0) > 0 then regular.push(episode)
+    end for
+    for each episode in regular
+        if chainLookupReturn(episode, "UserData.Played", false) <> true then return episode
+    end for
+    if regular.Count() > 0 then return regular[0]
+    return invalid
+end function
+
+' Opens the row on the episode up next, in its own season, and again each time that moves on,
+' unless the child is in the row right then
+sub followUpNext()
+    upcoming = upNext()
+    if not isValid(upcoming) or upcoming.Id = m.upNextShown then return
+    m.upNextShown = upcoming.Id
+    if m.spot = "rail" then return
+    m.season = upcoming.ParentIndexNumber
+    episodes = episodesOf(m.season)
+    for i = 0 to episodes.Count() - 1
+        if episodes[i].Id = upcoming.Id then m.railMemory[seasonKey(m.season)] = i
+    end for
+end sub
+
+function seasonKey(season as dynamic) as string
+    if not isValid(season) then return "all"
+    return season.toStr()
+end function
+
+' The season shown: the one picked, else the first that isn't specials
+function shownSeason() as dynamic
+    if m.seasons.Count() = 0 then return invalid
+    for each number in m.seasons
+        if isValid(m.season) and number = m.season then return number
+    end for
+    for each number in m.seasons
+        if number > 0 then return number
+    end for
+    return m.seasons[0]
+end function
+
+function seasonColor(season as dynamic) as string
+    if not isValid(season) then return KIDS_RINGS[0]
+    for i = 0 to m.seasons.Count() - 1
+        if m.seasons[i] = season then return KIDS_RINGS[i mod KIDS_RINGS.Count()]
+    end for
+    return KIDS_RINGS[0]
+end function
+
+function episodePicture(episode as dynamic, width as float, height as float) as string
+    size = { maxWidth: Int(width), maxHeight: Int(height) }
+    if isValid(episode) and isValid(chainLookupReturn(episode, "ImageTags.Primary", invalid)) then return ImageURL(episode.Id, "Primary", size)
+    if isValidAndNotEmpty(m.item.BackdropImageTags) then return ImageURL(m.item.Id, "Backdrop", size)
+    return ""
+end function
+
+sub build()
+    if not isValid(m.item) then return
+    m.board.removeChildrenIndex(m.board.getChildCount(), 0)
+    k = m.k
+    m.spots = {}
+    if isValid(m.data) and not m.isMovie
+        season = shownSeason()
+        m.season = season
+    else
+        season = invalid
+    end if
+
+    ' Home and My Shows or My Movies as big pills, so the way back is always on screen, then the logo
+    home = kidsPill(tr("Home"), kidsGlyph("chevron_left_rounded", 36 * k, "#FFFFFF", 36 * k), 36 * k, 36 * k, k)
+    home.node.translation = [0, 8 * k]
+    m.board.appendChild(home.node)
+    m.spots.home = home
+    faces = showFaces(k)
+    shows = kidsPill(m.isMovie ? tr("My Movies") : tr("My Shows"), faces, 44 * k + 30 * k * (faces.getChildCount() - 1), 44 * k, k)
+    shows.node.translation = [home.width + 16 * k, 8 * k]
+    m.board.appendChild(shows.node)
+    m.spots.shows = shows
+    markLeft = home.width + 16 * k + shows.width + 20 * k
+    markWidth = 1168 * k - markLeft
+    logoTag = chainLookupReturn(m.item, "ImageTags.Logo", invalid)
+    if isValid(logoTag)
+        logo = m.board.createChild("Poster")
+        logo.loadDisplayMode = "scaleToFit"
+        logo.width = 420 * k
+        if logo.width > markWidth then logo.width = markWidth
+        logo.height = 64 * k
+        logo.translation = [markLeft, 8 * k]
+        logo.uri = ImageURL(m.item.Id, "Logo", { maxWidth: 700, maxHeight: 200, tag: logoTag })
+        logo.observeField("loadStatus", "fitLogo")
+    else
+        mark = kidsLabel(toString(m.item.Name), 34 * k, "#FFFFFF")
+        mark.width = markWidth
+        mark.height = 80 * k
+        mark.wrap = true
+        mark.maxLines = 2
+        mark.vertAlign = "center"
+        mark.translation = [markLeft, 0]
+        m.board.appendChild(mark)
+    end if
+
+    ' The big button for the episode up next or the movie, with Surprise me and Favorite beside it.
+    ' A movie has no Surprise me, so Favorite takes the whole column.
+    upcoming = upNext()
+    keep = keepTile(upcoming, 820 * k, 250 * k, k)
+    keep.node.translation = [0, 104 * k]
+    m.board.appendChild(keep.node)
+    m.spots.keep = keep
+    buttonHeight = 250 * k
+    loveTop = 104 * k
+    if not m.isMovie
+        buttonHeight = (250 * k - 24 * k) / 2
+        loveTop = 104 * k + buttonHeight + 24 * k
+        surprise = bigButton(tr("Surprise me"), "featured_seasonal_and_gifts", KIDS_PINK, KIDS_BACKGROUND, KIDS_BACKGROUND, "#FFFFFF", 324 * k, buttonHeight, k)
+        surprise.node.translation = [844 * k, 104 * k]
+        m.board.appendChild(surprise.node)
+        m.spots.surprise = surprise
+    end if
+    love = bigButton(tr("Favorite"), m.loved ? "favorite" : "favorite_border", KIDS_PANEL, "#FFFFFF", KIDS_KEY, m.loved ? KIDS_PINK : "#FFFFFF", 324 * k, buttonHeight, k)
+    love.node.translation = [844 * k, loveTop]
+    m.board.appendChild(love.node)
+    m.spots.favorite = love
+    m.loveGlyph = love.glyph
+
+    y = 378 * k
+    m.pills = []
+    if isValid(m.data) and m.seasons.Count() > 1
+        m.pillRow = m.board.createChild("Group")
+        m.pillRow.translation = [0, y]
+        x = 0
+        for each number in m.seasons
+            pill = seasonPill(number, number = season, k)
+            pill.node.translation = [x, 0]
+            pill.left = x
+            m.pillRow.appendChild(pill.node)
+            m.pills.push(pill)
+            if number = season then m.seasonFocus = m.pills.Count() - 1
+            x += pill.width + 16 * k
+        end for
+        y += 72 * k + 12 * k
+    end if
+
+    ' Every episode of the season as a big numbered picture, or under a movie the child's other
+    ' movies as round faces. The cards are only made as they come near the board in fillRail.
+    m.cards = []
+    m.railRow = m.board.createChild("Group")
+    m.railRow.translation = [0, y + 10 * k]
+    others = chainLookupReturn(m.data, "others", [])
+    if m.isMovie and others.Count() > 0
+        heading = kidsLabel(tr("My Movies"), 28 * k, "#FFFFFF")
+        heading.translation = [0, y]
+        m.board.appendChild(heading)
+        m.railRow.translation = [0, y + 28 * k * 1.1 + 22 * k]
+        for i = 0 to others.Count() - 1
+            m.cards.push({ left: i * (160 * k + 20 * k), width: 160 * k, movie: others[i], index: i })
+        end for
+    else if isValid(m.data) and not m.isMovie
+        ring = seasonColor(season)
+        episodes = episodesOf(season)
+        if m.seasons.Count() = 0 then episodes = m.loose
+        for i = 0 to episodes.Count() - 1
+            m.cards.push({ left: i * (238 * k + 20 * k), width: 238 * k, episode: episodes[i], ring: ring })
+        end for
+    end if
+    m.railIndex = m.railMemory[seasonKey(season)] ?? 0
+    if m.railIndex >= m.cards.Count() then m.railIndex = 0
+    if m.spot = "rail" and m.cards.Count() = 0 then m.spot = "keep"
+    if m.spot = "season" and m.pills.Count() = 0 then m.spot = "keep"
+    scrollRow(m.railRow, m.cards, m.railIndex)
+    scrollRow(m.pillRow, m.pills, m.seasonFocus)
+    fillRail()
+    showFocus()
+end sub
+
+' The first three shows or movies a grown-up picked, overlapping, or this one alone when nobody
+' picked any
+function showFaces(k as float) as object
+    group = CreateObject("roSGNode", "Group")
+    ids = []
+    for each id in kidsMode.PickedIds(get_user_setting(m.isMovie ? "kids.movieIds" : "kids.showIds"))
+        if ids.Count() < 3 then ids.push(id)
+    end for
+    if ids.Count() = 0 then ids.push(m.item.Id)
+    for i = 0 to ids.Count() - 1
+        face = kidsRoundPicture(ImageURL(ids[i], "Primary", { maxWidth: 96, maxHeight: 96 }), 44 * k, KIDS_RINGS[i], 3 * k)
+        face.translation = [30 * k * i, 0]
+        group.appendChild(face)
+    end for
+    return group
+end function
+
+function keepTile(upcoming as dynamic, width as float, height as float, k as float) as object
+    group = CreateObject("roSGNode", "Group")
+    group.appendChild(kidsShape(width, height, 36 * k, KIDS_PLAY))
+    leftWidth = 376 * k
+    pictureWidth = width - leftWidth
+    picture = episodePicture(upcoming, pictureWidth, height)
+    if picture <> ""
+        art = kidsPicture(picture, pictureWidth, height, "pkg:/images/posterWideMask.webp")
+        art.translation = [leftWidth, 0]
+        group.appendChild(art)
+    end if
+    if isValid(upcoming) and isValid(upcoming.IndexNumber)
+        badge = kidsNumberBadge(upcoming.IndexNumber, 76 * k, seasonColor(upcoming.ParentIndexNumber), 40 * k, 4 * k)
+        badge.translation = [leftWidth + 18 * k, 18 * k]
+        group.appendChild(badge)
+    end if
+    progressItem = upcoming
+    if m.isMovie then progressItem = m.item
+    if isValid(progressItem) and kidsHasProgress(progressItem)
+        bar = kidsProgressBar(progressItem, pictureWidth - 36 * k, 18 * k)
+        bar.translation = [leftWidth + 18 * k, height - 36 * k]
+        group.appendChild(bar)
+    end if
+
+    playButton = kidsRoundGlyph("play_arrow_rounded", 112 * k, KIDS_ACCENT, 68 * k, KIDS_BACKGROUND)
+    top = (height - 112 * k - 18 * k - 42 * k) / 2
+    playButton.translation = [32 * k, top]
+    group.appendChild(playButton)
+    label = kidsLabel(keepLabel(), 38 * k, "#FFFFFF")
+    label.width = leftWidth - 64 * k
+    label.translation = [32 * k, top + 112 * k + 18 * k]
+    group.appendChild(label)
+
+    ring = kidsFocusRing(width, height, 36 * k)
+    group.appendChild(ring)
+    return { node: group, width: width, ring: ring }
+end function
+
+' Play for a show nobody has started or a movie with no resume spot, Keep watching otherwise
+function keepLabel() as string
+    if m.isMovie
+        if kidsHasProgress(m.item) then return tr("Keep watching")
+        return tr("Play")
+    end if
+    if isValid(m.data)
+        for each episode in m.data.episodes
+            if chainLookupReturn(episode, "UserData.Played", false) = true or kidsHasProgress(episode) then return tr("Keep watching")
+        end for
+    end if
+    return tr("Play")
+end function
+
+function bigButton(label as string, glyph as string, color as string, fg as string, iconBg as string, iconColor as string, width as float, height as float, k as float) as object
+    group = CreateObject("roSGNode", "Group")
+    group.appendChild(kidsShape(width, height, 28 * k, color))
+    icon = kidsRoundGlyph(glyph, 64 * k, iconBg, 36 * k, iconColor)
+    icon.translation = [22 * k, (height - 64 * k) / 2]
+    group.appendChild(icon)
+    text = kidsLabel(label, 28 * k, fg)
+    text.width = width - 22 * k - 64 * k - 16 * k - 24 * k
+    text.height = height
+    text.vertAlign = "center"
+    text.translation = [22 * k + 64 * k + 16 * k, 0]
+    group.appendChild(text)
+    ring = kidsFocusRing(width, height, 28 * k)
+    group.appendChild(ring)
+    return { node: group, width: width, ring: ring, glyph: icon.getChild(1) }
+end function
+
+' A season as a round picture and a big digit in its own color, which its episodes wear too
+function seasonPill(number as integer, picked as boolean, k as float) as object
+    height = 72 * k
+    color = seasonColor(number)
+    fg = "#FFFFFF"
+    if picked then fg = KIDS_BACKGROUND
+    artId = m.data.seasonArt[number.toStr()] ?? m.item.Id
+    picture = kidsRoundPicture(ImageURL(artId, "Primary", { maxWidth: 128, maxHeight: 128 }), 56 * k, picked ? KIDS_BACKGROUND : color, 3 * k)
+    if number = 0
+        mark = kidsGlyph("star", 40 * k, fg, 40 * k)
+        markWidth = 40 * k
+    else
+        mark = kidsLabel(number.toStr(), 38 * k, fg)
+        markWidth = mark.boundingRect().width
+        mark.height = height
+        mark.vertAlign = "center"
+    end if
+    width = 8 * k + 56 * k + 14 * k + markWidth + 30 * k
+    group = CreateObject("roSGNode", "Group")
+    group.appendChild(kidsShape(width, height, height / 2, picked ? color : KIDS_PANEL))
+    picture.translation = [8 * k, 8 * k]
+    group.appendChild(picture)
+    markY = 0
+    if number = 0 then markY = (height - 40 * k) / 2
+    mark.translation = [8 * k + 56 * k + 14 * k, markY]
+    group.appendChild(mark)
+    ring = kidsFocusRing(width, height, height / 2)
+    group.appendChild(ring)
+    return { node: group, width: width, ring: ring, season: number }
+end function
+
+function episodeCard(episode as object, ring as string, width as float, height as float, k as float) as object
+    group = CreateObject("roSGNode", "Group")
+    group.scaleRotateCenter = [width / 2, height / 2]
+    border = 5 * k
+    frame = kidsShape(width, height, 26 * k, ring)
+    group.appendChild(frame)
+    innerWidth = width - border * 2
+    innerHeight = height - border * 2
+    panel = kidsShape(innerWidth, innerHeight, 20 * k, KIDS_PANEL)
+    panel.translation = [border, border]
+    group.appendChild(panel)
+    picture = episodePicture(episode, innerWidth, innerHeight)
+    if picture <> ""
+        art = kidsPicture(picture, innerWidth, innerHeight, "pkg:/images/posterWideMask.webp")
+        art.translation = [border, border]
+        group.appendChild(art)
+    end if
+    if isValid(episode.IndexNumber)
+        badge = kidsNumberBadge(episode.IndexNumber, 68 * k, ring, 36 * k, 4 * k)
+        badge.translation = [border + 10 * k, border + 10 * k]
+        group.appendChild(badge)
+    end if
+    if chainLookupReturn(episode, "UserData.Played", false) = true
+        check = kidsRoundGlyph("check", 44 * k, KIDS_ACCENT, 30 * k, KIDS_BACKGROUND)
+        check.translation = [width - border - 10 * k - 44 * k, border + 10 * k]
+        group.appendChild(check)
+    end if
+    if kidsHasProgress(episode)
+        bar = kidsProgressBar(episode, innerWidth - 24 * k, 14 * k)
+        bar.translation = [border + 12 * k, height - border - 12 * k - 14 * k]
+        group.appendChild(bar)
+    end if
+    return { node: group, width: width, frame: frame, ring: ring }
+end function
+
+' Moves a row sideways so the focused piece stays on the board
+sub scrollRow(row as dynamic, pieces as object, index as integer)
+    if not isValid(row) or pieces.Count() = 0 then return
+    boardWidth = 1168 * m.k
+    piece = pieces[index]
+    offset = -row.translation[0]
+    if piece.left + piece.width - offset > boardWidth then offset = piece.left + piece.width - boardWidth
+    if piece.left < offset then offset = piece.left
+    row.translation = [-offset, row.translation[1]]
+end sub
+
+' Makes the row's cards that are on the board or next to it, since with nothing picked a movie's
+' row can hold hundreds
+sub fillRail()
+    if not isValid(m.railRow) then return
+    k = m.k
+    offset = -m.railRow.translation[0]
+    for each card in m.cards
+        if not isValid(card.node) and card.left + card.width * 2 > offset and card.left - card.width < offset + 1168 * k
+            if isValid(card.movie)
+                card.node = m.railRow.createChild("KidsFace")
+                card.node.size = 128 * k
+                card.node.width = card.width
+                card.node.fontSize = Int(19 * k)
+                card.node.itemContent = kidsFaceContent(card.movie, card.index, 128 * k)
+                card.face = card.node
+            else
+                made = episodeCard(card.episode, card.ring, card.width, 170 * k, k)
+                card.node = made.node
+                card.frame = made.frame
+                m.railRow.appendChild(card.node)
+            end if
+            card.node.translation = [card.left, 0]
+        end if
+    end for
+end sub
+
+sub showFocus()
+    if not isValid(m.spots) then return
+    ' Nothing stays lit while the sidebar has focus
+    spot = m.spot
+    if not m.top.isInFocusChain() then spot = ""
+    for each name in m.spots
+        m.spots[name].ring.visible = spot = name
+    end for
+    for i = 0 to m.pills.Count() - 1
+        m.pills[i].ring.visible = spot = "season" and i = m.seasonFocus
+    end for
+    for i = 0 to m.cards.Count() - 1
+        card = m.cards[i]
+        lit = spot = "rail" and i = m.railIndex
+        if isValid(card.face)
+            card.face.focused = lit
+        else if isValid(card.frame)
+            card.frame.blendColor = lit ? "#FFFFFF" : card.ring
+            card.node.scale = lit ? [1.06, 1.06] : [1.0, 1.0]
+        end if
+    end for
+end sub
+
+' Down from the buttons goes to the season's pill, or straight to the episodes without pills
+sub toEpisodes()
+    if m.pills.Count() > 0
+        m.spot = "season"
+    else if m.cards.Count() > 0
+        m.spot = "rail"
+    end if
+end sub
+
+sub playItem(item as dynamic)
+    if not isValid(item) then return
+    node = CreateObject("roSGNode", "HomeData")
+    node.json = item
+    m.top.quickPlayNode = node
+end sub
+
+' Opens another movie's own page rather than playing it
+sub openMovie(movie as object)
+    node = CreateObject("roSGNode", "HomeData")
+    node.json = movie
+    m.top.selectedItem = node
+    m.top.selectedItem = invalid
+end sub
+
+sub surpriseMe()
+    m.shuffleTask = CreateObject("roSGNode", "GetShuffleEpisodesTask")
+    m.shuffleTask.showID = m.item.Id
+    m.shuffleTask.observeField("data", "onShuffleLoaded")
+    m.shuffleTask.control = "RUN"
+end sub
+
+sub onShuffleLoaded()
+    m.shuffleTask.unobserveField("data")
+    items = chainLookupReturn(m.shuffleTask.data, "Items", [])
+    if items.Count() = 0 then return
+    m.global.queueManager.callFunc("set", items)
+    m.global.queueManager.callFunc("playQueue")
+end sub
+
+sub toggleFavorite()
+    m.loved = not m.loved
+    task = CreateObject("roSGNode", "FavoriteItemsTask")
+    task.itemId = m.item.Id
+    task.favTask = m.loved ? "favorite" : "unfavorite"
+    task.control = "RUN"
+    m.favoriteTask = task
+    m.loveGlyph.text = settingsGlyphs.Char(m.loved ? "favorite" : "favorite_border")
+    m.loveGlyph.color = m.loved ? KIDS_PINK : "#FFFFFF"
+end sub
+
+sub goHome(wall as boolean)
+    manager = m.global.sceneManager
+    manager.callFunc("goHome")
+    if not wall then return
+    home = manager.callFunc("getActiveScene")
+    if isValid(home) and home.isSubtype("Home") then home.callFunc("openKidsWall", m.isMovie ? "movies" : "shows")
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press or not isValid(m.spots) then return false
+    spot = m.spot
+    if key = KeyCode.OK
+        if spot = "home"
+            goHome(false)
+        else if spot = "shows"
+            goHome(true)
+        else if spot = "keep"
+            if m.isMovie
+                playItem(m.item)
+            else
+                playItem(upNext())
+            end if
+        else if spot = "surprise"
+            surpriseMe()
+        else if spot = "favorite"
+            toggleFavorite()
+        else if spot = "season"
+            m.season = m.pills[m.seasonFocus].season
+            build()
+        else if spot = "rail"
+            card = m.cards[m.railIndex]
+            if isValid(card.movie)
+                openMovie(card.movie)
+            else
+                playItem(card.episode)
+            end if
+        end if
+        return true
+    end if
+
+    if spot = "home"
+        if key = KeyCode.RIGHT then m.spot = "shows"
+        if key = KeyCode.DOWN then m.spot = "keep"
+        if key = KeyCode.UP or key = KeyCode.LEFT then return false
+    else if spot = "shows"
+        if key = KeyCode.LEFT then m.spot = "home"
+        if key = KeyCode.DOWN then m.spot = "keep"
+        if key = KeyCode.UP then return false
+    else if spot = "keep"
+        if key = KeyCode.RIGHT then m.spot = m.isMovie ? "favorite" : "surprise"
+        if key = KeyCode.UP then m.spot = "home"
+        if key = KeyCode.DOWN then toEpisodes()
+        if key = KeyCode.LEFT then return false
+    else if spot = "surprise"
+        if key = KeyCode.LEFT then m.spot = "keep"
+        if key = KeyCode.DOWN then m.spot = "favorite"
+        if key = KeyCode.UP then m.spot = "shows"
+    else if spot = "favorite"
+        if key = KeyCode.LEFT then m.spot = "keep"
+        if key = KeyCode.UP then m.spot = m.isMovie ? "shows" : "surprise"
+        if key = KeyCode.DOWN then toEpisodes()
+    else if spot = "season"
+        if key = KeyCode.LEFT and m.seasonFocus > 0 then m.seasonFocus--
+        if key = KeyCode.RIGHT and m.seasonFocus < m.pills.Count() - 1 then m.seasonFocus++
+        if key = KeyCode.UP then m.spot = "keep"
+        if key = KeyCode.DOWN and m.cards.Count() > 0 then m.spot = "rail"
+        scrollRow(m.pillRow, m.pills, m.seasonFocus)
+    else if spot = "rail"
+        if key = KeyCode.LEFT and m.railIndex > 0 then m.railIndex--
+        if key = KeyCode.RIGHT and m.railIndex < m.cards.Count() - 1 then m.railIndex++
+        if key = KeyCode.UP
+            if m.pills.Count() > 0
+                m.spot = "season"
+            else
+                m.spot = "keep"
+            end if
+        end if
+        m.railMemory[seasonKey(m.season)] = m.railIndex
+        scrollRow(m.railRow, m.cards, m.railIndex)
+        fillRail()
+    end if
+    if key = KeyCode.BACK or key = KeyCode.OPTIONS then return false
+    showFocus()
+    return true
+end function

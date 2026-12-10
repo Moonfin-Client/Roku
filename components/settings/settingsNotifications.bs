@@ -82,7 +82,94 @@ sub onNotificationsAnswer(event as object)
         if not isValid(m.notificationTestRow) then return
         m.notificationTestRow.description = testNotificationLabel(result.answer)
         refreshCurrentItemValue(m.notificationTestRow)
+    else if result.kind = "kidsAsk" or result.kind = "kidsAskCheck"
+        kidsAskAnswered(result)
     end if
+end sub
+
+function kidsAskTitles() as object
+    return kidsMode.GrownUpTitles(get_user_setting("kids.grownUps"))
+end function
+
+' A child asking the account's grown-ups to turn Kids Mode off. The row says where the ask
+' stands, and it's checked every few seconds until someone answers.
+sub askGrownUps(row as object)
+    if m.kidsAskWaiting = true then return
+    m.kidsAskRow = row
+    m.kidsAskWaiting = true
+    m.kidsAskId = ""
+    showKidsAsk(Substitute(tr("Waiting for {0} to answer"), kidsMode.GrownUpNames(kidsAskTitles())))
+    startNotificationsTask({ kind: "kidsAsk", profile: settingsSync.ActiveProfile() })
+end sub
+
+sub showKidsAsk(text as string)
+    m.kidsAskRow.description = text
+    refreshCurrentItemValue(m.kidsAskRow)
+end sub
+
+sub checkKidsAsk()
+    if m.kidsAskId <> "" then startNotificationsTask({ kind: "kidsAskCheck", askId: m.kidsAskId })
+end sub
+
+sub kidsAskAnswered(result as object)
+    if m.kidsAskWaiting <> true then return
+    status = chainLookupReturn(result, "answer.status", 0)
+    ask = chainLookupReturn(result, "answer.data", invalid)
+    if status = 404
+        endKidsAsk(tr("Nobody answered. You can ask again later."))
+        return
+    end if
+    if type(ask) <> "roAssociativeArray"
+        ' A missed check waits for the next one, but an ask that never went out has nothing to wait on
+        if result.kind = "kidsAsk" then endKidsAsk(tr("The message didn't go through. Try again."))
+        return
+    end if
+
+    answeredBy = toString(ask.answeredBy)
+    if answeredBy = "" then answeredBy = kidsMode.GrownUpNames(kidsAskTitles())
+    askStatus = toString(ask.status)
+    if askStatus = "pending"
+        if m.kidsAskId = ""
+            m.kidsAskId = toString(ask.id)
+            m.kidsAskTimer = CreateObject("roSGNode", "Timer")
+            m.kidsAskTimer.duration = 3
+            m.kidsAskTimer.repeat = true
+            m.kidsAskTimer.observeField("fire", "checkKidsAsk")
+            m.kidsAskTimer.control = "start"
+        end if
+    else if askStatus = "approved"
+        stopKidsAsk()
+        kidsMode.TurnOff()
+        pinLockout.ClearLockout(pinLockout.KidsKeys())
+        ShowToast(Substitute(tr("{0} said yes"), answeredBy))
+        leaveKidsPin()
+    else if askStatus = "denied"
+        endKidsAsk(Substitute(tr("{0} said not now"), answeredBy))
+    else
+        endKidsAsk(tr("Nobody answered. You can ask again later."))
+    end if
+end sub
+
+sub endKidsAsk(text as string)
+    showKidsAsk(text)
+    stopKidsAsk()
+end sub
+
+sub stopKidsAsk()
+    if isValid(m.kidsAskTimer)
+        m.kidsAskTimer.control = "stop"
+        m.kidsAskTimer.unobserveField("fire")
+    end if
+    m.kidsAskTimer = invalid
+    m.kidsAskWaiting = false
+    m.kidsAskId = ""
+end sub
+
+' Closing settings drops the ask, and the row goes back to what it said before anyone asked
+sub forgetKidsAsk()
+    stopKidsAsk()
+    if isValid(m.kidsAskRow) then m.kidsAskRow.description = tr("Sends them a message to turn off Kids Mode")
+    m.kidsAskRow = invalid
 end sub
 
 sub showNotifications(result as object)

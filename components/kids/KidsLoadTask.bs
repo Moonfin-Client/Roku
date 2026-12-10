@@ -1,0 +1,220 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/sdk.bs"
+import "pkg:/source/utils/blockedContent.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/kidsMode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/parentalControls.bs"
+
+' The picked ids go in the URL, and a few hundred of them run past the longest request line a
+' server takes
+const KIDS_IDS_PER_REQUEST = 100
+
+sub init()
+    m.top.functionName = "loadKids"
+end sub
+
+sub loadKids()
+    request = m.top.request
+    kind = request.kind
+    if kind = "home"
+        m.top.result = { kind: kind, data: loadHome() }
+    else if kind = "shows"
+        m.top.result = { kind: kind, data: { items: faces(loadShows()) } }
+    else if kind = "movies"
+        m.top.result = { kind: kind, data: { items: loadMovies() } }
+    else if kind = "series"
+        m.top.result = { kind: kind, data: loadSeries(request.seriesId) }
+    else if kind = "movie"
+        m.top.result = { kind: kind, data: loadMovie(request.movieId) }
+    end if
+end sub
+
+function kidsUserId() as string
+    return toString(m.global.session.user.id)
+end function
+
+function itemsOf(answer as dynamic) as object
+    if isChainValid(answer, "Items") and type(answer.Items) = "roArray" then return answer.Items
+    return []
+end function
+
+' The items of a type a grown-up picked, or every one the account can see when nobody picked
+' any, with blocked ratings dropped. By name, or newest first.
+function loadPicked(itemType as string, pickedKey as string, newestFirst as boolean) as object
+    pickedIds = kidsMode.PickedIds(get_user_setting(pickedKey))
+    batches = []
+    if pickedIds.Count() = 0
+        batches.push(invalid)
+    else
+        for first = 0 to pickedIds.Count() - 1 step KIDS_IDS_PER_REQUEST
+            batch = []
+            for i = first to first + KIDS_IDS_PER_REQUEST - 1
+                if i < pickedIds.Count() then batch.push(pickedIds[i])
+            end for
+            batches.push(batch)
+        end for
+    end if
+
+    items = []
+    for each batch in batches
+        params = {
+            UserId: kidsUserId(),
+            IncludeItemTypes: itemType,
+            Recursive: true,
+            SortBy: newestFirst ? "DateCreated" : "SortName",
+            SortOrder: newestFirst ? "Descending" : "Ascending",
+            ' With nothing picked, anything past 500 titles is left out
+            Limit: newestFirst ? 24 : 500,
+            Fields: "DateCreated",
+            EnableImageTypes: "Primary,Backdrop,Logo",
+            ImageTypeLimit: 1,
+            EnableUserData: true,
+            EnableTotalRecordCount: false
+        }
+        if isValid(batch) then params.Ids = batch.Join(",")
+        items.Append(itemsOf(api.items.Get(params)))
+    end for
+
+    if batches.Count() > 1
+        keyed = []
+        for each item in items
+            entry = { item: item }
+            if newestFirst
+                entry.key = toString(item.DateCreated)
+            else
+                entry.key = LCase(toString(item.Name))
+            end if
+            keyed.push(entry)
+        end for
+        keyed.SortBy("key", newestFirst ? "r" : "")
+        items = []
+        for each entry in keyed
+            items.push(entry.item)
+        end for
+    end if
+
+    return parentalControls.WithoutBlockedItems(items)
+end function
+
+' The shows, the most watched first. A series has no play count of its own, so its recently
+' played episodes stand in for it.
+function loadShows() as object
+    shows = loadPicked("Series", "kids.showIds", false)
+    if shows.Count() < 2 then return shows
+
+    played = api.items.Get({
+        UserId: kidsUserId(),
+        IncludeItemTypes: "Episode",
+        Recursive: true,
+        Filters: "IsPlayed",
+        SortBy: "DatePlayed",
+        SortOrder: "Descending",
+        Limit: 300,
+        EnableUserData: true,
+        EnableTotalRecordCount: false
+    })
+    return kidsMode.MostWatchedFirst(shows, itemsOf(played))
+end function
+
+function loadMovies() as object
+    return faces(kidsMode.MostPlayedFirst(loadPicked("Movie", "kids.movieIds", false)))
+end function
+
+' The movie's own watch state, read again after the player, and the rest of My Movies
+function loadMovie(movieId as dynamic) as object
+    movieId = toString(movieId)
+    found = itemsOf(api.items.Get({
+        UserId: kidsUserId(),
+        Ids: movieId,
+        EnableUserData: true,
+        EnableTotalRecordCount: false
+    }))
+    others = []
+    for each movie in loadMovies()
+        if toString(movie.Id) <> movieId then others.push(movie)
+    end for
+    userData = invalid
+    if found.Count() > 0 then userData = found[0].UserData
+    return { userData: userData, others: others }
+end function
+
+' Only what a face draws and opens, since a wall can hold hundreds
+function faces(items as object) as object
+    slim = []
+    for each item in items
+        slim.push({ Id: item.Id, Name: toString(item.Name), Type: item.Type, ImageTags: { Primary: chainLookupReturn(item, "ImageTags.Primary", invalid) } })
+    end for
+    return slim
+end function
+
+function loadHome() as object
+    resume = api.useritems.GetResumeItems({
+        Recursive: true,
+        SortBy: "DatePlayed",
+        SortOrder: "Descending",
+        Filters: "IsResumable",
+        MediaTypes: "Video",
+        Limit: 12,
+        EnableUserData: true,
+        EnableTotalRecordCount: false
+    })
+    nextUp = api.shows.GetNextUp({
+        UserId: kidsUserId(),
+        Limit: 12,
+        DisableFirstEpisode: false,
+        EnableUserData: true,
+        EnableTotalRecordCount: false
+    })
+    keep = kidsMode.KeepWatching(parentalControls.WithoutBlockedItems(itemsOf(resume)), parentalControls.WithoutBlockedItems(itemsOf(nextUp)))
+
+    fresh = []
+    for each movie in loadPicked("Movie", "kids.movieIds", true)
+        if fresh.Count() < 2 then fresh.push(movie)
+    end for
+
+    shows = []
+    for each show in faces(loadShows())
+        if shows.Count() < 6 then shows.push(show)
+    end for
+
+    return { keep: keep, fresh: fresh, shows: shows }
+end function
+
+' Every episode of the show, the one up next and the seasons' pictures
+function loadSeries(seriesId as dynamic) as object
+    seriesId = toString(seriesId)
+    rating = blockedContent.SeriesRating(seriesId)
+    episodes = api.shows.GetEpisodes(seriesId, {
+        UserId: kidsUserId(),
+        Fields: "PrimaryImageAspectRatio",
+        EnableImageTypes: "Primary",
+        ImageTypeLimit: 1,
+        EnableUserData: true
+    })
+    nextUp = api.shows.GetNextUp({
+        UserId: kidsUserId(),
+        SeriesId: seriesId,
+        Limit: 1,
+        DisableFirstEpisode: false,
+        EnableResumable: true,
+        EnableTotalRecordCount: false
+    })
+    seasons = api.shows.GetSeasons(seriesId, {
+        UserId: kidsUserId(),
+        EnableImageTypes: "Primary",
+        ImageTypeLimit: 1,
+        EnableTotalRecordCount: false
+    })
+
+    nextUpId = ""
+    nextUpItems = parentalControls.WithoutBlockedItems(itemsOf(nextUp), rating)
+    if nextUpItems.Count() > 0 then nextUpId = toString(nextUpItems[0].Id)
+
+    seasonArt = {}
+    for each season in itemsOf(seasons)
+        if isValid(season.IndexNumber) and isValid(chainLookupReturn(season, "ImageTags.Primary", invalid)) then seasonArt[season.IndexNumber.toStr()] = season.Id
+    end for
+
+    return { episodes: parentalControls.WithoutBlockedItems(itemsOf(episodes), rating), nextUpId: nextUpId, seasonArt: seasonArt }
+end function

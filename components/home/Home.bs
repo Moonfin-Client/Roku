@@ -12,6 +12,7 @@ import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/homeCards.bs"
+import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/mediaBadges.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
@@ -167,6 +168,63 @@ sub init()
     followersInit()
 
     m.global.observeFieldScoped("librariesChanged", "onLibrariesChanged")
+
+    m.kidsHome = m.top.findNode("kidsHome")
+    m.kidsHome.observeField("picked", "onKidsPicked")
+end sub
+
+' Kids Mode puts its own home over the rows. Turning it on stops what plays under it, and turning
+' it off hands focus back to the bar or the rows.
+sub applyKidsHome()
+    wasKids = m.kidsHome.visible
+    kids = kidsMode.Enabled()
+    m.kidsHome.visible = kids
+    if kids
+        if not wasKids
+            stopPreview()
+            stopHomeThemeMusic()
+            m.isMediaBarEnabled = false
+            applyMediaBarLayout(false)
+        end if
+        m.kidsHome.callFunc("load")
+        m.kidsHome.setFocus(true)
+        m.top.lastFocus = m.kidsHome
+    else if wasKids
+        onMediaBarModeChanged()
+        if m.isMediaBarEnabled and not m.mediaBar.isEmpty
+            m.mediaBar.setFocus(true)
+            m.top.lastFocus = m.mediaBar
+        else
+            applyMediaBarLayout(false)
+            m.homeRows.setFocus(true)
+            m.top.lastFocus = m.homeRows
+        end if
+    end if
+end sub
+
+sub onKidsPicked(event as object)
+    picked = event.getData()
+    if not isValid(picked) or not isValid(picked.action) then return
+    if picked.action = "wall"
+        openKidsWall(picked.kind)
+        return
+    end if
+
+    node = CreateObject("roSGNode", "HomeData")
+    node.json = picked.item
+    if picked.action = "play"
+        m.top.quickPlayNode = node
+    else
+        m.top.selectedItem = node
+        m.top.selectedItem = invalid
+    end if
+end sub
+
+sub openKidsWall(kind as dynamic)
+    wall = CreateObject("roSGNode", "KidsShowsScreen")
+    wall.kind = kind
+    wall.observeField("selectedItem", "onLibraryItemSelected")
+    m.global.sceneManager.callFunc("pushScene", wall)
 end sub
 
 ' The sidebar and the top bar are separate nodes, so switching between them hands the
@@ -216,12 +274,16 @@ end sub
 sub onNavItemSelected(event as object)
     selectedItem = event.getData()
 
-    if selectedItem = "home"
+    if kidsMode.Enabled() and (selectedItem = "home" or selectedItem = "homeAgain")
+        m.kidsHome.callFunc("load")
+    else if selectedItem = "home"
         ' Back on Home from another screen
         m.homeRows.callFunc("updateHomeRows")
     else if selectedItem = "homeAgain"
         m.homeRows.callFunc("updateHomeRows")
         if isValid(m.mediaBar) then m.mediaBar.callFunc("drawNewSet")
+    else if selectedItem = "search" and kidsMode.Enabled()
+        ' The main loop opens My Shows in its place
     else if selectedItem = "search"
         ' Navigate to search
         searchPage = CreateObject("roSGNode", "searchResults")
@@ -697,6 +759,7 @@ sub reload()
         if isValid(m.mediaBar) and not m.mediaBar.visible then applyMediaBarLayout(false)
     end if
     m.homeRows.callFunc("reloadHomeRows")
+    applyKidsHome()
 end sub
 
 ' Core's 16:9 card at the poster height, with the cells after it moving aside by the difference
@@ -1093,6 +1156,8 @@ sub OnScreenShown(_isReturning = false as boolean)
         end if
     end if
 
+    applyKidsHome()
+
     ' post the device profile the first time this screen is loaded
     if m.isFirstRun
         m.isFirstRun = false
@@ -1167,6 +1232,12 @@ end sub
 ' Special handling for key presses on the home screen.
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
+
+    ' Kids Home moves its own focus, and Up off its top goes to the nav while Left goes to the sidebar
+    if m.kidsHome.isInFocusChain()
+        if key = KeyCode.UP then return FocusNav(m.top)
+        if key <> KeyCode.LEFT then return false
+    end if
 
     ' Navigate to overhang with UP key from top row
     if key = KeyCode.UP and m.homeRows.isInFocusChain()

@@ -12379,5 +12379,95 @@
         <extracomment>Result of a test notification, count is a number of phones</extracomment>
         <translation>{count} devices couldn&apos;t be reached.</translation>
     </message>
+    <message>
+        <source>My Shows</source>
+        <extracomment>Kids Mode&apos;s button and screen for a child&apos;s shows</extracomment>
+        <translation>My Shows</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <extracomment>Kids Mode&apos;s button and screen for a child&apos;s movies</extracomment>
+        <translation>My Movies</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <extracomment>Kids Mode&apos;s hello on Home, {0} is the child&apos;s name</extracomment>
+        <translation>Hi, {0}!</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <extracomment>Kids Mode button that opens a big A to Z letter pad</extracomment>
+        <translation>Spell it</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <extracomment>Shown in the Kids Mode letter pad before anything is spelled</extracomment>
+        <translation>Pick a letter</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <extracomment>Kids Mode letter pad, {0} is the letters spelled so far</extracomment>
+        <translation>Nothing called “{0}”</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <extracomment>Kids Mode letter pad, under a spelling that matched nothing</extracomment>
+        <translation>Try another letter, or pick one of these</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <extracomment>Kids Mode&apos;s My Shows with nothing in it</extracomment>
+        <translation>No shows here yet</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <extracomment>Kids Mode&apos;s My Movies with nothing in it</extracomment>
+        <translation>No movies here yet</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <extracomment>Shown when Exit Kids Mode is picked but no PIN was ever saved</extracomment>
+        <translation>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <extracomment>Kids Mode row that asks grown-ups to turn it off, {0} is their names like Mom or Dad</extracomment>
+        <translation>Ask {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <extracomment>Joins grown-up names, like Mom, Dad or Tio. {0} is the first ones and {1} the last</extracomment>
+        <translation>{0} or {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <extracomment>Under the Kids Mode ask row</extracomment>
+        <translation>Sends them a message to turn off Kids Mode</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <extracomment>Kids Mode ask, {0} is the grown-ups&apos; names</extracomment>
+        <translation>Waiting for {0} to answer</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <extracomment>Kids Mode ask, {0} is the grown-up who answered</extracomment>
+        <translation>{0} said yes</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <extracomment>Kids Mode ask, {0} is the grown-up who answered</extracomment>
+        <translation>{0} said not now</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <extracomment>Kids Mode ask that ended without an answer</extracomment>
+        <translation>Nobody answered. You can ask again later.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <extracomment>Kids Mode ask that couldn&apos;t be sent</extracomment>
+        <translation>The message didn&apos;t go through. Try again.</translation>
+    </message>
 </context>
 </TS>

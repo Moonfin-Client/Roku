@@ -174,10 +174,8 @@ sub buildCategories()
     for each section in m.configTree
         if isValid(section.visible) and not section.visible and not m.showSecretMenu then continue for
         if isValid(section.requires) and not settingRequirementMet(section.requires) then continue for
-        category = section
-        if not isValid(section.children) then category = { title: "Kids Mode", description: section.description, children: [section] }
-        m.categories.push(category)
-        labels.push(tr(category.title))
+        m.categories.push(section)
+        labels.push(tr(section.title))
     end for
     m.categoryPill.labels = labels
 end sub
@@ -651,6 +649,8 @@ end function
 
 ' The preview speaks for the category until a row takes focus, then for that row
 sub updatePreview()
+    ' In Kids Mode the preview would show the full app's home, so it stays hidden
+    m.livePreview.visible = not kidsMode.Enabled()
     if not isValid(m.categoryEntry) then return
     entry = m.categoryEntry
     focusKey = ""
@@ -1379,6 +1379,7 @@ function settingsRowSpec(settingItem as object) as object
     description = tr(settingItem.description ?? "")
     if settingName = SIGN_IN_PIN_ENABLED_KEY and signInPinRecord().server = true then description = tr("PIN synced")
     spec = { id: settingName, title: tr(settingItem.title ?? ""), glyph: settingItem.glyph ?? "tune", logo: settingItem.logo ?? "" }
+    if settingName = "kids.ask" then spec.title = Substitute(spec.title, kidsMode.GrownUpNames(kidsAskTitles()))
     if isNotificationRow(settingName)
         notice = notificationRowSpec(settingItem, spec)
         if isValid(notice) then return notice
@@ -1676,7 +1677,7 @@ sub submitKidsPin()
         return
     end if
 
-    if kidsMode.NeedsPin() and not pinLockout.Matches(entered, kidsMode.PinHash())
+    if not pinLockout.Matches(entered, kidsMode.PinHash())
         wait = pinLockout.RegisterFailure(pinLockout.KidsKeys())
         ShowToast(wait > 0 ? pinLockout.TooManyAttempts(wait) : tr("Incorrect PIN"))
         m.integerSetting.text = ""
@@ -3271,7 +3272,16 @@ sub settingSelected()
     end if
 
     if isValid(selectedItem.settingName) and selectedItem.settingName = "kids.exit"
-        openKidsPin("exit")
+        if kidsMode.HasPin()
+            openKidsPin("exit")
+        else
+            ShowToast(tr("There's no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off."))
+        end if
+        return
+    end if
+
+    if isValid(selectedItem.settingName) and selectedItem.settingName = "kids.ask"
+        askGrownUps(selectedItem)
         return
     end if
 
@@ -3771,6 +3781,7 @@ end sub
 ' Assumes settings were changed and they affect the device profile.
 ' Posts a new device profile to the server using the task thread
 sub OnScreenHidden()
+    forgetKidsAsk()
     m.postTask.arrayData = getDeviceCapabilities()
     m.postTask.apiUrl = "/Sessions/Capabilities/Full"
     m.postTask.control = "RUN"
@@ -3907,7 +3918,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if key = "right" and listFocused
-        focusChips(true)
+        if m.livePreview.visible then focusChips(true)
         return true
     end if
 
@@ -4345,6 +4356,7 @@ function settingRequirementMet(requirement as string) as boolean
     if requirement = "watchParties" then return chainLookupReturn(m.global, "watchParty.serverConfig.enabled", false) = true
     if requirement = "syncPlay" then return not isEmbyServer() and not isPlexServer()
     if requirement = "kidsMode" then return kidsMode.Enabled()
+    if requirement = "kidsAsk" then return moonfinPlugin.IsNotificationCenterAvailable() and kidsAskTitles().Count() > 0
     if requirement = "notKidsMode" then return not kidsMode.Enabled()
     if requirement = "signInPin" then return signInPin.IsEnabled(signInPinRecord())
     ' Silo keeps whole scores and Plex only a like or a dislike

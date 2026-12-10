@@ -1,0 +1,423 @@
+import "pkg:/components/kids/kidsPieces.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/kidsMode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/settingsGlyphs.bs"
+
+' Core's TV sizes, one and a half times its layout units like the rest of Kids Mode
+const WALL_SIDE = 72
+const WALL_FACE = 225
+const WALL_CELL_MAX = 285
+const WALL_CELL_HEIGHT = 321
+const WALL_SPACING = 36
+const WALL_PAD_WIDTH = 684
+const WALL_GAP = 21
+const WALL_BOX_HEIGHT = 114
+const WALL_MAX_LETTERS = 14
+
+sub init()
+    m.top.optionsAvailable = false
+    m.title = m.top.findNode("title")
+    m.spellPill = m.top.findNode("spellPill")
+    m.pad = m.top.findNode("pad")
+    m.noMatch = m.top.findNode("noMatch")
+    m.noMatchTitle = m.top.findNode("noMatchTitle")
+    m.noMatchHint = m.top.findNode("noMatchHint")
+    m.faces = m.top.findNode("faces")
+    m.faces.observeField("itemSelected", "onFacePicked")
+    m.empty = m.top.findNode("empty")
+    m.items = invalid
+    m.shown = []
+    m.spelling = false
+    m.typed = ""
+    m.zone = "pill"
+    m.keys = []
+    m.keyRow = 0
+    m.keyCol = 0
+    m.laidOut = false
+end sub
+
+sub load()
+    movies = (m.top.kind = "movies")
+    m.title.text = movies ? tr("My Movies") : tr("My Shows")
+    m.empty.text = movies ? tr("No movies here yet") : tr("No shows here yet")
+    if isValid(m.loadTask) then m.loadTask.unobserveField("result")
+    m.loadTask = CreateObject("roSGNode", "KidsLoadTask")
+    m.loadTask.request = { kind: m.top.kind }
+    m.loadTask.observeField("result", "onLoaded")
+    m.loadTask.control = "RUN"
+end sub
+
+sub onLoaded(event as object)
+    m.loadTask.unobserveField("result")
+    stopLoadingSpinner()
+    m.items = event.getData().data.items
+    if not isValid(m.items) then m.items = []
+    if m.laidOut then showFaces()
+    ' Focus starts on the first face once there are any
+    if m.zone = "pill" and m.items.Count() > 0 and m.top.isInFocusChain() then focusZone("grid")
+end sub
+
+' Laid out once the screen is on, since where it sits depends on which nav is showing
+sub OnScreenShown(_isReturning = false as boolean)
+    if not m.laidOut
+        frame = kidsMode.Frame(m.top.getScene(), 600)
+        m.x0 = frame.x + WALL_SIDE
+        m.right = frame.x + frame.width - WALL_SIDE
+        m.title.translation = [m.x0, frame.y]
+        m.pillTop = frame.y + 78
+        m.contentTop = m.pillTop + 69 + 42
+        m.empty.translation = [m.x0, m.contentTop]
+        m.empty.width = m.right - m.x0
+        m.empty.height = 1080 - m.contentTop - 80
+        m.laidOut = true
+        buildPill()
+        if isValid(m.items)
+            showFaces()
+        else
+            startLoadingSpinner()
+        end if
+    end if
+    zone = m.zone
+    if zone = "grid" and (not isValid(m.items) or m.items.Count() = 0) then zone = "pill"
+    if m.zone = "pill" and isValid(m.items) and m.items.Count() > 0 and not _isReturning then zone = "grid"
+    focusZone(zone)
+end sub
+
+' The Spell it pill, lit while the letter pad is open
+sub buildPill()
+    m.spellPill.removeChildrenIndex(m.spellPill.getChildCount(), 0)
+    fg = m.spelling ? KIDS_BACKGROUND : "#FFFFFF"
+    label = kidsLabel(tr("Spell it"), 25.5, fg)
+    width = 30 + 33 + 12 + label.boundingRect().width + 30
+    m.spellPill.appendChild(kidsShape(width, 69, 34.5, m.spelling ? KIDS_ACCENT : KIDS_PANEL))
+    glyph = kidsGlyph("sort_by_alpha", 33, fg, 33)
+    glyph.translation = [30, 18]
+    m.spellPill.appendChild(glyph)
+    label.height = 69
+    label.vertAlign = "center"
+    label.translation = [30 + 33 + 12, 0]
+    m.spellPill.appendChild(label)
+    m.pillRing = kidsFocusRing(width, 69, 34.5)
+    m.spellPill.appendChild(m.pillRing)
+    m.spellPill.translation = [m.x0, m.pillTop]
+    showFocus()
+end sub
+
+sub showFaces()
+    if m.items.Count() = 0
+        m.empty.visible = true
+        m.faces.visible = false
+        m.noMatch.visible = false
+        return
+    end if
+    m.empty.visible = false
+    m.faces.visible = true
+
+    matches = m.items
+    if m.spelling then matches = kidsMode.SpellMatches(m.items, m.typed)
+    nothing = matches.Count() = 0
+    if nothing
+        ' Nothing matches, so the first few faces stand by to pick from instead
+        matches = []
+        for each item in m.items
+            if matches.Count() < 6 then matches.push(item)
+        end for
+    end if
+    m.shown = matches
+
+    areaX = m.x0
+    if m.spelling then areaX = m.x0 + WALL_PAD_WIDTH + WALL_SIDE
+    areaWidth = m.right - areaX
+    gridTop = m.contentTop
+    m.noMatch.visible = nothing
+    if nothing
+        m.noMatch.translation = [areaX, gridTop]
+        m.noMatchTitle.text = Substitute(tr("Nothing called “{0}”"), UCase(m.typed.Trim()))
+        m.noMatchHint.text = tr("Try another letter, or pick one of these")
+        gridTop += 63 + 40 + 42
+    end if
+
+    columns = Int(areaWidth / (WALL_CELL_MAX + WALL_SPACING))
+    if columns * (WALL_CELL_MAX + WALL_SPACING) < areaWidth then columns++
+    if columns < 1 then columns = 1
+    cellWidth = (areaWidth - (columns - 1) * WALL_SPACING) / columns
+    visibleRows = Int((1080 - gridTop + WALL_SPACING) / (WALL_CELL_HEIGHT + WALL_SPACING))
+    if visibleRows < 1 then visibleRows = 1
+    ' Each cell reaches 12 past the face's column on both sides, room for a focused face to grow
+    m.faces.translation = [areaX - 12, gridTop]
+    m.faces.itemSize = [cellWidth + 24, WALL_CELL_HEIGHT]
+    m.faces.itemSpacing = [WALL_SPACING - 24, WALL_SPACING]
+    m.faces.numColumns = columns
+    m.faces.numRows = visibleRows
+
+    glyph = "tv_rounded"
+    if m.top.kind = "movies" then glyph = "movie_rounded"
+    content = CreateObject("roSGNode", "ContentNode")
+    for i = 0 to matches.Count() - 1
+        item = matches[i]
+        child = content.createChild("ContentNode")
+        child.title = toString(item.Name)
+        if isValid(chainLookupReturn(item, "ImageTags.Primary", invalid)) then child.HDPosterUrl = ImageURL(item.Id, "Primary", { maxWidth: WALL_FACE * 2, maxHeight: WALL_FACE * 2 })
+        child.addFields({ ring: KIDS_RINGS[i mod KIDS_RINGS.Count()], glyph: glyph })
+    end for
+    m.faces.content = content
+end sub
+
+sub onFacePicked()
+    index = m.faces.itemSelected
+    if index < 0 or index >= m.shown.Count() then return
+    node = CreateObject("roSGNode", "HomeData")
+    node.json = m.shown[index]
+    m.top.selectedItem = node
+    m.top.selectedItem = invalid
+end sub
+
+sub openSpelling()
+    m.spelling = true
+    m.typed = ""
+    buildPill()
+    buildPad()
+    showFaces()
+    m.keyRow = 0
+    m.keyCol = 0
+    focusZone("pad")
+end sub
+
+sub closeSpelling()
+    m.spelling = false
+    m.typed = ""
+    m.pad.visible = false
+    buildPill()
+    showFaces()
+    focusZone("pill")
+end sub
+
+' A big A to Z pad in letter order rather than QWERTY, since a child learning letters knows them
+' in that order, with what's spelled so far above it. The keys shrink to keep the bottom row on
+' screen under the top bar.
+sub buildPad()
+    m.pad.removeChildrenIndex(m.pad.getChildCount(), 0)
+    m.pad.translation = [m.x0, m.contentTop]
+    m.pad.visible = true
+    keyHeight = (1080 - m.contentTop - 42 - WALL_BOX_HEIGHT - 5 * WALL_GAP) / 5
+    if keyHeight > 93 then keyHeight = 93
+    if keyHeight < 60 then keyHeight = 60
+
+    m.pad.appendChild(kidsShape(WALL_PAD_WIDTH, WALL_BOX_HEIGHT, 36, KIDS_PANEL))
+    search = kidsGlyph("search_rounded", 45, KIDS_MUTED, 45)
+    search.translation = [33, (WALL_BOX_HEIGHT - 45) / 2]
+    m.pad.appendChild(search)
+    m.typedLabel = kidsLabel("", 36, KIDS_MUTED)
+    m.typedLabel.translation = [33 + 45 + 21, 0]
+    m.typedLabel.width = WALL_PAD_WIDTH - (33 + 45 + 21) - 12 - 84 - 21
+    m.typedLabel.height = WALL_BOX_HEIGHT
+    m.typedLabel.vertAlign = "center"
+    m.pad.appendChild(m.typedLabel)
+    m.startOver = padKey("", "startOver", 84, 84, 42)
+    m.startOver.node.appendChild(kidsGlyph("close", 39, "#FFFFFF", 84))
+    m.startOver.node.translation = [WALL_PAD_WIDTH - 12 - 84, (WALL_BOX_HEIGHT - 84) / 2]
+    m.startOver.center = WALL_PAD_WIDTH - 12 - 42
+    m.pad.appendChild(m.startOver.node)
+
+    cell = (WALL_PAD_WIDTH - 5 * WALL_GAP) / 6
+    m.keys = []
+    y = WALL_BOX_HEIGHT + WALL_GAP
+    for each letters in ["ABCDEF", "GHIJKL", "MNOPQR", "STUVWX"]
+        row = []
+        for c = 0 to 5
+            letter = Mid(letters, c + 1, 1)
+            row.push(placeKey(padKey(letter, letter, cell, keyHeight, 27), c * (cell + WALL_GAP), y))
+        end for
+        m.keys.push(row)
+        y += keyHeight + WALL_GAP
+    end for
+    ' Space and Delete each cover two letter cells and the gap between them, so the last row lines
+    ' up with the rows above
+    wide = cell * 2 + WALL_GAP
+    m.keys.push([
+        placeKey(padKey("Y", "Y", cell, keyHeight, 27), 0, y),
+        placeKey(padKey("Z", "Z", cell, keyHeight, 27), cell + WALL_GAP, y),
+        placeKey(padKey(tr("space"), " ", wide, keyHeight, 27), (cell + WALL_GAP) * 2, y),
+        placeKey(padKey(tr("Delete"), "delete", wide, keyHeight, 27), (cell + WALL_GAP) * 4, y)
+    ])
+    updateTyped()
+end sub
+
+function placeKey(key as object, x as float, y as float) as object
+    key.node.translation = [x, y]
+    key.center = x + key.width / 2
+    m.pad.appendChild(key.node)
+    return key
+end function
+
+function padKey(text as string, value as string, width as float, height as float, radius as float) as object
+    group = CreateObject("roSGNode", "Group")
+    shape = kidsShape(width, height, radius, KIDS_KEY)
+    group.appendChild(shape)
+    size = 45
+    if Len(text) > 1 then size = 33
+    label = kidsLabel(text, size, "#FFFFFF")
+    label.width = width
+    label.height = height
+    label.horizAlign = "center"
+    label.vertAlign = "center"
+    group.appendChild(label)
+    return { node: group, shape: shape, label: label, value: value, width: width }
+end function
+
+sub updateTyped()
+    if m.typed = ""
+        m.typedLabel.font = fontOfSize(36, true)
+        m.typedLabel.color = KIDS_MUTED
+        m.typedLabel.text = tr("Pick a letter")
+    else
+        m.typedLabel.font = fontOfSize(57, true)
+        m.typedLabel.color = "#FFFFFF"
+        m.typedLabel.text = UCase(m.typed)
+    end if
+    m.startOver.node.visible = m.typed <> ""
+end sub
+
+sub pressKey(key as object)
+    value = key.value
+    if value = "startOver"
+        m.typed = ""
+        m.keyRow = 0
+        m.keyCol = 0
+    else if value = "delete"
+        if m.typed <> "" then m.typed = Left(m.typed, Len(m.typed) - 1)
+    else if Len(m.typed) < WALL_MAX_LETTERS
+        ' No space to start with and no two in a row
+        if value <> " " or (m.typed <> "" and Right(m.typed, 1) <> " ") then m.typed += value
+    end if
+    updateTyped()
+    showFaces()
+    showFocus()
+end sub
+
+function focusedKey() as object
+    if m.keyRow < 0 then return m.startOver
+    return m.keys[m.keyRow][m.keyCol]
+end function
+
+' The key in a row nearest across from the one focused now
+function nearestKey(row as object, here as float) as integer
+    best = 0
+    for i = 1 to row.Count() - 1
+        if Abs(row[i].center - here) < Abs(row[best].center - here) then best = i
+    end for
+    return best
+end function
+
+sub focusZone(zone as string)
+    m.zone = zone
+    if zone = "grid"
+        m.faces.setFocus(true)
+    else
+        ' The grid holds on to focus through the screen's setFocus unless it lets go first
+        m.faces.setFocus(false)
+        m.top.setFocus(true)
+    end if
+    showFocus()
+end sub
+
+sub showFocus()
+    if isValid(m.pillRing) then m.pillRing.visible = m.zone = "pill"
+    if not m.spelling or m.keys.Count() = 0 then return
+    focused = invalid
+    if m.zone = "pad" then focused = focusedKey()
+    for each row in m.keys
+        for each key in row
+            lightKey(key, isValid(focused) and key.node.isSameNode(focused.node))
+        end for
+    end for
+    lightKey(m.startOver, isValid(focused) and m.startOver.node.isSameNode(focused.node))
+end sub
+
+sub lightKey(key as object, lit as boolean)
+    key.shape.blendColor = lit ? "#FFFFFF" : KIDS_KEY
+    key.label.color = lit ? KIDS_BACKGROUND : "#FFFFFF"
+    glyph = key.node.getChild(2)
+    if isValid(glyph) then glyph.color = lit ? KIDS_BACKGROUND : "#FFFFFF"
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK and m.spelling
+        closeSpelling()
+        return true
+    end if
+
+    if m.zone = "grid"
+        ' The grid passes on only what it can't use, so this is the edge of the faces
+        if key = KeyCode.UP
+            focusZone("pill")
+            return true
+        else if key = KeyCode.LEFT and m.spelling
+            focusZone("pad")
+            return true
+        end if
+        return false
+    end if
+
+    if m.zone = "pill"
+        if key = KeyCode.OK
+            if m.spelling
+                closeSpelling()
+            else
+                openSpelling()
+            end if
+            return true
+        else if key = KeyCode.DOWN
+            if m.spelling
+                m.keyRow = 0
+                m.keyCol = 0
+                focusZone("pad")
+            else if m.faces.visible
+                focusZone("grid")
+            end if
+            return true
+        end if
+        return false
+    end if
+
+    return padKeyEvent(key)
+end function
+
+function padKeyEvent(key as string) as boolean
+    here = focusedKey().center
+    if key = KeyCode.OK
+        pressKey(focusedKey())
+    else if key = KeyCode.UP
+        if m.keyRow > 0
+            m.keyRow--
+            m.keyCol = nearestKey(m.keys[m.keyRow], here)
+        else if m.keyRow = 0 and m.startOver.node.visible
+            m.keyRow = -1
+        else
+            focusZone("pill")
+            return true
+        end if
+    else if key = KeyCode.DOWN
+        if m.keyRow < m.keys.Count() - 1
+            m.keyRow++
+            m.keyCol = nearestKey(m.keys[m.keyRow], here)
+        end if
+    else if key = KeyCode.LEFT
+        if m.keyRow < 0 or m.keyCol = 0 then return m.keyRow < 0
+        m.keyCol--
+    else if key = KeyCode.RIGHT
+        if m.keyRow >= 0 and m.keyCol < m.keys[m.keyRow].Count() - 1
+            m.keyCol++
+        else if m.faces.visible
+            focusZone("grid")
+            return true
+        end if
+    else
+        return false
+    end if
+    showFocus()
+    return true
+end function

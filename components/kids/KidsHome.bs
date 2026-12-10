@@ -1,0 +1,303 @@
+import "pkg:/components/kids/kidsPieces.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/kidsMode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/settingsGlyphs.bs"
+
+sub init()
+    m.board = m.top.findNode("board")
+    m.rows = []
+    m.focusRow = 0
+    m.focusCol = 0
+    m.placedFocus = false
+    m.top.observeField("focusedChild", "showFocus")
+end sub
+
+' Read again each time Home shows, so Keep watching moves on after the player or a show
+sub load()
+    if isValid(m.loadTask) then m.loadTask.unobserveField("result")
+    m.loadTask = CreateObject("roSGNode", "KidsLoadTask")
+    m.loadTask.request = { kind: "home" }
+    m.loadTask.observeField("result", "onLoaded")
+    m.loadTask.control = "RUN"
+    ' The header doesn't wait on the server
+    if m.rows.Count() = 0 then build({ keep: invalid, fresh: [], shows: [] })
+end sub
+
+sub onLoaded(event as object)
+    m.loadTask.unobserveField("result")
+    build(event.getData().data)
+    ' Focus starts on the first thing under the header, and stays where it was on a reload
+    if not m.placedFocus and m.rows.Count() > 1
+        m.focusRow = 1
+        m.focusCol = 0
+    end if
+    m.placedFocus = true
+    clampFocus()
+    showFocus()
+end sub
+
+sub build(data as object)
+    m.board.removeChildrenIndex(m.board.getChildCount(), 0)
+    m.rows = []
+    frame = kidsMode.Frame(m.top.getScene(), 600)
+    k = frame.k
+    boardWidth = 1168 * k
+    side = 56 * k
+    if (frame.width - boardWidth) / 2 > side then side = (frame.width - boardWidth) / 2
+    m.board.translation = [frame.x + side, frame.y]
+
+    ' Hello and the big buttons. No picture here, since the nav already shows the profile's.
+    greeting = kidsLabel(Substitute(tr("Hi, {0}!"), toString(m.global.session.user.name)), 36 * k, "#FFFFFF")
+    greeting.height = 64 * k
+    greeting.vertAlign = "center"
+    m.board.appendChild(greeting)
+
+    pills = []
+    for each entry in [{ label: tr("My Shows"), glyph: "tv_rounded", kind: "shows" }, { label: tr("My Movies"), glyph: "movie_rounded", kind: "movies" }]
+        pill = kidsPill(entry.label, kidsRoundGlyph(entry.glyph, 44 * k, KIDS_KEY, 26 * k, "#FFFFFF"), 44 * k, 44 * k, k)
+        pill.picked = { action: "wall", kind: entry.kind }
+        pills.push(pill)
+    end for
+    edge = boardWidth
+    for i = pills.Count() - 1 to 0 step -1
+        edge -= pills[i].width
+        pills[i].node.translation = [edge, 0]
+        edge -= 14 * k
+        m.board.appendChild(pills[i].node)
+    end for
+    greeting.width = edge
+    m.rows.push(pills)
+    y = 64 * k
+
+    ' Keep watching and the new movies
+    content = []
+    fresh = data.fresh ?? []
+    if isValid(data.keep) or fresh.Count() > 0
+        y += 24 * k
+        posterLeft = 0
+        if isValid(data.keep)
+            posterLeft = boardWidth - fresh.Count() * (180 * k + 24 * k) + 24 * k
+            card = keepWatchingCard(data.keep, posterLeft - 24 * k, 240 * k, k)
+            card.node.translation = [0, y]
+            m.board.appendChild(card.node)
+            content.push(card)
+        end if
+        for i = 0 to fresh.Count() - 1
+            poster = newPoster(fresh[i], 180 * k, 240 * k, k)
+            poster.node.translation = [posterLeft + i * (180 * k + 24 * k), y]
+            m.board.appendChild(poster.node)
+            content.push(poster)
+        end for
+        y += 240 * k
+    end if
+    if content.Count() > 0 then m.rows.push(content)
+
+    ' My Shows as round faces
+    shows = data.shows ?? []
+    if shows.Count() > 0
+        y += 24 * k
+        heading = kidsLabel(tr("My Shows"), 28 * k, "#FFFFFF")
+        heading.translation = [0, y]
+        m.board.appendChild(heading)
+        y += 28 * k * 1.1 + 14 * k
+        cell = (boardWidth - 5 * 24 * k) / 6
+        faces = []
+        for i = 0 to shows.Count() - 1
+            show = shows[i]
+            node = m.board.createChild("KidsFace")
+            node.size = 104 * k
+            node.width = cell
+            node.fontSize = Int(19 * k)
+            node.itemContent = kidsFaceContent(show, i, 104 * k)
+            node.translation = [i * (cell + 24 * k), y]
+            faces.push({ node: node, face: node, width: cell, picked: { action: "open", item: show } })
+        end for
+        m.rows.push(faces)
+    end if
+
+    for each row in m.rows
+        for each spot in row
+            spot.center = spot.node.translation[0] + spot.width / 2
+        end for
+    end for
+    clampFocus()
+    showFocus()
+end sub
+
+' The show or movie the child was last part way through, with its logo, how far in they got and a
+' big play button. Picking it plays straight away.
+function keepWatchingCard(item as object, width as float, height as float, k as float) as object
+    group = CreateObject("roSGNode", "Group")
+    group.appendChild(kidsShape(width, height, 32 * k, KIDS_PLAY))
+    episode = isStringEqual(item.Type, "Episode")
+
+    leftWidth = width * 320 / 760
+    pictureWidth = width - leftWidth
+    picture = cardPicture(item, pictureWidth, height)
+    if picture <> ""
+        art = kidsPicture(picture, pictureWidth, height, "pkg:/images/posterWideMask.webp")
+        art.translation = [leftWidth, 0]
+        group.appendChild(art)
+    end if
+    playButton = kidsRoundGlyph("play_arrow_rounded", 80 * k, KIDS_ACCENT, 52 * k, KIDS_BACKGROUND)
+    playButton.translation = [width - 100 * k, height - 100 * k]
+    group.appendChild(playButton)
+
+    column = CreateObject("roSGNode", "LayoutGroup")
+    column.itemSpacings = [12 * k]
+    column.translation = [24 * k, height / 2]
+    column.vertAlignment = "center"
+    textWidth = leftWidth - 48 * k
+    title = kidsLabel(tr("Keep watching"), 18 * k, "#FFFFFF")
+    title.width = textWidth
+    column.appendChild(title)
+    logoId = item.Id
+    logoTag = chainLookupReturn(item, "ImageTags.Logo", invalid)
+    name = toString(item.Name)
+    if episode
+        logoId = item.ParentLogoItemId ?? item.SeriesId
+        logoTag = item.ParentLogoImageTag
+        name = toString(item.SeriesName)
+        if name = "" then name = toString(item.Name)
+    end if
+    if isValidAndNotEmpty(logoId) and isValidAndNotEmpty(logoTag)
+        logo = column.createChild("Poster")
+        logo.loadDisplayMode = "scaleToFit"
+        logo.width = 264 * k
+        logo.height = 56 * k
+        logo.uri = ImageURL(logoId, "Logo", { maxWidth: 500, maxHeight: 200, tag: logoTag })
+        logo.observeField("loadStatus", "fitLogo")
+    else
+        label = kidsLabel(name, 26 * k, "#FFFFFF")
+        label.width = textWidth
+        label.wrap = true
+        label.maxLines = 2
+        column.appendChild(label)
+    end if
+    if episode
+        line = kidsLabel(toString(item.Name), 20 * k, "#FFFFFF")
+        line.width = textWidth
+        column.appendChild(line)
+    end if
+    if kidsHasProgress(item) then column.appendChild(kidsProgressBar(item, textWidth, 14 * k))
+    group.appendChild(column)
+
+    ring = kidsFocusRing(width, height, 32 * k)
+    group.appendChild(ring)
+    return { node: group, width: width, ring: ring, picked: { action: "play", item: item } }
+end function
+
+' The episode's own picture, else a backdrop of it or its show, else its poster
+function cardPicture(item as object, width as float, height as float) as string
+    size = { maxWidth: Int(width), maxHeight: Int(height) }
+    primary = chainLookupReturn(item, "ImageTags.Primary", invalid)
+    if isStringEqual(item.Type, "Episode") and isValid(primary) then return ImageURL(item.Id, "Primary", size)
+    if isValidAndNotEmpty(item.BackdropImageTags) then return ImageURL(item.Id, "Backdrop", size)
+    if isValidAndNotEmpty(item.ParentBackdropItemId) and isValidAndNotEmpty(item.ParentBackdropImageTags) then return ImageURL(item.ParentBackdropItemId, "Backdrop", size)
+    if isValid(primary) then return ImageURL(item.Id, "Primary", size)
+    return ""
+end function
+
+' A new movie as a poster with a New badge. Picking it opens the movie.
+function newPoster(movie as object, width as float, height as float, k as float) as object
+    group = CreateObject("roSGNode", "Group")
+    group.appendChild(kidsShape(width, height, 28 * k, KIDS_PANEL))
+    if isValid(chainLookupReturn(movie, "ImageTags.Primary", invalid))
+        group.appendChild(kidsPicture(ImageURL(movie.Id, "Primary", { maxWidth: Int(width), maxHeight: Int(height) }), width, height, "pkg:/images/posterVertMask.webp"))
+    else
+        placeholder = kidsGlyph("movie_rounded", 64 * k, KIDS_MUTED, width)
+        placeholder.translation = [0, (height - width) / 2]
+        group.appendChild(placeholder)
+    end if
+    badgeText = kidsLabel(tr("New"), 15 * k, "#FFFFFF")
+    badgeWidth = badgeText.boundingRect().width + 24 * k
+    badgeHeight = 15 * k * 1.1 + 8 * k
+    badge = kidsShape(badgeWidth, badgeHeight, badgeHeight / 2, KIDS_BACKGROUND)
+    badge.translation = [14 * k, 14 * k]
+    group.appendChild(badge)
+    badgeText.width = badgeWidth
+    badgeText.height = badgeHeight
+    badgeText.horizAlign = "center"
+    badgeText.vertAlign = "center"
+    badgeText.translation = [14 * k, 14 * k]
+    group.appendChild(badgeText)
+    ring = kidsFocusRing(width, height, 28 * k)
+    group.appendChild(ring)
+    return { node: group, width: width, ring: ring, picked: { action: "open", item: movie } }
+end function
+
+sub clampFocus()
+    if m.rows.Count() = 0 then return
+    if m.focusRow >= m.rows.Count() then m.focusRow = m.rows.Count() - 1
+    if m.focusCol >= m.rows[m.focusRow].Count() then m.focusCol = m.rows[m.focusRow].Count() - 1
+    if m.focusCol < 0 then m.focusCol = 0
+end sub
+
+sub showFocus()
+    lit = m.top.isInFocusChain()
+    for r = 0 to m.rows.Count() - 1
+        for c = 0 to m.rows[r].Count() - 1
+            spot = m.rows[r][c]
+            isOn = lit and r = m.focusRow and c = m.focusCol
+            if isValid(spot.face)
+                spot.face.focused = isOn
+            else
+                spot.ring.visible = isOn
+            end if
+        end for
+    end for
+end sub
+
+' The spot in a row nearest across from where focus is now
+function nearestIn(row as object) as integer
+    here = m.rows[m.focusRow][m.focusCol].center
+    best = 0
+    for i = 1 to row.Count() - 1
+        if Abs(row[i].center - here) < Abs(row[best].center - here) then best = i
+    end for
+    return best
+end function
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press or m.rows.Count() = 0 then return false
+    row = m.rows[m.focusRow]
+    if key = KeyCode.OK
+        m.top.picked = row[m.focusCol].picked
+        return true
+    else if key = KeyCode.RIGHT
+        ' The rightmost spot keeps Right rather than wander off the board
+        if m.focusCol < row.Count() - 1 then m.focusCol++
+        showFocus()
+        return true
+    else if key = KeyCode.LEFT
+        if m.focusCol = 0 then return false
+        m.focusCol--
+        showFocus()
+        return true
+    else if key = KeyCode.DOWN
+        if m.focusRow < m.rows.Count() - 1
+            if m.focusRow = 0
+                m.focusCol = 0
+            else
+                m.focusCol = nearestIn(m.rows[m.focusRow + 1])
+            end if
+            m.focusRow++
+            showFocus()
+        end if
+        return true
+    else if key = KeyCode.UP
+        if m.focusRow = 0 then return false
+        ' Up from the cards goes to My Shows, the way into everything
+        if m.focusRow = 1
+            m.focusCol = 0
+        else
+            m.focusCol = nearestIn(m.rows[m.focusRow - 1])
+        end if
+        m.focusRow--
+        showFocus()
+        return true
+    end if
+    return false
+end function
