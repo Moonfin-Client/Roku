@@ -150,6 +150,22 @@ function getIntroVideosForPlayback(id as string, serverData as dynamic) as dynam
     return getJson(req)
 end function
 
+' The intros the server lined up for a title, in its order. If an error is thrown in the Intros
+' plugin, instead of passing the error they pass the entire rick roll music video, which is
+' bypassed and treated as an error message
+function playableIntros(preRoll as dynamic) as object
+    intros = []
+    items = chainLookup(preRoll, "Items")
+    if type(items) <> "roArray" then return intros
+
+    for each intro in items
+        if type(intro) = "roAssociativeArray" and isValidAndNotEmpty(intro.LookupCI("Id")) and lcase(toString(intro.LookupCI("Name"))) <> "rick roll'd"
+            intros.push(intro)
+        end if
+    end for
+    return intros
+end function
+
 function getAdditionalPartsForPlayback(id as string, serverData as dynamic) as dynamic
     if not isValid(serverData) then return api.videos.GetAdditionalParts(id)
 
@@ -212,6 +228,14 @@ sub loadItems()
         return
     end if
 
+    ' An intro after the first waits in a slot of its own ahead of the feature, holding a copy of the
+    ' feature like the first intro's slot does, so it plays the same way
+    introId = chainLookupReturn(m.global.queueManager.callFunc("getCurrentItem"), "cinemaIntroId", "")
+    if isValidAndNotEmpty(introId)
+        m.top.itemId = introId
+        m.top.isIntro = true
+    end if
+
     ' Only show preroll once per queue
     if m.global.queueManager.callFunc("isPrerollActive")
         currentItem = m.global.queueManager.callFunc("getCurrentItem")
@@ -219,15 +243,20 @@ sub loadItems()
         isEpisode = isStringEqual(chainLookupReturn(currentItem, "json.Type", chainLookupReturn(currentItem, "type", "")), "Episode")
         if isValid(currentItem) and currentItem.startingPoint = 0 and (not isEpisode or get_user_setting_bool("playback.cinemamode.episodes", false))
             preRoll = getIntroVideosForPlayback(m.top.itemId, playbackServerData())
-            if not m.top.abandoned and isValid(preRoll) and preRoll.TotalRecordCount > 0 and isValid(preRoll.items[0])
-                ' If an error is thrown in the Intros plugin, instead of passing the error they pass the entire rick roll music video.
-                ' Bypass the music video and treat it as an error message
-                if lcase(preRoll.items[0].name) <> "rick roll'd"
-                    m.global.queueManager.callFunc("push", currentItem)
-                    m.top.itemId = preRoll.items[0].id
-                    m.global.queueManager.callFunc("setPrerollStatus", false)
-                    m.top.isIntro = true
-                end if
+            intros = []
+            if not m.top.abandoned then intros = playableIntros(preRoll)
+            if intros.Count() > 0
+                ' The first intro plays in this slot, the rest queue in the server's order, then the feature
+                for i = 1 to intros.Count() - 1
+                    introSlot = {}
+                    introSlot.Append(currentItem)
+                    introSlot.cinemaIntroId = intros[i].LookupCI("Id")
+                    m.global.queueManager.callFunc("push", introSlot)
+                end for
+                m.global.queueManager.callFunc("push", currentItem)
+                m.top.itemId = intros[0].LookupCI("Id")
+                m.global.queueManager.callFunc("setPrerollStatus", false)
+                m.top.isIntro = true
             end if
         end if
     end if
