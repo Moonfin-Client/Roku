@@ -10399,5 +10399,49 @@
         <source>Original timing</source>
         <translation>Tiempos originales</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notificaciones</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Nuevo contenido agregado</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Cualquier contenido nuevo agregado a la biblioteca del servidor</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Notificaciones de nuevas solicitudes</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Avisame cuando alguien envíe una solicitud</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Actualizaciones de solicitudes</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Aprobadas, rechazadas y agregadas a tu biblioteca</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Actualizaciones de problemas</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Nuevos problemas, respuestas y resoluciones</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Enviar notificación de prueba</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>No se pudo enviar la notificación de prueba</translation>
+    </message>
 </context>
 </TS>
