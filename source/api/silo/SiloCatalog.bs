@@ -17,6 +17,7 @@ namespace silo
     ' A list read whole to filter or shuffle here stops at this many, to spare the boxSet's memory
     const READ_ALL_MAX = 600
     const STORED_SUBTITLES_TIMEOUT_MS = 5000
+    const SEASON_ROW_TIMEOUT_MS = 2000
 
     function ApiGet(r as object, path as string, query = invalid as dynamic) as object
         return silo.Call(r.server, path, { account: r.account, profileId: r.profileId, query: silo.ArtworkWidths(query) })
@@ -457,14 +458,72 @@ namespace silo
     end function
 
     function SeasonEpisodes(r as object, seasonId as string, series as object) as dynamic
-        raw = silo.RecallAnswer("siloEpisodeLists", seasonId, 10)
-        if raw = invalid
-            answer = silo.ApiGet(r, silo.CATALOG + "/items/" + seasonId.EncodeUriComponent() + "/episodes", { image_size: silo.LIST_IMAGE_SIZE })
-            if not answer.ok then return invalid
-            raw = silo.ItemsOf(answer.data)
-            silo.KeepAnswer("siloEpisodeLists", seasonId, raw, 32)
-        end if
+        raw = silo.SeasonEpisodeRows(r, seasonId)
+        if raw = invalid then return invalid
         return silo.MapEpisodes(r, raw, series)
+    end function
+
+    ' [seasonId]'s episode list as Silo answers it, invalid when it can't be read. A read with
+    ' [timeoutMs] gives up after that long, and skips the token refresh and replay, whose own wait
+    ' is longer
+    function SeasonEpisodeRows(r as object, seasonId as string, timeoutMs = 0 as integer) as dynamic
+        raw = silo.RecallAnswer("siloEpisodeLists", seasonId, 10)
+        if raw <> invalid then return raw
+        options = { account: r.account, profileId: r.profileId, query: silo.ArtworkWidths({ image_size: silo.LIST_IMAGE_SIZE }) }
+        if timeoutMs > 0
+            options.timeoutMs = timeoutMs
+            options.refresh = false
+        end if
+        answer = silo.Call(r.server, silo.CATALOG + "/items/" + seasonId.EncodeUriComponent() + "/episodes", options)
+        if not answer.ok then return invalid
+        raw = silo.ItemsOf(answer.data)
+        silo.KeepAnswer("siloEpisodeLists", seasonId, raw, 32)
+        return raw
+    end function
+
+    ' Takes a multi-episode file's range, name and overview from its row in the season list. An
+    ' episode's own detail only has the range of its files, while the list folds the later episodes
+    ' into this row only when none of them has a file of its own, and names the row after each
+    ' episode it holds ("Boxed In / Beekeepers"). A Silo from before folding lists every episode as
+    ' its own row, so the range is dropped only when this list shows folding, and the name and
+    ' overview come only from a folded row. Keeps what the detail said when the list can't be read
+    ' in a couple of seconds, so a slow list doesn't hold up the screen. Only reads the screens show
+    ' (/Items/{id}, Items?Ids=, a series' next episode) do this; playback and watched-state reads
+    ' skip the extra request.
+    sub MatchSeasonRow(r as object, episode as object)
+        if episode.Type <> "Episode" then return
+        seasonId = episode.SeasonId
+        if not isString(seasonId) or seasonId = "" then return
+        ' Without a range from its files (a detail whose versions couldn't be read, say) only a list
+        ' read already is looked at, so a single episode adds no request
+        if episode.IndexNumberEnd = invalid
+            rows = silo.RecallAnswer("siloEpisodeLists", seasonId, 10)
+        else
+            rows = silo.SeasonEpisodeRows(r, seasonId, silo.SEASON_ROW_TIMEOUT_MS)
+        end if
+        if type(rows) <> "roArray" then return
+        for each raw in rows
+            if type(raw) = "roAssociativeArray" and siloMap.IdOf(raw.content_id) = episode.Id
+                row = silo.MapRaw(r, raw, { type: "episode" })
+                if row = invalid then return
+                if row.IndexNumberEnd <> invalid
+                    episode["IndexNumberEnd"] = row.IndexNumberEnd
+                else if silo.ListFoldsEpisodes(rows)
+                    episode.Delete("IndexNumberEnd")
+                end if
+                if type(raw.spanned_episodes) <> "roArray" or raw.spanned_episodes.Count() = 0 then return
+                if isString(row.Name) and row.Name <> "" then episode["Name"] = row.Name
+                if isString(row.Overview) and row.Overview <> "" then episode["Overview"] = row.Overview
+                return
+            end if
+        end for
+    end sub
+
+    function ListFoldsEpisodes(rows as object) as boolean
+        for each raw in rows
+            if type(raw) = "roAssociativeArray" and raw.episode_number_end <> invalid then return true
+        end for
+        return false
     end function
 
     ' Every season's episodes in season order. Silo lists them a season at a time, so the seasons
@@ -792,7 +851,10 @@ namespace silo
         items = []
         for each id in wanted
             item = found[id]
-            if item = invalid then item = silo.GetItem(r, id)
+            if item = invalid
+                item = silo.GetItem(r, id)
+                if item <> invalid then silo.MatchSeasonRow(r, item)
+            end if
             if item <> invalid then items.Push(item)
         end for
         return { Items: items, TotalRecordCount: ids.Count(), StartIndex: start }
