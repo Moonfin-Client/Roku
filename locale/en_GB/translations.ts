@@ -4999,5 +4999,25 @@
         <source>Issues</source>
         <translation>Issues</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Anything new added to the server library</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Alert me when someone submits a request</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Approved, declined, and added to your library</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>New issues, replies, and resolutions</translation>
+    </message>
 </context>
 </TS>
