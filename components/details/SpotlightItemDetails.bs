@@ -1,8 +1,11 @@
 import "pkg:/components/details/detailButtonHost.bs"
 import "pkg:/components/details/detailCollectionHost.bs"
+import "pkg:/components/details/detailExtrasTaskHost.bs"
 import "pkg:/components/details/detailMetadataHost.bs"
 import "pkg:/components/details/detailPopulationHost.bs"
 import "pkg:/components/details/detailScreenHost.bs"
+import "pkg:/components/details/detailSeasonExtrasHost.bs"
+import "pkg:/components/details/detailTechRowHost.bs"
 import "pkg:/components/details/detailTrackHost.bs"
 import "pkg:/components/details/SpotlightCards.bs"
 import "pkg:/components/itemMenu/itemMenuDetailHost.bs"
@@ -39,6 +42,7 @@ import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/enums/VideoType.bs"
 import "pkg:/source/enums/ViewLoadStatus.bs"
 import "pkg:/source/utils/themeApply.bs"
+import "pkg:/source/utils/screenPicker.bs"
 
 ' The Spotlight detail screen: the artwork first, with summary cards under the hero
 ' that open what they name. The band is one focusable row of SpotlightSummaryCard
@@ -95,6 +99,7 @@ sub init()
     m.metaSeparators = m.top.findNode("metaSeparators")
     m.runtimeGroup = m.top.findNode("runtimeGroup")
     m.techRow = m.top.findNode("techRow")
+    m.techChips = m.top.findNode("techChips")
     m.techRowHeight = 40
     m.metaRowHeight = 34
     m.logoGroup = m.top.findNode("logoGroup")
@@ -155,7 +160,6 @@ sub init()
     m.studioLogosTask = CreateObject("roSGNode", "FetchStudioLogosTask")
     m.studioLogosTask.observeField("companies", "onStudioLogos")
 
-    m.overflowMenu = m.top.findNode("overflowMenu")
     m.overflowMenu.observeField("chosenAction", "onOverflowAction")
     m.overflowMenu.observeField("closed", "onOverflowClosed")
     m.overflowActions = []
@@ -163,16 +167,7 @@ sub init()
     ' Seerr answers after the page is up, so its buttons and what it knows about the title
     ' land then
     m.top.observeField("seerrButtonsStale", "onSpotlightSeerrStale")
-
-    m.favoriteTask = m.top.findNode("favoriteTask")
-    m.playstateTask = m.top.findNode("playstateTask")
-    m.themeMusicPlayer = m.top.findNode("themeMusicPlayer")
-
-    ' The pickers the action row opens, which the button host reaches through m
-    m.audioSelector = m.top.findNode("audioSelector")
-    m.subtitleSelector = m.top.findNode("subtitleSelector")
-    m.subtitleDownloadDialog = m.top.findNode("subtitleDownloadDialog")
-    m.versionSelector = m.top.findNode("versionSelector")
+    m.top.observeField("selectedVideoStreamId", "onSelectedVideoStreamIdChanged")
 
     m.scrollableContent = m.top.findNode("scrollableContent")
     m.scrollAnim = m.top.findNode("scrollAnimation")
@@ -211,6 +206,7 @@ sub init()
 
     sizeHeroFonts()
     themeApply.ApplyToItem(m.top)
+    raiseOverlays()
 end sub
 
 sub sizeHeroFonts()
@@ -231,26 +227,6 @@ sub sizeHeroFonts()
 end sub
 
 ' ===== Content =====
-
-sub itemContentChanged()
-    if not itemContentIsNew() then return
-    try
-        renderDetailContent()
-    catch error
-        print "[Details] render failed: "; error.number; " "; error.message
-        m.detailErrorDialog = CreateObject("roSGNode", "Dialog")
-        m.detailErrorDialog.title = tr("Unable to load item details. Check the server connection and try again.")
-        m.detailErrorDialog.buttons = [tr("OK")]
-        m.detailErrorDialog.observeField("buttonSelected", "onDetailErrorDismissed")
-        m.top.getScene().dialog = m.detailErrorDialog
-    end try
-    stopLoadingSpinner()
-end sub
-
-sub onDetailErrorDismissed()
-    m.detailErrorDialog.close = true
-    m.global.sceneManager.callFunc("popScene")
-end sub
 
 sub renderDetailContent()
     item = m.top.itemContent
@@ -286,35 +262,7 @@ sub renderDetailContent()
 
     applyBackdropTreatment()
 
-    for each id in ["releaseYear", "episodeNumber", "officialRating", "seasonCount", "runtime", "endsAt", "metaGenres", "tagline", "episodeHeader"]
-        setFieldText(id, "")
-    end for
-    m.statusBadge.visible = false
-    m.upcomingBadge.visible = false
-
-    if isPerson()
-        populatePersonHeader(itemData)
-    else if isEpisode()
-        populateEpisodeMetadataCompact(itemData)
-    else if isSeries()
-        populateSeriesMetadata(itemData)
-    else if isSeason()
-        populateSeasonMetadata(itemData)
-    else if isMusic()
-        populateMusicMetadata(itemData)
-    else
-        populateMovieMetadata(itemData)
-    end if
-
-    if not isPerson()
-        populateRatings(itemData)
-        fetchMDBListRatings(itemData)
-    end if
-    populateGenres(itemData)
-    updateStatusBadge(itemData)
-    updateUpcomingBadge(itemData)
-    updateSeerrPills()
-    populateRuntime(itemData)
+    fillDetailHeader(item, ["releaseYear", "episodeNumber", "officialRating", "seasonCount", "runtime", "endsAt", "metaGenres", "tagline", "episodeHeader"], populateEpisodeMetadataCompact, populatePersonHeader, populateMusicMetadata)
     ' A person only has a backdrop when one was set for them, never their headshot stretched out
     if not isPerson() or isValidAndNotEmpty(itemData.BackdropImageTags) then setBackdropImage(itemData)
 
@@ -322,11 +270,6 @@ sub renderDetailContent()
     m.titleNode.visible = isValidAndNotEmpty(itemData.name) and not m.logoGroup.visible
 
     hideMediaDesc = mediaDescription.Hidden(m.top.itemType, m.top.seerrOnly)
-
-    taglineNode = m.top.findNode("tagline")
-    if isValid(taglineNode)
-        taglineNode.visible = not hideMediaDesc and isValidAndNotEmpty(taglineNode.text)
-    end if
 
     overviewText = itemData.overview
     if isValidAndNotEmpty(overviewText)
@@ -341,7 +284,7 @@ sub renderDetailContent()
     watchDetailIncompleteRecording(itemData)
     layoutHero()
     if isPerson()
-        loadPersonCredits(itemData)
+        startPersonCredits(itemData, m.top.seerrOnly)
     else
         loadExtrasForCards()
         loadStudios(itemData)
@@ -370,56 +313,26 @@ end sub
 
 sub loadExtrasForCards()
     ' A Seerr title has nothing in the library behind it, so its cast comes off the
-    ' credits Seerr sent
+    ' credits Seerr sent and a show's seasons are the ones it can be asked for
     if m.top.seerrOnly
-        updateCardState(spotlightSplitPeople(seerrCast()))
+        state = spotlightSplitPeople(seerrCast())
+        state.seasons = seerrSeasonNodes()
+        updateCardState(state)
         return
     end if
 
     ' A playlist has nothing but its own list, and a collection gets its people from its titles
     if isPlaylist() or isCollection() then return
 
-    loadTask = CreateObject("roSGNode", "LoadExtrasTask")
-    loadTask.itemId = m.top.id
-    loadTask.itemType = m.top.itemType
-
-    if isEpisode()
-        loadTask.isEpisode = true
-        loadTask.showID = m.top.itemContent.showID
-        loadTask.seasonID = m.top.itemContent.seasonID
-    else if isSeries()
-        loadTask.isTVShow = true
-        loadTask.showID = m.top.itemContent.id
-    end if
-
     item = m.top.itemContent
-    if isValid(item) and isChainValid(item, "json")
-        itemData = item.json
-        if isValidAndNotEmpty(itemData._serverUrl)
-            loadTask.serverUrl = itemData._serverUrl
-            loadTask.serverUserId = itemData._userId
-            loadTask.serverAuthToken = itemData._authToken
-        end if
-    end if
-
-    loadTask.observeField("content", "onExtrasForCardsLoaded")
-    loadTask.control = "RUN"
+    if isChainValid(item, "json") then startExtrasTask(item.json, m.top.itemType, "onExtrasForCardsLoaded")
 
     m.reviewsTask = tmdbReviews.StartTask(chainLookupReturn(item, "json", invalid), "onReviewsForCards")
 
     ' An episode offers the whole run of its show, not just its own season, unless the viewer hid it
     if isEpisode() and isValidAndNotEmpty(chainLookupReturn(item, "json.SeriesId", "")) and detailSectionLayout.Shows("moreEpisodes")
         if isValid(m.seriesEpisodesTask) then m.seriesEpisodesTask.unobserveField("episodes")
-        episodesTask = CreateObject("roSGNode", "NouveauSeriesEpisodesTask")
-        episodesTask.seriesId = item.json.SeriesId
-        if isValidAndNotEmpty(item.json._serverUrl)
-            episodesTask.serverUrl = item.json._serverUrl
-            episodesTask.serverUserId = item.json._userId
-            episodesTask.serverAuthToken = item.json._authToken
-        end if
-        episodesTask.observeField("episodes", "onSeriesEpisodesForCards")
-        episodesTask.control = "RUN"
-        m.seriesEpisodesTask = episodesTask
+        m.seriesEpisodesTask = startSeriesEpisodesTask(item.json.SeriesId, item.json, "onSeriesEpisodesForCards", false)
     end if
 end sub
 
@@ -432,45 +345,21 @@ sub onSeriesEpisodesForCards(event as object)
     updateCardState({ seriesEpisodes: event.getData() })
 end sub
 
-' What the library has a person in, and what Seerr knows they worked on
-sub loadPersonCredits(itemData as object)
-    m.personFilmTask = startPersonFilmography(m.top.id, itemData, PERSON_PAGE_LIMIT, "onPersonFilmographyLoaded")
-    m.personCreditsTask = startSeerrPersonCredits(chainLookupReturn(itemData, "ProviderIds.Tmdb", ""), "onPersonSeerrCreditsLoaded")
-end sub
-
-sub onPersonFilmographyLoaded(event as object)
-    content = event.getData()
-    if not isValid(content) then return
-
-    m.personEntries = content.getChildren(-1, 0)
-    updateCardState(personFilmographyState())
-end sub
-
-sub onPersonSeerrCreditsLoaded(event as object)
-    response = event.getData()
-    if not isValid(response) or not response.success or not isValid(response.data) then return
-
-    m.personSeerrData = response.data
-    updateCardState(personSeerrState())
-end sub
-
-' A new order or grouping draws the cards again from what already arrived
+' The cards from what has arrived so far, drawn again whenever the order or grouping changes.
+' Someone with no films or shows here lists the rest of their work, guest spots and music videos alike.
 sub personDisplayChanged()
     over = {}
-    if isValid(m.personEntries) then over.Append(personFilmographyState())
-    if isValid(m.personSeerrData) then over.Append(personSeerrState())
+    if isValid(m.personEntries) then over.Append({ personMovies: [], personSeries: [], personGuest: [] })
+    if isValid(m.personSeerrData) then over.Append({ seerrAppearances: [], seerrCrewCredits: [] })
+    for each rail in personCreditRails(m.personEntries, m.personSeerrData, m.top.seerrOnly)
+        if rail.key = "movies" then over.personMovies = rail.items
+        if rail.key = "series" then over.personSeries = rail.items
+        if rail.key = "guest" or rail.key = "music" then over.personGuest.Append(rail.items)
+        if rail.key = "appearances" then over.seerrAppearances = seerrCreditCards(rail.items)
+        if rail.key = "crew" then over.seerrCrewCredits = seerrCreditCards(rail.items)
+    end for
     updateCardState(over)
 end sub
-
-function personFilmographyState() as object
-    filmography = splitFilmography(m.personEntries)
-    return { personMovies: filmography.movies, personSeries: filmography.series, personGuest: filmography.guest }
-end function
-
-function personSeerrState() as object
-    shown = shownSeerrCredits(m.personSeerrData, true)
-    return { seerrAppearances: seerrCreditCards(shown.appearances), seerrCrewCredits: seerrCreditCards(shown.crew) }
-end function
 
 ' The credits draw as the cards Seerr's own rows use, which open the Seerr page, each carrying the
 ' person's part on it
@@ -531,7 +420,11 @@ sub onExtrasForCardsLoaded(event as object)
         rowTitle = row.title
         if rowTitle = "seasons"
             state.seasons = items
-        else if rowTitle = "episodes"
+            m.seriesSeasons = items
+        else if rowTitle = "nextup"
+            m.seriesNextUp = items[0]
+        else if rowTitle = "episodes" and isEpisode()
+            ' A season's own episodes come from the screen factory, and this row is empty for one
             state.episodes = items
         else if rowTitle = "people"
             people = spotlightSplitPeople(items)
@@ -541,16 +434,27 @@ sub onExtrasForCardsLoaded(event as object)
             state.similar = items
             if row.hasField("similarSource") then state.similarSource = row.similarSource
         else if rowTitle = "specials" and showsExtras()
-            state.extras = landscapeExtras(items)
+            m.showExtras = items
+            if not isSeries() then state.extras = landscapeExtras(items)
         end if
     end for
+    if isSeries() then state.extras = seriesExtras()
 
     updateCardState(state)
 end sub
 
+' A show's extras, then those of the season up next, else its first that isn't Specials
+function seriesExtras() as object
+    seasons = m.seriesSeasons ?? []
+    return landscapeExtras(showThenSeasonExtras(m.showExtras ?? [], seasons, upNextSeasonNumber(seasons, m.seriesNextUp)))
+end function
+
+sub seasonExtrasArrived()
+    updateCardState({ extras: seriesExtras() })
+end sub
+
 function showsExtras() as boolean
-    itemType = LCase(m.top.itemType)
-    return itemType = "movie" or itemType = "episode" or itemType = "video"
+    return inArray(["movie", "episode", "video", "series", "season"], LCase(m.top.itemType))
 end function
 
 ' The extras sections run wide, so each extra shows its landscape art
@@ -615,27 +519,18 @@ end sub
 ' A collection loads its own titles a page at a time, and a film, a video or a show looks up the
 ' collections it's in
 sub loadCollections(itemData as object)
-    if m.top.seerrOnly then return
-
     if isCollection()
         loadCollectionMembers(detailSectionLayout.Shows("cast") or detailSectionLayout.Shows("crew"))
         return
     end if
+    if m.top.seerrOnly then return
     itemType = LCase(m.top.itemType)
     if not ((itemType = "movie" or itemType = "video" or itemType = "series") and detailSectionLayout.Shows("collections")) then return
 
     if isValid(m.collectionsTask) then m.collectionsTask.unobserveField("done")
     m.collectionsTask = CreateObject("roSGNode", "LoadCollectionsTask")
     m.collectionsTask.mode = "parents"
-    m.collectionsTask.itemJson = {
-        Id: itemData.Id,
-        Name: itemData.Name,
-        Type: itemData.Type,
-        ProviderIds: itemData.ProviderIds,
-        _serverUrl: itemData._serverUrl,
-        _userId: itemData._userId,
-        _authToken: itemData._authToken
-    }
+    m.collectionsTask.itemJson = itemData
     m.collectionsTask.observeField("done", "onCollectionsTaskDone")
     m.collectionsTask.control = TaskControl.RUN
 end sub
@@ -694,13 +589,7 @@ sub loadMusicList(itemData as object)
     if isValid(m.musicListTask) then m.musicListTask.unobserveField("done")
     m.playlistRows = invalid
     m.musicListTask = CreateObject("roSGNode", "LoadMusicListTask")
-    m.musicListTask.itemJson = {
-        Id: itemData.Id,
-        Type: itemData.Type,
-        _serverUrl: itemData._serverUrl,
-        _userId: itemData._userId,
-        _authToken: itemData._authToken
-    }
+    m.musicListTask.itemJson = itemData
     m.musicListTask.observeField("done", "onMusicDataChanged")
     m.musicListTask.control = TaskControl.RUN
 end sub
@@ -978,7 +867,7 @@ end sub
 
 ' An episode's hero carries the series name over its own title, then the usual
 ' season and episode numbers in the facts row
-sub populateEpisodeMetadataCompact(itemData as object)
+sub populateEpisodeMetadataCompact(itemData as object, _item = invalid as dynamic)
     hideEpisodeHeader()
 
     if isValidAndNotEmpty(itemData.SeriesName)
@@ -994,66 +883,14 @@ sub populateEpisodeMetadataCompact(itemData as object)
     if itemData.ParentIndexNumber <> invalid and itemData.IndexNumber <> invalid
         setFieldText("episodeNumber", "S" + itemData.ParentIndexNumber.toStr() + ":E" + itemData.IndexNumber.toStr())
     end if
+    if isValid(itemData.OfficialRating) then setFieldText("officialRating", itemData.OfficialRating)
 
     buildStreamSummary(itemData)
 end sub
 
-' The file facts in the tech row under the facts line, read off the version the viewer picked
-' the way the modern screen does
+' The file facts in the tech row under the facts line, the way the modern screen draws them
 sub buildStreamSummary(itemData as object)
-    techRow = m.top.findNode("techRow")
-    if not isValid(techRow) then return
-
-    if not mediaBadges.Enabled()
-        techRow.visible = false
-        return
-    end if
-
-    sizeNode = m.top.findNode("techSize")
-
-    source = fileFacts.PickedSource(itemData, m.top.selectedVideoStreamId)
-    if isValid(source) and isValid(source.MediaStreams)
-        streams = source.MediaStreams
-        if isValid(sizeNode) then setFieldText("techSize", fileFacts.FormatSize(chainLookupReturn(source, "Size", 0)))
-
-        for each stream in streams
-            if isValid(stream) and stream.LookupCI("type") = "Video" and isValidAndNotEmpty(stream.LookupCI("codec"))
-                codec = UCase(stream.LookupCI("codec"))
-                addTechChip(codec)
-                exit for
-            end if
-        end for
-    end if
-
-    techRow.visible = techRow.getChildCount() > 0 and (isValid(sizeNode) and isValidAndNotEmpty(sizeNode.text) or m.top.findNode("techChips").getChildCount() > 0)
-end sub
-
-sub addTechChip(label as string)
-    chipsGroup = m.top.findNode("techChips")
-    if not isValid(chipsGroup) then return
-
-    chipBg = m.top.createChild("Rectangle")
-    chipBg.width = label.len() * 14 + 24
-    chipBg.height = 36
-    chipBg.color = "#000000"
-    chipBg.opacity = 0.0
-
-    chip = m.top.createChild("Label")
-    chip.text = label
-    chip.font = "font:SmallestSystemFont"
-    chip.color = "#FFFFFFCC"
-    if isValid(chipsGroup) then chipsGroup.appendChild(chip)
-end sub
-
-' The button host calls this when a button takes focus
-sub highlightButton(index as integer)
-    detailButtons.highlightModern(index, m.buttonGroups)
-    layoutButtonRow(index)
-end sub
-
-sub unhighlightAllButtons()
-    detailButtons.unhighlightAllModern(m.buttonGroups)
-    layoutButtonRow(-1)
+    buildTechRow(itemData)
 end sub
 
 ' ===== Item type helpers =====
@@ -1074,22 +911,21 @@ function isMusic() as boolean
     return isAlbum() or isArtist() or isPlaylist()
 end function
 
-function isPerson() as boolean
-    return LCase(m.top.itemType) = "person"
-end function
-
 ' A person's hero is their headshot beside their name, with the year they were born and where
 ' under it
 sub populatePersonHeader(itemData as object)
     m.personBorn.text = personBornParts(itemData).join(" · ")
     m.personBorn.visible = m.personBorn.text <> ""
 
+    ' A person only Seerr knows carries TMDB's headshot
+    headshot = chainLookupReturn(itemData, "_externalImageUrl", "")
     headshotTag = chainLookupReturn(itemData, "ImageTags.Primary", "")
-    m.personAvatar.visible = isValidAndNotEmpty(headshotTag)
+    if headshot = "" and isValidAndNotEmpty(headshotTag) then headshot = spotlightServerImageUrl(m.top.itemContent, itemData.Id, "Primary", { "maxHeight": 240, "quality": 90, "tag": headshotTag })
+    m.personAvatar.visible = headshot <> ""
     if not m.personAvatar.visible then return
 
     m.top.findNode("personAvatarRing").blendColor = themeChrome.Accent()
-    m.top.findNode("personAvatarImage").uri = spotlightServerImageUrl(m.top.itemContent, itemData.Id, "Primary", { "maxHeight": 240, "quality": 90, "tag": headshotTag })
+    m.top.findNode("personAvatarImage").uri = headshot
 end sub
 
 ' The music metadata path lives in the modern screen, so Spotlight keeps its own
@@ -1261,6 +1097,8 @@ end sub
 sub onModalItemSelected(event as object)
     item = event.getData()
     if not isValid(item) then return
+    if chainLookupReturn(item, "json.SeerrSeason", false) = true then closeSectionModal()
+    if requestsSeerrSeason(item) then return
     if picksItemOnScreen(item)
         closeSectionModal()
         playItemOnScreen()
@@ -1493,6 +1331,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
             handleButtonSelect()
             return true
         end if
+    end if
+
+    ' A person only Seerr knows has no buttons, so Down goes straight to the cards
+    if key = KeyCode.DOWN and cardIndex < 0 and not onButtons and m.cardBand.getChildCount() > 0
+        focusCard(0)
+        return true
     end if
 
     if key = KeyCode.BACK

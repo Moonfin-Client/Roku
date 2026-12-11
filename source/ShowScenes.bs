@@ -6,10 +6,9 @@ import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/ItemType.bs"
 import "pkg:/source/utils/blockedContent.bs"
 import "pkg:/source/utils/kidsMode.bs"
-import "pkg:/source/utils/minimalistRules.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/parentalControls.bs"
-import "pkg:/source/utils/rewatch.bs"
+import "pkg:/source/utils/screenPicker.bs"
 import "pkg:/source/utils/signInPin.bs"
 
 const minimumServerVersion = [10, 9, 0]
@@ -788,64 +787,30 @@ function CreateStudioBrowse(studioData as object) as dynamic
     return group
 end function
 
-' Whether the chosen style has one of the rich screens, which share an interface the
-' classic screens do not
-function usesRichDetailScreen() as boolean
-    return not isStringEqual(detailScreenComponent(), "ItemDetails")
-end function
-
-' Picks the detail screen the user chose. An item type narrows that down where a style
-' only draws some of them, and is left out where the answer is about the style itself.
-function detailScreenComponent(itemType = "" as string) as string
-    style = kidsMode.CurrentDetailStyle()
-    if isStringEqual(style, "classic") then return "ItemDetails"
-    ' Modern is the only other style with a track list, so a playlist opens there
-    if itemType = "playlist" then return "ModernItemDetails"
-    if isStringEqual(style, "spotlight") then return "SpotlightItemDetails"
-    if isStringEqual(style, "nouveau") then return "NouveauItemDetails"
-    if isStringEqual(style, "minimalist")
-        ' A person or an album falls through to Spotlight, which already knows how to draw one
-        if itemType = "" or minimalistRules.Draws(itemType) then return "MinimalistItemDetails"
-        return "SpotlightItemDetails"
-    end if
-    if isStringEqual(style, "stage")
-        ' Stage draws the same video and collection pages Minimalist does, and the rest goes to Modern
-        if itemType = "" or minimalistRules.Draws(itemType) then return "StageItemDetails"
-        return "ModernItemDetails"
-    end if
-    if isStringEqual(style, "premiere")
-        ' Premiere is Stage laid out another way, so it draws the same pages and hands off the rest
-        if itemType = "" or minimalistRules.Draws(itemType) then return "PremiereItemDetails"
-        return "ModernItemDetails"
-    end if
-    if isStringEqual(style, "frost")
-        ' Frost is Stage drawn as a glass window, so it draws the same pages and hands off the rest
-        if itemType = "" or minimalistRules.Draws(itemType) then return "FrostItemDetails"
-        return "ModernItemDetails"
-    end if
-    if isStringEqual(style, "quickLook")
-        ' Quick Look draws Stage's pages in a drawer over the screen they were picked on. What the
-        ' drawer itself opens is the full page, and that and every other page is Modern.
-        if itemType = "" then return "QuickLookItemDetails"
-        top = m.global.sceneManager.callFunc("getActiveScene")
-        if minimalistRules.Draws(itemType) and not (isValid(top) and top.isSubtype("QuickLookItemDetails")) then return "QuickLookItemDetails"
-        return "ModernItemDetails"
-    end if
-    return "ModernItemDetails"
-end function
-
-' An album, an artist and a playlist each have a screen of their own. Nouveau is a
-' page of rails built around a title, and the other clients leave music to those
-' same dedicated screens rather than drawing it there.
-function usesRichMusicScreen() as boolean
-    if isStringEqual(detailScreenComponent(), "NouveauItemDetails") then return false
-    return usesRichDetailScreen()
+' A details screen for one kind of item, with the main loop watching the fields it reports on. As on
+' the other pages, selectedItem is watched scoped to the screen.
+function newDetailScreen(screen as string, kind as string, fields as object) as object
+    group = CreateObject("roSGNode", screen)
+    group.itemType = kind
+    group.optionsAvailable = false
+    for each field in fields
+        if field = "selectedItem" then group.observeFieldScoped(field, m.port) else group.observeField(field, m.port)
+    end for
+    if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
+    observeCardPicks(group)
+    return group
 end function
 
 ' A title picked from one of the screen's cards is handed over through its extras grid
 sub observeCardPicks(group as object)
     extras = group.findNode("extrasGrid")
     if isValid(extras) then extras.observeFieldScoped("selectedItem", m.port)
+end sub
+
+' Only the screens with an extras grid load their rows this way
+sub loadExtrasRows(group as object, json as object)
+    extras = group.findNode("extrasGrid")
+    if isValid(extras) then extras.callFunc("loadParts", json)
 end sub
 
 function CreateMovieDetailsGroup(movie as object) as dynamic
@@ -889,31 +854,13 @@ function CreateMovieDetailsGroupInternal(movie as object) as dynamic
     ' Unified detail screen for both movies and episodes
     itemType = LCase(movieMetaData.json.type)
     if kidsMode.Enabled() and itemType = "movie" then return CreateKidsDetailsGroup(movieMetaData)
-    group = CreateObject("roSGNode", detailScreenComponent(itemType))
-    group.itemType = itemType
-    group.observeField("quickPlayNode", m.port)
-    group.observeFieldScoped("selectedItem", m.port)
-    if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-
-    group.optionsAvailable = false
+    group = newDetailScreen(screenPicker.ScreenFor(itemType), itemType, ["quickPlayNode", "selectedItem", "refreshEpisodeDetailsData", "refreshMovieDetailsData"])
     ' push scene asap (to prevent extra button presses when retrieving series/movie info)
     m.global.sceneManager.callFunc("pushScene", group)
     group.itemContent = movieMetaData
 
-    ' Observe refresh fields - both are present on the unified component
-    group.observeField("refreshEpisodeDetailsData", m.port)
-    group.observeField("refreshMovieDetailsData", m.port)
-
     startDetailExtras(group, movieMetaData.json, movieServerData, true)
-
-    ' setup and load movie extras
-    extras = group.findNode("extrasGrid")
-    ' Every style but this one's own screens may omit the loader, so treat a
-    ' missing node as "no extras" rather than dereferencing roInvalid.
-    if isValid(extras)
-        extras.observeFieldScoped("selectedItem", m.port)
-        extras.callFunc("loadParts", movieMetaData.json)
-    end if
+    loadExtrasRows(group, movieMetaData.json)
 
     stopLoadingSpinner()
     return group
@@ -928,78 +875,6 @@ function CreateKidsDetailsGroup(metaData as object) as object
     group.itemContent = metaData
     stopLoadingSpinner()
     return group
-end function
-
-function hasResummableEpisode(parentID as string) as boolean
-    if not isValidAndNotEmpty(parentID) then return false
-
-    ' Check if there is at least 1 resummable item
-    data = api.useritems.GetResumeItems({
-        parentId: parentID,
-        userid: m.global.session.user.id,
-        SortBy: "SortName",
-        recursive: true,
-        SortOrder: "Ascending",
-        Filters: "IsResumable",
-        limit: 1,
-        EnableTotalRecordCount: false
-    })
-
-    if isValid(data) and isValidAndNotEmpty(data.Items) then return true
-
-    return false
-end function
-
-function hasSeasonEpisodeToResume(seriesID as string, seasonID as string) as boolean
-    if not isValidAndNotEmpty(seriesID) or not isValidAndNotEmpty(seasonID) then return false
-
-    if hasResummableEpisode(seasonID) then return true
-
-    ' Resume plays the episode in progress or else the first unwatched one, so it's only offered once
-    ' the season is started and not finished. The episodes route has no played filter, so the
-    ' episodes are checked here
-    data = api.shows.GetEpisodes(seriesID, {
-        seasonId: seasonID,
-        userid: m.global.session.user.id,
-        EnableTotalRecordCount: false,
-        isMissing: false
-    })
-    if not isValid(data) or not isValidAndNotEmpty(data.Items) then return false
-
-    anyPlayed = false
-    anyUnplayed = false
-    for each episode in data.Items
-        if rewatch.HasResumePosition(episode) then return true
-        if chainLookupReturn(episode, "UserData.Played", false)
-            anyPlayed = true
-        else
-            anyUnplayed = true
-        end if
-    end for
-    return anyPlayed and anyUnplayed
-end function
-
-function hasNextUpEpisode(parentID as string) as boolean
-    if not isValidAndNotEmpty(parentID) then return false
-
-    ' Check if there is at least 1 next up item
-    data = api.shows.GetNextUp({
-        seriesId: parentID,
-        recursive: true,
-        SortBy: "DatePlayed",
-        SortOrder: "Descending",
-        ImageTypeLimit: 1,
-        UserId: m.global.session.user.id,
-        enableResumable: true,
-        ' A series nobody has started would otherwise answer its first episode, which is Play, not Resume
-        DisableFirstEpisode: true,
-        limit: 1,
-        EnableTotalRecordCount: false
-    })
-
-    if isValid(data) and isValidAndNotEmpty(data.Items) then return true
-
-    return false
 end function
 
 function CreateSeriesDetailsGroup(seriesID as string, seriesServerData = invalid as object) as dynamic
@@ -1058,40 +933,16 @@ function CreateSeriesDetailsGroupInternal(seriesID as string, seriesServerData =
         tmp.posterURL = api.items.GetImageURL(item.id, ImageType.PRIMARY, 0, { "maxHeight": 320, "maxWidth": 180, "quality": "90" })
     end for
 
-    ' Build unified ItemDetails view for series
-    group = CreateObject("roSGNode", detailScreenComponent("series"))
-    group.itemType = "series"
-    group.observeField("quickPlayNode", m.port)
-    group.observeFieldScoped("selectedItem", m.port)
-    if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-
-    ' Determine if the resume button needs to be shown
-    displayResumeButton = hasResummableEpisode(seriesID)
-    if not displayResumeButton
-        displayResumeButton = hasNextUpEpisode(seriesID)
-    end if
-
-    group.optionsAvailable = false
-
+    group = newDetailScreen(screenPicker.ScreenFor("series"), "series", ["quickPlayNode", "selectedItem", "playSeriesFromStart", "refreshSeriesDetailsData"])
     ' push scene asap (to prevent extra button presses when retrieving series info)
     m.global.sceneManager.callFunc("pushScene", group)
 
-    group.displayResumeButton = displayResumeButton
     group.itemContent = seriesMetaData
     group.seasonData = seasonData
-
-    ' Watch for series-specific button events
-    group.observeField("playSeriesFromStart", m.port)
-    group.observeField("refreshSeriesDetailsData", m.port)
+    group.resumeSeriesId = seriesID
 
     startDetailExtras(group, seriesMetaData.json, seriesServerData, false)
-
-    ' Setup and load series extras
-    extras = group.findNode("extrasGrid")
-    if isValid(extras)
-        extras.observeFieldScoped("selectedItem", m.port)
-        extras.callFunc("loadParts", seriesMetaData.json)
-    end if
+    loadExtrasRows(group, seriesMetaData.json)
 
     ' done building SeriesDetails view
     stopLoadingSpinner()
@@ -1108,6 +959,7 @@ function CreateArtistView(artist as object) as dynamic
     musicData = MusicAlbumList(artist.id)
     appearsOnData = AppearsOnList(artist.id)
 
+    screen = screenPicker.ScreenFor("musicartist")
     if (not isValid(musicData) or musicData.getChildCount() = 0) and (not isValid(appearsOnData) or appearsOnData.getChildCount() = 0)
         ' No albums - check for songs directly
         songList = GetSongsByArtist(artist.id)
@@ -1128,15 +980,8 @@ function CreateArtistView(artist as object) as dynamic
         group.observeField("playAlbumSelected", m.port)
         group.observeField("shuffleAlbumSelected", m.port)
         group.observeField("instantMixSelected", m.port)
-    else if usesRichMusicScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("musicartist"))
-        group.itemType = "musicartist"
-        group.optionsAvailable = false
-        group.observeField("selectedAlbum", m.port)
-        group.observeField("playArtistSelected", m.port)
-        group.observeField("instantMixSelected", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
+    else if screen <> "ArtistDetails"
+        group = newDetailScreen(screen, "musicartist", ["selectedAlbum", "playArtistSelected", "instantMixSelected"])
         m.global.sceneManager.callFunc("pushScene", group)
         meta = ItemMetaData(artist.id)
         group.pageContent = meta
@@ -1167,16 +1012,9 @@ function CreateAlbumView(album as object) as dynamic
 
     startLoadingSpinner()
 
-    if usesRichMusicScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("musicalbum"))
-        group.itemType = "musicalbum"
-        group.optionsAvailable = false
-        group.observeField("playSong", m.port)
-        group.observeField("instantMixSelected", m.port)
-        group.observeField("playAlbumSelected", m.port)
-        group.observeField("shuffleAlbumSelected", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
+    screen = screenPicker.ScreenFor("musicalbum")
+    if screen <> "AlbumDetails"
+        group = newDetailScreen(screen, "musicalbum", ["playSong", "instantMixSelected", "playAlbumSelected", "shuffleAlbumSelected"])
         m.global.sceneManager.callFunc("pushScene", group)
         meta = ItemMetaData(album.id)
         group.pageContent = meta
@@ -1208,15 +1046,9 @@ sub CreatePlaylistView(playlist as object)
 
     startLoadingSpinner()
 
-    if usesRichDetailScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("playlist"))
-        group.itemType = "playlist"
-        group.optionsAvailable = false
-        group.observeField("playlistItemSelected", m.port)
-        group.observeField("playAll", m.port)
-        group.observeField("shufflePlay", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
+    screen = screenPicker.ScreenFor("playlist")
+    if screen <> "PlaylistDetails"
+        group = newDetailScreen(screen, "playlist", ["playlistItemSelected", "playAll", "shufflePlay"])
         m.global.sceneManager.callFunc("pushScene", group)
         meta = ItemMetaData(playlist.id)
         group.pageContent = meta
@@ -1254,49 +1086,7 @@ function CreateSeasonDetailsGroup(series as object, season as object) as dynamic
         return invalid
     end if
     if blockedContent.IsBlocked(seasonMetaData.json) then return ShowBlockedTitle()
-
-    displayResumeButton = hasSeasonEpisodeToResume(series.id, season.id)
-
-    if usesRichDetailScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("season"))
-        group.itemType = "season"
-        group.optionsAvailable = false
-        group.displayResumeButton = displayResumeButton
-        group.observeField("quickPlayNode", m.port)
-        group.observeField("playSeasonFromStart", m.port)
-        group.observeFieldScoped("selectedItem", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
-        group.seasonData = seasonMetaData
-        m.global.sceneManager.callFunc("pushScene", group)
-        group.itemContent = seasonMetaData
-        group.seasonEpisodesData = TVEpisodes(series.id, season.id)
-        stopLoadingSpinner()
-        return group
-    end if
-
-    ' start building SeasonDetails view
-    group = CreateObject("roSGNode", "SeasonDetails")
-
-    group.displayResumeButton = displayResumeButton
-    group.optionsAvailable = false
-    ' push scene asap (to prevent extra button presses when retriving series/movie info)
-    m.global.sceneManager.callFunc("pushScene", group)
-    group.seasonData = seasonMetaData
-    group.itemContent = seasonMetaData
-    group.objects = TVEpisodes(series.id, season.id)
-    group.episodeObjects = group.objects
-
-    group.observeField("refreshSeasonDetailsData", m.port)
-    group.observeField("playSeasonFromStart", m.port)
-    group.observeField("buttonSelected", m.port)
-
-    ' watch for button presses
-    group.observeFieldScoped("selectedItem", m.port)
-    group.observeField("quickPlayNode", m.port)
-    ' finished building SeasonDetails view
-    stopLoadingSpinner()
-    return group
+    return openSeason(seasonMetaData, series.id, season.id)
 end function
 
 function CreateSeasonDetailsGroupByID(seriesID as string, seasonID as string, serverData = invalid as dynamic) as dynamic
@@ -1313,51 +1103,38 @@ function CreateSeasonDetailsGroupByID(seriesID as string, seasonID as string, se
         return invalid
     end if
     if blockedContent.IsBlocked(seasonMetaData.json) then return ShowBlockedTitle()
+    return openSeason(seasonMetaData, seriesID, seasonID)
+end function
 
-    displayResumeButton = hasSeasonEpisodeToResume(seriesID, seasonID)
-
-    if usesRichDetailScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("season"))
-        group.itemType = "season"
-        group.optionsAvailable = false
-        group.displayResumeButton = displayResumeButton
-        group.observeField("quickPlayNode", m.port)
-        group.observeField("playSeasonFromStart", m.port)
-        group.observeFieldScoped("selectedItem", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
+function openSeason(seasonMetaData as object, seriesID as string, seasonID as string) as object
+    screen = screenPicker.ScreenFor("season")
+    if screen <> "SeasonDetails"
+        group = newDetailScreen(screen, "season", ["quickPlayNode", "playSeasonFromStart", "selectedItem"])
         group.seasonData = seasonMetaData
         m.global.sceneManager.callFunc("pushScene", group)
         group.itemContent = seasonMetaData
+        group.resumeSeriesId = seriesID
         group.seasonEpisodesData = TVEpisodes(seriesID, seasonID)
         stopLoadingSpinner()
         return group
     end if
 
-    ' start building SeasonDetails view
     group = CreateObject("roSGNode", "SeasonDetails")
-
-    group.displayResumeButton = displayResumeButton
-
     group.optionsAvailable = false
     ' push scene asap (to prevent extra button presses when retriving series/movie info)
+    m.global.sceneManager.callFunc("pushScene", group)
     group.seasonData = seasonMetaData
     group.itemContent = seasonMetaData
     group.objects = TVEpisodes(seriesID, seasonID)
     group.episodeObjects = group.objects
+    group.resumeSeriesId = seriesID
 
     group.observeField("refreshSeasonDetailsData", m.port)
     group.observeField("playSeasonFromStart", m.port)
     group.observeField("buttonSelected", m.port)
-
-    ' watch for button presses
     group.observeFieldScoped("selectedItem", m.port)
     group.observeField("quickPlayNode", m.port)
-    ' don't wait for the extras button
     stopLoadingSpinner()
-    m.global.sceneManager.callFunc("pushScene", group)
-
-    ' finished building SeasonDetails view
     return group
 end function
 
@@ -1455,26 +1232,20 @@ function CreatePersonView(personData as object) as dynamic
         return invalid
     end if
 
-    ' A person opens in the detail style the viewer chose, and Classic keeps its own person screen
-    screen = detailScreenComponent("person")
-    if screen <> "ItemDetails"
-        group = CreateObject("roSGNode", screen)
-        group.itemType = "person"
+    ' A person opens in the person tree or the detail style the viewer chose, and Classic keeps its
+    ' own person screen
+    screen = screenPicker.ScreenFor("person")
+    if screen = "PersonDetails"
+        group = CreateObject("roSGNode", "PersonDetails")
         group.observeFieldScoped("selectedItem", m.port)
-        observeCardPicks(group)
-        m.global.sceneManager.callFunc("pushScene", group)
-        group.itemContent = personMetaData
-        stopLoadingSpinner()
-        return group
+    else
+        group = newDetailScreen(screen, "person", ["selectedItem"])
     end if
-
-    person = CreateObject("roSGNode", "PersonDetails")
     ' push scene asap to prevent extra button presses while loading
-    m.global.SceneManager.callFunc("pushScene", person)
-    person.itemContent = personMetaData
-    person.observeFieldScoped("selectedItem", m.port)
+    m.global.sceneManager.callFunc("pushScene", group)
+    group.itemContent = personMetaData
     stopLoadingSpinner()
-    return person
+    return group
 end function
 
 ' Only a Seerr title's cast carries the mark. The id can't tell, since Silo and Emby number their people too
@@ -1482,6 +1253,7 @@ function isSeerrCastMember(personData as object) as boolean
     return chainLookupReturn(personData, "json._seerrPerson", false) = true
 end function
 
+' A person drawn from Seerr opens like a Seerr title, as a person built from what Seerr knows
 function CreateSeerrPersonView(personData as object) as dynamic
     tmdbId = personData.id.toStr()
     if not isValidAndNotEmpty(tmdbId) then return invalid
@@ -1492,14 +1264,8 @@ function CreateSeerrPersonView(personData as object) as dynamic
         return invalid
     end if
 
-    startLoadingSpinner()
-
-    person = CreateObject("roSGNode", "PersonDetails")
-    m.global.SceneManager.callFunc("pushScene", person)
-    person.seerrPersonId = tmdbId
-    person.observeFieldScoped("selectedItem", m.port)
-    stopLoadingSpinner()
-    return person
+    ShowSeerrDetails({ tmdbId: tmdbId, mediaType: "person" })
+    return m.global.sceneManager.callFunc("getActiveScene")
 end function
 
 function CreateFavoritesScreen() as object

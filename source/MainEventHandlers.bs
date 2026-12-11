@@ -8,6 +8,7 @@ import "pkg:/source/enums/SubtitleSelection.bs"
 import "pkg:/source/utils/diagnostics.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
+import "pkg:/source/utils/screenPicker.bs"
 import "pkg:/source/utils/seerrBrowseRows.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 
@@ -305,19 +306,21 @@ sub onDetailsRedrawEvent(msg)
     screen = stale.subtype()
 
     if isValidAndNotEmpty(seerrTarget)
-        screen = SeerrDetailScreenComponent()
-    else if stale.hasField("seerrPersonId") and isValidAndNotEmpty(stale.seerrPersonId)
-        ' A Seerr person has one screen in every style
+        screen = screenPicker.ScreenFor(screenPicker.SeerrKind(seerrTarget.mediaType))
     else if isValid(item) and isValid(item.json)
         itemType = LCase(chainLookupReturn(item, "json.Type", ""))
         if inArray(["series", "season", "person", "movie", "episode", "recording", "boxset", "video", "musicvideo"], itemType)
-            screen = detailScreenComponent(itemType)
+            screen = screenPicker.ScreenFor(itemType)
         end if
     end if
 
-    ' Several styles hand some pages to the same screen, which then has nothing to draw differently
-    if isStringEqual(stale.subtype(), screen)
-        stale.detailStyle = kidsMode.CurrentDetailStyle()
+    ' Several styles hand some pages to the same screen, which then has nothing to draw differently,
+    ' unless it's a tree page and its tree changed
+    stamp = screenPicker.Stamp()
+    sameScreen = isStringEqual(stale.subtype(), screen)
+    if sameScreen and screen = "LayoutItemDetails" then sameScreen = screenPicker.StampTrees(stale.detailStyle) = screenPicker.StampTrees(stamp)
+    if sameScreen
+        stale.detailStyle = stamp
         return
     end if
 
@@ -668,22 +671,14 @@ sub onRefreshSeasonDetailsDataEvent()
     if (currentScene.isSubType("ItemDetails") or currentScene.isSubType("ModernItemDetails")) and isStringEqual(chainLookupReturn(currentScene, "itemType", ""), "series")
         seriesID = chainLookup(currentScene, "itemContent.id")
         if isValid(seriesID)
-            ' Determine if the resume button needs to be shown
-            displayResumeButton = hasResummableEpisode(seriesID)
-            if not displayResumeButton
-                displayResumeButton = hasNextUpEpisode(seriesID)
-            end if
-            currentScene.displayResumeButton = displayResumeButton
-
             currentScene.itemContent = ItemMetaData(seriesID)
+            currentScene.resumeSeriesId = seriesID
         end if
     else if currentScene.isSubType("SeasonDetails")
         seriesID = chainLookupReturn(currentScene, "seasonData.json.SeriesId", invalid)
         seasonID = chainLookupReturn(currentScene, "seasonData.id", invalid)
         if isAllValid([seasonID, seriesID])
-            ' Determine if the resume button needs to be shown
-            displayResumeButton = hasSeasonEpisodeToResume(seriesID, seasonID)
-            currentScene.displayResumeButton = displayResumeButton
+            currentScene.resumeSeriesId = seriesID
 
             episodeList = currentScene.findNode("episodeList")
             focusedItem = 0
@@ -842,14 +837,8 @@ sub onRefreshSeriesDetailsDataEvent()
 
     seriesID = chainLookup(currentScene, "itemContent.id")
     if isValid(seriesID)
-        ' Determine if the resume button needs to be shown
-        displayResumeButton = hasResummableEpisode(seriesID)
-        if not displayResumeButton
-            displayResumeButton = hasNextUpEpisode(seriesID)
-        end if
-        currentScene.displayResumeButton = displayResumeButton
-
         currentScene.itemContent = ItemMetaData(seriesID)
+        currentScene.resumeSeriesId = seriesID
     end if
 
     stopLoadingSpinner()
@@ -897,6 +886,11 @@ end sub
 sub onStudioSelectedEvent(msg)
     studioData = msg.getData()
     if not isValid(studioData) then return
+    seerrBrowse = seerrDetailItem.StudioBrowse(studioData.id)
+    if isValid(seerrBrowse)
+        m.global.sceneManager.callFunc("pushScene", seerrBrowseRows.BrowseScreenFor(seerrBrowse.browseType, seerrBrowse.id, studioData.name ?? "", seerrBrowse.mediaType))
+        return
+    end if
     CreateStudioBrowse(studioData)
 end sub
 

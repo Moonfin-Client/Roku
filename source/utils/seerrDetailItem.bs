@@ -14,14 +14,17 @@ namespace seerrDetailItem
     function Build(details as object, mediaType as string) as object
         ' Seerr can answer a lookup with an error body, which has no id to build from
         if not isValid(details) or not isValid(details.id) then return invalid
+        if isStringEqual(mediaType, "person") then return seerrDetailItem.PersonItem(details)
 
         isTv = isStringEqual(mediaType, "tv")
+        collection = isStringEqual(mediaType, "collection")
         urls = GetTmdbImageBaseUrls()
+        kinds = { tv: "Series", collection: "BoxSet" }
 
         item = {
             Id: `seerr-${mediaType}-${details.id}`,
             Name: seerrDetailItem.FirstText([details.title, details.name]),
-            Type: isTv ? "Series" : "Movie",
+            Type: kinds[mediaType] ?? "Movie",
             Overview: details.overview ?? "",
             ProductionYear: seerrDetailItem.YearOf(details),
             CommunityRating: seerrDetailItem.RatingOf(details),
@@ -44,9 +47,16 @@ namespace seerrDetailItem
             MediaSources: [],
             MediaStreams: [],
             RemoteTrailers: [],
-            Studios: [],
+            Studios: seerrDetailItem.Studios(details, isTv),
             Chapters: []
         }
+
+        ' The collection's titles, which its page lists in place of the library's members. Its node
+        ' reads the image tags without checking for them.
+        if collection
+            item._seerrParts = details.parts ?? []
+            item.ImageTags = {}
+        end if
 
         ' The screens read this for the Continuing badge, which only a series shows. TMDB calls
         ' that state a returning series.
@@ -70,9 +80,60 @@ namespace seerrDetailItem
         item = seerrDetailItem.Build(details, mediaType)
         if not isValid(item) then return invalid
 
-        node = CreateObject("roSGNode", isStringEqual(item.Type, "Series") ? "SeriesData" : "MovieData")
+        nodes = { Series: "SeriesData", BoxSet: "CollectionData", Person: "PersonData" }
+        node = CreateObject("roSGNode", nodes[item.Type] ?? "MovieData")
         node.json = item
         return node
+    end function
+
+    ' A person from Seerr alone, in the shape a library person arrives in
+    function PersonItem(details as object) as object
+        item = {
+            Id: `seerr-person-${details.id}`,
+            Name: details.name ?? "",
+            Type: "Person",
+            Overview: details.biography ?? "",
+            ProviderIds: { Tmdb: details.id.toStr() },
+            UserData: { IsFavorite: false, Played: false, PlayCount: 0, PlaybackPositionTicks: 0 },
+            ProductionLocations: [],
+            ' The person node reads these without checking for them
+            ImageTags: {},
+            BackdropImageTags: [],
+            _seerrPerson: true
+        }
+        if isValidAndNotEmpty(details.birthday) then item.PremiereDate = details.birthday
+        if isValidAndNotEmpty(details.deathday) then item.EndDate = details.deathday
+        if isValidAndNotEmpty(details.placeOfBirth) then item.ProductionLocations = [details.placeOfBirth]
+        if isValidAndNotEmpty(details.profilePath)
+            item._externalImageUrl = GetTmdbImageBaseUrls().posterW500 + details.profilePath
+            item._externalPosterUrl = item._externalImageUrl
+        end if
+        return item
+    end function
+
+    ' A series lists its networks and a film its production companies. The ids say which, since
+    ' Seerr browses each by its own filter.
+    function Studios(details as object, isTv as boolean) as object
+        found = []
+        listed = isTv ? details.networks : details.productionCompanies
+        if type(listed) <> "roArray" then return found
+        kind = isTv ? "network" : "studio"
+        for each entry in listed
+            if isValid(entry) and isValidAndNotEmpty(entry.name) and isValid(entry.id)
+                found.push({ Name: entry.name, Id: `seerr-${kind}-${entry.id}` })
+            end if
+        end for
+        return found
+    end function
+
+    ' The Seerr browse a studio pill from a Seerr title opens, or invalid for a library studio
+    function StudioBrowse(studioId as dynamic) as dynamic
+        parts = toString(studioId).Split("-")
+        if parts.count() <> 3 or parts[0] <> "seerr" then return invalid
+        if parts[1] <> "network" and parts[1] <> "studio" then return invalid
+        id = parts[2].toInt()
+        if id <= 0 then return invalid
+        return { browseType: parts[1], id: id, mediaType: parts[1] = "network" ? "tv" : "movie" }
     end function
 
     ' Seerr names a film with title and a series with name

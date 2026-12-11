@@ -6,6 +6,21 @@ import "pkg:/source/utils/minimalistRules.bs"
 '
 ' It's Nouveau's page laid out another way, so the loading, the rails, the Seerr block and the
 ' scrolling come from there. This file places the parts and walks the remote through them.
+'
+' Premiere, Frost, Quick Look and the theme's tree are built on this page. They replace these by
+' name, so a rename here has to follow in each of them:
+'   placeColumns, sizeHeroFonts, layoutHero, layoutPage, layoutButtonRow, applyBackdropTreatment,
+'   placeSections, startBlock, addSeerrSections, placePiece, revealPiece, rebuildSections, railSpec,
+'   railViewport, leadSpan, hasLead, buttonCap, showHeader, showPoster, loadSections,
+'   scrollToSeerrFocus, updatePlayedIndicator, backdropRequestParams, holdFocus, pastEdge, stopUp,
+'   toActions, buttonKey, seerrFocusTarget, restoreFocusToButtons, appendButtonNode,
+'   onLogoImageURIChanged, onKeyEvent
+' and they read this page's state:
+'   m.hero, m.posterColumn, m.posterHeight, m.logoBox, m.stageSubtitle, m.tagline, m.trackChips,
+'   m.factChips, m.techChip, m.trackChoices, m.factChoices, m.downloadGroup, m.downloadHeight,
+'   m.badgeHeight, m.badgePadH, m.heroHeight, m.inset, m.pieces, m.chain, m.rails, m.focusRail,
+'   m.focusZone, m.currentButtonIndex, m.currentScrollY, m.pageHeight, m.layingOut, m.seerrHeading,
+'   m.seerrTop, m.episodeCard, m.seasonBuckets, m.seasonNumbers, m.scrollableContent
 
 ' The other clients lay this page out at 1150 by 647 points on a TV, so every size here is theirs
 ' at the 1.67 that takes it to this screen. A sidebar takes more room on the left than a nav along
@@ -48,8 +63,6 @@ const STAGE_DOWNLOAD_HEIGHT = 38
 const STAGE_REASON_GAP = 8
 
 const STAGE_SECTION_GAP = 30
-const STAGE_ROW_GAP = 47
-const STAGE_TAB_GAP = 11
 const STAGE_SEASON_BAR_HEIGHT = 71
 const STAGE_HEADING_HEIGHT = 60
 const STAGE_PAGE_TAIL = 80
@@ -69,8 +82,6 @@ const STAGE_PERSON_GAP = 20
 const STAGE_EXTRA_WIDTH = 284
 const STAGE_EXTRA_HEIGHT = 160
 const STAGE_ROW_TITLE = 37
-const STAGE_ROW_TITLE_GAP = 48
-const STAGE_PEOPLE_TITLE_GAP = 2
 
 ' The page sits on the picture rather than beside it, so the darkening keeps a floor even with the
 ' slider at the bottom
@@ -152,7 +163,6 @@ sub init()
     m.posterProgress.color = themeChrome.Accent()
 
     m.logoImage.observeField("loadStatus", "onStageLogoLoaded")
-    m.top.observeField("seerrTarget", "onStageSeerrTarget")
 
     m.pieces = []
     m.trackChoices = []
@@ -209,23 +219,17 @@ end sub
 
 ' ===== Content =====
 
-' A title from Seerr arrives with only its TMDB id, so a series is marked as one before it draws,
-' which is what gives it its seasons
-sub onStageSeerrTarget()
-    if isStringEqual(chainLookupReturn(m.top.seerrTarget, "mediaType", ""), "tv") then m.top.itemType = "series"
-end sub
-
 ' Nouveau calls this once the facts are filled in, so the parts Stage draws its own way are set here
 ' before the rows start loading
 sub loadSections()
     itemData = m.top.itemContent.json
     showHeader(itemData)
+    ' Premiere and Frost lay out their own sections, which have no reviews
+    if inArray(["StageItemDetails", "LayoutItemDetails"], m.top.subtype()) then m.reviewsTask = tmdbReviews.StartTask(itemData, "onReviewsLoaded")
 
-    ' Nothing in the library stands behind a Seerr title, so its people come off Seerr's credits
-    if m.top.seerrOnly
-        people = splitCastAndCrew(seerrPeople())
-        m.sectionData.cast = people.cast
-        m.sectionData.crew = people.crew
+    ' Only a theme's person tree draws a person here
+    if isPerson()
+        startPersonCredits(itemData, m.top.seerrOnly)
         rebuildSections()
         return
     end if
@@ -237,43 +241,57 @@ sub loadSections()
         return
     end if
 
-    task = CreateObject("roSGNode", "LoadExtrasTask")
-    task.itemId = m.top.id
-    task.itemType = m.top.itemType
-    task.providerIds = itemData.ProviderIds ?? {}
-    task.includeCollections = true
-    if isSeries()
-        task.isTVShow = true
-        task.showID = m.top.itemContent.id
+    ' Nothing in the library stands behind a Seerr title, so its people come off Seerr's credits
+    if m.top.seerrOnly
+        people = splitCastAndCrew(seerrPeople())
+        m.sectionData.cast = people.cast
+        m.sectionData.crew = people.crew
+        rebuildSections()
+        return
     end if
-    useItemServer(task, itemData)
-    task.observeField("content", "onExtrasLoaded")
-    task.control = TaskControl.RUN
+
+    ' The cast comes off the title's own credits at first paint, so the first Down from the buttons
+    ' lands where it stays. An episode or season adds its regulars, and another server's pictures
+    ' come from there, so those wait for the loader and the chapters wait with them.
+    if not isEpisode() and not isSeason() and not isValidAndNotEmpty(itemData._serverUrl)
+        people = splitCastAndCrew(firstPaintPeople(itemData.People ?? []))
+        m.sectionData.cast = people.cast
+        m.sectionData.crew = people.crew
+    end if
+
+    ' An episode's run comes from the task below, so the loader's one season of it isn't asked for
+    startExtrasTask(itemData, m.top.itemType, "onExtrasLoaded", { includeCollections: true, skips: ["moreEpisodes"] })
 
     ' The whole run comes at once and the season tabs pick which part of it shows. A season's own
     ' episodes are handed over by the screen that opened it.
     seriesId = ""
     if isSeries() then seriesId = m.top.id
     if isEpisode() and detailSectionLayout.Shows("moreEpisodes") then seriesId = chainLookupReturn(itemData, "SeriesId", "")
-    if seriesId <> ""
-        episodesTask = CreateObject("roSGNode", "NouveauSeriesEpisodesTask")
-        episodesTask.seriesId = seriesId
-        episodesTask.withLabels = true
-        useItemServer(episodesTask, itemData)
-        episodesTask.observeField("episodes", "onSeriesEpisodesLoaded")
-        episodesTask.control = TaskControl.RUN
-    end if
+    if seriesId <> "" then startSeriesEpisodesTask(seriesId, itemData, "onSeriesEpisodesLoaded")
 
     rebuildSections()
 end sub
 
-' A title from another signed in server is asked about there
-sub useItemServer(task as object, itemData as object)
-    if not isValidAndNotEmpty(itemData._serverUrl) then return
-    task.serverUrl = itemData._serverUrl
-    task.serverUserId = itemData._userId
-    task.serverAuthToken = itemData._authToken
-end sub
+' The item's credits as the cards the loader makes of them, leaving out a section the viewer hid
+function firstPaintPeople(people as object) as object
+    hidden = detailSectionLayout.HiddenIds()
+    nodes = []
+    for each person in people
+        kind = LCase(toString(person.Type))
+        switchId = "cast"
+        if kind = "director" or kind = "writer" then switchId = "crew"
+        if not hidden.DoesExist(switchId)
+            node = CreateObject("roSGNode", "HomeData")
+            node.json = person
+            node.type = "Person"
+            params = { "maxHeight": 331, "maxWidth": 250 }
+            if isValidAndNotEmpty(person.PrimaryImageTag) then params.Tag = person.PrimaryImageTag
+            node.posterURL = ImageURL(person.Id, "Primary", params)
+            nodes.push(node)
+        end if
+    end for
+    return nodes
+end function
 
 sub showHeader(itemData as object)
     showPoster(itemData)
@@ -299,14 +317,6 @@ sub showHeader(itemData as object)
     fitWrappedLabel(m.tagline)
 
     layoutContainer()
-end sub
-
-' A wrapped label with no height can draw only its first line, so it gets the height its text takes.
-' It's measured with no height set, since one that has a height reports that instead.
-sub fitWrappedLabel(label as object)
-    label.height = 0
-    if label.text = "" then return
-    label.height = label.boundingRect().height + 4
 end sub
 
 ' An episode's still is wide, so it keeps its own shape rather than being cropped into a poster. With
@@ -405,6 +415,11 @@ function chosenTrack(tracks as object) as string
     return tr("None")
 end function
 
+' A show leaves the people and studios out
+function showsFacts() as boolean
+    return not isSeries() and not isSeason() and not isEpisode()
+end function
+
 ' Who directed and wrote a title and the studios behind it, under a heading that turns plural when
 ' there's more than one
 function factChoices(itemData as object) as object
@@ -475,12 +490,8 @@ end sub
 
 ' ===== Sections =====
 
-' Beside the poster: an overview with more to read, the track chips, the people and studios behind
-' a film, and a show's seasons and episodes. Full width under it: an episode's run, a collection's
-' movies, shows and other titles, the cast, extras, collections, more like it and Seerr's rows.
 sub rebuildSections()
     if not isChainValid(m.top.itemContent, "json") then return
-    itemData = m.top.itemContent.json
 
     held = { zone: m.focusZone, key: "", stop: -1 }
     if held.zone = "rail" and m.focusRail >= 0 and m.focusRail < m.rails.count()
@@ -488,23 +499,43 @@ sub rebuildSections()
         held.stop = m.rails[m.focusRail].node.focusedStop
     end if
 
+    placeSections(m.top.itemContent.json)
+    dropUnusedRails()
+    layoutPage()
+    buildChain()
+    restoreStageFocus(held)
+end sub
+
+' A page that sizes its parts by what the others hold builds them again here
+sub placeSections(itemData as object)
+    addSections(itemData)
+end sub
+
+' Beside the poster: an overview with more to read, the track chips, the people and studios behind
+' a film, and a show's seasons and episodes. Full width under it: an episode's run, a collection's
+' movies, shows and other titles, the cast, extras, chapters, collections, more like it and Seerr's
+' rows.
+sub addSections(itemData as object)
     releaseRails()
     m.rails = []
     m.pieces = []
     m.seasonBar.visible = false
 
+    startBlock("overview")
     if overviewCanScroll() then m.pieces.push({ zone: "overview", rail: -1, beside: true })
 
+    startBlock("tracks")
     m.trackChoices = trackChoices(itemData)
     showChips(m.trackChips, m.trackChoices)
     if m.trackChoices.count() > 0 then m.pieces.push({ zone: "chips", rail: -1, beside: true })
 
-    ' A show leaves the people and studios out
+    startBlock("facts")
     m.factChoices = []
-    if not isSeries() and not isSeason() and not isEpisode() then m.factChoices = factChoices(itemData)
+    if showsFacts() then m.factChoices = factChoices(itemData)
     showChips(m.factChips, m.factChoices)
     if m.factChoices.count() > 0 then m.pieces.push({ zone: "facts", rail: -1, beside: true })
 
+    startBlock("episodes")
     if m.top.seerrOnly
         if isSeries() then addSeerrSeasons()
     else if isSeries() or isSeason()
@@ -513,29 +544,47 @@ sub rebuildSections()
         addEpisodes(false)
     end if
 
+    startBlock("collection")
     for each group in collectionGroups(m.sectionData.collection)
         addPosterRail(group.title, group.items)
     end for
+    startBlock("cast")
     addCastRail()
+    startBlock("extras")
     addExtrasRail()
+    startBlock("chapters")
+    addChaptersRail()
+    startBlock("collections")
     for each collection in m.sectionData.parentCollections
         addPosterRail(collection.name, collection.items)
     end for
+    startBlock("similar")
     addPosterRail(tr("More Like This"), m.sectionData.similar)
+    startBlock("reviews")
+    addReviewsRail()
 
+    addSeerrSections()
+end sub
+
+' Seerr's block under its heading, then its two rails
+sub addSeerrSections()
     seerrName = GetSeerrDisplayName()
     m.seerrHeading.visible = m.seerrBlock.visible
     if m.seerrBlock.visible
         m.seerrHeading.text = seerrName
         m.pieces.push({ zone: "seerr", rail: -1, beside: false })
     end if
+    addSeerrRails()
+end sub
+
+sub addSeerrRails()
+    seerrName = GetSeerrDisplayName()
     addPosterRail(`${seerrName} · ${tr("Recommendations")}`, m.sectionData.seerrRecommendations, true)
     addPosterRail(`${seerrName} · ${tr("Similar")}`, m.sectionData.seerrSimilar, true)
+end sub
 
-    dropUnusedRails()
-    layoutPage()
-    buildChain()
-    restoreStageFocus(held)
+' A theme's tree sorts the parts into its blocks as they're added. Stage has no blocks.
+sub startBlock(_id as string)
 end sub
 
 ' A collection's titles, collections, More Like This and Seerr's titles all use the same poster size.
@@ -554,7 +603,7 @@ sub addPosterRail(title as string, items as object, seerr = false as boolean)
     end if
     spec.cardSize = [STAGE_POSTER_CARD_WIDTH, STAGE_POSTER_CARD_HEIGHT]
     spec.gap = STAGE_POSTER_CARD_GAP
-    addRail(railSpec(spec, false, STAGE_ROW_TITLE_GAP), "poster", items)
+    addRail(railSpec(spec, false), "poster", items)
     tagRail(false)
 end sub
 
@@ -566,28 +615,48 @@ sub addCastRail()
     end for
     if cards.count() = 0 then return
     spec = { title: tr("Cast"), component: "NouveauPeopleCard", gap: STAGE_PERSON_GAP, cardSize: [STAGE_PERSON_WIDTH, STAGE_PERSON_AVATAR], stopsPerCard: 1, cards: cards }
-    addRail(railSpec(spec, false, STAGE_PEOPLE_TITLE_GAP), "person", m.sectionData.cast)
+    addRail(railSpec(spec, false), "person", m.sectionData.cast)
     tagRail(false)
 end sub
 
 sub addExtrasRail()
+    extras = shownExtras(m.activeSeason)
     cards = []
-    for each extra in m.sectionData.extras
+    for each extra in extras
         name = chainLookupReturn(extra, "json.Name", "")
         cards.push({ imageUrl: detailImages.CardImageUrl(extra, m.backdrop.uri), title: name, subtitle: extraSubtitle(extra), placeholder: name })
     end for
     if cards.count() = 0 then return
     spec = { title: tr("Extras"), component: "NouveauCaptionCard", gap: STAGE_EPISODE_GAP, cardSize: [STAGE_EXTRA_WIDTH, STAGE_EXTRA_HEIGHT], stopsPerCard: 1, cards: cards }
-    addRail(railSpec(spec, false, STAGE_ROW_TITLE_GAP), "extra", m.sectionData.extras)
+    addRail(railSpec(spec, false), "extra", extras)
+    tagRail(false)
+end sub
+
+' A chapter starts the title from where it begins, the way Nouveau's rail does
+sub addChaptersRail()
+    if m.sectionData.chapters.count() = 0 then return
+    ' The chapters wait for the loader, or its cast and extras would land above them and push them down
+    if not m.sectionData.similarLoaded then return
+    spec = { title: tr("Chapters"), component: "NouveauCaptionCard", gap: STAGE_EPISODE_GAP, cardSize: [STAGE_EXTRA_WIDTH, STAGE_EXTRA_HEIGHT], stopsPerCard: 1, cards: chapterCards() }
+    addRail(railSpec(spec, false), "chapter", m.sectionData.chapters)
+    tagRail(false)
+end sub
+
+sub addReviewsRail()
+    reviews = m.sectionData.reviews
+    if reviews.count() = 0 then return
+    spec = railSpec({ title: tr("Reviews"), component: "ReviewCard", gap: STAGE_POSTER_CARD_GAP, cardSize: [tmdbReviews.CARD_WIDTH, tmdbReviews.CARD_HEIGHT], stopsPerCard: 1, cards: reviews }, false)
+    ' A review card draws its text at one size
+    spec.Delete("textScale")
+    addRail(spec, "reviews", reviews)
     tagRail(false)
 end sub
 
 ' Rows run on to the edge of the screen, with the row titles the other clients draw
-function railSpec(spec as object, beside as boolean, titleGap as integer) as object
+function railSpec(spec as object, beside as boolean) as object
     spec.viewport = railViewport(beside)
     spec.titleSize = STAGE_ROW_TITLE
     spec.titleRegular = true
-    spec.titleGap = titleGap
     spec.textScale = STAGE_CARD_TEXT
     return spec
 end function
@@ -653,49 +722,28 @@ sub addEpisodes(beside as boolean)
     currentId = ""
     if isEpisode() and isValid(m.top.itemContent) then currentId = m.top.itemContent.id
     ' An episode's own season opens the rail on it, and any other season at its start
-    startIndex = 0
-    cards = []
-    for each episode in episodes
-        json = episode.json
-        isCurrent = currentId <> "" and isStringEqual(chainLookupReturn(json, "Id", ""), currentId)
-        if isCurrent then startIndex = cards.count()
-        cards.push({
-            imageUrl: minimalistRules.CardUrl(json, m.episodeCard.width),
-            title: chainLookupReturn(json, "Name", ""),
-            ' invalid doesn't survive the trip into a node's field, so a card with no number says so
-            number: chainLookupReturn(json, "IndexNumber", -1),
-            watched: chainLookupReturn(json, "UserData.Played", false),
-            current: isCurrent,
-            posterLabels: episode.LookupCI("posterLabels") ?? []
-        })
-    end for
-
     card = m.episodeCard
-    addRail({ title: "", component: "MinimalistEpisodeCard", gap: card.gap, cardSize: [card.width, card.height], stopsPerCard: 1, cards: cards, viewport: viewport, textScale: card.textScale, startIndex: startIndex }, "episode", episodes)
+    built = minimalistRules.EpisodeCards(episodes, card.width, currentId, m.top.seerrOnly, true)
+    addRail({ title: "", component: "MinimalistEpisodeCard", gap: card.gap, cardSize: [card.width, card.height], stopsPerCard: 1, cards: built.cards, viewport: viewport, textScale: card.textScale, startIndex: built.startIndex }, "episode", episodes)
     tagRail(beside)
 end sub
 
 ' A series that's only in Seerr has nothing to play yet, so its seasons are cards that open the
 ' request dialog
 sub addSeerrSeasons()
-    seasons = chainLookupReturn(m.seerrDetails, "seasons", invalid)
-    if type(seasons) <> "roArray" or seasons.count() = 0 then return
+    seasons = seerrSeasonList()
+    if seasons.count() = 0 then return
 
-    markers = {}
-    if isSeerrAvailabilityBadgesEnabled() then markers = GetSeerrSeasonMarkers(m.seerrDetails)
-    posterBase = GetTmdbImageBaseUrls().posterW342
+    badges = isSeerrAvailabilityBadgesEnabled()
     cards = []
     for each season in seasons
-        number = season.seasonNumber ?? 0
-        name = season.name ?? ""
-        if name = "" then name = nouveauLayout.SeasonLabel(number)
-        poster = ""
-        if isValidAndNotEmpty(season.posterPath) then poster = posterBase + season.posterPath
-        cards.push({ imageUrl: poster, title: name, subtitle: seerrSeasonNote(markers[number.toStr()], season.episodeCount), placeholder: name })
+        status = 0
+        if badges then status = season.status
+        cards.push({ imageUrl: season.poster, title: season.name, subtitle: seerrSeasonNote(status, season.episodeCount), placeholder: season.name })
     end for
 
     spec = { title: tr("Seasons"), component: "NouveauCaptionCard", gap: STAGE_POSTER_CARD_GAP, cardSize: [STAGE_POSTER_CARD_WIDTH, STAGE_POSTER_CARD_HEIGHT], stopsPerCard: 1, cards: cards }
-    addRail(railSpec(spec, true, STAGE_ROW_TITLE_GAP), "seerrSeason", seasons)
+    addRail(railSpec(spec, true), "seerrSeason", seasons)
     tagRail(true)
 end sub
 
@@ -876,13 +924,13 @@ sub layoutPage()
         gap = STAGE_SECTION_GAP
         if not piece.beside
             x = m.inset
-            gap = STAGE_ROW_GAP
+            gap = DETAIL_ROW_GAP
             if not below
                 below = true
                 if columnBottom > y then y = columnBottom
             end if
         end if
-        if previous = "seasons" then gap = STAGE_TAB_GAP
+        if previous = "seasons" then gap = DETAIL_TITLE_GAP
         y += gap
 
         piece.top = y
@@ -914,6 +962,9 @@ function placePiece(piece as object, x as float, y as float) as float
         m.seerrTop = y + STAGE_HEADING_HEIGHT
         m.seerrBlock.translation = [x, m.seerrTop]
         return STAGE_HEADING_HEIGHT + m.seerrBlock.blockHeight
+    else if piece.zone = "seerrPart"
+        piece.node.translation = [x, y]
+        return piece.node.blockHeight
     end if
     return 0
 end function
@@ -927,6 +978,10 @@ function buttonColumnHeight() as float
 end function
 
 sub applyBackdropTreatment()
+    applyStageBackdrop()
+end sub
+
+sub applyStageBackdrop()
     amount = getBackdropBlurAmount() / 25.0
     if amount > 1 then amount = 1
     if amount < 0 then amount = 0
@@ -1103,6 +1158,11 @@ function focusChainStop(entry as object) as boolean
         ' The block reports where its focus went, which scrolls it into view
         holdFocus("seerr", -1, m.seerrBlock)
         return true
+    else if entry.zone = "seerrPart"
+        ' Facts and streaming have nothing to press, so the block holds the remote itself
+        clearZoneFocus()
+        if not entry.node.callFunc("focusFirst") then entry.node.setFocus(true)
+        holdFocus("seerrPart", entry.rail, entry.node)
     else if entry.zone = "section"
         ' A part with nothing in it to press holds the remote itself
         clearZoneFocus()
@@ -1164,6 +1224,8 @@ sub restoreStageFocus(held as object)
         return
     else if held.zone = "seerr" and m.seerrBlock.visible
         if m.seerrBlock.callFunc("focusFirst") then return
+    else if held.zone = "seerrPart" and pieceIndex({ zone: "seerrPart", rail: m.focusRail }) >= 0
+        return
     end if
 
     ' What it was on has gone, so the buttons that are always there take it
@@ -1359,23 +1421,17 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     if m.focusZone = "buttons"
         if buttonKey(key) then return true
-    else if m.focusZone = "overview"
-        ' The box itself takes OK, Back while open, and Up and Down while there's more to page through
+    else if m.focusZone = "overview" or m.focusZone = "seerr" or m.focusZone = "seerrPart"
+        ' The overview takes OK, Back while open, and Up and Down while there's more to page through,
+        ' and Seerr's block walks its own stops. Each only turns down a press at its edges.
         if key = KeyCode.UP then return stopUp()
         if key = KeyCode.DOWN then return moveDown()
-        if key = KeyCode.LEFT
-            toActions()
-            return true
-        end if
+        if key = KeyCode.LEFT then return pastEdge("left", m.focusZone = "overview" ? "actions" : "sidebar")
+        if key = KeyCode.RIGHT then return pastEdge("right", "")
     else if m.focusZone = "chips" or m.focusZone = "facts"
         if chipKey(key) then return true
     else if m.focusZone = "rail"
         if railKey(key) then return true
-    else if m.focusZone = "seerr"
-        ' The block walks its own stops and only turns down a press at its edges
-        if key = KeyCode.UP then return stopUp()
-        if key = KeyCode.DOWN then return moveDown()
-        if key = KeyCode.LEFT then return FocusSidebar(m.top)
     else if m.focusZone = "section"
         ' A part with nothing in it to press only moves up and down the page
         if key = KeyCode.UP then return stopUp()
@@ -1468,13 +1524,15 @@ function chipKey(key as string) as boolean
     if key = KeyCode.LEFT
         if index > 0
             row.focusIndex = index - 1
-        else
-            toActions()
+            return true
         end if
-        return true
+        return pastEdge("left", "actions")
     else if key = KeyCode.RIGHT
-        if index < chipChoices(m.focusZone).count() - 1 then row.focusIndex = index + 1
-        return true
+        if index < chipChoices(m.focusZone).count() - 1
+            row.focusIndex = index + 1
+            return true
+        end if
+        return pastEdge("right", "stay")
     else if key = KeyCode.UP
         return stopUp()
     else if key = KeyCode.DOWN
@@ -1512,14 +1570,13 @@ function railKey(key as string) as boolean
             rail.node.callFunc("focusStop", stopIndex - 1)
             return true
         end if
-        if rail.beside = true
-            toActions()
+        return pastEdge("left", rail.beside = true ? "actions" : "sidebar")
+    else if key = KeyCode.RIGHT
+        if stopIndex < rail.node.stopCount - 1
+            rail.node.callFunc("focusStop", stopIndex + 1)
             return true
         end if
-        return FocusSidebar(m.top)
-    else if key = KeyCode.RIGHT
-        if stopIndex < rail.node.stopCount - 1 then rail.node.callFunc("focusStop", stopIndex + 1)
-        return true
+        return pastEdge("right", "stay")
     else if key = KeyCode.UP
         return stopUp()
     else if key = KeyCode.DOWN
@@ -1537,10 +1594,22 @@ sub onSeasonBarEscape()
         stopUp()
     else if direction = "down"
         moveDown()
-    else if direction = "left"
-        toActions()
+    else if direction = "left" or direction = "right"
+        pastEdge(direction, "actions")
     end if
 end sub
+
+' Where a press off the side of a part goes once nothing lies further along it. Here it's what the
+' caller asks for: "actions" goes back to Play, "sidebar" to a sidebar, "stay" keeps focus where it
+' is, and "" turns the press down.
+function pastEdge(_direction as string, fallback as string) as boolean
+    if fallback = "actions"
+        toActions()
+        return true
+    end if
+    if fallback = "sidebar" then return FocusSidebar(m.top)
+    return fallback = "stay"
+end function
 
 sub selectRailItem()
     if m.focusRail < 0 or m.focusRail >= m.rails.count() then return
@@ -1557,9 +1626,13 @@ sub selectRailItem()
             m.top.selectedItem = item
         end if
     else if rail.kind = "seerrSeason"
-        startSeerrRequest("seerrRequest")
+        startSeerrRequest("seerrRequest", item.number)
+    else if rail.kind = "chapter"
+        playFromChapter(item)
     else if rail.kind = "poster" and isSeerrCard(item)
         ShowSeerrDetails(item)
+    else if rail.kind = "reviews"
+        tmdbReviews.OpenDialog(item)
     else
         m.top.selectedItem = item
     end if

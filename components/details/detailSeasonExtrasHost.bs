@@ -1,0 +1,65 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/enums/TaskControl.bs"
+import "pkg:/source/utils/detailSectionLayout.bs"
+import "pkg:/source/utils/misc.bs"
+
+' A show's page lists its own extras, then those of the season picked on it
+function showThenSeasonExtras(showExtras as object, seasons as object, seasonNumber as dynamic) as object
+    if not isValid(seasonNumber) or not isValid(seasons) then return showExtras
+    season = invalid
+    for each candidate in seasons
+        if chainLookupReturn(candidate, "json.IndexNumber", -1) = seasonNumber then season = candidate.json
+    end for
+    shown = []
+    shown.Append(showExtras)
+    shown.Append(seasonExtras(season))
+    return shown
+end function
+
+' A show's page with no season picker goes by the season up next, else the first that isn't Specials
+function upNextSeasonNumber(seasons as object, nextUp as dynamic) as dynamic
+    nextNumber = chainLookupReturn(nextUp, "json.ParentIndexNumber", invalid)
+    lowest = invalid
+    firstAired = invalid
+    for each season in seasons
+        number = chainLookupReturn(season, "json.IndexNumber", invalid)
+        if not isValid(number) then continue for
+        if isValid(nextNumber) and number = nextNumber then return number
+        if not isValid(lowest) or number < lowest then lowest = number
+        if number > 0 and (not isValid(firstAired) or number < firstAired) then firstAired = number
+    end for
+    if isValid(firstAired) then return firstAired
+    return lowest
+end function
+
+' A season is asked for its extras only when it says it has some, only once, and only with the
+' Extras switch on. The screen's seasonExtrasArrived runs when an answer brings any.
+function seasonExtras(season as dynamic) as object
+    seasonId = chainLookupReturn(season, "Id", "")
+    if seasonId = "" or chainLookupReturn(season, "SpecialFeatureCount", 0) = 0 then return []
+    if not detailSectionLayout.Shows("extras") then return []
+
+    if not isValid(m.seasonExtras) then m.seasonExtras = {}
+    if not isValid(m.seasonExtrasTasks) then m.seasonExtrasTasks = {}
+    if not m.seasonExtras.DoesExist(seasonId)
+        m.seasonExtras[seasonId] = []
+        task = CreateObject("roSGNode", "LoadExtrasTask")
+        task.itemId = seasonId
+        task.itemType = "season"
+        task.specialsOnly = true
+        setTaskServerFromItem(task, m.top.itemContent.json)
+        task.observeField("content", "onSeasonExtrasLoaded")
+        task.control = TaskControl.RUN
+        m.seasonExtrasTasks[seasonId] = task
+    end if
+    return m.seasonExtras[seasonId]
+end function
+
+sub onSeasonExtrasLoaded(event as object)
+    task = event.getRoSGNode()
+    content = event.getData()
+    if not isValid(task) or not isValid(content) or content.getChildCount() = 0 then return
+    extras = content.getChild(0).getChildren(-1, 0)
+    m.seasonExtras[task.itemId] = extras
+    if extras.count() > 0 then seasonExtrasArrived()
+end sub

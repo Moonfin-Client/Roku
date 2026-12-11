@@ -1,8 +1,10 @@
 import "pkg:/components/details/detailButtonHost.bs"
 import "pkg:/components/details/detailCollectionHost.bs"
+import "pkg:/components/details/detailExtrasTaskHost.bs"
 import "pkg:/components/details/detailMetadataHost.bs"
 import "pkg:/components/details/detailPopulationHost.bs"
 import "pkg:/components/details/detailScreenHost.bs"
+import "pkg:/components/details/detailSeasonExtrasHost.bs"
 import "pkg:/components/details/detailTrackHost.bs"
 import "pkg:/components/details/SpotlightCards.bs"
 import "pkg:/components/itemMenu/itemMenuDetailHost.bs"
@@ -21,8 +23,8 @@ import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/enums/ViewLoadStatus.bs"
 
-' The smallest detail screen: artwork, the title, one row of buttons and the episodes. No cast, no
-' chapters, no recommendations. Extras and a collection's own titles each sit behind a button.
+' The smallest detail screen: artwork, the title, its tagline and ratings, one row of buttons and the
+' episodes. No cast, no chapters, no recommendations. Extras and collections each sit behind a button.
 '
 ' Kids Mode always shows this one. Outside Kids Mode it is an ordinary style, for anyone who wants
 ' the screen to get out of the way.
@@ -33,6 +35,9 @@ const MINIMALIST_INSET = 96
 const MINIMALIST_BOTTOM = 44
 const MINIMALIST_HEADLINE_WIDTH = 760
 const MINIMALIST_EPISODE_NAME_GAP = 14
+const MINIMALIST_TAGLINE_GAP = 12
+const MINIMALIST_EPISODE_TAGLINE_GAP = 10
+const MINIMALIST_RATINGS_GAP = 14
 const MINIMALIST_ACTIONS_GAP = 26
 const MINIMALIST_BUTTON_ROW_HEIGHT = 75
 ' The widest the still is ever drawn, sixteen by nine since these sets have no aspect ratio to ask
@@ -41,7 +46,6 @@ const MINIMALIST_STILL_WIDTH = 440
 const MINIMALIST_STILL_HEIGHT = 247
 const MINIMALIST_ASIDE_GAP = 48
 const MINIMALIST_EPISODES_GAP = 34
-const MINIMALIST_SEASON_BAR_GAP = 18
 const MINIMALIST_CARD_WIDTH = 266
 const MINIMALIST_CARD_IMAGE_HEIGHT = 150
 const MINIMALIST_CARD_GAP = 20
@@ -69,6 +73,8 @@ sub init()
     m.logoImage = m.top.findNode("logoImage")
     m.titleNode = m.top.findNode("title")
     m.episodeName = m.top.findNode("episodeName")
+    m.tagline = m.top.findNode("tagline")
+    m.ratingsRow = m.top.findNode("ratingsRow")
     m.buttonRow = m.top.findNode("buttonRow")
     m.buttonRowClip = m.top.findNode("buttonRowClip")
     m.aside = m.top.findNode("aside")
@@ -79,21 +85,10 @@ sub init()
     m.seasonBar.observeField("activated", "onSeasonActivated")
     m.episodeRail = m.top.findNode("episodeRail")
 
-    m.overflowMenu = m.top.findNode("overflowMenu")
     m.overflowMenu.observeField("chosenAction", "onOverflowAction")
     m.overflowMenu.observeField("closed", "onOverflowClosed")
 
     m.backdropScrim = m.top.findNode("backdropScrim")
-
-    m.favoriteTask = m.top.findNode("favoriteTask")
-    m.playstateTask = m.top.findNode("playstateTask")
-    m.themeMusicPlayer = m.top.findNode("themeMusicPlayer")
-
-    ' The pickers the action row opens, which the button host reaches through m
-    m.audioSelector = m.top.findNode("audioSelector")
-    m.subtitleSelector = m.top.findNode("subtitleSelector")
-    m.subtitleDownloadDialog = m.top.findNode("subtitleDownloadDialog")
-    m.versionSelector = m.top.findNode("versionSelector")
 
     m.buttonGroups = []
     m.overflowActions = []
@@ -110,6 +105,9 @@ sub init()
     m.seerrBlock = invalid
     m.extrasGrid = invalid
     m.extras = []
+    m.seasons = []
+    m.parentCollections = []
+    m.sheetButtonId = ""
     m.extrasModal = m.top.findNode("extrasModal")
     m.extrasModal.observeField("extraChosen", "onExtraChosen")
     m.extrasModal.observeField("sectionItemSelected", "onCollectionItemChosen")
@@ -148,33 +146,17 @@ sub init()
     m.top.findNode("stillMask").size = [MINIMALIST_STILL_WIDTH, MINIMALIST_STILL_HEIGHT]
     m.titleNode.width = MINIMALIST_HEADLINE_WIDTH
     m.episodeName.width = MINIMALIST_HEADLINE_WIDTH
+    m.tagline.font.size = fontApply.ThemeTextSize(20)
+    m.tagline.width = MINIMALIST_HEADLINE_WIDTH
+    m.ratingsRow.maxWidth = MINIMALIST_HEADLINE_WIDTH
     m.top.findNode("content").translation = [MINIMALIST_INSET, 0]
     m.seasonBar.maxWidth = 1920 - MINIMALIST_INSET * 2
 
     themeApply.ApplyToItem(m.top)
+    raiseOverlays()
 end sub
 
 ' ===== Content =====
-
-sub itemContentChanged()
-    if not itemContentIsNew() then return
-    try
-        renderDetailContent()
-    catch error
-        print "[Details] render failed: "; error.number; " "; error.message
-        m.detailErrorDialog = CreateObject("roSGNode", "Dialog")
-        m.detailErrorDialog.title = tr("Unable to load item details. Check the server connection and try again.")
-        m.detailErrorDialog.buttons = [tr("OK")]
-        m.detailErrorDialog.observeField("buttonSelected", "onDetailErrorDismissed")
-        m.top.getScene().dialog = m.detailErrorDialog
-    end try
-    stopLoadingSpinner()
-end sub
-
-sub onDetailErrorDismissed()
-    m.detailErrorDialog.close = true
-    m.global.sceneManager.callFunc("popScene")
-end sub
 
 sub renderDetailContent()
     item = m.top.itemContent
@@ -212,6 +194,13 @@ sub renderDetailContent()
     m.episodeName.text = branding.episodeName
     m.episodeName.visible = isValidAndNotEmpty(branding.episodeName)
     m.titleNode.visible = not m.logoGroup.visible
+    ' Kids Mode shows neither the tagline nor the ratings
+    if not kidsMode.Enabled()
+        m.tagline.text = taglineText(itemData)
+        populateRatings(itemData)
+        fetchMDBListRatings(itemData)
+    end if
+    m.tagline.visible = m.tagline.text <> ""
 
     stillUrl = minimalistRules.StillUrl(itemData, m.top.itemType, MINIMALIST_STILL_WIDTH)
     m.stillImage.uri = stillUrl
@@ -230,55 +219,89 @@ end sub
 
 ' ===== Extras =====
 
-' Only a title without episode tabs has the Extras button, so only it asks for its extras
+' Only the extras and the collections the title is in are asked for, since nothing else here draws
+' the rest. A show also brings back its seasons, so the button can add the picked season's extras to
+' its own.
 sub loadExtras(itemData as object)
-    if m.top.seerrOnly or kidsMode.Enabled() or minimalistRules.ShowsEpisodes(m.top.itemType) or not detailSectionLayout.Shows("extras") then return
+    if m.top.seerrOnly or kidsMode.Enabled() then return
+    showsExtras = detailSectionLayout.Shows("extras")
+    if not showsExtras and not detailSectionLayout.Shows("collections") then return
 
-    task = CreateObject("roSGNode", "LoadExtrasTask")
-    task.itemId = itemData.id
-    task.itemType = m.top.itemType
-    if isValidAndNotEmpty(itemData._serverUrl)
-        task.serverUrl = itemData._serverUrl
-        task.serverUserId = itemData._userId
-        task.serverAuthToken = itemData._authToken
-    end if
-    task.observeField("content", "onExtrasLoaded")
-    m.extrasTask = task
-    task.control = TaskControl.RUN
+    m.extrasTask = startExtrasTask(itemData, m.top.itemType, "onExtrasLoaded", {
+        includeCollections: true,
+        skips: ["upNext", "cast", "crew", "moreLikeThis", "moreEpisodes"],
+        isTVShow: isSeries() and showsExtras
+    })
 end sub
 
 sub onExtrasLoaded(event as object)
     content = event.getData()
     m.extras = []
+    m.parentCollections = []
     if isValid(content)
         for i = 0 to content.getChildCount() - 1
             row = content.getChild(i)
-            if isValid(row) and row.title = "specials"
-                for j = 0 to row.getChildCount() - 1
-                    extra = row.getChild(j)
-                    url = detailImages.LandscapeImageUrl(extra)
-                    if url = "" then url = ImageURL(extra.id, "Primary", { "maxWidth": 480, "quality": 90 })
-                    extra.posterURL = url
-                    m.extras.push(extra)
-                end for
-            end if
+            if isValid(row) and row.title = "specials" then m.extras = row.getChildren(-1, 0)
+            if isValid(row) and row.title = "seasons" then m.seasons = row.getChildren(-1, 0)
+            if isValid(row) and row.title = "parentCollection" then m.parentCollections.push(row)
         end for
     end if
-    ' The row is drawn again for the button, keeping focus where it was
-    m.builtExtrasSignature = invalid
-    onDetailExtrasChanged()
+    if m.parentCollections.count() > 0
+        rebuildButtonRow()
+    else
+        refreshExtrasButton()
+    end if
+end sub
+
+function shownExtras() as object
+    if not isSeries() then return m.extras
+    return showThenSeasonExtras(m.extras, m.seasons, m.activeSeason)
+end function
+
+sub seasonExtrasArrived()
+    refreshExtrasButton()
+end sub
+
+' The row is drawn again when the button comes or goes, keeping focus where it was. A season can
+' bring extras its show lacks, so picking one can do either.
+sub refreshExtrasButton()
+    shows = minimalistRules.ShowsExtrasButton(m.top.itemType, shownExtras().count(), kidsMode.Enabled())
+    has = false
+    for each button in m.buttonGroups
+        if button.id = "extrasButton" then has = true
+    end for
+    if shows <> has then rebuildButtonRow()
 end sub
 
 sub openExtras()
+    extras = shownExtras()
+    for each extra in extras
+        url = detailImages.LandscapeImageUrl(extra)
+        if url = "" then url = ImageURL(extra.id, "Primary", { "maxWidth": 480, "quality": 90 })
+        extra.posterURL = url
+    end for
+    m.sheetButtonId = "extrasButton"
     m.extrasModal.visible = true
-    m.extrasModal.card = { id: "extras", title: tr("Extras"), iconKey: "extras", sections: spotlightExtraSections(m.extras) }
+    m.extrasModal.card = { id: "extras", title: tr("Extras"), iconKey: "extras", sections: spotlightExtraSections(extras) }
 end sub
 
 sub closeExtras()
     m.extrasModal.visible = false
     for i = 0 to m.buttonGroups.count() - 1
-        if m.buttonGroups[i].id = "extrasButton" or m.buttonGroups[i].id = "collectionItemsButton" then focusButton(i)
+        if m.buttonGroups[i].id = m.sheetButtonId then focusButton(i)
     end for
+end sub
+
+' Each collection the title is in, led by the collection itself so there's a way into it
+sub openParentCollections()
+    sections = []
+    for each collection in m.parentCollections
+        items = collection.getChildren(-1, 0)
+        sections.push({ kind: "media", title: collection.collectionName, count: items.count(), items: items, aspect: "portrait" })
+    end for
+    m.sheetButtonId = "collectionsButton"
+    m.extrasModal.visible = true
+    m.extrasModal.card = { id: "parentCollections", title: tr("Collections"), iconKey: "collections", sections: sections }
 end sub
 
 ' ===== Collection =====
@@ -307,6 +330,7 @@ end function
 
 ' The same sheet the extras open in, a section for each kind of title
 sub openCollectionItems()
+    m.sheetButtonId = "collectionItemsButton"
     m.extrasModal.visible = true
     m.extrasModal.card = collectionSheet()
 end sub
@@ -341,6 +365,10 @@ end sub
 ' run at once, so the tabs filter a list that is already here.
 sub loadEpisodes(itemData as object)
     if not minimalistRules.ShowsEpisodes(m.top.itemType) then return
+    if m.top.seerrOnly
+        if isSeries() then showSeerrSeasons()
+        return
+    end if
     if isSeason() then return
     ' On an episode the run is the More episodes section, which the viewer can hide
     if isEpisode() and not detailSectionLayout.Shows("moreEpisodes") then return
@@ -348,11 +376,7 @@ sub loadEpisodes(itemData as object)
     seriesId = isSeries() ? m.top.id : chainLookupReturn(itemData, "SeriesId", "")
     if not isValidAndNotEmpty(seriesId) then return
 
-    task = CreateObject("roSGNode", "NouveauSeriesEpisodesTask")
-    task.seriesId = seriesId
-    task.withLabels = true
-    task.observeField("episodes", "onSeriesEpisodesLoaded")
-    task.control = TaskControl.RUN
+    startSeriesEpisodesTask(seriesId, itemData, "onSeriesEpisodesLoaded")
 end sub
 
 sub onSeriesEpisodesLoaded(event as object)
@@ -370,6 +394,27 @@ sub onSeasonEpisodesLoaded()
 end sub
 
 ' ===== Episodes =====
+
+' A show only Seerr has lists its seasons in the episodes' place, each asking Seerr for itself
+sub showSeerrSeasons()
+    m.railCards = seerrSeasonNodes()
+    cards = []
+    for each season in m.railCards
+        cards.push({ imageUrl: season.posterURL, title: season.labelText, number: -1, watched: false, progress: 0, info: "", infoLines: 0, current: false, posterLabels: [] })
+    end for
+    m.seasonBar.visible = false
+    m.episodeRail.callFunc("setContent", {
+        title: "",
+        component: "MinimalistEpisodeCard",
+        cardSize: [MINIMALIST_CARD_WIDTH, MINIMALIST_CARD_IMAGE_HEIGHT],
+        gap: MINIMALIST_CARD_GAP,
+        stopsPerCard: 1,
+        cards: cards,
+        startIndex: 0
+    })
+    m.episodesGroup.visible = cards.count() > 0
+    layoutContainer()
+end sub
 
 sub rebuildEpisodes()
     grouped = nouveauLayout.GroupEpisodesBySeason(m.episodeItems)
@@ -416,23 +461,7 @@ sub rebuildEpisodes()
     if isEpisode() and isValid(m.top.itemContent) then currentId = m.top.itemContent.id
 
     ' An episode's own season opens the rail on it, and any other season at its start
-    startIndex = 0
-    cards = []
-    for each episode in m.railCards
-        json = episode.json
-        isCurrent = currentId <> "" and isStringEqual(chainLookupReturn(json, "Id", ""), currentId)
-        if isCurrent then startIndex = cards.count()
-        cards.push({
-            imageUrl: minimalistRules.CardUrl(json, MINIMALIST_CARD_WIDTH),
-            title: chainLookupReturn(json, "Name", ""),
-            ' An episode outside a numbered season has none to show, and invalid does not survive
-            ' the trip into a node's field
-            number: chainLookupReturn(json, "IndexNumber", -1),
-            watched: chainLookupReturn(json, "UserData.Played", false),
-            current: isCurrent,
-            posterLabels: episode.LookupCI("posterLabels") ?? []
-        })
-    end for
+    built = minimalistRules.EpisodeCards(m.railCards, MINIMALIST_CARD_WIDTH, currentId, m.top.seerrOnly, minimalistRules.ShowsEpisodeDetails())
 
     m.episodeRail.callFunc("setContent", {
         title: "",
@@ -440,11 +469,12 @@ sub rebuildEpisodes()
         cardSize: [MINIMALIST_CARD_WIDTH, MINIMALIST_CARD_IMAGE_HEIGHT],
         gap: MINIMALIST_CARD_GAP,
         stopsPerCard: 1,
-        cards: cards,
-        startIndex: startIndex
+        cards: built.cards,
+        startIndex: built.startIndex
     })
 
-    m.episodesGroup.visible = cards.count() > 0
+    m.episodesGroup.visible = built.cards.count() > 0
+    if isSeries() then refreshExtrasButton()
     layoutContainer()
 end sub
 
@@ -485,6 +515,7 @@ end sub
 sub openFocusedEpisode()
     index = m.episodeRail.focusedStop
     if index < 0 or index >= m.railCards.count() then return
+    if requestsSeerrSeason(m.railCards[index]) then return
     if picksItemOnScreen(m.railCards[index])
         playItemOnScreen()
         return
@@ -501,7 +532,7 @@ sub layoutContainer()
     episodesHeight = 0
     if m.episodesGroup.visible
         barHeight = 0
-        if m.seasonBar.visible then barHeight = m.seasonBar.boundingRect().height + MINIMALIST_SEASON_BAR_GAP
+        if m.seasonBar.visible then barHeight = m.seasonBar.boundingRect().height + DETAIL_TITLE_GAP
 
         m.episodeRail.translation = [0, barHeight]
         episodesHeight = barHeight + m.episodeRail.railHeight
@@ -528,12 +559,24 @@ sub layoutContainer()
         y += m.episodeName.boundingRect().height
     end if
 
+    if m.tagline.visible
+        y += isEpisode() ? MINIMALIST_EPISODE_TAGLINE_GAP : MINIMALIST_TAGLINE_GAP
+        m.tagline.translation = [0, y]
+        y += m.tagline.boundingRect().height
+    end if
+
     if isValid(m.incompleteLine) and m.incompleteLine.visible
         m.incompleteLine.width = MINIMALIST_HEADLINE_WIDTH
         m.incompleteLine.wrap = true
         y += INCOMPLETE_LINE_GAP
         m.incompleteLine.translation = [0, y]
         y += m.incompleteLine.boundingRect().height
+    end if
+
+    if m.ratingsRow.visible
+        y += MINIMALIST_RATINGS_GAP
+        m.ratingsRow.translation = [0, y]
+        y += m.ratingsRow.boundingRect().height
     end if
 
     y += MINIMALIST_ACTIONS_GAP
@@ -586,15 +629,22 @@ sub appendButtonNode(config as object)
     m.buttonRow.appendChild(buttonGroup)
     m.buttonGroups.push(buttonGroup)
 
-    ' Extras rides straight after Play or Restart, ahead of the arranged buttons, and a collection's
-    ' own titles ride after its Play the same way, in Kids Mode too, since they're what the page is for
-    if (config.id = "playButton" or config.id = "restartButton") and minimalistRules.ShowsExtrasButton(m.top.itemType, m.extras.count(), kidsMode.Enabled())
+    ' Extras and then the collections the title is in ride straight after Play or Restart, ahead of
+    ' the arranged buttons, and a collection's own titles ride after its Play the same way, in Kids
+    ' Mode too, since they're what the page is for
+    leads = config.id = "playButton" or config.id = "restartButton"
+    if leads and minimalistRules.ShowsExtrasButton(m.top.itemType, shownExtras().count(), kidsMode.Enabled())
         appendButtonNode({ icon: "pkg:/images/icons/video_library_outlined.webp", label: tr("Extras"), action: "openExtras", id: "extrasButton" })
     end if
-    if config.id = "playButton" and isCollection() and m.collection.count() > 0
-        appendButtonNode({ icon: "pkg:/images/icons/collections_bookmark_outlined.webp", label: collectionLabel(collectionGroups(m.collection)), action: "openCollectionItems", id: "collectionItemsButton" })
+    if leads and not isCollection() and m.parentCollections.count() > 0
+        appendButtonNode({ icon: "pkg:/images/icons/collections_bookmark_outlined.webp", label: tr("Collections"), action: "openParentCollections", id: "collectionsButton" })
     end if
+    if config.id = "playButton" and isCollection() and m.collection.count() > 0 then appendButtonNode(collectionItemsButton())
 end sub
+
+function collectionItemsButton() as object
+    return { icon: "pkg:/images/icons/collections_bookmark_outlined.webp", label: collectionLabel(collectionGroups(m.collection)), action: "openCollectionItems", id: "collectionItemsButton" }
+end function
 
 sub clearButtonRow()
     if isValid(m.buttonRow) then m.buttonRow.removeChildrenIndex(m.buttonRow.getChildCount(), 0)
@@ -603,6 +653,8 @@ sub clearButtonRow()
 end sub
 
 sub commitButtonRow()
+    ' A collection from Seerr has no Play for its titles to ride after
+    if m.top.seerrOnly and isCollection() and m.collection.count() > 0 then appendButtonNode(collectionItemsButton())
     m.buttonRowScrolls = buttonRowScrolls()
     styleCap = { maxVisible: MINIMALIST_MAX_BUTTONS, overflowAsMenu: true, countCapped: true }
     if kidsMode.Enabled() then styleCap = { maxVisible: MINIMALIST_KIDS_MAX_BUTTONS, overflowAsMenu: false, countCapped: true }
@@ -667,16 +719,6 @@ sub refreshAfterVersionChange()
     m.top.refreshMovieDetailsData = not m.top.refreshMovieDetailsData
 end sub
 
-sub highlightButton(index as integer)
-    detailButtons.highlightModern(index, m.buttonGroups)
-    layoutButtonRow(index)
-end sub
-
-sub unhighlightAllButtons()
-    detailButtons.unhighlightAllModern(m.buttonGroups)
-    layoutButtonRow(-1)
-end sub
-
 sub layoutButtonRow(focusIndex as integer)
     x = 0
     focusLeft = 0
@@ -712,6 +754,8 @@ sub handleScreenButtonAction(action as string)
         openCollectionItems()
     else if action = "openExtras"
         openExtras()
+    else if action = "openParentCollections"
+        openParentCollections()
     else if action = "favorite"
         toggleItemFavorite()
     end if
@@ -777,7 +821,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             openFocusedEpisode()
             return true
         else if key = KeyCode.OPTIONS
-            if atStop < 0 or atStop >= m.railCards.count() then return false
+            if atStop < 0 or atStop >= m.railCards.count() or m.top.seerrOnly then return false
             return showItemMenu(m.railCards[atStop])
         end if
     else if buttonHasFocus()

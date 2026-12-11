@@ -20,6 +20,7 @@ import "pkg:/source/utils/musicLibraryStyle.bs"
 import "pkg:/source/utils/ratingsRow.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/themeApply.bs"
+import "pkg:/source/utils/themeTrees.bs"
 import "pkg:/source/utils/userViews.bs"
 
 ' The rows' left edge. Growing classic cards keep a margin left of the focused card inside the list,
@@ -368,7 +369,7 @@ end sub
 sub onMediaBarModeChanged()
     if not isValid(m.mediaBar) or not isValid(m.homeRows) then return
 
-    mode = sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin"
+    mode = themeTrees.DrawnMediaBarMode(sessionNow().user.settings)
 
     if mode = "off" or mode = ""
         applyMediaBarLayout(false)
@@ -406,7 +407,7 @@ sub onMediaBarBackdropChanged(event as object)
         return
     end if
 
-    mode = sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin"
+    mode = themeTrees.DrawnMediaBarMode(sessionNow().user.settings)
     if mode = "gallery" or mode = "banner"
         if isValid(m.backdrop)
             m.backdrop.uri = ""
@@ -810,7 +811,7 @@ const OVERVIEW_LINE_HEIGHT = 36
 
 ' MakD zooms its backdrop slowly through each slide, as makd's own bar does
 function makdZooms() as boolean
-    return isValid(m.mediaBar) and m.mediaBar.visible and (sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin") = "makd"
+    return isValid(m.mediaBar) and m.mediaBar.visible and themeTrees.DrawnMediaBarMode(sessionNow().user.settings) = "makd"
 end function
 
 ' Whichever of the rows and the bar takes focus is where Back returns to, so a pick
@@ -903,7 +904,9 @@ sub applyMediaBarLayout(mediaBarVisible as boolean)
     if mediaBarVisible
         hideModernFocusCard()
         m.mediaBar.visible = true
-        if (sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin") = "banner"
+        settings = sessionNow().user.settings
+        mediaBarMode = themeTrees.DrawnMediaBarMode(settings)
+        if mediaBarMode = "banner"
             ' The card draws its own artwork, so the page behind it stays clear
             ' and the rows sit under the card
             m.homeRows.visible = true
@@ -916,14 +919,20 @@ sub applyMediaBarLayout(mediaBarVisible as boolean)
         else
             ' Fullscreen media bar style
             if isValid(m.detailsSection) then m.detailsSection.visible = false
-            mediaBarMode = sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin"
 
             ' Aya stops short of the bottom, so the first row shows under it
-            ' instead of the screen being given over to the frame
+            ' instead of the screen being given over to the frame. So does a theme's short bar.
             isAya = isStringEqual(mediaBarMode, "aya")
             peekRows = get_user_setting_bool("ui.home.mediaBarRowPeek", false)
-            m.homeRows.visible = isAya or peekRows
-            if isAya or peekRows then m.homeRows.translation = [homeRowsLeft(), peekRows ? PEEK_ROWS_TOP : AYA_ROWS_TOP]
+            barHeight = themeTrees.MediaBarShare(settings) * 1080
+            m.homeRows.visible = isAya or peekRows or barHeight < 1080
+            if peekRows
+                m.homeRows.translation = [homeRowsLeft(), barHeight - (1080 - PEEK_ROWS_TOP)]
+            else if isAya
+                m.homeRows.translation = [homeRowsLeft(), AYA_ROWS_TOP]
+            else if barHeight < 1080
+                m.homeRows.translation = [homeRowsLeft(), barHeight]
+            end if
             ' The bookshelf art ends on the peeking row, and its books shrink to stand on its ledge
             if peekRows and mediaBarMode = "bookshelf" then m.backdrop.translation = [0, PEEK_ROWS_TOP - 1080]
 
@@ -961,8 +970,9 @@ end sub
 
 ' The rows can show the backdrop in the top right corner, faded out toward the left and the bottom
 ' the way the Google TV home screen does, or only its top half, faded out toward the middle. The
-' media bar always fills the screen.
+' media bar fills the screen, or as much of it as a theme's tree gives the bar.
 function rowsBackdropPlacement(mediaBarVisible as boolean) as string
+    if mediaBarVisible and themeTrees.MediaBarShare(sessionNow().user.settings) < 1 then return "mediaBar"
     if mediaBarVisible then return "fullScreen"
     style = getHomeBackdropStyle(m.global.session.user.settings)
     if style = "corner" or style = "top" then return style
@@ -985,6 +995,12 @@ sub placeBackdrop(placement as string)
         m.backdropMask.size = size
         m.backdropMask.offset = offset
         fit = "scaleToFill"
+    else if placement = "mediaBar"
+        size = [1920, themeTrees.MediaBarShare(sessionNow().user.settings) * 1080]
+        offset = [0, 0]
+        m.backdropMask.maskUri = ""
+        m.backdropMask.size = [0, 0]
+        fit = "scaleToZoom"
     else
         size = [1920, 1080]
         offset = [0, 0]

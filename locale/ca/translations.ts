@@ -10797,5 +10797,157 @@
         <source>Failed to send test notification</source>
         <translation>No s&apos;ha pogut enviar la notificació de prova</translation>
     </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <translation>Alertes del teu servidor i el seu historial</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <translation>Envia una alerta de prova als teus telèfons</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>S&apos;està enviant</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <translation>No s&apos;ha pogut desar aquest canvi. Comprova la connexió i torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <translation>No s&apos;han pogut carregar les notificacions</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <translation>Esborra l&apos;historial</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">Nova</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <translation>Res sense llegir</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <translation>1 sense llegir</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <translation>{count} sense llegir</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <translation>Les notificacions push del servidor no estan activades.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <translation>No hi ha cap dispositiu registrat per a les notificacions push.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <translation>S&apos;ha enviat a 1 dispositiu.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <translation>S&apos;ha enviat a {count} dispositius.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <translation>1 dispositiu ja no està registrat i s&apos;ha eliminat.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <translation>{count} dispositius ja no estan registrats i s&apos;han eliminat.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <translation>No s&apos;ha pogut contactar amb 1 dispositiu.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <translation>No s&apos;ha pogut contactar amb {count} dispositius.</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <translation>Les meves sèries</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <translation>Les meves pel·lícules</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <translation>Hola, {0}!</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <translation>Lletreja-ho</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <translation>Tria una lletra</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <translation>No hi ha res que es digui «{0}»</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <translation>Prova una altra lletra o tria&apos;n un d&apos;aquests</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <translation>Encara no hi ha sèries aquí</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <translation>Encara no hi ha pel·lícules aquí</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <translation>No hi ha cap PIN del mode infantil en aquest dispositiu, així que el mode infantil es manté activat. Si elimines l&apos;aplicació i la tornes a afegir, es desactiva.</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <translation type="unfinished">Demana-ho a {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <translation>{0} o {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <translation>Els envia un missatge perquè desactivin el mode infantil</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <translation>S&apos;està esperant que {0} respongui</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <translation>{0} ha dit que sí</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <translation>{0} ha dit que ara no</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <translation>No ha respost ningú. Ho pots tornar a demanar més tard.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <translation>No s&apos;ha pogut enviar el missatge. Torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <translation>Paraules a la pantalla</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>Ja gairebé està!</translation>
+    </message>
 </context>
 </TS>

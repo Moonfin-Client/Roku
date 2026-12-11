@@ -113,9 +113,10 @@ sub init()
     end for
 
     ' The title, its facts and its scores move into the window, and the buttons into the toolbar
-    for each node in [m.titleNode, m.originalTitleLine, m.metadataRow, m.techRow]
+    for each node in [m.titleNode, m.originalTitleLine, m.metadataRow, m.techRow, m.tagline]
         node.reparent(m.frostColumn, false)
     end for
+    m.tagline.width = FROST_TEXT_WIDTH
     m.ratingsRow.reparent(m.frostRatings, false)
     m.ratingsRow.translation = [0, 0]
     m.buttonRowContainer.reparent(m.frostToolbar, false)
@@ -136,6 +137,8 @@ sub init()
 
     m.fonts = {}
     m.frostStatusText.font = frostFont(false, 24)
+    m.tagline.font = frostFont(false, 27)
+    m.tagline.color = frostInk("#EBEBF5C7")
     m.frostStatusNote.font = frostFont(false, 20)
     m.frostStatusNote.width = FROST_TEXT_WIDTH
     m.frostCaps.font = frostFont(true, 21)
@@ -218,6 +221,7 @@ sub showHeader(itemData as object)
     m.titleNode.text = shownTitle(toString(itemData.Name), itemData)
     m.titleNode.visible = true
     if isEpisode() and isValid(itemData.OfficialRating) then setFieldText("officialRating", itemData.OfficialRating)
+    m.tagline.visible = m.tagline.text <> ""
     layoutContainer()
 end sub
 
@@ -265,15 +269,16 @@ function frostTabs() as object
     tabs = ["overview"]
     if m.sectionData.collection.count() > 0 then tabs.push("items")
     show = isSeries() or isSeason() or isEpisode()
-    castOn = not show and detailSectionLayout.Shows("cast") and m.sectionData.cast.count() > 0
+    castOn = detailSectionLayout.Shows("cast") and m.sectionData.cast.count() > 0
     if m.top.seerrOnly
-        if show and seerrSeasons().count() > 0 then tabs.push("seasons")
+        if show and seerrSeasonList().count() > 0 then tabs.push("seasons")
         if castOn then tabs.push("cast")
         if tabSegments("related").count() > 0 then tabs.push("related")
     else
         if show and (not isEpisode() or detailSectionLayout.Shows("moreEpisodes")) then tabs.push("episodes")
         if castOn then tabs.push("cast")
-        if detailSectionLayout.Shows("extras") and m.sectionData.extras.count() > 0 then tabs.push("extras")
+        if detailSectionLayout.Shows("extras") and shownExtras(shownSeason()).count() > 0 then tabs.push("extras")
+        if detailSectionLayout.Shows("chapters") and m.sectionData.chapters.count() > 0 then tabs.push("chapters")
         if detailSectionLayout.Shows("moreLikeThis") and m.sectionData.similar.count() > 0 then tabs.push("related")
         if tabSegments("seerr").count() > 0 then tabs.push("seerr")
     end if
@@ -284,14 +289,14 @@ end function
 function tabLabel(tabId as string) as string
     if tabId = "seerr" then return GetSeerrDisplayName()
     if tabId = "items" then return collectionLabel(collectionGroups(m.sectionData.collection))
-    labels = { overview: tr("Overview"), episodes: tr("Episodes"), seasons: tr("Seasons"), cast: tr("Cast & Crew"), extras: tr("Extras"), related: tr("More Like This") }
+    labels = { overview: tr("Overview"), episodes: tr("Episodes"), seasons: tr("Seasons"), cast: tr("Cast & Crew"), extras: tr("Extras"), chapters: tr("Chapters"), related: tr("More Like This") }
     return labels[tabId] ?? tr("Details")
 end function
 
 function tabIcon(tabId as string) as string
     ' Seerr's tab wears the icon the nav gives Seerr
     if tabId = "seerr" then return "pkg:/images/icons/settings/seerr.webp"
-    icons = { overview: "smart_display_outlined", items: "collections_bookmark_outlined", episodes: "format_list_bulleted", seasons: "layers_outlined", cast: "people_outline", extras: "video_library_outlined", related: "grid_view" }
+    icons = { overview: "smart_display_outlined", items: "collections_bookmark_outlined", episodes: "format_list_bulleted", seasons: "layers_outlined", cast: "people_outline", extras: "video_library_outlined", chapters: "movie_outlined", related: "grid_view" }
     glyph = icons[tabId] ?? "info_outline"
     return `pkg:/images/icons/${glyph}.webp`
 end function
@@ -320,12 +325,6 @@ function shownSegment(tabId as string) as string
     picked = m.segment[tabId] ?? ""
     if inArray(keys, picked) then return picked
     return keys[0]
-end function
-
-function seerrSeasons() as object
-    seasons = chainLookupReturn(m.seerrDetails, "seasons", invalid)
-    if type(seasons) <> "roArray" then return []
-    return seasons
 end function
 
 ' The people of one kind on the title, as the item lists them, or gathered from a collection's titles
@@ -756,6 +755,13 @@ sub layoutHero()
         y += m.incompleteLine.boundingRect().height
     end if
 
+    if m.tagline.visible
+        fitWrappedLabel(m.tagline)
+        y += FROST_PART_GAP
+        m.tagline.translation = [0, y]
+        y += m.tagline.height
+    end if
+
     y = placeStatus(y)
     m.frostRatings.visible = m.ratingsRow.visible
     if m.frostRatings.visible
@@ -997,6 +1003,8 @@ sub buildPane()
         buildCast()
     else if m.paneKind = "extras"
         buildExtras()
+    else if m.paneKind = "chapters"
+        buildChapters()
     else if m.paneKind = "posters"
         buildPosters()
     else
@@ -1021,7 +1029,7 @@ sub setPane(inset as float, top as float)
     m.frostPane.clippingRect = [0, 0, m.paneWidth, m.paneHeight]
 end sub
 
-' A tile in a grid of columns, with its platter under it and the part of it that grows
+' A tile in a grid of columns, with its platter under it
 function gridTile(index as integer, columns as integer, width as float, gap as float, tileHeight as float, runGap as float, platterUri as string) as object
     columnWidth = (width - gap * (columns - 1)) / columns
     group = m.frostPaneTrack.createChild("Group")
@@ -1050,6 +1058,7 @@ sub buildEpisodes()
 
     textWidth = m.paneWidth - 33 - FROST_EPISODE_SIDE - 33 - FROST_ROW_TEXT_X
     sideRight = m.paneWidth - 33
+    hideOverview = mediaDescription.Hidden("Episode", m.top.seerrOnly)
     for i = 0 to m.paneItems.count() - 1
         json = m.paneItems[i].json
         tile = gridTile(i, 1, m.paneWidth, 0, FROST_ROW_HEIGHT, FROST_ROW_GAP, "pkg:/images/livetv/fill42.9.png")
@@ -1059,7 +1068,6 @@ sub buildEpisodes()
         tile.grows = frostArt(tile.group, still, 9, 9, FROST_STILL_WIDTH, FROST_STILL_HEIGHT, "pkg:/images/details/frost/episode_mask.webp")
         ' The tick and the progress sit beside the still, so its corners are the labels' own
         drawPosterLabels(invalid, tile.grows, m.paneItems[i].LookupCI("posterLabels"), posterLabelFrame(FROST_STILL_WIDTH, FROST_STILL_HEIGHT, POSTER_LABEL_EDGE, POSTER_LABEL_EDGE, POSTER_LABEL_EDGE, POSTER_LABEL_EDGE), POSTER_LABEL_EPISODE_SCALE)
-        tile.grow = 1.05
 
         parts = []
         number = json.IndexNumber
@@ -1068,7 +1076,7 @@ sub buildEpisodes()
         name.width = textWidth
         parts.push(name)
         overview = json.Overview ?? ""
-        if overview <> ""
+        if overview <> "" and not hideOverview
             about = frostLabel(tile.group, "", frostFont(false, 23), frostInk(FROST_SOFT))
             wrapLines(about, overview, textWidth, 30, 2, fontLine(false, 23))
             parts.push(about)
@@ -1175,29 +1183,19 @@ end sub
 ' to with it on the right
 sub buildSeasons()
     setPane(60, 162)
-    m.paneItems = seerrSeasons()
-    markers = GetSeerrSeasonMarkers(m.seerrDetails)
-    posterBase = GetTmdbImageBaseUrls().posterW342
+    m.paneItems = seerrSeasonList()
     for i = 0 to m.paneItems.count() - 1
         season = m.paneItems[i]
-        number = season.seasonNumber ?? 0
         tile = gridTile(i, 1, m.paneWidth, 0, FROST_ROW_HEIGHT, FROST_ROW_GAP, "pkg:/images/livetv/fill42.9.png")
-        art = ""
-        if isValidAndNotEmpty(season.posterPath) then art = posterBase + season.posterPath
-        tile.grows = frostArt(tile.group, art, 9, 9, 108, 162, "pkg:/images/details/frost/season_mask.webp")
-        tile.grow = 1.05
+        tile.grows = frostArt(tile.group, season.poster, 9, 9, 108, 162, "pkg:/images/details/frost/season_mask.webp")
 
-        name = season.name ?? ""
-        if name = "" then name = nouveauLayout.SeasonLabel(number)
-        caps = UCase(nouveauLayout.SeasonLabel(number))
-        aired = season.airDate ?? ""
-        if Len(aired) >= 4 then caps += ` ${fontApply.ThemeSeparator()} ${Left(aired, 4)}`
-        parts = [frostLabel(tile.group, caps, frostFont(true, 20), frostInk(FROST_MUTED)), frostLabel(tile.group, name, frostFont(true, 33), frostInk("#FFFFFF"))]
-        count = season.episodeCount ?? 0
-        if count > 0 then parts.push(frostLabel(tile.group, `${count} ${tr("Episodes")}`, frostFont(false, 23), frostInk(FROST_SOFT)))
+        caps = UCase(nouveauLayout.SeasonLabel(season.number))
+        if Len(season.airDate) >= 4 then caps += ` ${fontApply.ThemeSeparator()} ${Left(season.airDate, 4)}`
+        parts = [frostLabel(tile.group, caps, frostFont(true, 20), frostInk(FROST_MUTED)), frostLabel(tile.group, season.name, frostFont(true, 33), frostInk("#FFFFFF"))]
+        if season.episodeCount > 0 then parts.push(frostLabel(tile.group, `${season.episodeCount} ${tr("Episodes")}`, frostFont(false, 23), frostInk(FROST_SOFT)))
         stackCentered(parts, 150, FROST_ROW_HEIGHT, 3)
 
-        status = markers[number.toStr()] ?? 0
+        status = season.status
         pill = seerrStatusPills.TrackPill(status, false)
         label = frostLabel(tile.group, pill.text, frostFont(true, 24), frostInk("#FFFFFF"))
         pillWidth = 24 + 15 + 13.5 + label.boundingRect().width + 24
@@ -1263,7 +1261,6 @@ sub buildCast()
             image.loadDisplayMode = "scaleToZoom"
         end if
         tile.grows = photo
-        tile.grow = 1.06
 
         y = 21 + FROST_AVATAR + 18
         for each entry in [[chainLookupReturn(person, "json.Name", ""), true, 27, frostInk("#FFFFFF")], [personRole(person), false, 23, frostInk(FROST_SOFT)]]
@@ -1282,15 +1279,31 @@ end sub
 ' Three across, each a wide thumbnail over its name
 sub buildExtras()
     setPane(60, 168)
-    m.paneItems = m.sectionData.extras
+    m.paneItems = shownExtras(shownSeason())
     columnWidth = (m.paneWidth - 30) / 3
     thumbWidth = columnWidth - 30
     for i = 0 to m.paneItems.count() - 1
         extra = m.paneItems[i]
         tile = gridTile(i, 3, m.paneWidth, 15, 15 + 288 + 21 + fontLine(true, 27) + 24, 15, "pkg:/images/details/frost/fill45.9.png")
         tile.grows = frostArt(tile.group, detailImages.ItemImageUrl(extra), 15, 15, thumbWidth, 288, "pkg:/images/details/frost/extra_mask.webp")
-        tile.grow = 1.04
         label = frostLabel(tile.group, chainLookupReturn(extra, "json.Name", ""), frostFont(true, 27), frostInk("#FFFFFF"))
+        label.translation = [21, 15 + 288 + 21]
+        label.width = thumbWidth - 12
+        m.tiles.push(tile)
+    end for
+end sub
+
+' Three across like the extras, each a still over the chapter's name and where it starts
+sub buildChapters()
+    setPane(60, 168)
+    m.paneItems = m.sectionData.chapters
+    cards = chapterCards()
+    columnWidth = (m.paneWidth - 30) / 3
+    thumbWidth = columnWidth - 30
+    for i = 0 to cards.count() - 1
+        tile = gridTile(i, 3, m.paneWidth, 15, 15 + 288 + 21 + fontLine(true, 27) + 24, 15, "pkg:/images/details/frost/fill45.9.png")
+        tile.grows = frostArt(tile.group, cards[i].imageUrl, 15, 15, thumbWidth, 288, "pkg:/images/details/frost/extra_mask.webp")
+        label = frostLabel(tile.group, cards[i].title, frostFont(true, 27), frostInk("#FFFFFF"))
         label.translation = [21, 15 + 288 + 21]
         label.width = thumbWidth - 12
         m.tiles.push(tile)
@@ -1330,8 +1343,6 @@ sub buildPosters()
         tile = gridTile(i, 7, m.paneWidth, 9, tileHeight, 9, "pkg:/images/pill/fill36.9.png")
         tile.grows = tile.group.createChild("Group")
         tile.grows.translation = [12, 12]
-        tile.grows.scaleRotateCenter = [posterWidth / 2, posterHeight / 2]
-        tile.grow = 1.05
         art = frostArt(tile.grows, detailImages.ItemImageUrl(item), 0, 0, posterWidth, posterHeight, "pkg:/images/details/frost/poster_mask.webp")
         name = frostLabel(tile.group, chainLookupReturn(item, "json.Name", chainLookupReturn(item, "title", "")), frostFont(true, 23), frostInk("#FFFFFFE6"))
         name.translation = [15, 12 + posterHeight + 15]
@@ -1507,11 +1518,10 @@ function frostShape(parent as object, uri as string, x as float, y as float, wid
     return shape
 end function
 
-' A picture rounded by its mask over a dark box, in a group that grows about its middle
+' A picture rounded by its mask over a dark box, in a group of its own
 function frostArt(parent as object, uri as string, x as float, y as float, width as float, height as float, maskUri as string) as object
     holder = parent.createChild("Group")
     holder.translation = [x, y]
-    holder.scaleRotateCenter = [width / 2, height / 2]
     mask = holder.createChild("ScreenMask")
     mask.maskUri = maskUri
     mask.size = [width, height]
@@ -1567,7 +1577,8 @@ sub paintSpot(spot as dynamic, lit as boolean)
     end if
 end sub
 
-' A lit part takes the focused platter and grows a little. It's never a solid fill or border.
+' A lit part takes the focused platter, and a button or the text grows a little. Cards don't grow.
+' It's never a solid fill or border.
 sub paintPart(part as object, lit as boolean)
     color = part.rest
     if lit then color = part.lit
@@ -1733,6 +1744,8 @@ sub selectSpot()
         end if
         m.memory.Delete(m.tabId)
         buildPane()
+        ' A season with extras of its own can bring the Extras tab with it
+        layoutPage()
     else
         selectTile(spot.index)
     end if
@@ -1749,9 +1762,11 @@ sub selectTile(index as integer)
             m.top.selectedItem = item
         end if
     else if m.paneKind = "seasons"
-        startSeerrRequest("seerrRequest", item.seasonNumber ?? 0)
+        startSeerrRequest("seerrRequest", item.number)
     else if m.paneKind = "posters" and seerrCard(item)
         ShowSeerrDetails(item)
+    else if m.paneKind = "chapters"
+        playFromChapter(item)
     else
         m.top.selectedItem = item
     end if
@@ -2038,7 +2053,7 @@ end sub
 
 function gridColumns() as integer
     if m.paneKind = "cast" then return 5
-    if m.paneKind = "extras" then return 3
+    if m.paneKind = "extras" or m.paneKind = "chapters" then return 3
     if m.paneKind = "posters" then return 7
     return 1
 end function

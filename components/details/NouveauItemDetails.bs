@@ -1,8 +1,10 @@
 import "pkg:/components/details/detailButtonHost.bs"
 import "pkg:/components/details/detailCollectionHost.bs"
+import "pkg:/components/details/detailExtrasTaskHost.bs"
 import "pkg:/components/details/detailMetadataHost.bs"
 import "pkg:/components/details/detailPopulationHost.bs"
 import "pkg:/components/details/detailScreenHost.bs"
+import "pkg:/components/details/detailSeasonExtrasHost.bs"
 import "pkg:/components/details/detailTrackHost.bs"
 import "pkg:/components/itemMenu/itemMenuDetailHost.bs"
 import "pkg:/components/personCreditsHost.bs"
@@ -16,6 +18,7 @@ import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/mediaBadges.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/nouveauLayout.bs"
+import "pkg:/source/utils/screenPicker.bs"
 import "pkg:/source/utils/seerrDetailHost.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/themeApply.bs"
@@ -66,7 +69,6 @@ const NOUVEAU_PAGE_TAIL = 80
 ' How far a press past the last stop scrolls, about half a screen so what was just read stays in view
 const NOUVEAU_READ_STEP = 450
 const NOUVEAU_SEASON_BAR_HEIGHT = 63
-const NOUVEAU_SEASON_BAR_GAP = 24
 
 ' The action row keeps one button carrying a word and circles after it
 const NOUVEAU_BUTTON_SIZE = 75
@@ -109,6 +111,8 @@ sub init()
     m.techRow = m.top.findNode("techRow")
     m.techChips = m.top.findNode("techChips")
     m.ratingsRow = m.top.findNode("ratingsRow")
+    m.tagline = m.top.findNode("tagline")
+    m.tagline.width = NOUVEAU_HERO_WIDTH
     m.overview = m.top.findNode("overview")
     m.overview.observeField("boxHeight", "onOverviewHeightChanged")
     m.buttonRowContainer = m.top.findNode("buttonRowContainer")
@@ -142,14 +146,9 @@ sub init()
     m.seerrBlock.observeField("hasContent", "onSeerrBlockChanged")
     m.seerrBlock.observeField("focusedOffset", "onSeerrFocusMoved")
 
-    m.overflowMenu = m.top.findNode("overflowMenu")
     m.overflowMenu.observeField("chosenAction", "onOverflowAction")
     m.overflowMenu.observeField("closed", "onOverflowClosed")
 
-    m.audioSelector = m.top.findNode("audioSelector")
-    m.subtitleSelector = m.top.findNode("subtitleSelector")
-    m.subtitleDownloadDialog = m.top.findNode("subtitleDownloadDialog")
-    m.versionSelector = m.top.findNode("versionSelector")
     m.audioSelector.observeField("audioStreamIndex", "onAudioStreamIndexChanged")
     m.audioSelector.observeField("visible", "onAudioSelectorVisibleChanged")
     m.subtitleSelector.observeField("subtitleStream", "onSubtitleStreamChanged")
@@ -159,10 +158,6 @@ sub init()
     m.subtitleDownloadDialog.observeField("downloadedIndex", "onSubtitleDownloaded")
     m.versionSelector.observeField("videoStreamId", "onVersionSelected")
     m.versionSelector.observeField("visible", "onVersionSelectorVisibleChanged")
-
-    m.favoriteTask = m.top.findNode("favoriteTask")
-    m.playstateTask = m.top.findNode("playstateTask")
-    m.themeMusicPlayer = m.top.findNode("themeMusicPlayer")
 
     m.scrollableContent = m.top.findNode("scrollableContent")
     m.scrollAnim = m.top.findNode("scrollAnimation")
@@ -204,6 +199,7 @@ sub init()
 
     sizeHeroFonts()
     themeApply.ApplyToItem(m.top)
+    raiseOverlays()
 end sub
 
 sub sizeHeroFonts()
@@ -221,6 +217,7 @@ sub sizeHeroFonts()
 
     m.top.findNode("techSize").font.size = 13
     m.top.findNode("techChipFont").font.size = 13
+    m.tagline.font.size = fontApply.ThemeTextSize(17)
 
     m.overview.fontSize = 18
     m.overview.maxWidth = NOUVEAU_OVERVIEW_WIDTH
@@ -246,31 +243,11 @@ function newSectionData() as object
         collection: [],
         collectionOrder: [],
         parentCollections: [],
-        person: { movies: [], series: [], guest: [], music: [], appearances: [], crew: [] }
+        person: []
     }
 end function
 
 ' ===== Content =====
-
-sub itemContentChanged()
-    if not itemContentIsNew() then return
-    try
-        renderDetailContent()
-    catch error
-        print "[Details] render failed: "; error.number; " "; error.message
-        m.detailErrorDialog = CreateObject("roSGNode", "Dialog")
-        m.detailErrorDialog.title = tr("Unable to load item details. Check the server connection and try again.")
-        m.detailErrorDialog.buttons = [tr("OK")]
-        m.detailErrorDialog.observeField("buttonSelected", "onDetailErrorDismissed")
-        m.top.getScene().dialog = m.detailErrorDialog
-    end try
-    stopLoadingSpinner()
-end sub
-
-sub onDetailErrorDismissed()
-    m.detailErrorDialog.close = true
-    m.global.sceneManager.callFunc("popScene")
-end sub
 
 sub renderDetailContent()
     item = m.top.itemContent
@@ -303,33 +280,7 @@ sub renderDetailContent()
 
     applyBackdropTreatment()
 
-    for each id in ["releaseYear", "episodeNumber", "officialRating", "seasonCount", "runtime", "endsAt", "metaGenres"]
-        setFieldText(id, "")
-    end for
-    m.statusBadge.visible = false
-    m.upcomingBadge.visible = false
-
-    if isPerson()
-        populatePersonMetadata(itemData)
-    else if isEpisode()
-        populateEpisodeMetadata(itemData)
-    else if isSeries()
-        populateSeriesMetadata(itemData)
-    else if isSeason()
-        populateSeasonMetadata(itemData)
-    else
-        populateMovieMetadata(itemData)
-    end if
-
-    if not isPerson()
-        populateRatings(itemData)
-        fetchMDBListRatings(itemData)
-    end if
-    populateGenres(itemData)
-    updateStatusBadge(itemData)
-    updateUpcomingBadge(itemData)
-    updateSeerrPills()
-    populateRuntime(itemData)
+    fillDetailHeader(item, ["releaseYear", "episodeNumber", "officialRating", "seasonCount", "runtime", "endsAt", "metaGenres"], populateEpisodeMetadata, populatePersonMetadata)
     ' A person only has a backdrop when one was set for them, and it sits back further
     if isPerson()
         m.backdrop.opacity = NOUVEAU_PERSON_BACKDROP_ALPHA
@@ -362,7 +313,7 @@ sub renderDetailContent()
 end sub
 
 ' An episode's facts line carries its season and episode numbers
-sub populateEpisodeMetadata(itemData as object)
+sub populateEpisodeMetadata(itemData as object, _item = invalid as dynamic)
     hideEpisodeHeader()
 
     setFieldText("releaseYear", calendarEntries.DetailDate(itemData))
@@ -370,6 +321,7 @@ sub populateEpisodeMetadata(itemData as object)
     if itemData.ParentIndexNumber <> invalid and itemData.IndexNumber <> invalid
         setFieldText("episodeNumber", "S" + itemData.ParentIndexNumber.toStr() + ":E" + itemData.IndexNumber.toStr())
     end if
+    if isValid(itemData.OfficialRating) then setFieldText("officialRating", itemData.OfficialRating)
 
     buildStreamSummary(itemData)
 end sub
@@ -420,10 +372,6 @@ sub addTechChip(label as string)
     chip.addFields({ chipWidth: width })
 end sub
 
-function isPerson() as boolean
-    return LCase(m.top.itemType) = "person"
-end function
-
 ' A person's hero is their dates and birthplace in place of the facts a title carries
 sub populatePersonMetadata(itemData as object)
     m.personMeta.text = personMetaParts(itemData).join(` ${fontApply.ThemeSeparator()} `)
@@ -434,7 +382,7 @@ end sub
 
 sub loadSections()
     if isPerson()
-        loadPersonCredits()
+        startPersonCredits(m.top.itemContent.json, m.top.seerrOnly)
         return
     end if
 
@@ -445,43 +393,22 @@ sub loadSections()
     end if
 
     itemData = m.top.itemContent.json
-    loadTask = CreateObject("roSGNode", "LoadExtrasTask")
-    loadTask.itemId = m.top.id
-    loadTask.itemType = m.top.itemType
-    loadTask.providerIds = itemData.ProviderIds ?? {}
-    loadTask.includeCollections = true
-
-    if isEpisode()
-        loadTask.isEpisode = true
-        loadTask.showID = m.top.itemContent.showID
-        loadTask.seasonID = m.top.itemContent.seasonID
-    else if isSeries()
-        loadTask.isTVShow = true
-        loadTask.showID = m.top.itemContent.id
-    else if isSeason()
-        loadTask.showID = chainLookupReturn(itemData, "SeriesId", "")
-    end if
-
-    if isValidAndNotEmpty(itemData._serverUrl)
-        loadTask.serverUrl = itemData._serverUrl
-        loadTask.serverUserId = itemData._userId
-        loadTask.serverAuthToken = itemData._authToken
-    end if
-
-    loadTask.observeField("content", "onExtrasLoaded")
-    loadTask.control = TaskControl.RUN
-
     m.reviewsTask = tmdbReviews.StartTask(itemData, "onReviewsLoaded")
+
+    ' Nothing in the library stands behind a Seerr title, so its people come off Seerr's credits
+    if m.top.seerrOnly
+        people = splitCastAndCrew(seerrPeople())
+        m.sectionData.cast = people.cast
+        m.sectionData.crew = people.crew
+        rebuildSections()
+        return
+    end if
+
+    startExtrasTask(itemData, m.top.itemType, "onExtrasLoaded", { includeCollections: true })
 
     ' A series is shown a season at a time, so its whole run is fetched once and the
     ' selector only changes which part of it is drawn
-    if isSeries()
-        episodesTask = CreateObject("roSGNode", "NouveauSeriesEpisodesTask")
-        episodesTask.seriesId = m.top.id
-        episodesTask.withLabels = true
-        episodesTask.observeField("episodes", "onSeriesEpisodesLoaded")
-        episodesTask.control = TaskControl.RUN
-    end if
+    if isSeries() then startSeriesEpisodesTask(m.top.id, itemData, "onSeriesEpisodesLoaded")
 
     probeDirectPlay()
 end sub
@@ -588,37 +515,9 @@ sub onSeerrSimilar(event as object)
     rebuildSections()
 end sub
 
-' What the library has them in, and what Seerr knows they worked on
-sub loadPersonCredits()
-    itemData = m.top.itemContent.json
-    m.personFilmTask = startPersonFilmography(m.top.id, itemData, PERSON_PAGE_LIMIT, "onPersonFilmographyLoaded")
-    m.personCreditsTask = startSeerrPersonCredits(chainLookupReturn(itemData, "ProviderIds.Tmdb", ""), "onPersonSeerrCreditsLoaded")
-end sub
-
-sub onPersonFilmographyLoaded(event as object)
-    content = event.getData()
-    if not isValid(content) then return
-
-    m.personEntries = content.getChildren(-1, 0)
-    personDisplayChanged()
-end sub
-
-sub onPersonSeerrCreditsLoaded(event as object)
-    response = event.getData()
-    if not isValid(response) or not response.success or not isValid(response.data) then return
-
-    m.personSeerrData = response.data
-    personDisplayChanged()
-end sub
-
 ' The rails from what has arrived so far, drawn again whenever the order or grouping changes
 sub personDisplayChanged()
-    if isValid(m.personEntries) then m.sectionData.person.Append(splitFilmography(m.personEntries))
-    if isValid(m.personSeerrData)
-        credits = shownSeerrCredits(m.personSeerrData, true)
-        m.sectionData.person.appearances = credits.appearances
-        m.sectionData.person.crew = credits.crew
-    end if
+    m.sectionData.person = personCreditRails(m.personEntries, m.personSeerrData, m.top.seerrOnly, true)
     rebuildSections()
 end sub
 
@@ -677,7 +576,7 @@ function sectionState() as object
     return {
         itemType: LCase(m.top.itemType),
         chapterCount: m.sectionData.chapters.count(),
-        extraCount: m.sectionData.extras.count(),
+        extraCount: shownExtras(m.activeSeason).count(),
         actorCount: m.sectionData.cast.count(),
         crewCount: m.sectionData.crew.count(),
         similarLoaded: m.sectionData.similarLoaded,
@@ -726,7 +625,7 @@ function railLook() as string
     look = {}
     for each key in settings
         name = LCase(key)
-        if name.Left(9) = "ui.theme." or name.Left(6) = "seerr." or name.Left(5) = "color" or name = "ui.cardfocusexpansion" then look[name] = settings[key]
+        if name.Left(9) = "ui.theme." or name.Left(6) = "seerr." or name.Left(5) = "color" then look[name] = settings[key]
     end for
     m.railLook = FormatJson(look)
     return m.railLook
@@ -750,6 +649,13 @@ sub dropUnusedRails()
 end sub
 
 sub buildEpisodesSection()
+    ' A show only Seerr has lists the seasons it can be asked for
+    if m.top.seerrOnly
+        seasons = seerrSeasonNodes()
+        if seasons.count() > 0 then addRail(posterSpec(tr("Seasons"), seasons, true, isSeerrAvailabilityBadgesEnabled()), "seerrSeason", seasons)
+        return
+    end if
+
     grouped = nouveauLayout.GroupEpisodesBySeason(m.sectionData.episodes)
     m.seasonNumbers = grouped.numbers
     m.seasonBuckets = grouped.buckets
@@ -807,12 +713,20 @@ end sub
 
 function episodeCards(episodes as object) as object
     hideEpisodeOverview = mediaDescription.Hidden("Episode", m.top.seerrOnly)
+    separator = `  ${fontApply.ThemeSeparator()}  `
     cards = []
     for each episode in episodes
         played = chainLookupReturn(episode, "json.UserData.PlayedPercentage", 0)
+        subtitle = []
+        number = chainLookupReturn(episode, "json.IndexNumber", invalid)
+        if isValid(number) then subtitle.push(`E${number}`)
+        ticks = chainLookupReturn(episode, "json.RunTimeTicks", 0)
+        if ticks > 0 then subtitle.push(getFormattedRuntime(ticks))
         cards.push({
             imageUrl: detailImages.CardImageUrl(episode, m.backdrop.uri),
             title: chainLookupReturn(episode, "json.Name", ""),
+            subtitle: subtitle.Join(separator),
+            watched: chainLookupReturn(episode, "json.UserData.Played", false),
             overview: hideEpisodeOverview ? "" : chainLookupReturn(episode, "json.Overview", ""),
             isNextUp: isValidAndNotEmpty(m.sectionData.nextUpId) and chainLookupReturn(episode, "id", "") = m.sectionData.nextUpId,
             progress: played / 100,
@@ -823,36 +737,39 @@ function episodeCards(episodes as object) as object
 end function
 
 sub buildChaptersRail()
-    cards = []
-    index = 0
-    for each chapter in m.sectionData.chapters
-        still = ""
-        if isValid(chapter.ImageTag)
-            still = ImageURL(m.top.id, `Chapter/${index}`, { "maxWidth": 640, "quality": 90, "tag": chapter.ImageTag })
-        end if
-
-        cards.push({
-            imageUrl: still,
-            title: nouveauLayout.ChapterDisplayName(chapter.Name, chapter.StartPositionTicks),
-            placeholder: isValidAndNotEmpty(chapter.Name) ? chapter.Name : ""
-        })
-        index++
-    end for
-
     addRail({
         title: tr("Chapters"),
         component: "NouveauCaptionCard",
         gap: NOUVEAU_RAIL_GAP,
         cardSize: [m.metrics.mediaWidth, m.metrics.mediaArtworkHeight],
         stopsPerCard: 1,
-        cards: cards,
+        cards: chapterCards(),
         leadsSection: true
     }, "chapter", m.sectionData.chapters)
 end sub
 
-sub buildExtrasRail()
+' Each chapter's still and its name with where it starts, for the pages built on this one too
+function chapterCards() as object
     cards = []
-    for each extra in m.sectionData.extras
+    index = 0
+    itemData = chainLookupReturn(m.top.itemContent, "json", invalid)
+    serverBase = chainLookupReturn(itemData, "_serverUrl", "")
+    authToken = toString(chainLookupReturn(itemData, "_authToken", ""))
+    for each chapter in m.sectionData.chapters
+        cards.push({
+            imageUrl: chapterImageURL(m.top.id, index, chapter.ImageTag, serverBase, authToken, 640),
+            title: nouveauLayout.ChapterDisplayName(chapter.Name, chapter.StartPositionTicks),
+            placeholder: isValidAndNotEmpty(chapter.Name) ? chapter.Name : ""
+        })
+        index++
+    end for
+    return cards
+end function
+
+sub buildExtrasRail()
+    extras = shownExtras(m.activeSeason)
+    cards = []
+    for each extra in extras
         cards.push({
             imageUrl: detailImages.CardImageUrl(extra, m.backdrop.uri),
             title: chainLookupReturn(extra, "json.Name", ""),
@@ -869,7 +786,16 @@ sub buildExtrasRail()
         stopsPerCard: 1,
         cards: cards,
         leadsSection: true
-    }, "extra", m.sectionData.extras)
+    }, "extra", extras)
+end sub
+
+function shownExtras(seasonNumber as dynamic) as object
+    if not isSeries() or not detailSectionLayout.Shows("extras") then return m.sectionData.extras
+    return showThenSeasonExtras(m.sectionData.extras, m.sectionData.seasons, seasonNumber)
+end function
+
+sub seasonExtrasArrived()
+    rebuildSections()
 end sub
 
 ' Nothing is invented for an extra the server said little about, so one with
@@ -928,17 +854,8 @@ end sub
 ' Each part of the filmography that has anything in it, what the library holds leading and what
 ' Seerr only knows about after
 sub buildPersonRails()
-    person = m.sectionData.person
-    seerrName = GetSeerrDisplayName()
-    for each rail in [
-            { title: tr("Movies"), items: person.movies },
-            { title: tr("Series"), items: person.series },
-            { title: tr("Guest Appearances"), items: person.guest },
-            { title: tr("Music Videos"), items: person.music },
-            { title: tr("Crew Contributions (Seerr)").Replace("Seerr", seerrName), items: person.crew },
-            { title: tr("Appearances (Seerr)").Replace("Seerr", seerrName), items: person.appearances }
-        ]
-        if rail.items.count() > 0 then addRail(posterSpec(rail.title, rail.items, true), "poster", rail.items)
+    for each rail in m.sectionData.person
+        addRail(posterSpec(rail.title, rail.items, true), "poster", rail.items)
     end for
 end sub
 
@@ -1205,6 +1122,14 @@ function incompleteLineParent() as object
     return m.metadataRow.getParent()
 end function
 
+' A wrapped label with no height can draw only its first line, so it gets the height its text takes.
+' It's measured with no height set, since one that has a height reports that instead.
+sub fitWrappedLabel(label as object)
+    label.height = 0
+    if label.text = "" then return
+    label.height = label.boundingRect().height + 4
+end sub
+
 sub layoutHero()
     m.layingOut = true
     layoutMetadataRow()
@@ -1278,6 +1203,13 @@ sub layoutHero()
         y += m.ratingsRow.boundingRect().height
     end if
 
+    if m.tagline.visible
+        fitWrappedLabel(m.tagline)
+        y += NOUVEAU_RATINGS_GAP
+        m.tagline.translation = [0, y]
+        y += m.tagline.height
+    end if
+
     if m.overview.visible
         y += NOUVEAU_OVERVIEW_GAP
         m.overview.translation = [0, y]
@@ -1342,12 +1274,13 @@ sub layoutPage()
 
     for i = 0 to m.rails.count() - 1
         rail = m.rails[i]
+        if i > 0 then y += DETAIL_ROW_GAP
         if rail.leadsSection then y += NOUVEAU_SECTION_GAP
 
         if rail.kind = "episode" and m.seasonBar.visible
             m.seasonBar.translation = [NOUVEAU_SECTION_INSET, y]
             m.seasonBarRail = i
-            y += NOUVEAU_SEASON_BAR_HEIGHT + NOUVEAU_SEASON_BAR_GAP
+            y += NOUVEAU_SEASON_BAR_HEIGHT + DETAIL_TITLE_GAP
         end if
 
         rail.node.translation = [NOUVEAU_SECTION_INSET, y]
@@ -1463,7 +1396,9 @@ end sub
 function currentChainIndex() as integer
     for i = 0 to m.chain.count() - 1
         entry = m.chain[i]
-        if entry.zone = m.focusZone and (entry.zone <> "rail" or entry.rail = m.focusRail) then return i
+        ' The layout page gives each Seerr part its own stop, and rail tells them apart as it does the rails
+        multi = entry.zone = "rail" or entry.zone = "seerrPart"
+        if entry.zone = m.focusZone and (not multi or entry.rail = m.focusRail) then return i
     end for
     return -1
 end function
@@ -1667,6 +1602,8 @@ sub selectRailItem()
         else
             m.top.selectedItem = item
         end if
+    else if rail.kind = "seerrSeason"
+        requestsSeerrSeason(item)
     else if rail.kind = "poster" and isSeerrCard(item)
         ShowSeerrDetails(item)
     else if rail.kind = "reviews"
@@ -1682,17 +1619,7 @@ function isSeerrCard(item as object) as boolean
 end function
 
 sub playFromChapter(chapter as object)
-    itemContent = m.top.itemContent
-    if not isValid(itemContent) then return
-
-    itemContent.startingPoint = chapter.StartPositionTicks
-    selectPlaybackSource(itemContent, m.top.selectedVideoStreamId)
-    itemContent.selectedAudioStreamIndex = m.top.selectedAudioStreamIndex
-
-    m.global.queueManager.callFunc("bypassNextPreferredSubtitleTrackReset")
-    m.global.queueManager.callFunc("clear")
-    m.global.queueManager.callFunc("push", itemContent)
-    m.global.queueManager.callFunc("playQueue")
+    playFromPosition(chapter.StartPositionTicks)
 end sub
 
 sub onSeasonActivated()
@@ -1700,6 +1627,8 @@ sub onSeasonActivated()
     if index < 0 or index >= m.seasonNumbers.count() then return
 
     m.pickedSeason = m.seasonNumbers[index]
+    ' Set ahead of the rebuild, since the sections it lays out depend on the season's extras
+    m.activeSeason = m.pickedSeason
     rebuildSections()
 
     ' A season is committed by pressing it, so focus drops into what it opened
@@ -1772,16 +1701,6 @@ sub layoutButtonRow(focusIndex as integer)
     end for
 
     placeButtonRow(m.buttonRowContainer, m.buttonRowScrolls, focusLeft, focusRight, x - NOUVEAU_BUTTON_GAP, NOUVEAU_HERO_WIDTH)
-end sub
-
-sub highlightButton(index as integer)
-    detailButtons.highlightModern(index, m.buttonGroups)
-    layoutButtonRow(index)
-end sub
-
-sub unhighlightAllButtons()
-    detailButtons.unhighlightAllModern(m.buttonGroups)
-    layoutButtonRow(-1)
 end sub
 
 ' ===== Button host hooks =====

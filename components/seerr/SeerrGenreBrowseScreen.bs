@@ -2,9 +2,9 @@ import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/libraryCard.bs"
 import "pkg:/source/utils/misc.bs"
-import "pkg:/source/utils/seerrRequestRules.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/themeChrome.bs"
+import "pkg:/source/utils/screenPicker.bs"
 
 ' Picked on this screen and kept on this device. Until then the grid follows the library size.
 const SEERR_POSTER_SIZE_SETTING = "ui.seerr.posterSize"
@@ -25,7 +25,6 @@ const ALPHA_PAD_X = 7
 const ALPHA_GAP = 3
 const ALPHA_TEXT_SIZE = 25
 const HEADER_BOTTOM = 332
-const TOOLBAR_RIGHT = 1820
 ' A letter or availability filter can reject whole pages, so a load reads ahead, as Core does
 const MIN_MATCHES = 10
 const MAX_PAGES_PER_SCAN = 6
@@ -65,19 +64,6 @@ sub init()
     m.footerFilter.font = fontOfSize(18, false)
     m.footerCount.font = fontOfSize(22, false)
 
-    m.collectionButton = m.top.findNode("collectionButton")
-    m.collectionButton.text = tr("Request Collection")
-    measure = CreateObject("roSGNode", "Label")
-    measure.font = "font:SmallBoldSystemFont"
-    measure.text = m.collectionButton.text
-    m.collectionButton.width = measure.boundingRect().width + 48
-    m.collectionButton.translation = [TOOLBAR_RIGHT - m.collectionButton.width, 195]
-    m.collectionButton.background = "#FFFFFF1A"
-    m.collectionButton.focusBackground = "#FFFFFF33"
-    m.collectionButton.color = "#FFFFFF"
-    m.collectionButton.focusColor = "#FFFFFF"
-    m.collectionButton.observeField("buttonSelected", "ShowCollectionRequest")
-    m.collectionParts = []
     m.browseSheet = invalid
 
     ' What the grid shows and how it's asked for
@@ -276,9 +262,6 @@ sub focusZone(zone as string)
     if zone = "grid"
         m.mediaGrid.setFocus(true)
         m.top.lastFocus = m.mediaGrid
-    else if zone = "collection"
-        m.collectionButton.setFocus(true)
-        m.top.lastFocus = m.collectionButton
     else
         m.browseFocus.setFocus(true)
         m.top.lastFocus = m.browseFocus
@@ -333,8 +316,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
             if m.toolbarIndex < m.toolbarItems.count() - 1
                 m.toolbarIndex = m.toolbarIndex + 1
                 drawToolbar()
-            else if m.collectionButton.visible
-                focusZone("collection")
             end if
             return true
         end if
@@ -377,16 +358,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
             if m.mediaGrid.content.getChildCount() > 0 then focusZone("grid")
             return true
         end if
-    else if m.collectionButton.hasFocus()
-        if key = KeyCode.LEFT
-            focusZone("toolbar")
-            return true
-        end if
-        if key = KeyCode.DOWN
-            focusZone("alpha")
-            return true
-        end if
-        if key = KeyCode.UP then return true
     else if m.mediaGrid.hasFocus() and key = KeyCode.UP and m.mediaGrid.itemFocused < m.mediaGrid.numColumns
         focusZone("alpha")
         return true
@@ -595,7 +566,6 @@ end function
 function browseRequest(page as integer) as object
     browseType = m.top.browseType
     id = m.top.genreId.ToStr()
-    if browseType = "collection" then return { endpoint: "/api/v1/collection/" + id, params: {} }
 
     tv = m.browseMediaType = "tv"
     ' Quoted, since Seerr matches these names exactly and a bare key goes out lowercased
@@ -657,14 +627,7 @@ sub onContentResponse(event as object)
 
     data = response.data
     results = data.results
-    ' A collection lists its titles under parts rather than results, and comes back whole
-    if results = invalid
-        results = data.parts
-        showCollectionParts(results)
-        m.totalPages = 1
-    else
-        m.totalPages = data.totalPages ?? 1
-    end if
+    m.totalPages = data.totalPages ?? 1
     m.currentPage = task.page
     m.scanPages = m.scanPages + 1
 
@@ -1080,64 +1043,4 @@ sub CloseBrowseSheet()
     focusZone("toolbar")
     m.top.getScene().removeChild(m.browseSheet)
     m.browseSheet = invalid
-end sub
-
-' ============================================
-' Requesting a collection
-' ============================================
-
-' Blocklisted films stay out of the sheet, and the button only shows when one of the rest can
-' still be asked for on a track this viewer may use
-sub showCollectionParts(parts as dynamic)
-    m.collectionParts = []
-    if type(parts) = "roArray"
-        for each part in parts
-            if chainLookupReturn(part, "mediaInfo.status", 0) <> SEERR_MEDIA_BLOCKLISTED then m.collectionParts.push(part)
-        end for
-    end if
-
-    permissions = GetCurrentUserSeerrPermissions()
-    can4k = CanRequest4K(permissions, "movie")
-    requestable = false
-    for each part in m.collectionParts
-        if seerrRequestRules.PartRequestable(part, false) or (can4k and seerrRequestRules.PartRequestable(part, true)) then requestable = true
-    end for
-    show = CanRequestMovies(permissions) and requestable
-    if not show and m.collectionButton.hasFocus() then focusZone("toolbar")
-    m.collectionButton.visible = show
-end sub
-
-sub ShowCollectionRequest()
-    permissions = GetCurrentUserSeerrPermissions()
-    m.collectionDialog = CreateObject("roSGNode", "SeerrRequestDialog")
-    m.collectionDialog.mediaType = "movie"
-    m.collectionDialog.parts = m.collectionParts
-    m.collectionDialog.canRequest4k = CanRequest4K(permissions, "movie")
-    m.collectionDialog.canRequestAdvanced = HasAdvancedRequestPermission(permissions)
-    m.collectionDialog.seerrUserId = CurrentSeerrUserId()
-    m.collectionDialog.returnFocus = m.collectionButton
-    m.collectionDialog.observeField("submitted", "onCollectionRequested")
-    m.collectionDialog.observeField("wasCancelled", "CloseCollectionRequest")
-    m.top.getScene().appendChild(m.collectionDialog)
-    m.collectionDialog.callFunc("showDialog")
-end sub
-
-sub CloseCollectionRequest()
-    if not isValid(m.collectionDialog) then return
-    m.collectionDialog.unobserveField("submitted")
-    m.collectionDialog.unobserveField("wasCancelled")
-    m.top.getScene().removeChild(m.collectionDialog)
-    m.collectionDialog = invalid
-end sub
-
-sub onCollectionRequested()
-    result = m.collectionDialog.result
-    CloseCollectionRequest()
-
-    title = tr("Request Collection")
-    if result.quotaStopped = true then title = tr("Request limit reached")
-    body = `${result.requested} ${tr("requested")}`
-    if result.failed > 0 then body += ` · ${result.failed} ${tr("failed")}`
-    m.top.getScene().findNode("notificationBanner").callFunc("enqueue", [{ title: title, body: body }])
-    Reload()
 end sub

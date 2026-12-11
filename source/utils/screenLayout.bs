@@ -1,0 +1,936 @@
+import "pkg:/source/utils/misc.bs"
+
+' A theme's layout trees for its screens. A tree that breaks one of the theme format's rules is
+' ignored, so the screen keeps its normal style. Everything a screen needs to draw by a tree lives
+' here: its catalog of blocks, reading the tree, placing and clipping its blocks, walking focus
+' through it, and the cards and backdrop it draws.
+namespace screenLayout
+
+    const MAX_DEPTH = 6
+    const MAX_CHILDREN = 24
+    const MAX_NODES = 64
+    ' Kept on this device only
+    const SWITCH_SETTING = "ui.theme.screenLayouts"
+    ' A tree's sizes are in points, which the details page draws at 1.67 and the media bar at 2
+    const DETAILS_SCALE = 1.67
+    const BAR_SCALE = 2
+    ' A cell in a line is cut off where it meets its neighbor, with this much room for a focused card to grow
+    const CELL_ROOM = 16
+    ' Parts this close along the way focus moves count as level, and the one most nearly in line wins
+    const FOCUS_BAND = 32
+    const OPEN = 100000
+    ' Actions in a cell this wide line their circles up after Play. A narrower cell stacks them under
+    ' a Play as wide as the cell.
+    const WIDE_ACTIONS = 868
+    ' A wide Play's room around its label, and the gap after each button in the line
+    const LEAD_ROOM = 119
+    const BUTTON_GAP = 14
+    const CARD_OPACITY = 0.75
+
+    ' ===== Catalog =====
+
+    ' The screens a theme can lay out here, by the names its screens section uses
+    function ScreenNames() as object
+        return ["details", "person", "mediaBar"]
+    end function
+
+    ' What a screen's tree can hold: its block ids, the ones that take focus, the ones it must place,
+    ' the content that comes back when a tree leaves it out, the blocks that always have something to
+    ' show, and each block's options. Also the setting the tree is kept in and the name it's offered by.
+    function CatalogOf(screen as string) as dynamic
+        if screen = "details"
+            focusable = ["overview", "actions", "tracks", "facts", "episodes", "collection", "cast", "extras", "chapters", "collections", "similar", "reviews", "seerrFacts", "seerrTags", "streaming", "seerrCollection", "seerrRows"]
+            return {
+                ids: screenLayout.Joined(["backdrop", "poster", "title", "info"], focusable),
+                focusable: focusable,
+                required: ["actions"],
+                ' The backdrop and poster are artwork a theme may leave out, and everything else is content
+                appendOrder: screenLayout.Joined(["title", "info"], focusable),
+                always: ["backdrop", "poster", "title", "info", "actions"],
+                rootType: "column",
+                options: { "backdrop": { "scrim": ["flat", "bottom", "start", "none"] } },
+                setting: "ui.theme.detailsTree",
+                label: "Details Page Layout"
+            }
+        end if
+        if screen = "person"
+            focusable = ["overview", "actions", "filmography", "appearances", "crew"]
+            return {
+                ids: screenLayout.Joined(["backdrop", "poster", "title", "info"], focusable),
+                focusable: focusable,
+                required: [],
+                appendOrder: screenLayout.Joined(["title", "info"], focusable),
+                always: ["backdrop", "poster", "title"],
+                rootType: "column",
+                options: { "backdrop": { "scrim": ["flat", "bottom", "start", "none"] } },
+                setting: "ui.theme.personTree",
+                label: "Person Page Layout"
+            }
+        end if
+        ' The bar is one focus stop, so no block takes focus. Only the arrows come back when a tree
+        ' leaves them out, and they sit at the bar's edges.
+        if screen = "mediaBar"
+            return {
+                ids: ["backdrop", "logo", "release", "info", "ratings", "overview", "buttons", "dots", "arrows"],
+                focusable: [],
+                required: ["logo"],
+                appendOrder: ["arrows"],
+                always: [],
+                rootType: "overlay",
+                options: {
+                    "backdrop": { "scrim": ["flat", "bottom", "start", "none"] },
+                    "dots": { "style": ["dots", "bars"] },
+                    "arrows": { "style": ["edges", "pair"] }
+                },
+                setting: "ui.theme.mediaBarTree",
+                label: "Media Bar Layout"
+            }
+        end if
+        return invalid
+    end function
+
+    ' The blocks of a screen that always have something to show, with the ids in shown, ready for Prune
+    function ShownBlocks(screen as string, shown as object) as object
+        found = {}
+        for each id in screenLayout.CatalogOf(screen).always
+            found[id] = true
+        end for
+        for each id in shown
+            found[id] = true
+        end for
+        return found
+    end function
+
+    ' ===== Reading =====
+
+    ' A theme's tree for one screen as it was written, for the TV or else the global one, or "" when
+    ' it has none, the screen isn't one this app draws, or the tree breaks a rule. This is what the
+    ' device keeps.
+    function TreeJson(screens as dynamic, screen as string) as string
+        catalog = screenLayout.CatalogOf(screen)
+        if not isValid(catalog) or type(screens) <> "roAssociativeArray" then return ""
+        trees = screens[screen]
+        if type(trees) <> "roAssociativeArray" then return ""
+        scope = "global"
+        if trees.DoesExist("tv") then scope = "tv"
+        if not trees.DoesExist(scope) then return ""
+        if not isValid(screenLayout.Parse(trees[scope], catalog).root) then return ""
+        return FormatJson(trees[scope])
+    end function
+
+    ' A tree kept by TreeJson, read for drawing. The content blocks it leaves out go at the end of the
+    ' top container, since a theme never hides content. Screens ask for the same tree again and again,
+    ' so the last one read for each screen is kept, and callers mustn't change it.
+    function TreeFrom(json as dynamic, screen as string) as dynamic
+        if not screenLayout.IsText(json) then return invalid
+        if json = "" then return invalid
+        slot = "screenLayoutTree_" + screen
+        kept = m[slot]
+        if isValid(kept) and kept.json = json then return kept.tree
+
+        catalog = screenLayout.CatalogOf(screen)
+        root = screenLayout.Parse(ParseJson(json), catalog).root
+        if isValid(root)
+            placed = screenLayout.IndexTree(root).blocks
+            for each id in catalog.appendOrder
+                if not placed.DoesExist(id) then root.children.push({ block: id, path: "0." + root.children.Count().ToStr(), flex: 1, align: "", options: {} })
+            end for
+        end if
+        m[slot] = { json: json, tree: root }
+        return root
+    end function
+
+    ' Each node's container by path, as { parent, index }, and each block by id
+    function IndexTree(root as object) as object
+        found = { parents: {}, blocks: {} }
+        screenLayout.AddLinks(root, found)
+        return found
+    end function
+
+    sub AddLinks(container as object, found as object)
+        for i = 0 to container.children.Count() - 1
+            child = container.children[i]
+            found.parents[child.path] = { parent: container, index: i }
+            if isValid(child.block) then found.blocks[child.block] = child else screenLayout.AddLinks(child, found)
+        end for
+    end sub
+
+    ' The containers around the node at path, nearest first, each as { parent, index }
+    function Ancestors(parents as object, path as string) as object
+        chain = []
+        link = parents[path]
+        while isValid(link)
+            chain.push(link)
+            link = parents[link.parent.path]
+        end while
+        return chain
+    end function
+
+    ' Whether the container at containerPath holds the block id somewhere inside it
+    function Holds(links as object, containerPath as string, id as string) as boolean
+        node = links.blocks[id]
+        return isValid(node) and Left(node.path, Len(containerPath) + 1) = containerPath + "."
+    end function
+
+    ' How many containers with a card surface sit around the node at path
+    function CardsAround(parents as object, path as string) as integer
+        cards = 0
+        for each link in screenLayout.Ancestors(parents, path)
+            if link.parent.surface = "card" then cards++
+        end for
+        return cards
+    end function
+
+    ' ===== Rules =====
+
+    function Alignments() as object
+        return ["topStart", "top", "topEnd", "start", "center", "end", "bottomStart", "bottom", "bottomEnd"]
+    end function
+
+    ' Where a node sits in its space, as -1, 0 or 1 across and down. topStart when it says nothing.
+    function AlignAt(name as string) as object
+        across = { "topStart": -1, "top": 0, "topEnd": 1, "start": -1, "center": 0, "end": 1, "bottomStart": -1, "bottom": 0, "bottomEnd": 1 }
+        down = { "topStart": -1, "top": -1, "topEnd": -1, "start": 0, "center": 0, "end": 0, "bottomStart": 1, "bottom": 1, "bottomEnd": 1 }
+        if name = "" then return [-1, -1]
+        return [across[name] ?? -1, down[name] ?? -1]
+    end function
+
+    ' How far into room a node size long sits by its alignment, across (axis 0) or down (axis 1)
+    function AlignOffset(align as string, axis as integer, room as float, size as float) as float
+        ' Most nodes say nothing, and that's topStart, which takes no offset
+        if align = "" then return 0
+        return (room - size) * (screenLayout.AlignAt(align)[axis] + 1) / 2
+    end function
+
+    ' The tree, or invalid with the reasons it breaks a rule. A block is { block, path, flex, align,
+    ' options } and a container { type, children, path, flex, align, gap, columns, itemWidth, height,
+    ' surface }. Each path is where the node sits as the theme wrote it, such as 0.2.1.
+    function Parse(raw as dynamic, catalog as object, where = "tree" as string) as object
+        optionKeys = []
+        for each owner in catalog.options
+            for each key in catalog.options[owner]
+                if not screenLayout.Has(optionKeys, key) then optionKeys.push(key)
+            end for
+        end for
+        state = { catalog: catalog, errors: [], seen: {}, nodes: 0, where: where, optionKeys: optionKeys }
+
+        root = screenLayout.ReadNode(state, raw, "0", where, 1, false)
+        if isValid(root)
+            if isValid(root.block)
+                state.errors.push(`${where} must be a ${catalog.rootType}`)
+            else if root.type <> catalog.rootType
+                state.errors.push(`${where}.type must be ${catalog.rootType} at the top of a tree`)
+            end if
+        end if
+        for each id in catalog.required
+            if not state.seen.DoesExist(id) then state.errors.push(`${where} has no "${id}" block`)
+        end for
+        if state.errors.Count() > 0 or not isValid(root) or isValid(root.block) then root = invalid
+        return { root: root, errors: state.errors }
+    end function
+
+    function ReadNode(state as object, raw as dynamic, path as string, at as string, depth as integer, inRail as boolean) as dynamic
+        state.nodes = state.nodes + 1
+        if state.nodes > screenLayout.MAX_NODES
+            if state.nodes = screenLayout.MAX_NODES + 1 then state.errors.push(`${state.where} has more than ${screenLayout.MAX_NODES} nodes`)
+            return invalid
+        end if
+        if depth > screenLayout.MAX_DEPTH
+            state.errors.push(`${at} is nested deeper than ${screenLayout.MAX_DEPTH} levels`)
+            return invalid
+        end if
+
+        node = invalid
+        if screenLayout.IsText(raw)
+            node = { "block": raw }
+        else if type(raw) = "roAssociativeArray"
+            node = raw
+        else
+            state.errors.push(`${at} must be a block id or an object`)
+            return invalid
+        end if
+
+        flex = screenLayout.Whole(state, node, "flex", 1, 12, at, 1)
+        align = ""
+        if node.DoesExist("align")
+            if screenLayout.Has(screenLayout.Alignments(), node.align)
+                align = node.align
+            else
+                state.errors.push(`${at}.align must be one of ${screenLayout.Alignments().Join(", ")}`)
+            end if
+        end if
+
+        if node.DoesExist("block") then return screenLayout.ReadBlock(state, node, path, at, flex, align)
+
+        containerType = node.type
+        if not screenLayout.Has(["column", "row", "grid", "rail", "overlay"], containerType)
+            state.errors.push(`${at}.type must be one of column, row, grid, rail, overlay`)
+            return invalid
+        end if
+        if containerType = "rail" and inRail
+            state.errors.push(`${at} is a rail inside a rail`)
+            return invalid
+        end if
+        owners = { "columns": "grid", "itemWidth": "rail", "height": "overlay" }
+        for each key in owners
+            if node.DoesExist(key) and containerType <> owners[key] then state.errors.push(`${at}.${key} only applies to a ${owners[key]}`)
+        end for
+
+        gap = screenLayout.Named(state, node, "gap", ["none", "small", "medium", "large"], "medium", at)
+        surface = screenLayout.Named(state, node, "surface", ["none", "card"], "none", at)
+        columns = 2
+        if containerType = "grid" then columns = screenLayout.Whole(state, node, "columns", 2, 6, at, 2)
+        itemWidth = 0.4
+        if containerType = "rail" then itemWidth = screenLayout.Share(state, node, "itemWidth", 0.15, 1, at, 0.4)
+        height = invalid
+        if containerType = "overlay" then height = screenLayout.Share(state, node, "height", 0.2, 1, at, invalid)
+
+        rawChildren = node.children
+        if type(rawChildren) <> "roArray" or rawChildren.Count() = 0
+            state.errors.push(`${at}.children must be a list with at least one node`)
+            return invalid
+        end if
+        if rawChildren.Count() > screenLayout.MAX_CHILDREN
+            state.errors.push(`${at}.children has more than ${screenLayout.MAX_CHILDREN} nodes`)
+            return invalid
+        end if
+
+        children = []
+        focusableChildren = 0
+        for i = 0 to rawChildren.Count() - 1
+            child = screenLayout.ReadNode(state, rawChildren[i], `${path}.${i}`, `${at}.children[${i}]`, depth + 1, inRail or containerType = "rail")
+            if isValid(child)
+                children.push(child)
+                if screenLayout.HasFocusable(child, state.catalog) then focusableChildren = focusableChildren + 1
+            end if
+        end for
+        if containerType = "overlay" and focusableChildren > 1 then state.errors.push(`${at} holds more than one part that takes focus`)
+
+        return { type: containerType, children: children, path: path, flex: flex, align: align, gap: gap, columns: columns, itemWidth: itemWidth, height: height, surface: surface }
+    end function
+
+    function ReadBlock(state as object, node as object, path as string, at as string, flex as integer, align as string) as dynamic
+        if node.DoesExist("type")
+            state.errors.push(`${at} has both a block and a type`)
+            return invalid
+        end if
+        id = node.block
+        if not screenLayout.Has(state.catalog.ids, id)
+            state.errors.push(`${at}.block "${toString(id)}" is not a block this screen has`)
+            return invalid
+        end if
+        if state.seen.DoesExist(id)
+            state.errors.push(`${at}.block "${id}" is placed more than once`)
+            return invalid
+        end if
+        state.seen[id] = true
+
+        own = state.catalog.options[id] ?? {}
+        picked = {}
+        for each key in state.optionKeys
+            if node.DoesExist(key)
+                values = own[key]
+                if not isValid(values)
+                    holders = []
+                    for each holder in state.catalog.options
+                        if state.catalog.options[holder].DoesExist(key) then holders.push(holder)
+                    end for
+                    state.errors.push(`${at}.${key} only applies to ${holders.Join(", ")}`)
+                else if screenLayout.Has(values, node[key])
+                    picked[key] = node[key]
+                else
+                    state.errors.push(`${at}.${key} must be one of ${values.Join(", ")}`)
+                end if
+            end if
+        end for
+        return { block: id, path: path, flex: flex, align: align, options: picked }
+    end function
+
+    ' The tree without the blocks missing from present, and without the containers that leaves empty.
+    ' The top container always stays.
+    function Prune(node as object, present as object) as dynamic
+        if isValid(node.block)
+            if present.DoesExist(node.block) then return node
+            return invalid
+        end if
+        kept = []
+        for each child in node.children
+            child = screenLayout.Prune(child, present)
+            if isValid(child) then kept.push(child)
+        end for
+        if kept.Count() = 0 and node.path <> "0" then return invalid
+        copy = {}
+        copy.Append(node)
+        copy.children = kept
+        return copy
+    end function
+
+    ' ===== Focus =====
+
+    ' A screen's focus walk. focusBlock(id, from, origin) focuses a block and says whether it took, and
+    ' blockArea(id) gives where a block's parts that take focus sit, or invalid. Each container
+    ' remembers the child focus was last in. links has to follow the tree as it's pruned.
+    function NewWalk(focusBlock as function, blockArea as function, scale as float) as object
+        return { links: invalid, memory: {}, band: screenLayout.ScaledPoints(screenLayout.FOCUS_BAND, scale), focusBlock: focusBlock, blockArea: blockArea }
+    end function
+
+    ' Moves focus out of a block towards a direction (up, down, left or right). At each container
+    ' around it, nearest first, it tries the children that lie that way. False when nothing does.
+    function MoveFocus(walk as object, blockId as string, direction as string, origin as dynamic) as boolean
+        node = walk.links.blocks[blockId]
+        if not isValid(node) then return false
+        for each link in screenLayout.Ancestors(walk.links.parents, node.path)
+            for each i in screenLayout.Siblings(link.parent, link.index, direction)
+                if screenLayout.EnterNode(walk, link.parent.children[i], direction, origin) then return true
+            end for
+        end for
+        return false
+    end function
+
+    ' Focus arriving in a node. A container tries the child it last held first, then the rest nearest
+    ' the way focus came.
+    function EnterNode(walk as object, node as object, from as string, origin as dynamic) as boolean
+        if isValid(node.block)
+            focusBlock = walk.focusBlock
+            return focusBlock(node.block, from, origin)
+        end if
+        rects = []
+        for each child in node.children
+            rects.push(screenLayout.AreaOf(walk, child))
+        end for
+        order = screenLayout.EntryOrder(rects, from, origin, walk.band)
+        remembered = walk.memory[node.path]
+        if isValid(remembered)
+            for k = 1 to order.Count() - 1
+                if node.children[order[k]].path = remembered
+                    order.unshift(order[k])
+                    order.Delete(k + 1)
+                    exit for
+                end if
+            end for
+        end if
+        for each i in order
+            if screenLayout.EnterNode(walk, node.children[i], from, origin) then return true
+        end for
+        return false
+    end function
+
+    ' The area a node's blocks that take focus cover, or invalid
+    function AreaOf(walk as object, node as object) as dynamic
+        if isValid(node.block)
+            blockArea = walk.blockArea
+            return blockArea(node.block)
+        end if
+        covered = invalid
+        for each child in node.children
+            covered = screenLayout.Union(covered, screenLayout.AreaOf(walk, child))
+        end for
+        return covered
+    end function
+
+    ' Every container around the block remembers the way to it, so coming back lands there again
+    sub Remember(walk as object, blockId as string)
+        node = walk.links.blocks[blockId]
+        if not isValid(node) then return
+        for each link in screenLayout.Ancestors(walk.links.parents, node.path)
+            walk.memory[link.parent.path] = link.parent.children[link.index].path
+        end for
+    end sub
+
+    ' Slides each rail around the block so the item holding it shows whole. boxes holds each
+    ' container's width by path, as Widths gives it, and shifts how far each rail has slid. True when
+    ' a rail moved.
+    function Reveal(links as object, shifts as object, boxes as object, blockId as string, scale as float) as boolean
+        node = links.blocks[blockId]
+        if not isValid(node) then return false
+        moved = false
+        for each link in screenLayout.Ancestors(links.parents, node.path)
+            rail = link.parent
+            if rail.type = "rail"
+                was = shifts[rail.path] ?? 0
+                shift = screenLayout.RailShift(rail, link.index, boxes[rail.path], was, scale)
+                if shift <> was
+                    shifts[rail.path] = shift
+                    moved = true
+                end if
+            end if
+        end for
+        return moved
+    end function
+
+    ' How far a rail width wide slides so its item at index shows whole, from where it slid to before
+    function RailShift(rail as object, index as integer, width as float, shift as float, scale as float) as float
+        inner = width - screenLayout.CardPad(rail, scale)[0] * 2
+        gap = screenLayout.GapPx(rail.gap, scale)
+        cell = screenLayout.CellWidths(rail, inner, gap)[index]
+        start = index * (cell + gap)
+        if start < shift then return start
+        if start + cell > shift + inner then return start + cell - inner
+        return shift
+    end function
+
+    ' The indexes of a container's children that lie towards a direction (up, down, left or right) from
+    ' the one at index, nearest first. A column moves up and down, a row and a rail left and right, a
+    ' grid both, and an overlay neither.
+    function Siblings(parent as object, index as integer, direction as string) as object
+        found = []
+        count = parent.children.Count()
+        vertical = direction = "up" or direction = "down"
+        stride = -1
+        if direction = "down" or direction = "right" then stride = 1
+
+        if parent.type = "column" or parent.type = "row" or parent.type = "rail"
+            if vertical <> (parent.type = "column") then return found
+            i = index + stride
+            while i >= 0 and i < count
+                found.push(i)
+                i += stride
+            end while
+        else if parent.type = "grid"
+            columns = parent.columns
+            lineAt = Int(index / columns)
+            columnAt = index mod columns
+            if not vertical
+                c = columnAt + stride
+                while c >= 0 and c < columns
+                    if lineAt * columns + c < count then found.push(lineAt * columns + c)
+                    c += stride
+                end while
+                return found
+            end if
+            lines = Int((count + columns - 1) / columns)
+            r = lineAt + stride
+            while r >= 0 and r < lines
+                ' The cells of each line, the one most nearly under or over first
+                for reach = 0 to columns - 1
+                    sides = [columnAt - reach]
+                    if reach > 0 then sides.push(columnAt + reach)
+                    for each c in sides
+                        if c >= 0 and c < columns and r * columns + c < count then found.push(r * columns + c)
+                    end for
+                end for
+                r += stride
+            end while
+        end if
+        return found
+    end function
+
+    ' The order to try a container's children in when focus arrives moving towards from, given where
+    ' each child's focusable parts are ({ left, top, right, bottom }, or invalid with none) and where
+    ' focus left. Nearest along the way first, where children within a band count as level and the one
+    ' most nearly in line wins. Reading order without a direction.
+    function EntryOrder(rects as object, from as string, origin as dynamic, band as float) as object
+        order = []
+        for i = 0 to rects.Count() - 1
+            order.push(i)
+        end for
+        if from = "" or not isValid(origin) then return order
+
+        scored = []
+        for each i in order
+            r = rects[i]
+            along = 1073741824
+            cross = 0
+            if isValid(r)
+                if from = "down"
+                    along = r.top - origin.bottom
+                    cross = screenLayout.SpanGap(r.left, r.right, origin.left, origin.right)
+                else if from = "up"
+                    along = origin.top - r.bottom
+                    cross = screenLayout.SpanGap(r.left, r.right, origin.left, origin.right)
+                else if from = "right"
+                    along = r.left - origin.right
+                    cross = screenLayout.SpanGap(r.top, r.bottom, origin.top, origin.bottom)
+                else
+                    along = origin.left - r.right
+                    cross = screenLayout.SpanGap(r.top, r.bottom, origin.top, origin.bottom)
+                end if
+                if along < 0 then along = 0
+                along = Int(along / band + 0.5)
+            end if
+            scored.push({ index: i, along: along, cross: cross })
+        end for
+
+        ' Kept in reading order among children that score the same
+        for i = 1 to scored.Count() - 1
+            item = scored[i]
+            j = i - 1
+            while j >= 0 and screenLayout.ScoresAfter(scored[j], item)
+                scored[j + 1] = scored[j]
+                j--
+            end while
+            scored[j + 1] = item
+        end for
+        order = []
+        for each item in scored
+            order.push(item.index)
+        end for
+        return order
+    end function
+
+    function ScoresAfter(a as object, b as object) as boolean
+        if a.along <> b.along then return a.along > b.along
+        if a.cross <> b.cross then return a.cross > b.cross
+        return a.index > b.index
+    end function
+
+    ' How far apart two spans are, zero when they overlap
+    function SpanGap(aStart as float, aEnd as float, bStart as float, bEnd as float) as float
+        if aEnd < bStart then return bStart - aEnd
+        if bEnd < aStart then return aStart - bEnd
+        return 0
+    end function
+
+    ' The area two rects cover together. Either can be invalid.
+    function Union(a as dynamic, b as dynamic) as dynamic
+        if not isValid(a) then return b
+        if not isValid(b) then return a
+        return { left: screenLayout.Lesser(a.left, b.left), top: screenLayout.Lesser(a.top, b.top), right: screenLayout.Greater(a.right, b.right), bottom: screenLayout.Greater(a.bottom, b.bottom) }
+    end function
+
+    ' ===== Placing =====
+
+    function ScaledPoints(points as float, scale as float) as integer
+        return Int(points * scale + 0.5)
+    end function
+
+    function GapPx(name as string, scale as float) as integer
+        points = 16
+        if name = "none" then points = 0
+        if name = "small" then points = 8
+        if name = "large" then points = 28
+        return screenLayout.ScaledPoints(points, scale)
+    end function
+
+    ' A container's padding across and down, which only a card has
+    function CardPad(node as object, scale as float) as object
+        if node.surface <> "card" then return [0, 0]
+        return [screenLayout.ScaledPoints(16, scale), screenLayout.ScaledPoints(12, scale)]
+    end function
+
+    ' The width each child of a container gets when its content is inner wide
+    function CellWidths(node as object, inner as float, gap as integer) as object
+        count = node.children.Count()
+        flexTotal = 0
+        for each child in node.children
+            flexTotal += child.flex
+        end for
+        cells = []
+        for each child in node.children
+            if node.type = "row"
+                cells.push((inner - gap * (count - 1)) * child.flex / flexTotal)
+            else if node.type = "rail"
+                cells.push(inner * node.itemWidth)
+            else if node.type = "grid"
+                cells.push((inner - gap * (node.columns - 1)) / node.columns)
+            else
+                cells.push(inner)
+            end if
+        end for
+        return cells
+    end function
+
+    ' How wide each node of a tree width wide is, containers by path and blocks by id
+    function Widths(root as object, width as float, scale as float) as object
+        sized = { byPath: {}, byBlock: {}, scale: scale }
+        screenLayout.MeasureWidths(root, width, sized)
+        return sized
+    end function
+
+    sub MeasureWidths(node as object, width as float, sized as object)
+        sized.byPath[node.path] = width
+        if isValid(node.block)
+            sized.byBlock[node.block] = width
+            return
+        end if
+        gap = screenLayout.GapPx(node.gap, sized.scale)
+        inner = width - screenLayout.CardPad(node, sized.scale)[0] * 2
+        if node.type = "overlay" then inner -= gap * 2
+        cells = screenLayout.CellWidths(node, inner, gap)
+        for i = 0 to node.children.Count() - 1
+            screenLayout.MeasureWidths(node.children[i], cells[i], sized)
+        end for
+    end sub
+
+    ' Lays a tree out from x and y in width, its points drawn at scale. measure(id, width) gives a
+    ' block's size in the width it gets, and a block narrower than that sits by its alignment. shifts
+    ' holds how far each rail has slid, by path. Returns each block's spot with the width it got and
+    ' the span its cell cuts it to, each card's rect by path, each block filling an overlay, and the
+    ' size of the whole.
+    function Arrange(root as object, x as float, y as float, width as float, measure as function, shifts as object, scale as float) as object
+        laid = { blocks: {}, cards: {}, fills: {}, sizes: {}, shifts: shifts, scale: scale }
+        laid.size = screenLayout.PlaceNode(laid, root, x, y, width, [-screenLayout.OPEN, screenLayout.OPEN], measure)
+        return laid
+    end function
+
+    ' A container is as wide as it's given. A block can be narrower.
+    function PlaceNode(laid as object, node as object, x as float, y as float, width as float, clip as object, measure as function) as object
+        if isValid(node.block)
+            key = `${node.block}|${width}`
+            size = laid.sizes[key]
+            if not isValid(size)
+                size = measure(node.block, width)
+                laid.sizes[key] = size
+            end if
+            laid.blocks[node.block] = { x: x, y: y, width: width, size: size, clip: clip }
+            return size
+        end if
+
+        gap = screenLayout.GapPx(node.gap, laid.scale)
+        pad = screenLayout.CardPad(node, laid.scale)
+        inner = width - pad[0] * 2
+        if node.type = "overlay"
+            height = screenLayout.PlaceOverlay(laid, node, x + pad[0], y + pad[1], inner, gap, clip, measure)
+        else if node.type = "column"
+            height = screenLayout.PlaceColumn(laid, node, x + pad[0], y + pad[1], inner, gap, clip, measure)
+        else
+            height = screenLayout.PlaceLine(laid, node, x + pad[0], y + pad[1], inner, gap, clip, measure)
+        end if
+        if height > 0 then height += pad[1] * 2
+        if node.surface = "card" then laid.cards[node.path] = [x, y, width, height]
+        return [width, height]
+    end function
+
+    ' A node narrower than its space sits along it the way its alignment says
+    function PlaceAligned(laid as object, child as object, x as float, y as float, width as float, clip as object, measure as function) as object
+        size = screenLayout.PlaceNode(laid, child, x, y, width, clip, measure)
+        offset = screenLayout.AlignOffset(child.align, 0, width, size[0])
+        if offset > 0 then size = screenLayout.PlaceNode(laid, child, x + offset, y, width, clip, measure)
+        return size
+    end function
+
+    ' A child with nothing to show takes no room and no gap
+    function PlaceColumn(laid as object, node as object, x as float, y as float, width as float, gap as integer, clip as object, measure as function) as float
+        used = 0
+        shown = 0
+        for each child in node.children
+            cellTop = y + used
+            if shown > 0 then cellTop += gap
+            size = screenLayout.PlaceAligned(laid, child, x, cellTop, width, clip, measure)
+            if size[1] > 0
+                used = cellTop - y + size[1]
+                shown++
+            end if
+        end for
+        return used
+    end function
+
+    ' A row shares its width by flex, a rail gives each item its share and slides, and a grid fills
+    ' lines of cells. Each line is as tall as its tallest cell, and each cell is cut off where it meets
+    ' the one beside it.
+    function PlaceLine(laid as object, node as object, x as float, y as float, width as float, gap as integer, clip as object, measure as function) as float
+        count = node.children.Count()
+        perLine = count
+        if node.type = "grid" then perLine = node.columns
+        shift = 0
+        if node.type = "rail" then shift = laid.shifts[node.path] ?? 0
+        cells = screenLayout.CellWidths(node, width, gap)
+        room = screenLayout.ScaledPoints(screenLayout.CELL_ROOM, laid.scale)
+        lineTop = 0
+        lineHeight = 0
+        across = 0
+        column = 0
+        for i = 0 to count - 1
+            cell = cells[i]
+            cellX = x + across - shift
+            cut = clip
+            if perLine > 1 then cut = screenLayout.CellClip(clip, cellX, cellX + cell, column > 0, column < perLine - 1, room)
+            size = screenLayout.PlaceAligned(laid, node.children[i], cellX, y + lineTop, cell, cut, measure)
+            if size[1] > lineHeight then lineHeight = size[1]
+            across += cell + gap
+            column++
+            if node.type = "grid" and column = perLine and i < count - 1
+                lineTop += lineHeight + gap
+                lineHeight = 0
+                across = 0
+                column = 0
+            end if
+        end for
+        return lineTop + lineHeight
+    end function
+
+    ' The span a cell from low to high across is cut to inside clip, at the sides it shares with a neighbor
+    function CellClip(clip as object, low as float, high as float, leading as boolean, trailing as boolean, room as integer) as object
+        minX = clip[0]
+        maxX = clip[1]
+        if leading and low - room > minX then minX = low - room
+        if trailing and high + room < maxX then maxX = high + room
+        return [minX, maxX]
+    end function
+
+    ' Layers each child by its own alignment, inset by the gap. The backdrop fills the whole of it. An
+    ' overlay is as tall as its tallest child, or the share of the screen it asks for.
+    function PlaceOverlay(laid as object, node as object, x as float, y as float, width as float, gap as integer, clip as object, measure as function) as float
+        innerX = x + gap
+        innerY = y + gap
+        innerWidth = width - gap * 2
+        sizes = []
+        tallest = 0
+        for each child in node.children
+            size = invalid
+            if not screenLayout.IsFill(child)
+                size = screenLayout.PlaceNode(laid, child, innerX, innerY, innerWidth, clip, measure)
+                if size[1] > tallest then tallest = size[1]
+            end if
+            sizes.push(size)
+        end for
+        height = tallest + gap * 2
+        if isValid(node.height) and node.height * 1080 > height then height = node.height * 1080
+        innerHeight = height - gap * 2
+
+        for i = 0 to node.children.Count() - 1
+            child = node.children[i]
+            size = sizes[i]
+            if not isValid(size)
+                laid.fills[child.block] = { rect: [x, y, width, height], clip: clip }
+            else
+                across = screenLayout.AlignOffset(child.align, 0, innerWidth, size[0])
+                down = screenLayout.AlignOffset(child.align, 1, innerHeight, size[1])
+                if across <> 0 or down <> 0 then screenLayout.PlaceNode(laid, child, innerX + across, innerY + down, innerWidth, clip, measure)
+            end if
+        end for
+        return height
+    end function
+
+    function IsFill(node as object) as boolean
+        return isValid(node.block) and node.block = "backdrop"
+    end function
+
+    function HasFocusable(node as object, catalog as object) as boolean
+        if isValid(node.block) then return screenLayout.Has(catalog.focusable, node.block)
+        for each child in node.children
+            if screenLayout.HasFocusable(child, catalog) then return true
+        end for
+        return false
+    end function
+
+    ' Cuts a node at x, drawn at drawScale, off at the edges of its cell's span. A clip set to nothing
+    ' hides a node, so an open span leaves a node alone unless it was cut off before, which it then
+    ' opens as wide as the page.
+    sub ClipToCell(node as object, clip as object, x as float, drawScale as float)
+        if clip[0] <= -screenLayout.OPEN and clip[1] >= screenLayout.OPEN and node.clippingRect.width <= 0 then return
+        node.clippingRect = [(clip[0] - x) / drawScale, -screenLayout.OPEN, (clip[1] - clip[0]) / drawScale, 2 * screenLayout.OPEN]
+    end sub
+
+    ' Outside an overlay a backdrop stands as a wide picture
+    function ArtHeight(width as float) as float
+        return width * 9 / 16
+    end function
+
+    ' The scale that fits something natural long into room, never more than 1
+    function FitScale(room as float, natural as float) as float
+        if natural <= room or natural <= 0 then return 1.0
+        return room / natural
+    end function
+
+    function Lesser(a as float, b as float) as float
+        if a < b then return a
+        return b
+    end function
+
+    function Greater(a as float, b as float) as float
+        if a > b then return a
+        return b
+    end function
+
+    ' ===== Drawing =====
+
+    ' The card behind a container with a card surface
+    function MakeCard(parent as object) as object
+        card = parent.createChild("Poster")
+        card.uri = "pkg:/images/mediabar/infobox23.9.png"
+        return card
+    end function
+
+    ' A backdrop block's picture with its scrim over it, as { art, scrim }. A scrim of none leaves
+    ' scrim invalid.
+    function MakeBackdrop(parent as object, kind as string) as object
+        art = parent.createChild("Poster")
+        art.loadDisplayMode = "scaleToZoom"
+        return { art: art, scrim: screenLayout.MakeScrim(parent, kind) }
+    end function
+
+    ' A flat wash or a fade, or invalid for none
+    function MakeScrim(parent as object, kind as string) as dynamic
+        if kind = "none" then return invalid
+        if kind = "flat" then return parent.createChild("Rectangle")
+        scrim = parent.createChild("Poster")
+        scrim.loadDisplayMode = "scaleToFill"
+        scrim.uri = screenLayout.ScrimUri(kind)
+        return scrim
+    end function
+
+    ' The picture a fading scrim draws, or "" for a flat one
+    function ScrimUri(kind as string) as string
+        if kind = "start" then return "pkg:/images/calendar/scrimSide.webp"
+        if kind = "bottom" then return "pkg:/images/details/nouveau/scrim_bottom.webp"
+        return ""
+    end function
+
+    ' Sizes every layer of a backdrop, which all cover the same rect
+    sub SizeLayers(group as object, width as float, height as float)
+        for each layer in group.getChildren(-1, 0)
+            layer.width = width
+            layer.height = height
+        end for
+    end sub
+
+    ' Colors a flat scrim or a 9-patch, whichever the node is
+    sub Tint(node as object, color as string)
+        if node.subtype() = "Rectangle" then node.color = color else node.blendColor = color
+    end sub
+
+    ' ===== Values =====
+
+    ' One of the names, matched exactly
+    function Named(state as object, node as object, key as string, names as object, fallback as string, at as string) as string
+        if not node.DoesExist(key) then return fallback
+        if screenLayout.Has(names, node[key]) then return node[key]
+        state.errors.push(`${at}.${key} must be one of ${names.Join(", ")}`)
+        return fallback
+    end function
+
+    function Whole(state as object, node as object, key as string, least as integer, most as integer, at as string, fallback as integer) as integer
+        if not node.DoesExist(key) then return fallback
+        value = node[key]
+        if screenLayout.IsNumber(value)
+            if value = Int(value) and value >= least and value <= most then return Int(value)
+        end if
+        state.errors.push(`${at}.${key} must be a whole number from ${least} to ${most}`)
+        return fallback
+    end function
+
+    function Share(state as object, node as object, key as string, least as float, most as float, at as string, fallback as dynamic) as dynamic
+        if not node.DoesExist(key) then return fallback
+        value = node[key]
+        if screenLayout.IsNumber(value)
+            if value >= least and value <= most then return value + 0#
+        end if
+        state.errors.push(`${at}.${key} must be a number from ${least} to ${most}`)
+        return fallback
+    end function
+
+    function Joined(first as object, rest as object) as object
+        both = []
+        both.Append(first)
+        both.Append(rest)
+        return both
+    end function
+
+    function Has(names as object, value as dynamic) as boolean
+        if not screenLayout.IsText(value) then return false
+        for each name in names
+            if name = value then return true
+        end for
+        return false
+    end function
+
+    function IsText(value as dynamic) as boolean
+        return type(value) = "String" or type(value) = "roString"
+    end function
+
+    function IsNumber(value as dynamic) as boolean
+        return inArray(["Integer", "roInt", "roInteger", "LongInteger", "roLongInteger", "Float", "roFloat", "Double", "roDouble"], type(value))
+    end function
+
+end namespace

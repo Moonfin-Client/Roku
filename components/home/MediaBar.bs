@@ -1,4 +1,5 @@
 import "pkg:/components/home/mediaBarTrailer.bs"
+import "pkg:/components/home/mediaBarTree.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/enums/ColorPalette.bs"
@@ -163,6 +164,9 @@ sub init()
     m.infoOverlayContent = m.top.findNode("infoOverlayContent")
     m.infoBackground = m.top.findNode("infoBackground")
     m.dotsBackground = m.top.findNode("dotsBackground")
+    m.barTreeGroup = m.top.findNode("barTree")
+    m.barTreeScrim = m.top.findNode("barTreeScrim")
+    m.barTreeContent = m.top.findNode("barTreeContent")
 
     ' Arrow background elements
     m.leftArrowBg = m.top.findNode("leftArrowBg")
@@ -335,14 +339,17 @@ sub onMediaBarModeChanged(_event as object)
                 createIndicatorDots()
             end if
             showMediaBarItem(m.currentIndex)
-            m.top.currentBackdrop = m.mediaBarItems[m.currentIndex].backdropUrl
+            m.top.currentBackdrop = barBackdropUrl(m.mediaBarItems[m.currentIndex])
         end if
     end if
 end sub
 
 ' Configure visibility, translations, and font sizes for current media bar mode
 sub applyCurrentStyle()
-    mode = sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin"
+    settings = sessionNow().user.settings
+    mode = settings["ui.home.mediaBarMode"] ?? "moonfin"
+    m.barTree = themeTrees.MediaBarTree(settings)
+    if isValid(m.barTree) then mode = "moonfin" else releaseBarTree()
     m.mediaBarMode = mode
     m.ayaGroup.visible = false
     m.makdGroup.visible = false
@@ -390,6 +397,7 @@ sub applyCurrentStyle()
         layoutFeatured()
 
         m.pauseIndicator.translation = "[1772, 808]"
+        if isValid(m.barTree) then applyBarTreeStyle()
     else if mode = "makd"
         if isValid(m.contentFadeOut) then m.contentFadeOut.control = "stop"
         if isValid(m.contentFadeIn) then m.contentFadeIn.control = "stop"
@@ -544,12 +552,13 @@ sub updateArrowVisibility()
     if isValid(m.mediaBarItems) and m.mediaBarMode = "moonfin"
         showArrows = m.mediaBarItems.count() > 1
     end if
-    if m.mediaBarMode = "makd" then updateMakdFocus()
+    if barButtonsShown() then updateMakdFocus()
 
     m.rightArrow.visible = showArrows
     if isValid(m.rightArrowBg) then m.rightArrowBg.visible = showArrows
 
-    showLeft = showArrows and not sidebarActive
+    leftCovered = sidebarActive and (not barTreeShown() or barTreeArrowsAtEdge())
+    showLeft = showArrows and not leftCovered
     m.leftArrow.visible = showLeft
     if isValid(m.leftArrowBg) then m.leftArrowBg.visible = showLeft
 end sub
@@ -632,6 +641,7 @@ sub applyOverlaySettings()
             element.blendColor = color
         end if
     end for
+    tintBarTree(color, opacity)
 
     ' MakD's shade and corner wash, which the default 0.5 puts at the original's 20% and 65%
     tint = makdTint(color)
@@ -1154,7 +1164,7 @@ sub updateDotsBackgroundSize()
     numDots = m.indicatorDots.getChildCount()
     if numDots = 0 then return
     ' Some styles hide the dots without ever setting dotsY
-    if not m.dotsBackground.visible then return
+    if not m.dotsBackground.visible or barTreeShown() then return
 
     totalDotsWidth = (numDots - 1) * FEATURED_DOT_SIZE + FEATURED_DOT_ACTIVE_SIZE
     totalSpacingWidth = (numDots - 1) * FEATURED_DOT_GAP
@@ -1189,7 +1199,7 @@ sub displayMediaBarItem(index as integer)
 
     ' These draw their own copy of the item rather than the overlay the other
     ' styles crossfade
-    if m.mediaBarMode = "makd" or m.mediaBarMode = "banner"
+    if m.mediaBarMode = "makd" or m.mediaBarMode = "banner" or barTreeShown()
         showMediaBarItem(index)
         return
     end if
@@ -1249,7 +1259,7 @@ end sub
 ' sidebar moves any of it, so the run of items goes by without laying out again
 sub layoutFeatured()
     docked = isValid(dockedSidebar())
-    if isValid(m.featuredDocked) and m.featuredDocked = docked and m.featuredPeek = m.rowPeek then return
+    if isValid(m.featuredDocked) and m.featuredDocked = docked and isValid(m.featuredPeek) and m.featuredPeek = m.rowPeek then return
 
     ' The theme swaps these fonts for shared ones of its own once init ends, so they are only
     ' sized on the first layout
@@ -1979,7 +1989,7 @@ end sub
 ' bar puts the ring on Info.
 sub updateMakdFocus()
     if not isValid(m.mediaBarItems) or not isValid(m.makdButtonNodes) then return
-    focused = m.mediaBarMode = "makd" and m.top.isInFocusChain()
+    focused = barButtonsShown() and m.top.isInFocusChain()
     if focused and not m.makdFocused then m.makdButton = 0
     m.makdFocused = focused
 
@@ -1988,7 +1998,7 @@ sub updateMakdFocus()
     for i = 0 to count - 1
         m.makdButtonNodes[i].focusRing.visible = focused and i = m.makdButton
     end for
-    m.makdArrows.visible = focused and m.mediaBarItems.count() > 1
+    m.makdArrows.visible = focused and m.mediaBarMode = "makd" and m.mediaBarItems.count() > 1
 end sub
 
 ' Left and Right step along the buttons. Past either end onKeyEvent turns the slide, as the original
@@ -2057,7 +2067,7 @@ sub onMediaBarFocusChanged()
         m.bannerGlow.visible = focused
     end if
 
-    if m.mediaBarMode = "makd" then updateMakdFocus()
+    if barButtonsShown() then updateMakdFocus()
 end sub
 
 sub showAyaItem(item as object)
@@ -2176,7 +2186,7 @@ sub showMediaBarItem(index as integer)
 
     ' Update backdrop (single set, parent handles transitions)
     if item.backdropUrl <> ""
-        m.top.currentBackdrop = item.backdropUrl
+        m.top.currentBackdrop = barBackdropUrl(item)
     end if
 
     if m.mediaBarMode = "aya"
@@ -2226,6 +2236,7 @@ sub showMediaBarItem(index as integer)
 
     updateIndicatorDots()
     updateInfoBackgroundSize()
+    showBarTreeItem(item)
 end sub
 
 ' Update info background to match content height
@@ -2300,6 +2311,7 @@ sub onMediaBarRatingsLoaded(event as object)
     renderFeaturedRatings(displayRatings)
 
     updateInfoBackgroundSize()
+    layoutBarTree()
 end sub
 
 ' Start auto-advance timer
@@ -2379,7 +2391,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     ' Over a full screen trailer the first Left or Right ends it and brings the bar back. Its title
     ' is kept as the trailer's, so it only plays again once the slide changes.
-    if m.mediaBarMode = "makd" and m.trailerActive and (key = KeyCode.LEFT or key = KeyCode.RIGHT)
+    if barButtonsShown() and m.trailerActive and (key = KeyCode.LEFT or key = KeyCode.RIGHT)
         markTrailerUnavailable()
         if isValid(m.autoAdvanceTimer)
             m.autoAdvanceTimer.control = "stop"
@@ -2387,7 +2399,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
         return true
     end if
-    if m.mediaBarMode = "makd" and onMakdKey(key) then return true
+    if barButtonsShown() and onMakdKey(key) then return true
 
     if key = KeyCode.UP
         ' Signal parent to navigate to overhang (navbar)

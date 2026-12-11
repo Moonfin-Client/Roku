@@ -1,0 +1,205 @@
+sub testScreenLayout()
+    details = screenLayout.CatalogOf("details")
+    bar = screenLayout.CatalogOf("mediaBar")
+
+    bad = badScreenFixtures()
+    for each name in bad
+        fixture = ParseJson(bad[name])
+        screens = fixture.theme.screens
+        screen = "details"
+        for each other in ["mediaBar", "person"]
+            if screens.DoesExist(other) then screen = other
+        end for
+        result = screenLayout.Parse(screens[screen].global, screenLayout.CatalogOf(screen), `screens.${screen}.global`)
+        named = false
+        for each reason in result.errors
+            if Left(reason, Len(fixture.field) + 1) = fixture.field + " " then named = true
+        end for
+        assertEqual(result.root, invalid, name + " is refused")
+        assertEqual(named, true, name + " names " + fixture.field + " (" + result.errors.Join("; ") + ")")
+        assertEqual(screenLayout.TreeJson(screens, screen), "", name + " leaves nothing to keep")
+    end for
+
+    good = ParseJson(themeFixtures()["good/fixture_v2_screens.theme.json"])
+    tv = screenLayout.TreeFrom(screenLayout.TreeJson(good.screens, "details"), "details")
+    assertEqual(isValid(tv), true, "The details tree passes")
+    assertEqual(tv.type + " " + tv.gap + " " + tv.children.Count().ToStr(), "column large 7", "A TV takes the TV tree over the global one")
+    assertEqual(tv.children[1].type + " " + Int(tv.children[1].itemWidth * 100).ToStr(), "rail 50", "with the rail's own width")
+    assertEqual(tv.children[2].type + " " + tv.children[2].columns.ToStr(), "grid 2", "and the grid's columns")
+    sides = tv.children[0].children
+    assertEqual(sides[0].flex.ToStr() + " " + sides[1].flex.ToStr() + " " + sides[1].gap, "1 3 small", "Each side of a row keeps its share")
+    assertEqual(sides[1].children[2].block + " " + sides[1].children[2].path, "overview 0.0.1.2", "A block keeps its place as the theme wrote it")
+    placed = screenLayout.IndexTree(tv).blocks
+    assertEqual(placed.Count().ToStr() + " " + placed.DoesExist("backdrop").ToStr() + " " + placed.overview.path, "20 false 0.0.1.2", "Every block is found by id")
+    assertEqual(`${tv.children[3].children[0].block} ${tv.children[3].children[1].block} ${tv.children[4].block} ${tv.children[5].block} ${tv.children[6].block}`, "seerrFacts streaming reviews seerrTags seerrCollection", "Seerr's parts are blocks of their own, and the ones a tree leaves out are added")
+    tv.readMark = true
+    again = screenLayout.TreeFrom(screenLayout.TreeJson(good.screens, "details"), "details")
+    assertEqual(again.DoesExist("readMark"), true, "The same tree read again is the one already read")
+
+    plain = screenLayout.TreeFrom(FormatJson(good.screens.details.global), "details")
+    added = []
+    for i = 5 to plain.children.Count() - 1
+        added.push(plain.children[i].block + "@" + plain.children[i].path)
+    end for
+    assertEqual(plain.children[0].align, "center", "An option on a block is kept")
+    assertEqual(added.Join(" "), "tracks@0.5 facts@0.6 episodes@0.7 collection@0.8 cast@0.9 extras@0.10 chapters@0.11 collections@0.12 similar@0.13 reviews@0.14 seerrFacts@0.15 seerrTags@0.16 streaming@0.17 seerrCollection@0.18 seerrRows@0.19", "The content a tree leaves out comes at the end of its top column, artwork apart")
+    assertEqual(screenLayout.Parse({ type: "column", children: ["actions", "seerr"] }, details).root, invalid, "There's no single Seerr block, only its parts")
+
+    testScreenLayoutPerson(good)
+
+    mediaBar = screenLayout.TreeFrom(screenLayout.TreeJson(good.screens, "mediaBar"), "mediaBar")
+    assertEqual(mediaBar.type + " " + Int(mediaBar.height * 10).ToStr() + " " + mediaBar.gap, "overlay 8 large", "The media bar tree starts with an overlay as tall as it says")
+    assertEqual(mediaBar.children[0].options.scrim + " " + mediaBar.children[2].options.style + " " + mediaBar.children[3].options.style + " " + mediaBar.children[3].align, "start bars pair bottomEnd", "and its blocks keep their options")
+    assertEqual(mediaBar.children.Count(), 4, "A bar's tree that places its arrows gets nothing added")
+    logoOnly = screenLayout.TreeFrom(FormatJson({ type: "overlay", children: ["logo"] }), "mediaBar")
+    assertEqual(logoOnly.children[1].block + "@" + logoOnly.children[1].path + " " + logoOnly.children.Count().ToStr(), "arrows@0.1 2", "and one that leaves them out gets only the arrows")
+    assertEqual(screenLayout.TreeJson(good.screens, "watch") + screenLayout.TreeJson(good.screens, "futureScreen"), "", "A screen this app doesn't draw is passed over")
+    assertEqual(screenLayout.TreeJson(invalid, "details") + screenLayout.TreeJson({ details: "column" }, "details"), "", "and so is a theme without trees")
+
+    for each wrong in [{ flex: 1.5 }, { flex: 13 }, { flex: "2" }, { align: "Center" }, { align: true }]
+        node = { "block": "title" }
+        node.Append(wrong)
+        tree = { type: "column", children: [node, "actions"] }
+        assertEqual(screenLayout.Parse(tree, details).root, invalid, "A wrong option on a node fails the tree: " + FormatJson(wrong))
+    end for
+    for each wrong in [{ height: 0.1 }, { height: 1.2 }, { columns: 3 }, { gap: "huge" }, { surface: "glass" }]
+        tree = { type: "overlay", children: ["logo"] }
+        tree.Append(wrong)
+        assertEqual(screenLayout.Parse(tree, bar).root, invalid, "and so does a wrong option on a container: " + FormatJson(wrong))
+    end for
+    assertEqual(screenLayout.Parse({ type: "overlay", height: 1, children: [{ block: "logo", flex: 12, align: "bottomEnd" }] }, bar).root.height, 1, "The ends of each range pass")
+    assertEqual(screenLayout.Parse({ type: "column", children: ["actions", 7] }, details).root, invalid, "A node that's neither a block id nor an object fails")
+
+    many = []
+    for i = 1 to 23
+        many.push({ type: "column", children: ["info"] })
+    end for
+    crowded = screenLayout.Parse({ type: "column", children: [{ type: "column", children: many }, { type: "column", children: many }, "actions"] }, details)
+    limits = 0
+    for each reason in crowded.errors
+        if reason.Instr("more than 64 nodes") >= 0 then limits = limits + 1
+    end for
+    assertEqual(crowded.root = invalid and limits = 1, true, "More than 64 nodes fails once, however far past it goes")
+
+    shown = {}
+    themeApply.WriteTheme(themeSpec.ParseTheme(good), shown, "")
+    assertEqual(shown["ui.theme.detailsTree"] <> "" and shown["ui.theme.mediaBarTree"] <> "" and shown["ui.theme.personTree"] <> "", true, "Drawing a theme keeps the trees this device draws")
+    themeApply.WriteTheme(themeSpec.ParseTheme(ParseJson(themeFixtures()["good/fixture_v2_maximal.theme.json"])), shown, "")
+    assertEqual(shown["ui.theme.detailsTree"] + shown["ui.theme.mediaBarTree"] + shown["ui.theme.personTree"], "", "and a theme without them clears the last one's")
+    testScreenLayoutFocus(details)
+    testScreenLayoutArrange(details)
+end sub
+
+' The person page's blocks, which need no actions and fill in the rest at the end
+sub testScreenLayoutPerson(good as object)
+    person = screenLayout.CatalogOf("person")
+    assertEqual(`${person.ids.Join(",")} ${person.rootType} ${person.required.count()}`, "backdrop,poster,title,info,overview,actions,filmography,appearances,crew column 0", "A person page has its own blocks, a column at the top and none required")
+    assertEqual(isValid(screenLayout.Parse({ type: "column", children: ["title"] }, person).root), true, "so a tree without actions passes there")
+    assertEqual(screenLayout.Parse({ type: "column", children: ["title", "cast"] }, person).root, invalid, "while a details block fails it")
+
+    tv = screenLayout.TreeFrom(screenLayout.TreeJson(good.screens, "person"), "person")
+    assertEqual(`${tv.type} ${tv.children.count()} ${tv.children[1].block} ${tv.children[3].block}`, "column 4 filmography crew", "The person tree is read like the details one")
+    plain = screenLayout.TreeFrom(FormatJson(good.screens.person.global), "person")
+    added = []
+    for i = 4 to plain.children.Count() - 1
+        added.push(plain.children[i].block)
+    end for
+    assertEqual(added.Join(" "), "actions filmography appearances crew", "and the blocks a person tree leaves out come at its end, artwork apart")
+    assertEqual(screenLayout.ShownBlocks("person", {}).Keys().Join(" "), "backdrop poster title", "Facts, Favorite and each row show only once they have something")
+end sub
+
+' Where the details page puts each block
+sub testScreenLayoutArrange(details as object)
+    tree = screenLayout.Parse({ type: "column", gap: "large", children: [{ type: "row", gap: "none", children: [{ block: "poster", flex: 1 }, { type: "column", gap: "none", flex: 3, children: [{ block: "title", align: "center" }, "overview"] }] }, { type: "rail", gap: "none", itemWidth: 0.5, surface: "card", children: ["cast", "similar", "extras"] }, "actions"] }, details).root
+    widths = screenLayout.Widths(tree, 1000, screenLayout.DETAILS_SCALE)
+    assertEqual(`${widths.byBlock.poster} ${widths.byBlock.title} ${widths.byBlock.cast} ${widths.byPath["0.1"]}`, "250 750 473 1000", "A row shares its width by flex, and a rail item takes its share of the card's inside")
+
+    open = screenLayout.OPEN
+    laid = screenLayout.Arrange(tree, 0, 0, 1000, layoutTestMeasure, { "0.1": 473 }, screenLayout.DETAILS_SCALE)
+    poster = laid.blocks.poster
+    assertEqual(`${poster.x} ${poster.width} ${poster.clip[0] = -open} ${poster.clip[1]}`, "0 250 true 277", "A cell is cut off a little past the edge it shares with the next")
+    title = laid.blocks.title
+    assertEqual(`${title.x} ${title.y} ${title.width} ${title.clip[0]} ${title.clip[1] = open}`, "525 0 750 223 true", "A narrow block sits by its alignment in the width it got")
+    assertEqual(`${laid.blocks.overview.x} ${laid.blocks.overview.y}`, "250 50", "and a column stacks what comes after it")
+    cast = laid.blocks.cast
+    similar = laid.blocks.similar
+    assertEqual(`${cast.x} ${cast.y} ${cast.clip[1]} ${similar.x} ${similar.clip[0]} ${similar.clip[1]} ${laid.blocks.extras.clip[0]}`, "-446 217 54 27 0 527 473", "A rail slides inside its card, and its viewport isn't cut off")
+    card = laid.cards["0.1"]
+    assertEqual(`${card[0]} ${card[1]} ${card[2]} ${card[3]} ${laid.size[1]}`, "0 197 1000 140 484", "A card wraps its padded content")
+
+    overlay = screenLayout.Parse({ type: "column", children: [{ type: "overlay", gap: "none", height: 0.5, children: ["backdrop", { block: "title", align: "bottomEnd" }] }, "actions"] }, details).root.children[0]
+    laid = screenLayout.Arrange(overlay, 0, 0, 1000, layoutTestMeasure, {}, screenLayout.DETAILS_SCALE)
+    fill = laid.fills.backdrop.rect
+    assertEqual(`${fill[2]} ${fill[3]} ${laid.blocks.title.x} ${laid.blocks.title.y}`, "1000 540 800 490", "The backdrop fills an overlay as tall as it asks, and the rest sit by their alignment")
+
+    small = screenLayout.GapPx("small", screenLayout.DETAILS_SCALE)
+    large = screenLayout.GapPx("large", screenLayout.BAR_SCALE)
+    pad = screenLayout.CardPad({ surface: "card" }, screenLayout.BAR_SCALE)
+    assertEqual(`${small} ${large} ${pad[0]} ${pad[1]}`, "13 56 32 24", "Gaps and a card's padding are points drawn at each screen's scale")
+end sub
+
+function layoutTestMeasure(id as string, width as float) as object
+    if id = "title" then return [200, 50]
+    return [width, 100]
+end function
+
+' The details page prunes blocks with nothing to show and walks focus through what's left
+sub testScreenLayoutFocus(details as object)
+    tree = screenLayout.Parse({ type: "column", children: [{ type: "row", children: [{ type: "column", children: ["poster", "actions"] }, { type: "column", children: ["title", "overview"] }] }, { type: "grid", columns: 2, children: ["cast", "similar", "extras", "collections"] }] }, details).root
+    pruned = screenLayout.Prune(tree, screenLayout.ShownBlocks("details", ["cast", "similar", "collections"]))
+    found = screenLayout.IndexTree(pruned).blocks
+    kept = []
+    for each id in details.ids
+        if found.DoesExist(id) then kept.push(id)
+    end for
+    assertEqual(kept.Join(" "), "poster title actions cast collections similar", "Pruning drops the blocks with nothing to show")
+    assertEqual(pruned.children[1].children[2].path, "0.1.3", "and the grid closes up, each cell keeping its path")
+    assertEqual(tree.children[1].children.Count(), 4, "without touching the tree it came from")
+    bare = screenLayout.Prune(tree, {})
+    assertEqual(bare.children.Count(), 0, "A container left empty goes, and the top one stays")
+
+    grid = tree.children[1]
+    assertEqual(joinIndexes(screenLayout.Siblings(grid, 0, "down")), "2,3", "Down a grid tries the cell under first")
+    assertEqual(joinIndexes(screenLayout.Siblings(grid, 3, "up")), "1,0", "and up from the second column too")
+    assertEqual(joinIndexes(screenLayout.Siblings(grid, 2, "right")) + "|" + joinIndexes(screenLayout.Siblings(grid, 2, "left")), "3|", "Sideways a grid stays on its line")
+    row = tree.children[0]
+    assertEqual(joinIndexes(screenLayout.Siblings(row, 0, "right")) + "|" + joinIndexes(screenLayout.Siblings(row, 0, "down")), "1|", "A row only moves sideways")
+    assertEqual(joinIndexes(screenLayout.Siblings(tree, 0, "down")) + "|" + joinIndexes(screenLayout.Siblings(tree, 1, "left")), "1|", "and a column only up and down")
+    overlay = { type: "overlay", children: ["backdrop", "actions"] }
+    assertEqual(screenLayout.Siblings(overlay, 0, "right").Count() + screenLayout.Siblings(overlay, 0, "down").Count(), 0, "An overlay has no way through it")
+
+    origin = { left: 0, top: 500, right: 400, bottom: 600 }
+    rects = [{ left: 500, top: 0, right: 900, bottom: 100 }, { left: 500, top: 480, right: 900, bottom: 560 }, invalid, { left: 1500, top: 500, right: 1900, bottom: 600 }]
+    assertEqual(joinIndexes(screenLayout.EntryOrder(rects, "right", origin, 53)), "1,0,3,2", "Coming from the side, the nearest level child is first and a child with nothing to focus last")
+    assertEqual(joinIndexes(screenLayout.EntryOrder(rects, "", origin, 53)), "0,1,2,3", "Without a direction it's reading order")
+
+    ' Down from actions goes on to the grid, and then back into the cell focus was last in
+    m.walkTestFocused = []
+    walk = screenLayout.NewWalk(walkTestFocus, walkTestArea, screenLayout.DETAILS_SCALE)
+    walk.links = screenLayout.IndexTree(pruned)
+    screenLayout.Remember(walk, "similar")
+    assertEqual(screenLayout.MoveFocus(walk, "actions", "down", invalid), true, "Focus walks down out of a column into the grid")
+    assertEqual(screenLayout.MoveFocus(walk, "collections", "down", invalid), false, "and stops where nothing lies that way")
+    assertEqual(m.walkTestFocused.Join(" "), "similar", "Coming back to a container lands on the child focus was last in")
+    assertEqual(screenLayout.Holds(walk.links, "0.1", "cast") and not screenLayout.Holds(walk.links, "0.0", "cast"), true, "A container holds the blocks inside it")
+
+    rail = { type: "rail", gap: "none", itemWidth: 0.5, surface: "", children: [{ flex: 1 }, { flex: 1 }, { flex: 1 }] }
+    assertEqual(`${screenLayout.RailShift(rail, 2, 1000, 0, 1)} ${screenLayout.RailShift(rail, 0, 1000, 1000, 1)} ${screenLayout.RailShift(rail, 1, 1000, 500, 1)}`, "500 0 500", "A rail slides just far enough to show an item whole")
+end sub
+
+function walkTestFocus(id as string, _from as string, _origin as dynamic) as boolean
+    m.walkTestFocused.push(id)
+    return true
+end function
+
+function walkTestArea(_id as string) as dynamic
+    return invalid
+end function
+
+function joinIndexes(list as object) as string
+    words = []
+    for each value in list
+        words.push(value.ToStr())
+    end for
+    return words.Join(",")
+end function

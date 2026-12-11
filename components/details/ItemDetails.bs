@@ -3,6 +3,7 @@ import "pkg:/components/details/detailButtonHost.bs"
 import "pkg:/components/details/detailCollectionHost.bs"
 import "pkg:/components/details/detailMetadataHost.bs"
 import "pkg:/components/details/detailScreenHost.bs"
+import "pkg:/components/details/detailSeasonExtrasHost.bs"
 import "pkg:/components/details/detailTrackHost.bs"
 import "pkg:/components/itemMenu/itemMenuDetailHost.bs"
 import "pkg:/components/userDataHost.bs"
@@ -91,6 +92,8 @@ sub init()
     m.scrollableContent = m.top.findNode("scrollableContent")
     m.extrasGrid = m.top.findNode("extrasGrid")
     m.extrasGrid.observeField("playOnScreen", "playItemOnScreen")
+    m.extrasGrid.observeField("chapterPicked", "onChapterPicked")
+    m.extrasGrid.observeField("seerrSeasonPicked", "onSeerrSeasonPicked")
     m.scrollAnim = m.top.findNode("scrollAnimation")
     m.scrollInterp = m.top.findNode("scrollInterpolator")
     m.currentScrollY = 0
@@ -111,13 +114,6 @@ sub init()
 
     m.trackData = {}
     m.currentCodec = ""
-    m.versionSelector = m.top.findNode("versionSelector")
-    m.audioSelector = m.top.findNode("audioSelector")
-    m.subtitleSelector = m.top.findNode("subtitleSelector")
-    m.subtitleDownloadDialog = m.top.findNode("subtitleDownloadDialog")
-
-    m.favoriteTask = m.top.findNode("favoriteTask")
-    m.playstateTask = m.top.findNode("playstateTask")
 
     m.posterImage = m.top.findNode("posterImage")
     m.playedIndicator = m.top.findNode("playedIndicator")
@@ -148,7 +144,6 @@ sub init()
     m.buttonConfigs = []
     m.primaryCount = 0
     m.buttonRowScrolls = false
-    m.overflowMenu = m.top.findNode("overflowMenu")
     m.overflowMenu.observeField("chosenAction", "onOverflowAction")
     m.overflowMenu.observeField("closed", "onOverflowClosed")
     m.overflowActions = []
@@ -175,14 +170,13 @@ sub init()
     m.versionSelector.observeField("videoStreamId", "onVersionSelected")
     m.versionSelector.observeField("visible", "onVersionSelectorVisibleChanged")
 
-    m.themeMusicPlayer = m.top.findNode("themeMusicPlayer")
-
     m.posterMask = m.top.findNode("posterMask")
 
     ' Show title by default (logo replaces it when available)
     m.titleNode.visible = true
 
     sizeClassicFonts()
+    raiseOverlays()
 end sub
 
 sub sizeClassicFonts()
@@ -235,35 +229,14 @@ sub sizeClassicFonts()
 end sub
 
 ' ============================================
-' Content changed handler
+' Content
 ' ============================================
-
-sub itemContentChanged()
-    if not itemContentIsNew() then return
-    try
-        renderDetailContent()
-    catch error
-        print "[Details] render failed: "; error.number; " "; error.message
-        m.detailErrorDialog = CreateObject("roSGNode", "Dialog")
-        m.detailErrorDialog.title = tr("Unable to load item details. Check the server connection and try again.")
-        m.detailErrorDialog.buttons = [tr("OK")]
-        m.detailErrorDialog.observeField("buttonSelected", "onDetailErrorDismissed")
-        m.top.getScene().dialog = m.detailErrorDialog
-    end try
-    stopLoadingSpinner()
-end sub
-
-sub onDetailErrorDismissed()
-    m.detailErrorDialog.close = true
-    m.global.sceneManager.callFunc("popScene")
-end sub
 
 sub renderDetailContent()
     item = m.top.itemContent
 
     if isValid(m.extrasGrid)
         if isEpisode()
-            m.extrasGrid.seasonID = item.seasonID
             m.extrasGrid.showID = item.showID
             m.extrasGrid.episodeID = item.id
         else if isSeries()
@@ -305,50 +278,18 @@ sub renderDetailContent()
 
     if get_user_setting_bool("ui.itemdetail.showBackdrop", true) then setBackdropImage(itemData)
 
-    setFieldText("releaseYear", "")
-    setFieldText("officialRating", "")
-    setFieldText("tagline", "")
-    setFieldText("runtime", "")
-    setFieldText("endsAt", "")
-    setFieldText("seasonCount", "")
-    setFieldText("criticRating", "")
-    statusBadgeNode = m.top.findNode("statusBadge")
-    if isValid(statusBadgeNode) then statusBadgeNode.visible = false
-    upcomingBadgeNode = m.top.findNode("upcomingBadge")
-    if isValid(upcomingBadgeNode) then upcomingBadgeNode.visible = false
-
     setPosterImage(itemData)
-
-    if isEpisode()
-        populateEpisodeMetadata(itemData, item)
-    else if isSeries()
-        populateSeriesMetadata(itemData)
-    else
-        populateMovieMetadata(itemData)
-    end if
-
-    populateRatings(itemData)
-    fetchMDBListRatings(itemData)
+    fillDetailHeader(item, ["releaseYear", "officialRating", "tagline", "runtime", "endsAt", "seasonCount", "criticRating"], populateEpisodeMetadata)
     watchAnimeMarker(item, m.top.seerrOnly ? invalid : itemData)
     watchDetailIncompleteRecording(itemData)
-    populateGenres(itemData)
     populateDirectors(itemData)
     populateWriters(itemData)
     populateStudio(itemData)
     updateColumnDividers()
-    updateStatusBadge(itemData)
-    updateUpcomingBadge(itemData)
-    updateSeerrPills()
-    populateRuntime(itemData)
 
     setFieldText("title", shownTitle(toString(itemData.name), itemData))
 
     hideMediaDesc = mediaDescription.Hidden(m.top.itemType, m.top.seerrOnly)
-
-    taglineNode = m.top.findNode("tagline")
-    if isValid(taglineNode)
-        taglineNode.visible = not hideMediaDesc and isValidAndNotEmpty(taglineNode.text)
-    end if
 
     overviewNode = m.top.findNode("overview")
     overviewText = itemData.overview
@@ -833,75 +774,25 @@ sub layoutMetadataRow()
         if isValid(dot) then dot.visible = false
     end for
 
-    ' Read user metadata order and hidden settings
-    orderSetting = invalid
-    hiddenSetting = invalid
-    currentSession = sessionNow()
-    if isValid(currentSession) and isValid(currentSession.user) and isValid(currentSession.user.settings)
-        orderSetting = currentSession.user.settings[DETAIL_METADATA_ORDER_SETTING]
-        hiddenSetting = currentSession.user.settings[DETAIL_METADATA_HIDDEN_SETTING]
-    end if
-
-    hiddenLookup = detailMetadataLayout.HiddenLookup(hiddenSetting)
-
-    ' Hide any items whose setting is explicitly hidden
-    if isValid(hiddenLookup["year"])
-        node = m.top.findNode("releaseYear")
+    facts = detailMetadataLayout.Pieces(chainLookupReturn(sessionNow(), "user.settings", invalid), {
+        year: ["releaseYear"],
+        parentalRating: ["officialRatingGroup"],
+        runtimeAndSeasons: ["seasonCount", "runtime", "endsAt"],
+        status: ["statusBadge"],
+        upcomingEpisodeDate: ["upcomingBadge"],
+        genres: ["metaGenres"],
+        seerrAvailability: ["seerrPills"]
+    })
+    for each id in facts.hidden
+        node = m.top.findNode(id)
         if isValid(node) then node.visible = false
-    end if
-    if isValid(hiddenLookup["parentalRating"])
-        if isValid(ratingGroup) then ratingGroup.visible = false
-        node = m.top.findNode("officialRating")
-        if isValid(node) then node.visible = false
-    end if
-    if isValid(hiddenLookup["runtimeAndSeasons"])
-        for each id in ["seasonCount", "runtime", "endsAt"]
-            node = m.top.findNode(id)
-            if isValid(node) then node.visible = false
-        end for
-    end if
-    statusBadgeNode = m.top.findNode("statusBadge")
-    if isValid(hiddenLookup["status"])
-        if isValid(statusBadgeNode) then statusBadgeNode.visible = false
-    end if
-    upcomingBadgeNode = m.top.findNode("upcomingBadge")
-    if isValid(hiddenLookup["upcomingEpisodeDate"])
-        if isValid(upcomingBadgeNode) then upcomingBadgeNode.visible = false
-    end if
-    if isValid(hiddenLookup["genres"])
-        node = m.top.findNode("metaGenres")
-        if isValid(node) then node.visible = false
-    end if
-    if isValid(hiddenLookup["seerrAvailability"])
-        node = m.top.findNode("seerrPills")
-        if isValid(node) then node.visible = false
-    end if
+    end for
 
-    ' Get active catalogue items in arranged order
-    arranged = detailMetadataLayout.Arrange(detailMetadataLayout.DetailMetadata(), orderSetting, hiddenSetting)
-
-    ' Build target node ids matching arranged categories
+    ' The scores follow the running time, and keep that place when Runtime & Seasons is hidden
     orderedNodeIds = []
-    for each item in arranged
-        if item.id = "year"
-            orderedNodeIds.push("releaseYear")
-        else if item.id = "parentalRating"
-            orderedNodeIds.push("officialRatingGroup")
-        else if item.id = "runtimeAndSeasons"
-            orderedNodeIds.push("seasonCount")
-            orderedNodeIds.push("runtime")
-            orderedNodeIds.push("endsAt")
-            orderedNodeIds.push("communityRatingGroup")
-            orderedNodeIds.push("criticRatingGroup")
-        else if item.id = "status"
-            orderedNodeIds.push("statusBadge")
-        else if item.id = "upcomingEpisodeDate"
-            orderedNodeIds.push("upcomingBadge")
-        else if item.id = "genres"
-            orderedNodeIds.push("metaGenres")
-        else if item.id = "seerrAvailability"
-            orderedNodeIds.push("seerrPills")
-        end if
+    for each id in facts.order
+        orderedNodeIds.push(id)
+        if id = "endsAt" then orderedNodeIds.Append(["communityRatingGroup", "criticRatingGroup"])
     end for
 
     spacing = CLASSIC_SEPARATOR_MARGIN
@@ -1121,8 +1012,14 @@ sub layoutContainer()
     if isValid(extrasGrid)
         yPos += 8
         extrasGrid.translation = [0, yPos]
-        ' The list's rows are taller when its posters grow under focus
-        yPos += extrasRowCount() * extrasGrid.itemSize[1]
+        heights = extrasGrid.rowHeights
+        defaultHeight = extrasGrid.itemSize[1]
+        spacing = extrasGrid.itemSpacing[1]
+        for i = 0 to extrasRowCount() - 1
+            height = defaultHeight
+            if i < heights.count() then height = heights[i]
+            yPos += height + spacing
+        end for
     end if
 
     if isValid(m.seerrBlock) and m.seerrBlock.visible
@@ -1163,6 +1060,42 @@ sub onExtrasRowsLoaded()
     ' A collection's own row carries on a page at a time from the first page the loader brought
     row = collectionItemsRow()
     if isValid(row) and not isValid(m.collectionPaging) then continueCollectionPages(row)
+    ' A show's season extras wait a beat, so the rows that pick the season are all in first
+    if not isSeries() then return
+    if not isValid(m.seasonExtrasTimer)
+        m.seasonExtrasTimer = CreateObject("roSGNode", "Timer")
+        m.seasonExtrasTimer.duration = 0.1
+        m.seasonExtrasTimer.observeField("fire", "seasonExtrasArrived")
+        m.top.appendChild(m.seasonExtrasTimer)
+    end if
+    m.seasonExtrasTimer.control = "start"
+end sub
+
+' Special Features add the season up next, else the show's first that isn't Specials, after the
+' show's own. The row is marked once they're in, and a show with none of its own gets the row then.
+sub seasonExtrasArrived()
+    content = m.extrasGrid.content
+    if not isValid(content) then return
+    seasons = []
+    nextUp = invalid
+    row = invalid
+    for each candidate in content.getChildren(-1, 0)
+        if candidate.Title = tr("Seasons") then seasons = candidate.getChildren(-1, 0)
+        if candidate.Title = tr("Next Episode") then nextUp = candidate.getChild(0)
+        if candidate.Title = tr("Special Features") then row = candidate
+    end for
+    extras = showThenSeasonExtras([], seasons, upNextSeasonNumber(seasons, nextUp))
+    if extras.count() = 0 or (isValid(row) and row.hasField("seasonExtrasIn")) then return
+    if not isValid(row)
+        row = content.createChild("ContentNode")
+        row.Title = tr("Special Features")
+        sizes = []
+        sizes.Append(m.extrasGrid.rowItemSize)
+        sizes.push([180, 270])
+        m.extrasGrid.rowItemSize = sizes
+    end if
+    row.addFields({ seasonExtrasIn: true })
+    row.appendChildren(extras)
 end sub
 
 sub onCollectionNearEnd()
@@ -1743,3 +1676,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return false
 end function
 
+sub onChapterPicked()
+    playFromPosition(m.extrasGrid.chapterPicked)
+end sub
+
+sub onSeerrSeasonPicked()
+    startSeerrRequest("seerrRequest", m.extrasGrid.seerrSeasonPicked)
+end sub
