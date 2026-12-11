@@ -1,9 +1,12 @@
 import "pkg:/components/anime/animeMarkerWatch.bs"
 import "pkg:/components/details/detailButtonHost.bs"
 import "pkg:/components/details/detailCollectionHost.bs"
+import "pkg:/components/details/detailExtrasTaskHost.bs"
 import "pkg:/components/details/detailMetadataHost.bs"
 import "pkg:/components/details/detailPopulationHost.bs"
 import "pkg:/components/details/detailScreenHost.bs"
+import "pkg:/components/details/detailSeasonExtrasHost.bs"
+import "pkg:/components/details/detailTechRowHost.bs"
 import "pkg:/components/details/detailTrackHost.bs"
 import "pkg:/components/itemMenu/itemMenuDetailHost.bs"
 import "pkg:/components/personCreditsHost.bs"
@@ -18,10 +21,10 @@ import "pkg:/source/utils/detailCompatibility.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
 import "pkg:/source/utils/fileFacts.bs"
 import "pkg:/source/utils/fontApply.bs"
-import "pkg:/source/utils/homeCards.bs"
 import "pkg:/source/utils/mediaBadges.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
+import "pkg:/source/utils/nouveauLayout.bs"
 import "pkg:/source/utils/remoteSubtitles.bs"
 import "pkg:/source/utils/seerrButtons.bs"
 import "pkg:/source/utils/seerrDetailHost.bs"
@@ -42,20 +45,13 @@ import "pkg:/source/enums/VideoType.bs"
 import "pkg:/source/enums/ViewLoadStatus.bs"
 import "pkg:/source/utils/themeApply.bs"
 
-' Spacing and colours for the two rows of facts under the title, taken from
-' the other clients
-const TECH_GAP = 9
-const TECH_CHIP_PAD_H = 12
-const TECH_CHIP_PAD_V = 4
-const TECH_CHIP_BORDER = "#FFFFFF4D"
-const TECH_CHIP_INK = "#FFFFFFCC"
+' Gaps between the rows of the hero
 const HERO_GAP = 9
 const HERO_TAGLINE_GAP = 20
 const HERO_OVERVIEW_GAP = 12
 const HERO_ACTIONS_GAP = 35
 const HERO_ACTIONS_TIGHT_GAP = 17
 const HERO_TABS_GAP = 23
-const TAB_CONTENT_GAP = 12
 ' The hero runs the full content width on its own, and gives up half of it when
 ' a next episode card sits alongside
 const CONTENT_WIDTH = 1728
@@ -64,6 +60,7 @@ const HERO_WIDTH_WITH_UP_NEXT = 960
 ' Kept clear of the artwork on the right
 const OVERVIEW_WIDTH = 1100
 const UP_NEXT_WIDTH = 594
+const UP_NEXT_HEIGHT = 174
 const UP_NEXT_TOP_GAP = 14
 ' The hero's small copy. Bigger than the other clients ask for, because the Roku
 ' system font draws smaller than a browser does at the same size.
@@ -119,13 +116,6 @@ sub init()
 
     m.trackData = {}
     m.currentCodec = ""
-    m.versionSelector = m.top.findNode("versionSelector")
-    m.audioSelector = m.top.findNode("audioSelector")
-    m.subtitleSelector = m.top.findNode("subtitleSelector")
-    m.subtitleDownloadDialog = m.top.findNode("subtitleDownloadDialog")
-
-    m.favoriteTask = m.top.findNode("favoriteTask")
-    m.playstateTask = m.top.findNode("playstateTask")
 
     m.posterImage = m.top.findNode("posterImage")
     m.playedIndicator = m.top.findNode("playedIndicator")
@@ -153,7 +143,6 @@ sub init()
 
     m.buttonRow = m.top.findNode("buttonRow")
     m.buttonRowContainer = m.top.findNode("buttonRowContainer")
-    m.overflowMenu = m.top.findNode("overflowMenu")
     m.overflowMenu.observeField("chosenAction", "onOverflowAction")
     m.overflowMenu.observeField("closed", "onOverflowClosed")
     m.overflowActions = []
@@ -179,8 +168,6 @@ sub init()
     m.subtitleDownloadDialog.observeField("downloadedIndex", "onSubtitleDownloaded")
     m.versionSelector.observeField("videoStreamId", "onVersionSelected")
     m.versionSelector.observeField("visible", "onVersionSelectorVisibleChanged")
-
-    m.themeMusicPlayer = m.top.findNode("themeMusicPlayer")
 
     m.titleNode.visible = true
 
@@ -214,14 +201,7 @@ sub init()
     m.musicList = invalid
     m.collectionRows = m.top.findNode("collectionRows")
     m.collectionRows.observeField("rowItemSelected", "onCollectionRowSelected")
-    ' With Card Focus Expansion on, posters grow under focus and ring themselves. The collection rows
-    ' only hold posters, while the tab grid also shows reviews, which keep its ring.
-    if get_user_setting_bool("ui.cardFocusExpansion", true)
-        m.tabGrid.addFields({ growsPosters: true })
-        m.collectionRows.addFields({ growsPosters: true })
-        m.collectionRows.drawFocusFeedback = false
-        m.collectionRows.itemSize = [m.collectionRows.itemSize[0], m.collectionRows.itemSize[1] + homeCards.GrowRoom(m.collectionRows.rowItemSize[0][1])]
-    end if
+    m.collectionRows.itemSize = [m.collectionRows.itemSize[0], rowLabelBand(m.collectionRows) + m.collectionRows.rowItemSize[0][1]]
     m.activeGrid = m.tabGrid
     m.studioData = []
     m.chapterData = []
@@ -258,6 +238,7 @@ sub init()
 
     sizeHeroFonts()
     themeApply.ApplyToItem(m.top)
+    raiseOverlays()
 end sub
 
 ' The other clients set every size in this block explicitly, so the system
@@ -333,6 +314,8 @@ sub buildTabsFromContent(content as object)
     m.sectionTabs = []
     m.upNextItem = invalid
     m.collectionSection = -1
+    m.seriesSeasons = []
+    m.showExtras = []
     collectionRows = []
     sizes = m.extrasGrid.rowItemSize
 
@@ -386,11 +369,16 @@ sub buildTabsFromContent(content as object)
             continue for
         else if isStringEqual(rowTitle, tr("Seasons"))
             rank = TAB_RANK_SEASONS
+            m.seriesSeasons = items
         else if isStringEqual(rowTitle, tr("Special Features"))
             label = tr("Extras")
             rank = TAB_RANK_EXTRAS
+            m.showExtras = items
+            sz = extrasTabCardSize()
         end if
         pushSection(items, sz, label, "section", rank)
+        ' A show lists its whole run next to its seasons, fetched the first time the tab opens
+        if rank = TAB_RANK_SEASONS and isSeries() and not m.top.seerrOnly then m.sectionTabs.push({ label: tr("Episodes"), kind: "episodes", index: -1, rank: TAB_RANK_EPISODES })
     end for
     pushCollectionsTab(collectionRows)
 
@@ -412,6 +400,7 @@ sub buildTabsFromContent(content as object)
     if isCollection() and detailSectionLayout.Shows("playlistOrder") and collectionQueue().count() > 0
         m.sectionTabs.push({ label: tr("Playlist"), kind: "collectionPlaylist", index: -1, rank: TAB_RANK_PLAYLIST })
     end if
+    if isSeries() then showSeriesExtras()
 
     ' The tabs run in a fixed order, whatever order the loader handed its rows over in. The sort
     ' is stable, so tabs of one rank keep theirs.
@@ -583,8 +572,7 @@ end function
 
 sub showUpNextCard()
     if not isValid(m.upNextItem)
-        m.upNextCard.visible = false
-        centerButtonRow()
+        setUpNextCardShown(false)
         return
     end if
 
@@ -615,10 +603,7 @@ sub showUpNextCard()
     m.upNextCard.thumbUrl = upNextThumbUrl(ep)
     m.upNextCard.progress = chainLookupReturn(ep, "json.UserData.PlayedPercentage", 0)
     m.upNextCard.posterLabels = ep.LookupCI("posterLabels") ?? []
-    m.upNextCard.visible = true
-
-    ' The row has less room beside the card, so it lays itself out again
-    centerButtonRow()
+    setUpNextCardShown(true)
 end sub
 
 
@@ -660,6 +645,7 @@ end sub
 ' The main loop opens whatever lands here. Clearing it right away keeps a later favorite or
 ' watched change to the card from opening it again
 sub openSelectedItem(item as object)
+    if requestsSeerrSeason(item) then return
     if picksItemOnScreen(item)
         playItemOnScreen()
         return
@@ -825,23 +811,94 @@ end sub
 
 sub buildSeasonTabs()
     m.sectionTabs = []
+    m.sectionItems = []
+    m.sectionSize = []
     m.sectionTabs.push({ label: tr("Episodes"), kind: "episodes", index: -1 })
+    loadSeasonParts()
+    people = splitCastAndCrewLimited(m.seasonParts.people)
+    if people.cast.count() > 0 then pushSection(people.cast, [160, 265], tr("Cast"), "cast", TAB_RANK_CAST)
+    if people.crew.count() > 0 then pushSection(people.crew, [160, 265], tr("Crew"), "cast", TAB_RANK_CREW)
+    extras = seasonExtras(chainLookupReturn(m.top.itemContent, "json", invalid))
+    if extras.count() > 0 then pushSection(extras, extrasTabCardSize(), tr("Extras"), "section", TAB_RANK_EXTRAS)
     if hasDetailsInfo()
         m.sectionTabs.push({ label: tr("Details"), kind: "details", index: -1 })
     end if
+    if m.seasonParts.similar.count() > 0 then pushSection(m.seasonParts.similar, [180, 305], tr("More Like This"), "section", TAB_RANK_OTHER)
     buildTabBar()
 end sub
+
+' A season's cast and the titles like its show, asked for the first time the tabs are built. Its
+' extras come through the season extras host.
+sub loadSeasonParts()
+    if isValid(m.seasonParts) then return
+    m.seasonParts = { people: [], similar: [] }
+    m.seasonPartsTask = startExtrasTask(m.top.itemContent.json, "season", "onSeasonPartsLoaded", { skips: ["extras"] })
+end sub
+
+sub onSeasonPartsLoaded(event as object)
+    content = event.getData()
+    if not isValid(content) then return
+    for each part in content.getChildren(-1, 0)
+        if part.title = "people" then m.seasonParts.people = part.getChildren(-1, 0)
+        if part.title = "similar" then m.seasonParts.similar = part.getChildren(-1, 0)
+    end for
+    if m.seasonParts.people.count() + m.seasonParts.similar.count() > 0 then buildSeasonTabs()
+end sub
+
+sub seasonExtrasArrived()
+    if not isSeries()
+        buildSeasonTabs()
+        return
+    end if
+    showSeriesExtras()
+    buildTabBar()
+    ' The bar keeps a viewer already on Extras there, so the grid takes in the season's too
+    selected = m.tabBar.selectedIndex
+    if selected >= 0 and selected < m.sectionTabs.count() and m.sectionTabs[selected].label = tr("Extras") then onTabSelected()
+end sub
+
+' A show's Extras tab lists its own extras, then those of the season up next, else its first that
+' isn't Specials. Tabs past Extras keep their place when the season's land after the bar is up.
+sub showSeriesExtras()
+    extras = showThenSeasonExtras(m.showExtras, m.seriesSeasons, upNextSeasonNumber(m.seriesSeasons, m.upNextItem))
+    for each tabDef in m.sectionTabs
+        if tabDef.label = tr("Extras")
+            m.sectionItems[tabDef.index] = extras
+            return
+        end if
+    end for
+    if extras.count() = 0 then return
+
+    m.sectionItems.push(extras)
+    m.sectionSize.push(extrasTabCardSize())
+    at = m.sectionTabs.count()
+    for i = 0 to m.sectionTabs.count() - 1
+        if (m.sectionTabs[i].rank ?? TAB_RANK_OTHER) > TAB_RANK_EXTRAS
+            at = i
+            exit for
+        end if
+    end for
+    m.sectionTabs = tmdbReviews.InsertAt(m.sectionTabs, at, { label: tr("Extras"), kind: "section", index: m.sectionItems.count() - 1, rank: TAB_RANK_EXTRAS })
+end sub
+
+' The grid cuts a card off at its cell, so an extra's cell reaches down past its title and kind
+function extrasTabCardSize() as object
+    return [180, 349]
+end function
 
 ' An episode rings itself in its season, and the list opens on it
 sub populateEpisodeRowGrid()
     if not isValid(m.seasonEpisodes) then return
     currentId = ""
     if isEpisode() and isValid(m.top.itemContent) then currentId = m.top.itemContent.id
+    ' A show's run opens on its up next episode without ringing it
+    jumpId = currentId
+    if jumpId = "" and isValid(m.upNextItem) then jumpId = chainLookupReturn(m.upNextItem, "json.Id", "")
     currentIndex = 0
     holder = invalid
     for i = 0 to m.seasonEpisodes.count() - 1
         ep = m.seasonEpisodes[i]
-        if currentId <> "" and isStringEqual(chainLookupReturn(ep, "json.Id", ""), currentId) then currentIndex = i
+        if jumpId <> "" and isStringEqual(chainLookupReturn(ep, "json.Id", ""), jumpId) then currentIndex = i
         if not isValid(holder) then holder = ep.getParent()
     end for
 
@@ -850,11 +907,21 @@ sub populateEpisodeRowGrid()
     if not (isValid(holder) and holder.isSameNode(m.episodeRowGrid.content))
         if isValid(holder) and isValid(m.extrasGrid.content) then m.extrasGrid.content.removeChild(holder)
         gridContent = CreateObject("roSGNode", "ContentNode")
-        gridContent.addFields({ modernRows: true, currentId: currentId })
+        gridContent.addFields({ modernRows: true, currentId: currentId, seriesRun: isSeries() })
         gridContent.appendChildren(m.seasonEpisodes)
         m.episodeRowGrid.content = gridContent
     end if
     m.episodeRowGrid.jumpToItem = currentIndex
+end sub
+
+sub loadSeriesRun()
+    if isValid(m.seriesRunTask) then return
+    m.seriesRunTask = startSeriesEpisodesTask(m.top.id, chainLookupReturn(m.top.itemContent, "json", invalid), "onSeriesRunLoaded")
+end sub
+
+sub onSeriesRunLoaded(event as object)
+    m.seasonEpisodes = event.getData()
+    if m.episodeRowGrid.visible then populateEpisodeRowGrid()
 end sub
 
 sub onEpisodeRowSelected()
@@ -927,7 +994,7 @@ sub populateTrackGrid()
             tmp.artists = item.artists
         end if
         if isValidAndNotEmpty(albumName) then tmp.album = albumName
-        tmp.IndexNumber = item.LookupCI("trackNumber")
+        tmp.trackNumber = item.LookupCI("trackNumber")
         content.appendChild(tmp)
     end for
     m.trackGrid.content = content
@@ -1067,18 +1134,27 @@ sub onFileInfoFocusMoved()
 end sub
 
 sub buildTabBar()
+    ' A rebuild keeps the viewer on a tab they moved to while it's still there. The first tab is
+    ' only ever the default, so that one goes to whatever leads now. The pick goes in before the
+    ' tabs so the bar lights the right one.
+    keptLabel = ""
+    kept = m.tabBar.selectedIndex
+    oldTabs = m.tabBar.tabs
+    if isValid(oldTabs) and kept > 0 and kept < oldTabs.count() then keptLabel = oldTabs[kept].id
+    picked = -1
     tabDefs = []
     for each t in m.sectionTabs
+        if keptLabel <> "" and t.label = keptLabel then picked = tabDefs.count()
         tabDefs.push({ id: t.label, label: t.label })
     end for
+    if picked >= 0
+        m.tabBar.focusIndex = picked
+    else if tabDefs.count() > 0 and m.tabBar.expanded
+        picked = 0
+    end if
+    m.tabBar.selectedIndex = picked
     m.tabBar.tabs = tabDefs
     m.tabsBuilt = tabDefs.count() > 0
-
-    if m.tabsBuilt and m.tabBar.expanded
-        m.tabBar.selectedIndex = 0
-    else
-        m.tabBar.selectedIndex = -1
-    end if
 
     layoutContainer()
 end sub
@@ -1107,6 +1183,7 @@ sub onTabSelected()
         m.fileInfo.visible = true
         m.activeGrid = m.fileInfo
     else if tabDef.kind = "episodes"
+        if isSeries() then loadSeriesRun()
         populateEpisodeRowGrid()
         m.episodeRowGrid.visible = true
         m.activeGrid = m.episodeRowGrid
@@ -1164,20 +1241,6 @@ sub showSectionGrid(index as integer)
 
     cols = int(1728 / (cardW + spacing))
     if cols < 1 then cols = 1
-
-    ' A growing poster rings itself, sits lower in its cell to grow without being clipped, and grows
-    ' to the right, so the gap after it widens toward the next poster as far as the columns still fit
-    posters = items.count() > 0 and not items[0].hasField("review")
-    grows = posters and m.tabGrid.hasField("growsPosters")
-    m.tabGrid.drawFocusFeedback = not grows
-    if grows
-        cardH += homeCards.GrowRoom(cardH)
-        if cols > 1
-            fits = int((1728 - cols * cardW) / (cols - 1))
-            spacing = homeCards.CornerGrowGap(cardW, spacing)
-            if spacing > fits then spacing = fits
-        end if
-    end if
 
     m.tabGrid.itemSize = [cardW, cardH]
     m.tabGrid.rowHeights = [cardH]
@@ -1298,28 +1361,8 @@ sub focusButtonsFromTabs()
 end sub
 
 ' ============================================
-' Content changed handler
+' Content
 ' ============================================
-
-sub itemContentChanged()
-    if not itemContentIsNew() then return
-    try
-        renderDetailContent()
-    catch error
-        print "[Details] render failed: "; error.number; " "; error.message
-        m.detailErrorDialog = CreateObject("roSGNode", "Dialog")
-        m.detailErrorDialog.title = tr("Unable to load item details. Check the server connection and try again.")
-        m.detailErrorDialog.buttons = [tr("OK")]
-        m.detailErrorDialog.observeField("buttonSelected", "onDetailErrorDismissed")
-        m.top.getScene().dialog = m.detailErrorDialog
-    end try
-    stopLoadingSpinner()
-end sub
-
-sub onDetailErrorDismissed()
-    m.detailErrorDialog.close = true
-    m.global.sceneManager.callFunc("popScene")
-end sub
 
 sub renderDetailContent()
     item = m.top.itemContent
@@ -1328,7 +1371,6 @@ sub renderDetailContent()
     ' content read here has not arrived yet
     if isValid(item) and isValid(m.extrasGrid)
         if isEpisode()
-            m.extrasGrid.seasonID = item.seasonID
             m.extrasGrid.showID = item.showID
             m.extrasGrid.episodeID = item.id
         else if isSeries()
@@ -1377,44 +1419,14 @@ sub renderDetailContent()
 
     setBackdropImage(itemData)
 
-    for each id in ["releaseYear", "episodeNumber", "officialRating", "seasonCount", "runtime", "endsAt", "metaGenres", "tagline", "episodeHeader"]
-        setFieldText(id, "")
-    end for
-    m.statusBadge.visible = false
-    if isValid(m.upcomingBadge) then m.upcomingBadge.visible = false
-
     setPosterImage(itemData)
-
-    if isEpisode()
-        populateEpisodeMetadata(itemData, item)
-    else if isSeries()
-        populateSeriesMetadata(itemData)
-    else if isSeason()
-        populateSeasonMetadata(itemData)
-    else if isMusic()
-        populateMusicMetadata(itemData)
-    else
-        populateMovieMetadata(itemData)
-    end if
-
-    populateRatings(itemData)
-    fetchMDBListRatings(itemData)
+    fillDetailHeader(item, ["releaseYear", "episodeNumber", "officialRating", "seasonCount", "runtime", "endsAt", "metaGenres", "tagline", "episodeHeader"], populateEpisodeMetadata, invalid, populateMusicMetadata)
     watchAnimeMarker(item, m.top.seerrOnly ? invalid : itemData)
     watchDetailIncompleteRecording(itemData)
-    populateGenres(itemData)
-    updateStatusBadge(itemData)
-    updateUpcomingBadge(itemData)
-    updateSeerrPills()
-    populateRuntime(itemData)
 
     setFieldText("title", shownTitle(toString(itemData.name), itemData))
 
     hideMediaDesc = mediaDescription.Hidden(m.top.itemType, m.top.seerrOnly)
-
-    taglineNode = m.top.findNode("tagline")
-    if isValid(taglineNode)
-        taglineNode.visible = not hideMediaDesc and isValidAndNotEmpty(taglineNode.text)
-    end if
 
     overviewNode = m.top.findNode("overview")
     overviewText = itemData.overview
@@ -1440,9 +1452,11 @@ end sub
 sub renderPersonContent(itemData as object)
     updateButtonVisibility(itemData)
 
+    avatar = chainLookupReturn(itemData, "_externalImageUrl", "")
     tag = chainLookupReturn(itemData, "ImageTags.Primary", "")
-    m.personAvatar.visible = isValidAndNotEmpty(tag)
-    if m.personAvatar.visible then m.top.findNode("personAvatarImage").uri = getImageURL(itemData.id, "Primary", { "maxHeight": 360, "quality": 90, "Tag": tag }, getServerInfoFromItem(itemData))
+    if avatar = "" and isValidAndNotEmpty(tag) then avatar = getImageURL(itemData.id, "Primary", { "maxHeight": 360, "quality": 90, "Tag": tag }, getServerInfoFromItem(itemData))
+    m.personAvatar.visible = avatar <> ""
+    if m.personAvatar.visible then m.top.findNode("personAvatarImage").uri = avatar
 
     setFieldText("title", itemData.name)
 
@@ -1457,43 +1471,38 @@ sub renderPersonContent(itemData as object)
     m.metadataRow.visible = false
     layoutContainer()
 
-    m.personFilmTask = startPersonFilmography(itemData.id, itemData, PERSON_PAGE_LIMIT, "onPersonFilmographyLoaded")
+    startPersonCredits(itemData, m.top.seerrOnly)
 end sub
 
-sub onPersonFilmographyLoaded(event as object)
-    content = event.getData()
-    if not isValid(content) then return
+' The tabs from what has arrived so far, drawn again whenever the order or grouping changes, on the tab that was open
+sub personDisplayChanged()
+    if not isValid(m.personEntries) and not isValid(m.personSeerrData) then return
 
-    m.personEntries = content.getChildren(-1, 0)
     ' The cards carry the title alone, like the other poster grids here
-    for each entry in m.personEntries
+    for each entry in m.personEntries ?? []
         entry.subTitle = ""
     end for
-    personDisplayChanged()
-end sub
 
-' The Movies and TV Shows tabs, drawn again in the order just picked on the tab that was open
-sub personDisplayChanged()
-    if not isValid(m.personEntries) then return
-
-    selected = m.tabBar.selectedIndex
-    filmography = splitFilmography(m.personEntries)
     m.sectionItems = []
     m.sectionSize = []
     m.sectionTabs = []
-    if filmography.movies.count() > 0 then pushSection(filmography.movies, [180, 305], tr("Movies"), "section", TAB_RANK_OTHER)
-    if filmography.series.count() > 0 then pushSection(filmography.series, [180, 305], tr("TV Shows"), "section", TAB_RANK_OTHER)
+    for each rail in personCreditRails(m.personEntries, m.personSeerrData, m.top.seerrOnly)
+        ' Seerr's credits come without the poster width and title the library's cards carry
+        if rail.key = "appearances" or rail.key = "crew"
+            for each entry in rail.items
+                if not entry.hasField("labelText") then entry.addField("labelText", "string", false)
+                entry.labelText = chainLookupReturn(entry, "json.Name", "")
+                entry.imageWidth = 180
+            end for
+        end if
+        pushSection(rail.items, [180, 305], rail.title, "section", TAB_RANK_OTHER)
+    end for
     buildTabBar()
-    if selected >= 0 and selected < m.sectionTabs.count() then m.tabBar.selectedIndex = selected
 end sub
 
 ' ============================================
-' Item type helper
+' Collection helpers
 ' ============================================
-
-function isPerson() as boolean
-    return LCase(m.top.itemType) = "person"
-end function
 
 function collectionMembers() as object
     return m.collectionMembers ?? []
@@ -1716,93 +1725,6 @@ sub populateMusicMetadata(itemData as object)
     end if
 end sub
 
-' The size of the file and the chips describing what is in it. Series and
-' seasons have no size of their own, theirs is the sum of their children.
-sub buildTechRow(itemData as object)
-    m.techChips.removeChildrenIndex(m.techChips.getChildCount(), 0)
-    sizeNode = m.top.findNode("techSize")
-    separator = m.top.findNode("techSeparator")
-    sizeNode.text = ""
-    separator.visible = false
-
-    if not mediaBadges.Enabled()
-        m.techRow.visible = false
-        return
-    end if
-
-    source = fileFacts.PickedSource(itemData, m.top.selectedVideoStreamId)
-
-    if isValid(source) and not isSeries() and not isSeason()
-        sizeNode.text = fileFacts.FormatSize(source.Size)
-    end if
-
-    labels = mediaBadges.Build(itemData, m.top.selectedVideoStreamId)
-    sizeNode.visible = sizeNode.text <> ""
-    m.techRow.visible = sizeNode.visible or labels.count() > 0
-    if not m.techRow.visible then return
-
-    xPos = 0
-    rowHeight = 0
-    if sizeNode.visible
-        sizeBounds = sizeNode.boundingRect()
-        rowHeight = sizeBounds.height
-        xPos = sizeBounds.width
-        if labels.count() > 0
-            separator.visible = true
-            xPos += META_DOT_MARGIN
-            separator.translation = [xPos, 0]
-            xPos += separator.boundingRect().width + META_DOT_MARGIN + TECH_GAP
-        end if
-    end if
-
-    chipHeight = layoutTechChips(labels)
-    if chipHeight > rowHeight then rowHeight = chipHeight
-    m.techRowHeight = rowHeight
-
-    if sizeNode.visible
-        sizeNode.translation = [0, (rowHeight - sizeNode.boundingRect().height) / 2]
-        if separator.visible
-            separator.translation = [separator.translation[0], (rowHeight - separator.boundingRect().height) / 2]
-        end if
-    end if
-    m.techChips.translation = [xPos, (rowHeight - chipHeight) / 2]
-end sub
-
-' Returns the height of the tallest chip so the row can centre on it
-function layoutTechChips(labels as object) as float
-    chipFont = m.top.findNode("techChipFont").font
-    xPos = 0
-    rowHeight = 0
-    for each text in labels
-        chip = CreateObject("roSGNode", "Group")
-
-        bg = CreateObject("roSGNode", "Poster")
-        bg.uri = "pkg:/images/details/outline6.9.png"
-        bg.loadDisplayMode = "scaleToFit"
-        bg.blendColor = TECH_CHIP_BORDER
-
-        label = CreateObject("roSGNode", "Label")
-        label.font = chipFont
-        label.color = TECH_CHIP_INK
-        label.text = text
-
-        chip.appendChild(bg)
-        chip.appendChild(label)
-        m.techChips.appendChild(chip)
-
-        bounds = label.boundingRect()
-        bg.width = bounds.width + TECH_CHIP_PAD_H * 2
-        bg.height = bounds.height + TECH_CHIP_PAD_V * 2
-        label.translation = [TECH_CHIP_PAD_H, TECH_CHIP_PAD_V]
-        chip.translation = [xPos, 0]
-
-        xPos += bg.width + TECH_GAP
-        if bg.height > rowHeight then rowHeight = bg.height
-    end for
-
-    return rowHeight
-end function
-
 ' ============================================
 ' Layout: metadata row (horizontal positioning)
 ' ============================================
@@ -1841,12 +1763,11 @@ sub layoutContainer()
     if isValid(m.animePills) and m.animePills.visible then placeHeroRow(m.animePills, m.animePills.rowHeight, HERO_GAP)
     if m.techRow.visible then placeHeroRow(m.techRow, m.techRowHeight, HERO_GAP)
 
+    ' The card may rise beside the ratings, but not the facts line above them, which runs wide
+    upNextHighest = m.heroY + UP_NEXT_TOP_GAP
     ratingsRow = m.top.findNode("ratingsRow")
     if ratingsRow.visible then placeHeroRow(ratingsRow, ratingsRow.boundingRect().height, HERO_GAP)
-
-    if hasUpNext
-        m.upNextCard.translation = [CONTENT_WIDTH - UP_NEXT_WIDTH, m.heroY + UP_NEXT_TOP_GAP]
-    end if
+    upNextTop = m.heroY + UP_NEXT_TOP_GAP
 
     tagline = m.top.findNode("tagline")
     if tagline.visible then placeHeroRow(tagline, tagline.boundingRect().height, HERO_TAGLINE_GAP)
@@ -1857,11 +1778,21 @@ sub layoutContainer()
     ' The technical row already pushes the hero down, so the buttons close the
     ' gap rather than letting the column run long
     buttonGap = m.techRow.visible ? HERO_ACTIONS_TIGHT_GAP : HERO_ACTIONS_GAP
+    if hasUpNext
+        ' The card rises to end a gap above the buttons. A hero too short for that moves the buttons down instead.
+        buttonTop = m.heroY + buttonGap
+        raisedTop = buttonTop - UP_NEXT_TOP_GAP - UP_NEXT_HEIGHT
+        if raisedTop < upNextTop then upNextTop = raisedTop
+        if upNextTop < upNextHighest then upNextTop = upNextHighest
+        m.upNextCard.translation = [CONTENT_WIDTH - UP_NEXT_WIDTH, upNextTop]
+        cardClear = upNextTop + UP_NEXT_HEIGHT + UP_NEXT_TOP_GAP
+        if cardClear > buttonTop then buttonGap += cardClear - buttonTop
+    end if
     placeHeroRow(m.buttonRowContainer, BUTTON_ROW_HEIGHT, buttonGap)
 
     placeHeroRow(m.tabBar, TAB_BAR_HEIGHT, HERO_TABS_GAP)
 
-    contentY = m.heroY + TAB_CONTENT_GAP
+    contentY = m.heroY + DETAIL_TITLE_GAP
     for each id in ["fileInfo", "tabGrid", "collectionRows", "castGrid", "studioGrid", "chaptersGrid", "episodeRowGrid", "trackGrid", "artistAlbumGrid", "seerrBlock", "collectionSortPill"]
         grid = m.top.findNode(id)
         if isValid(grid) then grid.translation = [0, contentY]
@@ -1953,9 +1884,39 @@ end sub
 ' The row keeps every button and scrolls sideways, unless the viewer capped how many stay on
 ' screen, in which case the rest go behind More Actions
 sub commitButtonRow()
-    foldButtonsIntoMenu(cappedButtonCount(m.buttonGroups, { maxVisible: 0, overflowAsMenu: false, countCapped: false }))
+    foldButtonsIntoMenu(cappedButtonCount(m.buttonGroups, { maxVisible: buttonsThatFit(), overflowAsMenu: false, countCapped: true }))
     if m.currentButtonIndex >= m.buttonGroups.count() then m.currentButtonIndex = 0
     centerButtonRow()
+end sub
+
+' How many buttons share the row with the widest of them opened out to its label, so moving
+' along it never pushes one past the edge. The rest go into More.
+function buttonsThatFit() as integer
+    widest = 0
+    for each button in m.buttonGroups
+        if button.labelWidth > widest then widest = button.labelWidth
+    end for
+    fit = int((buttonRowViewport() + BUTTON_ROW_GAP - widest - BUTTON_LABEL_PAD) / (BUTTON_COLLAPSED_WIDTH + BUTTON_ROW_GAP))
+    if fit < 2 then return 2
+    return fit
+end function
+
+' Beside the up next card the row keeps to the room the card leaves it
+function buttonRowViewport() as float
+    if m.upNextCard.visible then return CONTENT_WIDTH - UP_NEXT_WIDTH - (BUTTON_ROW_GAP * 2)
+    return CONTENT_WIDTH
+end function
+
+' The card changes the row's room, so a row already drawn is built again to fold into More or
+' come back out of it
+sub setUpNextCardShown(shown as boolean)
+    changed = m.upNextCard.visible <> shown
+    m.upNextCard.visible = shown
+    if changed and m.buttonGroups.count() > 0
+        rebuildButtonRow()
+    else
+        centerButtonRow()
+    end if
 end sub
 
 sub centerButtonRow()
@@ -2040,20 +2001,7 @@ sub layoutButtonRow(focusIndex as integer)
         x += width + BUTTON_ROW_GAP
     end for
 
-    ' Beside the up next card the row keeps to the room the card leaves it
-    viewport = CONTENT_WIDTH
-    if m.upNextCard.visible then viewport = CONTENT_WIDTH - UP_NEXT_WIDTH - (BUTTON_ROW_GAP * 2)
-    placeButtonRow(m.buttonRowContainer, true, focusLeft, focusRight, x - BUTTON_ROW_GAP, viewport)
-end sub
-
-sub highlightButton(index as integer)
-    detailButtons.highlightModern(index, m.buttonGroups)
-    layoutButtonRow(index)
-end sub
-
-sub unhighlightAllButtons()
-    detailButtons.unhighlightAllModern(m.buttonGroups)
-    layoutButtonRow(-1)
+    placeButtonRow(m.buttonRowContainer, true, focusLeft, focusRight, x - BUTTON_ROW_GAP, buttonRowViewport())
 end sub
 
 ' ============================================

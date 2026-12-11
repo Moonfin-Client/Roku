@@ -4,7 +4,9 @@ import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/detailSectionLayout.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/seerrFacts.bs"
+import "pkg:/source/utils/themeApply.bs"
 import "pkg:/source/utils/themeChrome.bs"
+import "pkg:/source/utils/screenPicker.bs"
 
 const ROW_HEIGHT = 400
 const SECTION_GAP = 40
@@ -33,6 +35,12 @@ sub init()
     ' reaches this component's own key handler
     m.tagsChip.observeField("buttonSelected", "onTagsChipSelected")
     m.collectionCta.text = tr("View Collection")
+    ' The banner's text takes the theme's color below, so its scrim takes the theme's background
+    themeSettings = themeChrome.UserSettings()
+    if themeChrome.IsActive(themeSettings)
+        m.top.findNode("collectionScrim").color = themeChrome.WithAlpha(themeChrome.Background(themeSettings), "B3")
+        m.collectionCta.color = themeChrome.Accent(themeSettings)
+    end if
 
     measure = CreateObject("roSGNode", "Label")
     measure.font = "font:SmallSystemFont"
@@ -51,9 +59,12 @@ sub init()
 
     m.recommendationsRow.observeFieldScoped("rowItemSelected", "onRecommendationSelected")
     m.similarRow.observeFieldScoped("rowItemSelected", "onSimilarSelected")
+    ' A tree page can make its part blocks after the screen was themed
+    themeApply.ApplyToItem(m.top, themeSettings)
 
     m.tasks = []
     m.hidden = {}
+    m.shows = {}
     m.details = invalid
     m.factsHeight = 0
     m.streamingHeight = 0
@@ -62,7 +73,8 @@ sub init()
     m.focusedStop = 0
 end sub
 
-' Nothing is fetched until a host hands over a title Seerr can be asked about
+' Nothing is fetched until a host hands over a title Seerr can be asked about. The title's own
+' details come from the host, so only the two lists are asked for here.
 sub loadTarget()
     resetBlock()
 
@@ -74,9 +86,12 @@ sub loadTarget()
     ' A piece the viewer switched off reads as one Seerr had nothing for, so every host draws and
     ' focuses the same set, and a hidden list is never asked for
     m.hidden = detailSectionLayout.HiddenIds()
+    m.shows = {}
+    for each id in m.top.parts.Split(",")
+        m.shows[id] = true
+    end for
 
-    ' The details endpoint takes no paging, and the proxy turns away a request that sends it
-    startRequest("", "onDetailsResponse", {})
+    if not m.shows.DoesExist("seerrRows") then return
     if not m.hidden.DoesExist("seerrRecommendations") then startRequest("/recommendations", "onRecommendationsResponse", { page: "1" })
     if not m.hidden.DoesExist("seerrSimilar") then startRequest("/similar", "onSimilarResponse", { page: "1" })
 end sub
@@ -119,18 +134,46 @@ sub resetBlock()
     m.focusedStop = 0
 end sub
 
-sub onDetailsResponse(event as object)
-    response = event.getData()
-    if not response.success or not isValid(response.data) then return
+sub onDetails()
+    details = m.top.details
+    if not isValid(details) or details.count() = 0 or not isValidAndNotEmpty(m.top.tmdbId) then return
+    m.details = details
+    drawDetails()
+end sub
 
-    m.details = response.data
-
-    m.tagsChip.visible = not m.hidden.DoesExist("seerrGenresTags") and hasTags(m.details)
-
+sub drawDetails()
+    m.tagsChip.visible = m.shows.DoesExist("seerrTags") and not m.hidden.DoesExist("seerrGenresTags") and hasTags(m.details)
     buildFacts()
     buildStreaming()
+    ' The facts and services are drawn after the screen was themed, so they take its colors and font here
+    themeSettings = themeChrome.UserSettings()
+    themeApply.ApplyToItem(m.factsGroup, themeSettings)
+    themeApply.ApplyToItem(m.streamingGroup, themeSettings)
     buildCollectionBanner()
     layoutBlock()
+end sub
+
+' Each part is drawn again at the new width
+sub onBlockWidth()
+    width = m.top.blockWidth
+    for each row in [m.recommendationsRow, m.similarRow]
+        row.itemSize = [width, ROW_HEIGHT]
+    end for
+    sizeBanner(width)
+    if isValid(m.details) then drawDetails()
+end sub
+
+' The banner's picture and its focus fill the width, and the link to the collection keeps to its
+' right end
+sub sizeBanner(width as float)
+    for each node in [m.collectionBackdrop, m.top.findNode("collectionScrim"), m.collectionFocus]
+        node.width = width
+    end for
+    ctaWidth = 378
+    if ctaWidth > width / 3 then ctaWidth = width / 3
+    m.collectionCta.width = ctaWidth
+    m.collectionCta.translation = [width - ctaWidth - 32, 0]
+    m.collectionText.width = width - ctaWidth - 132
 end sub
 
 ' Whether the tags dialog would have anything in it
@@ -146,7 +189,7 @@ sub buildFacts()
     m.factsGroup.removeChildrenIndex(m.factsGroup.getChildCount(), 0)
 
     facts = []
-    if not m.hidden.DoesExist("seerrStats") then facts = seerrFacts.Build(m.details, m.top.mediaType)
+    if m.shows.DoesExist("seerrFacts") and not m.hidden.DoesExist("seerrStats") then facts = seerrFacts.Build(m.details, m.top.mediaType)
     m.factsHeight = seerrFacts.DrawGrid(m.factsGroup, facts, m.top.blockWidth)
     m.factsGroup.visible = facts.count() > 0
 end sub
@@ -155,14 +198,14 @@ sub buildStreaming()
     m.streamingGroup.removeChildrenIndex(m.streamingGroup.getChildCount(), 0)
 
     providers = []
-    if not m.hidden.DoesExist("seerrStreaming") then providers = SeerrStreamingProviders(m.details, SeerrStreamingRegion())
+    if m.shows.DoesExist("streaming") and not m.hidden.DoesExist("seerrStreaming") then providers = SeerrStreamingProviders(m.details, SeerrStreamingRegion())
     m.streamingHeight = seerrFacts.DrawStreaming(m.streamingGroup, providers, m.top.blockWidth)
     m.streamingGroup.visible = providers.count() > 0
 end sub
 
 sub buildCollectionBanner()
     collection = m.details.collection
-    if not m.top.showCollection or m.hidden.DoesExist("seerrCollection") or not isValid(collection) or not isValidAndNotEmpty(collection.name)
+    if not m.top.showCollection or not m.shows.DoesExist("seerrCollection") or m.hidden.DoesExist("seerrCollection") or not isValid(collection) or not isValidAndNotEmpty(collection.name)
         m.collectionBanner.visible = false
         return
     end if
@@ -176,7 +219,6 @@ sub buildCollectionBanner()
     end if
 
     m.collectionId = collection.id
-    m.collectionName = collection.name
     m.collectionBanner.visible = true
 end sub
 
@@ -327,7 +369,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
 
-    if key = KeyCode.OK
+    if key = KeyCode.OK and m.stops.count() > 0
         target = m.stops[m.focusedStop]
         if target.isSameNode(m.collectionBanner)
             openCollection()
@@ -338,15 +380,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return false
 end function
 
+' The collection opens on its own details page, as one from the library would
 sub openCollection()
     if not isValid(m.collectionId) then return
-
-    screen = CreateObject("roSGNode", "SeerrGenreBrowseScreen")
-    screen.browseType = "collection"
-    screen.mediaType = m.top.mediaType
-    screen.genreName = m.collectionName
-    screen.genreId = m.collectionId
-    m.global.sceneManager.callFunc("pushScene", screen)
+    ShowSeerrDetails({ tmdbId: m.collectionId, mediaType: "collection" })
 end sub
 
 sub onTagsChipSelected()

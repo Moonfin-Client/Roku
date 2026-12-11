@@ -8,8 +8,9 @@ import "pkg:/source/utils/settingsSync.bs"
 
 ' A person's dates, filmography and Display options, shared by every screen that draws a person.
 '
-' Hook a screen with the Display button provides:
-'   sub personDisplayChanged(), to redraw the credits in the order and grouping just picked
+' Hook every screen that draws a person provides:
+'   sub personDisplayChanged(), to redraw the credits as each half arrives and in the order and
+'   grouping just picked
 
 ' How much of a person's filmography a detail page asks for, newest first
 const PERSON_PAGE_LIMIT = 50
@@ -113,6 +114,32 @@ function splitFilmography(entries as object) as object
     end for
 
     return filmography
+end function
+
+' A rail for each kind of credit that has any, the library's titles first and Seerr's after. entries
+' and seerrData are whatever has arrived so far, and a page that puts the crew ahead of the
+' appearances says so.
+function personCreditRails(entries as dynamic, seerrData as dynamic, seerrOnly as boolean, crewFirst = false as boolean) as object
+    lists = { movies: [], series: [], guest: [], music: [], appearances: [], crew: [] }
+    if isValid(entries) then lists.Append(splitFilmography(entries))
+    if isValid(seerrData) then lists.Append(shownSeerrCredits(seerrData, not seerrOnly))
+
+    titles = {
+        movies: tr("Movies"),
+        series: tr("Series"),
+        guest: tr("Guest Appearances"),
+        music: tr("Music Videos"),
+        appearances: SeerrCreditsTitle("appearances"),
+        crew: SeerrCreditsTitle("crew")
+    }
+    keys = ["movies", "series", "guest", "music", "appearances", "crew"]
+    if crewFirst then keys = ["movies", "series", "guest", "music", "crew", "appearances"]
+
+    rails = []
+    for each key in keys
+        if lists[key].count() > 0 then rails.push({ key: key, title: titles[key], items: lists[key] })
+    end for
+    return rails
 end function
 
 ' What Seerr knows they appeared in and worked on, leaving out a list the viewer hid. A person
@@ -257,17 +284,36 @@ function readableText(value as dynamic) as string
     return spacing.ReplaceAll(text, " ").Trim()
 end function
 
+' The titles the library has a person in and what Seerr credits them with, asked for together. A
+' person from Seerr alone has only the second.
+sub startPersonCredits(itemData as object, seerrOnly as boolean, limit = PERSON_PAGE_LIMIT as integer)
+    if not seerrOnly then m.personFilmTask = startPersonFilmography(chainLookupReturn(itemData, "Id", ""), itemData, limit, "onPersonFilmographyLoaded")
+    m.personCreditsTask = startSeerrPersonCredits(chainLookupReturn(itemData, "ProviderIds.Tmdb", ""), "onPersonSeerrCreditsLoaded")
+end sub
+
+sub onPersonFilmographyLoaded(event as object)
+    content = event.getData()
+    if not isValid(content) then return
+
+    m.personEntries = content.getChildren(-1, 0)
+    personDisplayChanged()
+end sub
+
+sub onPersonSeerrCreditsLoaded(event as object)
+    response = event.getData()
+    if not isValid(response) or not response.success or not isValid(response.data) then return
+
+    m.personSeerrData = response.data
+    personDisplayChanged()
+end sub
+
 ' The titles the library credits a person on, asked of the server the person came from
 function startPersonFilmography(personId as string, itemData as dynamic, limit as integer, handler as string) as object
     task = CreateObject("roSGNode", "LoadExtrasTask")
     task.itemId = personId
     task.isPersonMode = true
     task.personLimit = limit
-    if isValidAndNotEmpty(chainLookupReturn(itemData, "_serverUrl", ""))
-        task.serverUrl = itemData._serverUrl
-        task.serverUserId = itemData._userId ?? ""
-        task.serverAuthToken = itemData._authToken ?? ""
-    end if
+    setTaskServerFromItem(task, itemData)
     task.observeField("content", handler)
     task.control = TaskControl.RUN
     return task

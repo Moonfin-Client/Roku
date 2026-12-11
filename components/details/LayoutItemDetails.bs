@@ -1,0 +1,749 @@
+import "pkg:/source/utils/screenLayout.bs"
+import "pkg:/source/utils/themeTrees.bs"
+
+' The details page as the active theme's tree lays it out. It has Stage's parts, as blocks the tree
+' places, so the loading, the rails, the chips, the keys and the Seerr block come from there. This
+' file places each block and hands the remote to the tree's focus walk when it leaves one.
+
+' Wide actions leave room under the circles for the focused one's label
+const LAYOUT_LABEL_ROOM = 37
+
+sub init()
+    page = m.sectionsGroup.getParent()
+    under = m.top.findNode("treeUnder")
+    m.top.findNode("treeParts").removeChild(under)
+    page.insertChild(under, 0)
+    m.treeBackdrop = m.top.findNode("treeBackdrop")
+    m.treeCards = m.top.findNode("treeCards")
+    m.treeCardsUnder = m.top.findNode("treeCardsUnder")
+
+    ' Every part is placed on the page itself, so the column Stage keeps them in sits at its corner
+    m.hero.translation = [0, 0]
+    m.buttonRowContainer.reparent(m.hero, false)
+
+    ' Stage's block keeps the two lists for the Seerr rails
+    m.seerrBlock.parts = "seerrRows"
+    m.seerrPartBlocks = []
+    m.treeScreen = ""
+    readTree()
+    m.top.observeField("itemType", "readTree")
+end sub
+
+' A person draws by the theme's person tree and anything else by its details tree. The kind is set
+' just after the screen is made, so the tree is read again then.
+sub readTree()
+    screen = "details"
+    if isPerson() then screen = "person"
+    if screen = m.treeScreen then return
+    m.treeScreen = screen
+
+    m.tree = themeTrees.ScreenTree(chainLookupReturn(sessionNow(), "user.settings", {}), screen)
+    ' The switch can go off between picking this screen and drawing it, and the page still shows it all
+    if not isValid(m.tree) then m.tree = screenLayout.TreeFrom(FormatJson({ "type": "column", "children": ["actions"] }), screen)
+    m.placed = screenLayout.IndexTree(m.tree).blocks
+    m.posterColumn.visible = m.placed.DoesExist("poster")
+
+    m.treeWalk = screenLayout.NewWalk(enterTreeBlock, blockRect, screenLayout.DETAILS_SCALE)
+    for each layer in [m.treeBackdrop, m.treeCards, m.treeCardsUnder]
+        layer.removeChildrenIndex(layer.getChildCount(), 0)
+    end for
+    m.treeArt = invalid
+    m.treeScrim = invalid
+    m.treeFrames = []
+    m.railShift = {}
+    m.cardNodes = {}
+    m.blockParts = {}
+    m.blockSize = {}
+    m.railBuiltWidth = {}
+    m.sizedFor = ""
+    m.heroSizedFor = ""
+    m.buildingBlock = ""
+    m.actionsRect = { left: 0, top: 0, right: 0, bottom: 0 }
+    placeColumns()
+    if m.placed.DoesExist("backdrop") then makeTreeBackdrop()
+end sub
+
+' Stage's block and one for each of Seerr's parts. The parts are made when the page first loads
+' Seerr, since a screen starts out as a movie and only then learns it's a person, who has none.
+function seerrBlocks() as object
+    if not isPerson() and m.seerrPartBlocks.count() = 0 and GetSeerrConfig().enabled then makeSeerrParts()
+    blocks = [m.seerrBlock]
+    blocks.Append(m.seerrPartBlocks)
+    return blocks
+end function
+
+' Each of Seerr's parts is a block of its own here, drawn by a Seerr block that draws only that part
+sub makeSeerrParts()
+    for each id in ["seerrTags", "seerrCollection", "seerrFacts", "streaming"]
+        block = m.seerrBlock.getParent().createChild("SeerrDetailBlock")
+        block.visible = false
+        block.showRows = false
+        block.parts = id
+        block.observeField("hasContent", "onSeerrPartChanged")
+        m.seerrPartBlocks.push(block)
+    end for
+end sub
+
+sub onSeerrPartChanged(event as object)
+    block = event.getRoSGNode()
+    block.visible = block.hasContent
+    rebuildSections()
+end sub
+
+sub addSeerrSections()
+    for k = 0 to m.seerrPartBlocks.count() - 1
+        block = m.seerrPartBlocks[k]
+        startBlock(block.parts)
+        if block.hasContent then m.pieces.push({ zone: "seerrPart", rail: k, node: block, beside: false })
+    end for
+    startBlock("seerrRows")
+    addSeerrRails()
+end sub
+
+' The backdrop where the tree places it. Its corners are rounded by drawing over them what lies
+' behind it, the page and then each card it sits on.
+sub makeTreeBackdrop()
+    backdrop = m.placed.backdrop
+    drawn = screenLayout.MakeBackdrop(m.treeBackdrop, backdrop.options.scrim ?? "flat")
+    m.treeArt = drawn.art
+    m.treeScrim = drawn.scrim
+    if m.treeBackdropWatched <> true then m.backdrop.observeField("uri", "onTreeBackdropChanged")
+    m.treeBackdropWatched = true
+    for i = 0 to screenLayout.CardsAround(m.treeWalk.links.parents, backdrop.path)
+        frame = m.treeBackdrop.createChild("Poster")
+        frame.uri = "pkg:/images/details/cornerframe23.9.png"
+        if i > 0
+            frame.blendColor = themeChrome.Surface()
+            frame.opacity = screenLayout.CARD_OPACITY
+        end if
+        m.treeFrames.push(frame)
+    end for
+end sub
+
+sub onTreeBackdropChanged()
+    if isValid(m.treeArt) then m.treeArt.uri = m.backdrop.uri
+end sub
+
+' A placed backdrop draws where the tree puts it over the plain page color. Without one the page
+' keeps Stage's picture behind it.
+sub applyBackdropTreatment()
+    applyStageBackdrop()
+    if not isValid(m.placed) or not m.placed.DoesExist("backdrop") then return
+
+    ' Hidden by opacity, since loading a title shows the picture again and cards borrow it for art
+    m.backdrop.opacity = 0
+    m.backdropScrim.visible = false
+    m.treeArt.visible = m.backdrop.visible
+    if m.treeFrames.count() > 0 then m.treeFrames[0].blendColor = m.top.getChild(0).color
+    if not isValid(m.treeScrim) then return
+    screenLayout.Tint(m.treeScrim, themeChrome.Background())
+    if m.treeScrim.subtype() = "Rectangle" then m.treeScrim.opacity = m.backdropScrim.opacity
+end sub
+
+' ===== Widths =====
+
+' Each block's width comes from the tree alone, once the blocks with nothing to show are taken out.
+' Stage's init calls this before this init has read the tree, and this init calls it again.
+sub placeColumns()
+    if not isValid(m.tree) then return
+    m.inset = STAGE_TOP_NAV_INSET
+    if sidebarShown() then m.inset = STAGE_SIDEBAR_INSET
+    m.pageWidth = 1920 - m.inset - STAGE_RIGHT_INSET
+    m.lastShown = shownBlocks()
+    sizeBlocks(m.lastShown)
+
+    titleWidth = blockWidthOf("title")
+    m.titleNode.width = titleWidth
+    m.stageSubtitle.width = titleWidth
+    m.logoBox = [screenLayout.Lesser(STAGE_LOGO_WIDTH, titleWidth), STAGE_LOGO_HEIGHT]
+    m.ratingsRow.maxWidth = blockWidthOf("info")
+    m.tagline.width = screenLayout.Lesser(blockWidthOf("info"), STAGE_OVERVIEW_WIDTH)
+    m.overview.maxWidth = screenLayout.Lesser(blockWidthOf("overview"), STAGE_OVERVIEW_WIDTH)
+    m.trackChips.maxWidth = blockWidthOf("tracks")
+    m.factChips.maxWidth = blockWidthOf("facts")
+    for each block in m.seerrPartBlocks ?? []
+        block.blockWidth = blockWidthOf(block.parts)
+    end for
+    m.wideActions = blockWidthOf("actions") >= screenLayout.WIDE_ACTIONS
+end sub
+
+function blockWidthOf(id as string) as float
+    return m.blockWidth[id] ?? m.pageWidth
+end function
+
+' The blocks with something to show: the overview while it's visible, and each block parts were
+' added to
+function shownBlocks() as object
+    shown = {}
+    if m.overview.visible then shown.overview = true
+    ' A person's facts and Favorite are left out when they have none
+    if m.personMeta.visible then shown.info = true
+    if isPerson() and m.buttonGroups.count() > 0 then shown.actions = true
+    for each piece in m.pieces
+        if isValid(piece.block) then shown[piece.block] = true
+    end for
+    return shown
+end function
+
+' The tree without the blocks missing from shown, and each block's width in it. Those only change
+' with the blocks shown and the page's width, so they're worked out again only then.
+sub sizeBlocks(shown as object)
+    present = screenLayout.ShownBlocks(m.treeScreen, shown)
+    key = `${m.pageWidth} ${present.Keys().Join(",")}`
+    if key = m.sizedFor then return
+    m.sizedFor = key
+    m.treeRoot = screenLayout.Prune(m.tree, present)
+    m.treeWalk.links = screenLayout.IndexTree(m.treeRoot)
+    widths = screenLayout.Widths(m.treeRoot, m.pageWidth, screenLayout.DETAILS_SCALE)
+    m.blockWidth = widths.byBlock
+    m.treeBoxes = widths.byPath
+end sub
+
+' ===== Blocks =====
+
+' The title and the facts are measured here, since several parts make each. Where they go comes later.
+sub layoutHero()
+    if not isValid(m.treeRoot) then return
+    m.layingOut = true
+    placeColumns()
+    m.heroSizedFor = m.sizedFor
+    layoutMetadataRow()
+    hideEpisodeHeader()
+    m.personMeta.visible = isPerson() and m.personMeta.text <> ""
+    measureTitle(blockWidthOf("title"))
+    measureInfo(blockWidthOf("info"))
+    m.layingOut = false
+end sub
+
+sub measureTitle(width as float)
+    stack = { parts: [], y: 0, across: 0 }
+    if m.logoGroup.visible
+        ' A logo takes the whole cell, so its alignment can't move it
+        stackPart(stack, m.logoGroup, 0, m.logoImage.height, width)
+    else if m.titleNode.visible
+        stackPart(stack, m.titleNode, 0, m.titleNode.boundingRect().height, oneLineWidth(m.titleNode, width))
+    end if
+    if showsOriginalTitleLine(m.originalTitleLine, m.logoGroup.visible, width) then stackPart(stack, m.originalTitleLine, STAGE_SUBTITLE_GAP, m.originalTitleLine.boundingRect().height, oneLineWidth(m.originalTitleLine, width))
+    if m.stageSubtitle.visible then stackPart(stack, m.stageSubtitle, STAGE_SUBTITLE_GAP, m.stageSubtitle.boundingRect().height, oneLineWidth(m.stageSubtitle, width))
+    m.blockParts.title = stack.parts
+    m.blockSize.title = [stack.across, stack.y]
+end sub
+
+' The facts line, a recording's incomplete line, the file's chips, the ratings, the tagline and
+' Seerr's download, one under another
+sub measureInfo(width as float)
+    stack = { parts: [], y: 0, across: 0 }
+    if m.personMeta.visible
+        m.personMeta.width = width
+        stackPart(stack, m.personMeta, 0, m.personMeta.boundingRect().height, oneLineWidth(m.personMeta, width))
+    end if
+    if m.metaRowHeight > 0 then stackPart(stack, m.metadataRow, 0, m.metaRowHeight, m.metaRowWidth)
+    if isValid(m.incompleteLine) and m.incompleteLine.visible
+        m.incompleteLine.width = width
+        m.incompleteLine.wrap = true
+        stackPart(stack, m.incompleteLine, INCOMPLETE_LINE_GAP, m.incompleteLine.boundingRect().height, oneLineWidth(m.incompleteLine, width))
+    end if
+    if m.techRow.visible then stackPart(stack, m.techRow, STAGE_HERO_GAP, STAGE_TECH_CHIP_HEIGHT, techRowWidth())
+    if m.ratingsRow.visible
+        rect = m.ratingsRow.boundingRect()
+        stackPart(stack, m.ratingsRow, STAGE_HERO_GAP, rect.height, rect.width)
+    end if
+    if m.tagline.visible
+        fitWrappedLabel(m.tagline)
+        stackPart(stack, m.tagline, STAGE_TEXT_GAP, m.tagline.height, oneLineWidth(m.tagline, m.tagline.width))
+    end if
+    if showDownload() then stackPart(stack, m.downloadGroup, STAGE_TEXT_GAP, m.downloadHeight, STAGE_DOWNLOAD_WIDTH)
+    m.blockParts.info = stack.parts
+    m.blockSize.info = [screenLayout.Lesser(stack.across, width), stack.y]
+end sub
+
+' A part goes under the ones before it, gap below them, and the block grows as wide as it runs
+sub stackPart(stack as object, node as object, gap as integer, height as float, width as float)
+    if stack.y > 0 then stack.y += gap
+    stack.parts.push({ node: node, dy: stack.y })
+    stack.y += height
+    stack.across = screenLayout.Greater(stack.across, width)
+end sub
+
+' How wide a label's text runs on one line, up to the width it has. A label reports the width it's
+' given, so it's measured with none.
+function oneLineWidth(label as object, width as float) as float
+    label.width = 0
+    across = label.boundingRect().width
+    label.width = width
+    return screenLayout.Lesser(across, width)
+end function
+
+' The file's chips run on from the left of their row, so the row is as wide as the last one ends
+function techRowWidth() as float
+    count = m.techChips.getChildCount()
+    if count = 0 then return 0
+    chip = m.techChips.getChild(count - 1)
+    return chip.translation[0] + chip.getChild(0).width
+end function
+
+' Which blocks have anything decides how wide each cell is, so a build that changes that is built
+' again at the new widths. Rows are built as wide as their block.
+sub placeSections(itemData as object)
+    m.layingOut = true
+    for attempt = 1 to 2
+        m.railBuiltWidth = {}
+        if isPerson()
+            addPersonSections()
+        else
+            addSections(itemData)
+        end if
+        startBlock("")
+        placeColumns()
+        if attempt = 2 or not railWidthsMoved() then exit for
+    end for
+    ' The season tabs hand Left and Right back at their ends, which then leave the block
+    m.seasonBar.escapeLeft = true
+    m.seasonBar.escapeRight = true
+    m.layingOut = false
+    ' Anything else that changes the title or the facts lays them out itself, so they're only
+    ' measured again here when their cells changed
+    if m.heroSizedFor <> m.sizedFor then layoutHero()
+end sub
+
+' The biography when there's more to read, then the person's titles in the library, a rail for each
+' kind, then what Seerr credits them with
+sub addPersonSections()
+    releaseRails()
+    m.rails = []
+    m.pieces = []
+    m.seasonBar.visible = false
+
+    startBlock("overview")
+    if overviewCanScroll() then m.pieces.push({ zone: "overview", rail: -1, beside: true })
+    startBlock("filmography")
+    for each rail in m.sectionData.person
+        ' Each of Seerr's lists is a block of its own, which the theme's tree places
+        if rail.key = "appearances" or rail.key = "crew" then startBlock(rail.key)
+        addPosterRail(rail.title, rail.items)
+    end for
+end sub
+
+' A theme's tree shows a show's people and studios too
+function showsFacts() as boolean
+    return true
+end function
+
+' The parts added since the last block belong to it
+sub startBlock(id as string)
+    for each piece in m.pieces
+        if not isValid(piece.block) then piece.block = m.buildingBlock
+    end for
+    m.buildingBlock = id
+end sub
+
+' A rail is built as wide as its block ends up, which depends on the blocks shown. Sizing with this
+' block, the ones built so far and the ones shown last time is right unless a later block is new or
+' gone, and then the build runs again.
+function railViewport(_beside as boolean) as float
+    guess = shownBlocks()
+    guess.Append(m.lastShown)
+    guess[m.buildingBlock] = true
+    sizeBlocks(guess)
+    width = blockWidthOf(m.buildingBlock)
+    m.railBuiltWidth[m.buildingBlock] = width
+    return width
+end function
+
+function railWidthsMoved() as boolean
+    for each id in m.railBuiltWidth
+        if m.railBuiltWidth[id] <> blockWidthOf(id) then return true
+    end for
+    return false
+end function
+
+' ===== Placing =====
+
+sub layoutPage()
+    if not isValid(m.treeRoot) then return
+    laid = screenLayout.Arrange(m.treeRoot, m.inset, STAGE_TOP, m.pageWidth, measureTreeBlock, m.railShift, screenLayout.DETAILS_SCALE)
+    for each path in m.cardNodes
+        m.cardNodes[path].visible = false
+    end for
+    for each path in laid.cards
+        placeTreeCard(path, laid.cards[path])
+    end for
+    m.treeBackdrop.visible = false
+    for each id in laid.fills
+        fill = laid.fills[id]
+        placeTreeBackdrop(fill.rect[0], fill.rect[1], fill.rect[2], fill.rect[3])
+        clipBlock(id, fill.clip)
+    end for
+    for each id in laid.blocks
+        spot = laid.blocks[id]
+        placeTreeBlock(id, spot.x, spot.y, spot.width)
+        clipBlock(id, spot.clip)
+    end for
+    m.pageHeight = STAGE_TOP + laid.size[1] + STAGE_PAGE_TAIL
+end sub
+
+' A block's size in the width it gets, placed anywhere for now
+function measureTreeBlock(id as string, width as float) as object
+    return placeTreeBlock(id, 0, 0, width)
+end function
+
+function placeTreeBlock(id as string, x as float, y as float, width as float) as object
+    if id = "title" or id = "info"
+        for each part in m.blockParts[id] ?? []
+            part.node.translation = [x, y + part.dy]
+        end for
+        return m.blockSize[id] ?? [0, 0]
+    end if
+    if id = "overview"
+        if not m.overview.visible then return [0, 0]
+        m.overview.translation = [x, y]
+        size = [width, m.overview.boxHeight]
+        for each piece in m.pieces
+            if piece.zone = "overview" then markPiece(piece, x, y, size)
+        end for
+        return size
+    end if
+    if id = "actions" then return placeActions(x, y, width)
+    if id = "poster"
+        scale = screenLayout.FitScale(width, STAGE_POSTER_WIDTH)
+        m.posterColumn.scale = [scale, scale]
+        m.posterColumn.translation = [x, y]
+        return [STAGE_POSTER_WIDTH * scale, m.posterHeight * scale]
+    end if
+    if id = "backdrop"
+        height = screenLayout.ArtHeight(width)
+        placeTreeBackdrop(x, y, width, height)
+        return [width, height]
+    end if
+
+    ' The parts of a block that can take focus, one under another
+    used = 0
+    previous = ""
+    for each piece in m.pieces
+        if piece.block <> id then continue for
+        if previous = "seasons"
+            used += DETAIL_TITLE_GAP
+        else if previous <> ""
+            used += DETAIL_ROW_GAP
+        end if
+        height = placePiece(piece, x, y + used)
+        markPiece(piece, x, y + used, [width, height])
+        used += height
+        previous = piece.zone
+    end for
+    return [width, used]
+end function
+
+' Where a part sits, for scrolling to it and for finding what's nearest it
+sub markPiece(piece as object, x as float, y as float, size as object)
+    piece.left = x
+    piece.top = y
+    piece.right = x + size[0]
+    piece.bottom = y + size[1]
+end sub
+
+sub placeTreeBackdrop(x as float, y as float, width as float, height as float)
+    m.treeBackdrop.visible = true
+    m.treeBackdrop.translation = [x, y]
+    screenLayout.SizeLayers(m.treeBackdrop, width, height)
+end sub
+
+' A card the backdrop sits in goes under it
+sub placeTreeCard(path as string, rect as object)
+    card = m.cardNodes[path]
+    if not isValid(card)
+        layer = m.treeCards
+        if screenLayout.Holds(m.treeWalk.links, path, "backdrop") then layer = m.treeCardsUnder
+        card = screenLayout.MakeCard(layer)
+        card.blendColor = themeChrome.Surface()
+        card.opacity = screenLayout.CARD_OPACITY
+        m.cardNodes[path] = card
+    end if
+    card.translation = [rect[0], rect[1]]
+    card.width = rect[2]
+    card.height = rect[3]
+    card.visible = rect[3] > 0
+end sub
+
+sub clipBlock(id as string, clip as object)
+    for each node in blockNodes(id)
+        screenLayout.ClipToCell(node, clip, node.translation[0], node.scale[0])
+    end for
+end sub
+
+' The nodes that draw a block. The season tabs clip themselves, so they're left out.
+function blockNodes(id as string) as object
+    if id = "overview" then return [m.overview]
+    if id = "actions" then return [m.buttonRowContainer]
+    if id = "poster" then return [m.posterColumn]
+    if id = "backdrop" then return [m.treeBackdrop]
+    nodes = []
+    for each part in m.blockParts[id] ?? []
+        nodes.push(part.node)
+    end for
+    for each piece in m.pieces
+        if piece.block <> id then continue for
+        if piece.zone = "chips"
+            nodes.push(m.trackChips)
+        else if piece.zone = "facts"
+            nodes.push(m.factChips)
+        else if piece.zone = "rail"
+            nodes.push(m.rails[piece.rail].node)
+        else if piece.zone = "seerrPart"
+            nodes.push(piece.node)
+        end if
+    end for
+    return nodes
+end function
+
+' ===== Buttons =====
+
+' Play spans a narrow cell with the circles under it, or leads a line of them in a wide one
+function placeActions(x as float, y as float, width as float) as object
+    m.buttonRowContainer.translation = [x, y]
+    if m.buttonGroups.count() = 0 then return [0, 0]
+    lead = m.buttonGroups[0]
+    if lead.leading = true
+        span = leadSpan(lead)
+        if lead.spanWidth <> span then lead.spanWidth = span
+    end if
+    layoutButtonRow(0)
+    size = [width, buttonColumnHeight()]
+    if m.wideActions then size = [width, STAGE_PLAY_HEIGHT + LAYOUT_LABEL_ROOM]
+    m.actionsRect = { left: x, top: y, right: x + size[0], bottom: y + size[1] }
+    return size
+end function
+
+function leadSpan(button as object) as float
+    if m.wideActions then return screenLayout.LEAD_ROOM + button.labelWidth
+    return blockWidthOf("actions") / STAGE_PLAY_SCALE
+end function
+
+function hasLead() as boolean
+    return not m.wideActions and m.buttonGroups.count() > 0 and m.buttonGroups[0].spanWidth > 0
+end function
+
+sub layoutButtonRow(_focusIndex as integer)
+    x = 0
+    y = 0
+    for i = 0 to m.buttonGroups.count() - 1
+        button = m.buttonGroups[i]
+        if m.wideActions
+            buttonWidth = STAGE_BUTTON_SIZE
+            buttonHeight = STAGE_BUTTON_SIZE
+            if button.spanWidth > 0
+                buttonWidth = button.spanWidth * STAGE_PLAY_SCALE
+                buttonHeight = STAGE_PLAY_HEIGHT
+            end if
+            button.translation = [x, (STAGE_PLAY_HEIGHT - buttonHeight) / 2]
+            x += buttonWidth + screenLayout.BUTTON_GAP
+        else if i = 0 and button.spanWidth > 0
+            button.translation = [0, 0]
+            y = STAGE_PLAY_HEIGHT + STAGE_CIRCLE_GAP
+        else
+            button.translation = [x, y]
+            x += STAGE_BUTTON_SIZE + STAGE_CIRCLE_SPACING
+        end if
+    end for
+end sub
+
+' ===== Focus =====
+
+' The block focus is in, by the part of the page that has it
+function focusedBlock() as string
+    if m.focusZone = "buttons" then return "actions"
+    index = currentChainIndex()
+    if index < 0 then return ""
+    return m.chain[index].block ?? ""
+end function
+
+function focusedRect() as dynamic
+    if m.focusZone = "buttons" then return m.actionsRect
+    index = currentChainIndex()
+    if index < 0 then return invalid
+    return pieceRect(m.chain[index])
+end function
+
+function pieceRect(piece as object) as dynamic
+    if not isValid(piece.top) or not isValid(piece.left) then return invalid
+    return { left: piece.left, top: piece.top, right: piece.right, bottom: piece.bottom }
+end function
+
+sub holdFocus(zone as string, rail as integer, node as object)
+    m.focusZone = zone
+    m.focusRail = rail
+    m.top.lastFocus = node
+    setLastFocus(node)
+    index = pieceIndex({ zone: zone, rail: rail })
+    if index >= 0 then noteTreeFocus(m.pieces[index].block)
+end sub
+
+' A rail of blocks slides so the block focus went into shows whole
+sub noteTreeFocus(blockId as string)
+    screenLayout.Remember(m.treeWalk, blockId)
+    if screenLayout.Reveal(m.treeWalk.links, m.railShift, m.treeBoxes, blockId, screenLayout.DETAILS_SCALE) then layoutPage()
+end sub
+
+' Where a block's parts that take focus sit, for the focus walk
+function blockRect(id as string) as dynamic
+    if id = "actions"
+        if m.buttonGroups.count() = 0 then return invalid
+        return m.actionsRect
+    end if
+    covered = invalid
+    for each piece in m.pieces
+        if piece.block = id then covered = screenLayout.Union(covered, pieceRect(piece))
+    end for
+    return covered
+end function
+
+' Focus arriving in a block: its last part coming up into it, the part most nearly level coming from
+' the side, and otherwise its first
+function enterTreeBlock(id as string, from as string, origin as dynamic) as boolean
+    if id = "actions"
+        if m.buttonGroups.count() = 0 then return false
+        toActions()
+        return true
+    end if
+    stops = []
+    for i = 0 to m.pieces.count() - 1
+        if m.pieces[i].block = id then stops.push(i)
+    end for
+    if stops.count() = 0 then return false
+
+    pick = 0
+    if from = "up"
+        pick = stops.count() - 1
+    else if (from = "left" or from = "right") and isValid(origin)
+        middle = (origin.top + origin.bottom) / 2
+        nearest = -1
+        for k = 0 to stops.count() - 1
+            piece = m.pieces[stops[k]]
+            if isValid(piece.top)
+                off = Abs((piece.top + piece.bottom) / 2 - middle)
+                if nearest < 0 or off < nearest
+                    nearest = off
+                    pick = k
+                end if
+            end if
+        end for
+    end if
+    if focusChainStop(m.pieces[stops[pick]]) then return true
+    for k = 0 to stops.count() - 1
+        if k <> pick and focusChainStop(m.pieces[stops[k]]) then return true
+    end for
+    return false
+end function
+
+' Up or down to the next part of the same block, or else through the tree. False when nothing lies
+' that way.
+function treeStep(delta as integer) as boolean
+    blockId = focusedBlock()
+    if blockId = "" then return false
+    index = currentChainIndex()
+    if blockId <> "actions" and index >= 0
+        target = index + delta
+        while target >= 0 and target < m.chain.count()
+            if m.chain[target].block <> blockId then exit while
+            if focusChainStop(m.chain[target]) then return true
+            target += delta
+        end while
+    end if
+    direction = "down"
+    if delta < 0 then direction = "up"
+    return screenLayout.MoveFocus(m.treeWalk, blockId, direction, focusedRect())
+end function
+
+' Off the side of a part, focus goes on through the tree
+function pastEdge(direction as string, _fallback as string) as boolean
+    if screenLayout.MoveFocus(m.treeWalk, focusedBlock(), direction, focusedRect()) then return true
+    return leaveTree(direction)
+end function
+
+' Nothing in the tree lies that way, so Up goes to a nav along the top and Left to a sidebar
+function leaveTree(direction as string) as boolean
+    if direction = "up" then return focusTopNav()
+    if direction = "left" and FocusSidebar(m.top) and m.focusZone = "buttons" then unhighlightAllButtons()
+    return true
+end function
+
+function stopUp() as boolean
+    if treeStep(-1) then return true
+    return leaveTree("up")
+end function
+
+' The page can run on below the last part, so a press past it shows the rest a step at a time
+function moveDown() as boolean
+    if treeStep(1) then return true
+    lowest = lowestScroll()
+    if m.currentScrollY <= lowest then return true
+    target = m.currentScrollY - NOUVEAU_READ_STEP
+    if target < lowest then target = lowest
+    scrollContentTo(target)
+    return true
+end function
+
+' Play, with the page brought back to its top when Play sits on the first screen
+sub toActions()
+    if m.buttonGroups.count() = 0 then return
+    clearZoneFocus()
+    m.focusZone = "buttons"
+    m.focusRail = -1
+    focusButton(0)
+    noteTreeFocus("actions")
+    if m.actionsRect.bottom + STAGE_SCROLL_BOTTOM <= 1080
+        if m.currentScrollY <> 0 then scrollContentTo(0)
+    else
+        ensureVisible(m.actionsRect.top, m.actionsRect.bottom)
+    end if
+end sub
+
+' Play over the circles in a narrow cell, or Play and the circles in a line in a wide one
+function buttonKey(key as string) as boolean
+    index = m.currentButtonIndex
+    last = m.buttonGroups.count() - 1
+    if key = KeyCode.OK
+        handleButtonSelect()
+        return true
+    end if
+
+    if index = 0 and hasLead()
+        if key = KeyCode.DOWN
+            if last > 0 then focusButton(1) else pastEdge("down", "")
+        else if key = KeyCode.RIGHT
+            pastEdge("right", "")
+        else if key = KeyCode.UP
+            pastEdge("up", "")
+        else if key = KeyCode.LEFT
+            pastEdge("left", "")
+        else
+            return false
+        end if
+        return true
+    end if
+
+    if key = KeyCode.LEFT
+        if index > 0 and not (index = 1 and hasLead())
+            focusButton(index - 1)
+        else
+            pastEdge("left", "")
+        end if
+    else if key = KeyCode.RIGHT
+        if index < last
+            focusButton(index + 1)
+        else
+            pastEdge("right", "")
+        end if
+    else if key = KeyCode.UP
+        if hasLead()
+            focusButton(0)
+        else
+            pastEdge("up", "")
+        end if
+    else if key = KeyCode.DOWN
+        pastEdge("down", "")
+    else
+        return false
+    end if
+    return true
+end function

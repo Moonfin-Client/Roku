@@ -7720,6 +7720,14 @@
         <translation>Use Series Thumbnails</translation>
     </message>
     <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Minimalist Episode Details</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</translation>
+    </message>
+    <message>
         <source>Video Player</source>
         <translation>Video Player</translation>
     </message>
@@ -11590,6 +11598,31 @@
         <source>Keep mine</source>
         <extracomment>Button in that prompt that keeps the current layout</extracomment>
         <translation>Keep mine</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <extracomment>Switch that draws a screen by the picked theme&apos;s own layout tree instead of the style picked above it</extracomment>
+        <translation>Use the Theme&apos;s Layout</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <extracomment>Description of the switch that draws a screen by the theme&apos;s layout tree</extracomment>
+        <translation>The theme lays out this page its own way, in place of the style above</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <extracomment>A change named in the prompt shown when picking a theme that lays out the details page itself</extracomment>
+        <translation>Details Page Layout</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <extracomment>A change named in the prompt shown when picking a theme that lays out the person page itself</extracomment>
+        <translation>Person Page Layout</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <extracomment>A change named in the prompt shown when picking a theme that lays out the media bar itself</extracomment>
+        <translation>Media Bar Layout</translation>
     </message>
     <message>
         <source>Restore my previous layout</source>

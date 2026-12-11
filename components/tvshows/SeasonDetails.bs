@@ -1,6 +1,10 @@
+import "pkg:/components/details/detailExtrasTaskHost.bs"
+import "pkg:/components/details/detailSeasonExtrasHost.bs"
+import "pkg:/components/details/seriesResumeHost.bs"
 import "pkg:/components/itemMenu/itemMenuHost.bs"
 import "pkg:/components/userDataHost.bs"
 import "pkg:/source/api/Image.bs"
+import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/KeyCode.bs"
@@ -11,8 +15,11 @@ import "pkg:/source/utils/calendarEntries.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/detailActions.bs"
 import "pkg:/source/utils/detailButtons.bs"
+import "pkg:/source/utils/detailMetadataLayout.bs"
+import "pkg:/source/utils/detailSectionLayout.bs"
 import "pkg:/source/utils/detailsBackdropCycle.bs"
 import "pkg:/source/utils/kidsMode.bs"
+import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/seerrButtons.bs"
 import "pkg:/source/utils/seerrDetailHost.bs"
@@ -27,6 +34,11 @@ const SEASON_SCROLL_PAD = 40
 const SEASON_EPISODES_HEADER_Y = 650
 const SEASON_EPISODES_Y = 690
 const SEASON_EPISODES_SCROLL = 460
+' One episode row and the gap under it, the most rows the list shows, and where the extras row lands
+' on screen once scrolled to
+const SEASON_EPISODE_PITCH = 190
+const SEASON_EPISODE_ROWS = 4
+const SEASON_EXTRAS_TOP = 560
 
 sub init()
     observeUserData()
@@ -40,6 +52,8 @@ sub init()
     m.seriesName = m.top.findNode("seriesName")
     m.seasonTitle = m.top.findNode("seasonTitle")
     m.seasonMeta = m.top.findNode("seasonMeta")
+    m.seasonTagline = m.top.findNode("seasonTagline")
+    m.seasonOverview = m.top.findNode("seasonOverview")
     m.buttonRow = m.top.findNode("buttonRow")
     m.buttonRowExtra = m.top.findNode("buttonRowExtra")
     m.buttonRowContainer = m.top.findNode("buttonRowContainer")
@@ -62,8 +76,10 @@ sub init()
 
     m.episodeList.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
 
-    m.tvExtrasTask = createObject("roSGNode", "TVExtrasTask")
-    m.tvExtrasTask.observeField("results", "onExtrasDataLoaded")
+    m.extrasRow = m.top.findNode("extrasRow")
+    m.extrasRow.visible = false
+    m.extrasRow.observeField("selectedItem", "onExtraPicked")
+    m.extrasY = 0
 
     m.playstateTask = createObject("roSGNode", "PlaystateTask")
     m.playstateTask.observeField("state", "onPlaystateTaskStateChange")
@@ -125,6 +141,7 @@ sub onEpisodeObjectsChanged()
 
     totalCount = objects.Items.count()
     m.episodeCount.text = stri(totalCount).trim()
+    placeExtrasRow()
 
     updateSeason()
 end sub
@@ -160,26 +177,21 @@ sub updateSeason()
 
     m.seasonTitle.text = isValid(json.name) ? json.name : ""
 
-    metaParts = []
-    if isChainValid(json, "RecursiveItemCount")
-        count = json.RecursiveItemCount
-        metaParts.push(count = 1 ? "1 Episode" : `${stri(count).trim()} Episodes`)
-    end if
-    dateText = calendarEntries.DetailDate(json)
-    if dateText <> "" then metaParts.push(dateText)
-    officialRating = json.LookupCI("OfficialRating")
-    if isValidAndNotEmpty(officialRating)
-        metaParts.push(officialRating)
-    end if
-    m.seasonMeta.text = metaParts.join(" · ")
+    m.seasonMeta.text = seasonFacts(json).join(" · ")
+    m.seasonTagline.text = taglineText(json)
+    m.seasonTagline.visible = m.seasonTagline.text <> ""
+
+    overview = json.LookupCI("Overview") ?? ""
+    if overview <> "" then overview = stripHtmlTags(overview)
+    m.seasonOverview.text = overview
+    m.seasonOverview.visible = overview <> "" and not mediaDescription.Hidden("Season")
+    m.seasonOverview.translation = [0, m.seasonTagline.visible ? 152 : 120]
 
     ' A refresh after a toggle or a play keeps focus where it was
     firstLoad = m.loadStatus <> ViewLoadStatus.LOADED
     if firstLoad then buildButtons() else rebuildButtonsKeepingFocus()
     loadSeerrBlock(json)
-
-    m.tvExtrasTask.seasonID = json.Id
-    m.tvExtrasTask.control = TaskControl.RUN
+    loadSeasonParts(json)
 
     stopLoadingSpinner()
     m.loadStatus = ViewLoadStatus.LOADED
@@ -187,8 +199,122 @@ sub updateSeason()
     if firstLoad then focusButton(0)
 end sub
 
-sub onExtrasDataLoaded()
-    m.top.extrasObjects = m.tvExtrasTask.results
+' The season's facts in the viewer's order: the date, the rating, the episodes with their running
+' time and when the unwatched ones would end, the genres, then the scores
+function seasonFacts(json as object) as object
+    settings = chainLookupReturn(m.global.session, "user.settings", {})
+    facts = detailMetadataLayout.Pieces(settings, { year: ["year"], parentalRating: ["parentalRating"], runtimeAndSeasons: ["runtimeAndSeasons"], genres: ["genres"] })
+    parts = []
+    for each id in facts.order
+        if isValid(facts.hidden[id])
+            continue for
+        else if id = "year"
+            parts.push(calendarEntries.DetailDate(json))
+        else if id = "parentalRating"
+            parts.push(toString(json.LookupCI("OfficialRating")))
+        else if id = "runtimeAndSeasons"
+            parts.Append(seasonRunParts(json))
+        else if id = "genres" and isValidAndNotEmpty(json.Genres)
+            genres = []
+            for each genre in json.Genres
+                if genres.count() < 3 then genres.push(genre)
+            end for
+            parts.push(genres.join(", "))
+        end if
+    end for
+
+    if toBoolean(settings["ui.itemdetail.showRatings"] ?? true)
+        community = json.LookupCI("CommunityRating")
+        if isValid(community) and community > 0 and moonfinPlugin.IsRatingSourceEnabled("stars") then parts.push("★ " + str(Int(community * 10) / 10).trim())
+        critic = json.LookupCI("CriticRating")
+        if isValid(critic) and critic > 0 then parts.push(critic.toStr() + "%")
+    end if
+
+    shown = []
+    for each part in parts
+        if part <> "" then shown.push(part)
+    end for
+    return shown
+end function
+
+' The episode count, then the running time of every episode and when the unwatched ones would end
+function seasonRunParts(json as object) as object
+    parts = []
+    if isChainValid(json, "RecursiveItemCount")
+        count = json.RecursiveItemCount
+        parts.push(count = 1 ? "1 Episode" : `${stri(count).trim()} Episodes`)
+    end if
+
+    total = 0#
+    unwatched = 0#
+    for each episode in chainLookupReturn(m.top.objects, "Items", [])
+        ticks = chainLookupReturn(episode, "json.RunTimeTicks", 0) + 0#
+        total += ticks
+        if chainLookupReturn(episode, "json.UserData.Played", false) <> true
+            remaining = ticks - chainLookupReturn(episode, "json.UserData.PlaybackPositionTicks", 0)
+            if remaining > 0 then unwatched += remaining
+        end if
+    end for
+    if total = 0 then return parts
+    if unwatched = 0 then unwatched = total
+    parts.push(getFormattedRuntime(total))
+    parts.push(tr("Ends at %1").Replace("%1", getEndTimeFromTicks(unwatched)))
+    return parts
+end function
+
+' The season's cast and its show's similar titles, asked for once, and its own extras, which the
+' season extras host asks for only when the season says it has some
+sub loadSeasonParts(json as object)
+    if isValid(m.partsTask) then return
+    m.seasonPeople = []
+    m.seasonSimilar = []
+    m.partsTask = startExtrasTask(json, "season", "onSeasonPartsLoaded", { skips: ["extras"] })
+    seasonExtras(json)
+end sub
+
+sub onSeasonPartsLoaded(event as object)
+    content = event.getData()
+    if not isValid(content) then return
+    for each part in content.getChildren(-1, 0)
+        if part.title = "people" then m.seasonPeople = part.getChildren(-1, 0)
+        if part.title = "similar" then m.seasonSimilar = part.getChildren(-1, 0)
+    end for
+    showSeasonRows()
+end sub
+
+sub seasonExtrasArrived()
+    showSeasonRows()
+end sub
+
+' The cast, the extras and More Like This, under the episodes
+sub showSeasonRows()
+    extras = seasonExtras(m.top.seasonData.json)
+    m.extrasRow.callFunc("showParts", { people: m.seasonPeople ?? [], extras: extras, similar: m.seasonSimilar ?? [] })
+    m.extrasRow.visible = isValid(m.extrasRow.content) and m.extrasRow.content.getChildCount() > 0
+    placeExtrasRow()
+end sub
+
+' The extras sit under as many episode rows as the list shows
+sub placeExtrasRow()
+    rows = 0
+    if isValid(m.episodeList.content) then rows = m.episodeList.content.getChildCount()
+    if rows > SEASON_EPISODE_ROWS then rows = SEASON_EPISODE_ROWS
+    m.extrasY = m.episodeList.translation[1] + rows * SEASON_EPISODE_PITCH + 30
+    m.extrasRow.translation = [96, m.extrasY]
+end sub
+
+sub focusExtras()
+    m.extrasRow.setFocus(true)
+    m.top.lastFocus = m.extrasRow
+    setLastFocus(m.extrasRow)
+    scroll = m.extrasY - SEASON_EXTRAS_TOP
+    if scroll < m.episodesScroll then scroll = m.episodesScroll
+    scrollContentTo(-scroll)
+end sub
+
+sub onExtraPicked()
+    picked = m.extrasRow.selectedItem
+    if isValid(picked) then m.top.selectedItem = picked
 end sub
 
 ' ============================================
@@ -277,6 +403,7 @@ sub buildButtons()
     m.episodeListHeader.translation = [96, SEASON_EPISODES_HEADER_Y + shift]
     m.episodeList.translation = [96, SEASON_EPISODES_Y + shift]
     m.episodesScroll = SEASON_EPISODES_SCROLL + shift
+    placeExtrasRow()
     m.rowOffset = 0
     placeButtonRows()
 end sub
@@ -292,9 +419,19 @@ sub rebuildButtonsKeepingFocus()
         if button.isInFocusChain() then hadFocus = true
     end for
     index = m.currentButtonIndex
+    current = m.buttonGroups[index]
     buildButtons()
+    if isValid(current)
+        kept = detailButtons.keptIndex(m.buttonGroups, m.overflowActions, current.id, current.buttonAction)
+        if kept >= 0 then index = kept
+    end if
     if index > m.buttonGroups.count() - 1 then index = m.buttonGroups.count() - 1
     if hadFocus and index >= 0 then focusButton(index)
+end sub
+
+sub showResumeAnswer(hasResume as boolean)
+    m.top.displayResumeButton = hasResume
+    if m.loadStatus = ViewLoadStatus.LOADED then rebuildButtonsKeepingFocus()
 end sub
 
 sub addButton(config as object, row as object)
@@ -604,6 +741,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
             end if
             return false
 
+        else if key = KeyCode.DOWN
+            ' Down past the last episode, which the list hands back, goes on to the extras
+            if not m.extrasRow.visible then return false
+            focusExtras()
+            return true
+
         else if key = KeyCode.OK
             focusedItem = getFocusedItem()
             if isValid(focusedItem)
@@ -623,8 +766,16 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
     end if
 
+    if m.extrasRow.isInFocusChain() and key = KeyCode.UP
+        m.episodeList.setFocus(true)
+        m.top.lastFocus = m.episodeList
+        setLastFocus(m.episodeList)
+        scrollContentTo(-m.episodesScroll)
+        return true
+    end if
+
     if key = KeyCode.BACK
-        if isEpisodeListFocused
+        if isEpisodeListFocused or m.extrasRow.isInFocusChain()
             if m.buttonGroups.count() > 0 then focusButton(m.currentButtonIndex)
             scrollContentTo(0)
             return true

@@ -27,6 +27,7 @@ import "pkg:/source/utils/parentalControls.bs"
 import "pkg:/source/utils/parentalFilter.bs"
 import "pkg:/source/utils/pinLockout.bs"
 import "pkg:/source/utils/remoteSubtitles.bs"
+import "pkg:/source/utils/screenLayout.bs"
 import "pkg:/source/utils/seasonalRow.bs"
 import "pkg:/source/utils/seerrSliders.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
@@ -35,6 +36,7 @@ import "pkg:/source/utils/settingsSync.bs"
 import "pkg:/source/utils/signInPin.bs"
 import "pkg:/source/utils/themeApply.bs"
 import "pkg:/source/utils/themeRegistry.bs"
+import "pkg:/source/utils/themeTrees.bs"
 import "pkg:/source/utils/tvKeyboard.bs"
 import "pkg:/source/utils/userConfigSync.bs"
 
@@ -370,6 +372,7 @@ function previewSceneTable() as object
         "ui.mediaBar.ratings.showRatingNames": "home",
         "ui.mediaBar.ratings.showRatingBadges": "home",
         "ui.itemdetail.style": "details",
+        "ui.theme.screenLayouts": "details",
         "ui.itemdetail.hideMediaDescriptionMovie": "details",
         "ui.itemdetail.hideMediaDescriptionShow": "details",
         "ui.itemdetail.hideMediaDescriptionSeason": "details",
@@ -1059,12 +1062,23 @@ end sub
 ' A theme with its own layout asks before it changes the layout here
 sub offerThemeLayout(theme as object)
     changes = settingsSync.LayoutChanges(theme.layout, m.global.session.user.settings, GetConfigTree())
-    if changes.Count() = 0 then return
-
     labels = []
     for each change in changes
         labels.push(tr(change.label))
     end for
+    ' The theme's own screen layouts are offered until they're taken, and the answer stays here
+    if not get_user_setting_bool(screenLayout.SWITCH_SETTING, false)
+        screens = []
+        for each screen in screenLayout.ScreenNames()
+            if screenLayout.TreeJson(theme.screens, screen) <> "" then screens.push(tr(screenLayout.CatalogOf(screen).label))
+        end for
+        if screens.Count() > 0
+            changes.push({ key: screenLayout.SWITCH_SETTING, value: "true", label: "" })
+            labels.Append(screens)
+        end if
+    end if
+    if changes.Count() = 0 then return
+
     m.themeLayoutChanges = changes
     message = Substitute(tr("Use its layout on this device too? It changes: ^0."), labels.Join(", "))
     m.global.sceneManager.callFunc("optionDialog", "themeLayout", Substitute(tr("^0 has its own layout"), theme.displayName), [message], [tr("Use its layout"), tr("Keep mine")], {})
@@ -1777,7 +1791,7 @@ end sub
 ' Switches for the parts of the Details screen, limited to what the chosen style draws. The hidden
 ' list is shared, so a section switched off under one style stays off after switching to another
 function detailSectionRows() as object
-    style = normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))
+    style = themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")))
     offered = detailSectionLayout.Offered(style, GetSeerrConfig().enabled)
 
     rows = [{ title: "Only the sections the current Details screen style can show are listed. Hiding one hides it in every style that has it.", type: SettingType.NOTE }]
@@ -2669,8 +2683,8 @@ function reorderSettingsForFlutter(configTree as object) as object
         { title: "STUDIOS", settings: takeSettings(configTree, ["ui.home.displayStudiosRows"]) }
     ]
 
-    detailsDisplay = takeSettings(configTree, ["ui.itemdetail.style", "ui.itemdetail.showBackdrop", "ui.itemdetail.backdropShuffle", "ui.itemdetail.backdropIntervalMs", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible", "ui.itemdetail.personalRatingStyle", "ui.itemdetail.personalRatingIntervals"])
-    detailsContent = takeSettings(configTree, ["ui.itemdetail.metadataLayout", "ui.itemdetail.sections", "ui.itemdetail.expandedTabs", "ui.library.showTechnicalDetails", "ui.itemdetail.showFullDate", "ui.itemdetail.originalTitleMode", "ui.itemdetail.useSeriesThumbnails"])
+    detailsDisplay = takeSettings(configTree, ["ui.itemdetail.style", screenLayout.SWITCH_SETTING, "ui.itemdetail.showBackdrop", "ui.itemdetail.backdropShuffle", "ui.itemdetail.backdropIntervalMs", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible", "ui.itemdetail.personalRatingStyle", "ui.itemdetail.personalRatingIntervals"])
+    detailsContent = takeSettings(configTree, ["ui.itemdetail.metadataLayout", "ui.itemdetail.sections", "ui.itemdetail.expandedTabs", "ui.library.showTechnicalDetails", "ui.itemdetail.showFullDate", "ui.itemdetail.originalTitleMode", "ui.itemdetail.useSeriesThumbnails", "ui.itemdetail.minimalistEpisodeDetails"])
     recommendations = takeSettings(configTree, ["ui.home.recommendationSource"])
     ratingSettings = takeSettings(configTree, ["plugin.mdblist.enabled", "plugin.mdblist.ratingSources", "plugin.tmdb.episodeRatings", "plugin.mdblist.showRatingNames", "plugin.mdblist.showRatingBadges", "ui.itemdetail.showRatings"])
     themeMusic = takeSettings(configTree, ["playback.thememusic.enabled", "playback.thememusic.homeRows", "playback.thememusic.loop"])
@@ -2694,6 +2708,22 @@ function reorderSettingsForFlutter(configTree as object) as object
     navigationBar = takeChildByTitle(moonfinSettings, "Navigation")
     homeScreen = takeChildByTitle(moonfinSettings, "Home Screen")
     featuredMediaBar = takeChildByTitle(moonfinSettings, "Media Bar")
+    ' The one switch for a theme's trees also sits under the media bar's style, while the theme has a tree for the bar
+    if isValid(featuredMediaBar) and isValid(featuredMediaBar.children)
+        for each item in detailsDisplay
+            if isStringEqual(item.settingName, screenLayout.SWITCH_SETTING)
+                barSwitch = {}
+                barSwitch.Append(item)
+                barSwitch.requires = `setting:${screenLayout.CatalogOf("mediaBar").setting}!=`
+                barChildren = []
+                for each child in featuredMediaBar.children
+                    barChildren.push(child)
+                    if isStringEqual(child.settingName, "ui.home.mediaBarMode") then barChildren.push(barSwitch)
+                end for
+                featuredMediaBar.children = barChildren
+            end if
+        end for
+    end if
     seasonalEffectsPage = takeChildByTitle(moonfinSettings, "Seasonal Effects")
     loadingAnimation = takeChildByTitle(moonfinSettings, "Loading Animation")
     supportMoonfin = takeChildByTitle(moonfinSettings, "Support Moonfin")
@@ -3638,7 +3668,7 @@ sub boolSettingChanged(selectedSetting as object)
         end if
         if selectedSetting.settingName = seasonalRow.ALL_YEAR_SETTING then m.homeRowsSwitched = true
         ' The bar and the rows behind it lay themselves out again for the peek
-        if selectedSetting.settingName = "ui.home.mediaBarRowPeek" and m.global.hasField("mediaBarModeChanged")
+        if (selectedSetting.settingName = "ui.home.mediaBarRowPeek" or selectedSetting.settingName = screenLayout.SWITCH_SETTING) and m.global.hasField("mediaBarModeChanged")
             m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
         end if
         noteMediaBarSourceChange(selectedSetting.settingName)
@@ -3701,7 +3731,7 @@ function storeRadioChoice(settingName as string, selectedValue as dynamic) as st
         end if
     end if
 
-    if isStringEqual(settingName, "ui.home.mediaBarMode")
+    if isStringEqual(settingName, "ui.home.mediaBarMode") or settingName = screenLayout.SWITCH_SETTING
         if isValid(m.global) and m.global.hasField("mediaBarModeChanged")
             m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
         end if
@@ -3988,7 +4018,7 @@ sub adjustDetailsBackdropBlurItem(item as dynamic)
         }
     end if
 
-    if normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")) = "classic"
+    if themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))) = "classic"
         item.title = m.detailBlurItemDefaults.title
         item.description = m.detailBlurItemDefaults.description
         item.options = m.detailBlurItemDefaults.options
@@ -4013,7 +4043,7 @@ sub adjustDetailButtonsCapItem(item as dynamic)
 
     if not isValid(m.detailButtonsCapDescription) then m.detailButtonsCapDescription = item.description
     item.description = m.detailButtonsCapDescription
-    if inArray(["stage", "quickLook", "frost"], normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")))
+    if inArray(["stage", "quickLook", "frost"], themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))))
         item.description = "Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More."
     end if
 end sub
