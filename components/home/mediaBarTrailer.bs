@@ -9,6 +9,8 @@ import "pkg:/source/utils/youtubeTrailer.bs"
 ' Home sits the bar this far down the screen, so a full screen trailer starts above it
 const TRAILER_BAR_TOP = 223
 const TRAILER_CAPTION_SIZE = 32
+' A trailer can take longer to find and open than the slide interval, so its slide waits this many seconds for it at most
+const TRAILER_RESOLVE_HOLD = 20
 
 sub trailerInit()
     m.trailerVideo = m.top.findNode("trailerVideo")
@@ -58,16 +60,10 @@ function trailerAllowed() as boolean
     return chainLookupReturn(m.global, "audioPlayer.state", "") <> "playing"
 end function
 
-function trailerCurrentItem() as dynamic
-    if m.mediaBarMode = "gallery" then return getGalleryActiveItem()
-    if m.currentIndex < 0 or m.currentIndex >= m.mediaBarItems.count() then return invalid
-    return m.mediaBarItems[m.currentIndex]
-end function
-
 ' Starts the current title's trailer, or stops whatever plays when there is nothing to show.
 ' The same title asked for again carries on rather than starting over.
 sub refreshTrailer()
-    item = trailerCurrentItem()
+    item = currentSlideItem()
     if not isValid(item) or not trailerAllowed()
         ' A trailer ended with Left or Right, or never found, stays that way until the slide changes
         if isValid(item) and item.id = m.trailerItemId and m.trailerPhase = "unavailable" then return
@@ -79,8 +75,15 @@ sub refreshTrailer()
     stopTrailer()
     m.trailerItemId = item.id
     m.trailerPhase = "resolving"
+    m.trailerResolvingSince = UpTime(0)
     requestTrailerAttempt(item, 0)
 end sub
+
+' Whether the slide on screen is still waiting on its trailer, which auto advance holds for
+function trailerStillResolving() as boolean
+    item = currentSlideItem()
+    return m.trailerPhase = "resolving" and isValid(item) and item.id = m.trailerItemId and UpTime(0) - m.trailerResolvingSince < TRAILER_RESOLVE_HOLD
+end function
 
 sub requestTrailerAttempt(item as object, index as integer)
     if isValid(m.trailerTask) then m.trailerTask.unobserveFieldScoped("answer")
@@ -133,7 +136,7 @@ end sub
 ' A trailer that wont play before it starts gives way to the next one there is
 sub tryNextTrailerAttempt()
     attempt = m.trailerAttempt
-    item = trailerCurrentItem()
+    item = currentSlideItem()
     if isValid(attempt) and isValid(item) and attempt.index + 1 < attempt.count
         m.trailerVideo.control = "stop"
         requestTrailerAttempt(item, attempt.index + 1)
@@ -167,11 +170,7 @@ sub onTrailerVideoState()
         ' A single title isnt played again, its artwork just comes back
         markTrailerUnavailable()
         if m.isPaused then return
-        if m.mediaBarMode = "gallery"
-            if m.mediaBarItems.count() > 1 then galleryAdvance(1)
-        else
-            nextSlide()
-        end if
+        advanceSlide(1)
         ' The timer kept running under the trailer, so the next slide gets a full turn
         restartAutoAdvance()
     end if

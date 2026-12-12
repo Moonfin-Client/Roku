@@ -87,6 +87,9 @@ const ROW_PEEK_LINE = 890
 
 const NEW_RELEASE_GAP = 13
 
+' Seconds OK is held on a slide to play its title rather than open it
+const OK_HOLD_TO_PLAY = 0.5
+
 ' The moonfin hero, sized the way the other clients size theirs. A docked
 ' sidebar pushes the logo and the info box clear of it, and with the navbar on
 ' top the logo drops below it instead
@@ -275,7 +278,6 @@ sub init()
 
     ' Bookshelf mode state
     m.bookshelfContentNode = invalid
-    m.bookshelfActiveIndex = 0
 
     ' Aya and Banner start the trailer check while their style is applied
     trailerInit()
@@ -324,30 +326,7 @@ sub onMediaBarModeChanged(_event as object)
     applyCurrentStyle()
     applyOverlaySettings()
     refreshMediaBarBackdropUrls()
-
-    if m.mediaBarItems.count() > 0
-        if m.mediaBarMode = "gallery"
-            setupGalleryPages()
-            showGalleryPage(0)
-            m.top.currentBackdrop = ""
-            if m.mediaBarItems.count() > 1
-                startAutoAdvanceTimer()
-            end if
-        else if m.mediaBarMode = "bookshelf"
-            setupBookshelfPages()
-            showBookshelfPage()
-            m.top.currentBackdrop = "pkg:/images/bookshelfBg.webp"
-            if m.mediaBarItems.count() > 1
-                startAutoAdvanceTimer()
-            end if
-        else
-            if m.mediaBarMode = "moonfin" and m.indicatorDots.getChildCount() <> m.mediaBarItems.count()
-                createIndicatorDots()
-            end if
-            showMediaBarItem(m.currentIndex)
-            m.top.currentBackdrop = barBackdropUrl(m.mediaBarItems[m.currentIndex])
-        end if
-    end if
+    showSet()
     if m.loadSkipped then loadMediaBarItems()
 end sub
 
@@ -720,33 +699,28 @@ sub onMediaBarDataLoaded(event as object)
     ' A reload starts the new titles from the first
     m.currentIndex = 0
     updateArrowVisibility()
+    showSet()
+end sub
 
-    ' Initialize display if we have items
-    if m.mediaBarItems.count() > 0
-        if m.mediaBarMode = "gallery"
-            setupGalleryPages()
-            showGalleryPage(0)
-            if m.mediaBarItems.count() > 1
-                startAutoAdvanceTimer()
-            end if
-        else if m.mediaBarMode = "bookshelf"
-            setupBookshelfPages()
-            showBookshelfPage()
-            m.top.currentBackdrop = "pkg:/images/bookshelfBg.webp"
-            if m.mediaBarItems.count() > 1
-                startAutoAdvanceTimer()
-            end if
-        else
-            ' Only the moonfin style shows these, and switching to it makes them
-            if m.mediaBarMode = "moonfin" then createIndicatorDots()
-            if m.mediaBarItems.count() > 1
-                updateArrowVisibility()
-                startAutoAdvanceTimer()
-            end if
-            ' Display first item (single backdrop update)
-            displayMediaBarItem(0)
-        end if
+' Lays the slides out in the picked style after a new set or a change of style. Gallery starts again
+' from its first page.
+sub showSet()
+    total = m.mediaBarItems.count()
+    if total = 0 then return
+    if m.mediaBarMode = "gallery"
+        setupGalleryPages()
+        showGalleryPage(0)
+        m.top.currentBackdrop = ""
+    else if m.mediaBarMode = "bookshelf"
+        setupBookshelfPages()
+        showBookshelfPage()
+        m.top.currentBackdrop = "pkg:/images/bookshelfBg.webp"
+    else
+        ' Only the moonfin style shows these, and switching to it makes them
+        if m.mediaBarMode = "moonfin" and m.indicatorDots.getChildCount() <> total then createIndicatorDots()
+        displayMediaBarItem(m.currentIndex)
     end if
+    if total > 1 then startAutoAdvanceTimer()
 end sub
 
 function newReleaseDays() as integer
@@ -840,7 +814,6 @@ function processItem(item as object) as object
         people: invalid,
         remoteTrailers: item.remoteTrailers ?? [],
         isExternal: isValid(item.external),
-        criticRating: item.criticRating,
         childCount: item.childCount,
         runTimeTicks: item.runTimeTicks,
         isFavorite: chainLookupReturn(item, "UserData.IsFavorite", false) = true,
@@ -885,6 +858,9 @@ function processItem(item as object) as object
 
     if isValid(item.communityRating) and item.communityRating > 0 and item.communityRating <= 10 and moonfinPlugin.IsRatingSourceEnabled("stars", "mediaBar")
         processed.communityRatingDisplay = moonfinPlugin.formatDecimal(item.communityRating, 1)
+    end if
+    if isValid(item.criticRating) and item.criticRating > 0 and item.criticRating <= 100 and moonfinPlugin.IsRatingSourceEnabled("tomatoes", "mediaBar")
+        processed.criticScore = Int(item.criticRating)
     end if
 
     if isChainValid(item, "genres") and item.genres.count() > 0
@@ -949,7 +925,6 @@ function createItemContentNode(item as object, extraFields = {} as object) as ob
         year: item.year,
         rating: item.rating,
         runtimeDisplay: item.runtimeDisplay,
-        communityRatingDisplay: item.communityRatingDisplay,
         itemType: item.itemType,
         trailerActive: false,
         newRelease: item.newRelease ?? {}
@@ -976,7 +951,7 @@ sub setupGalleryPages()
         for i = pageIndex to finish
             item = allItems[i]
             page.push(item)
-            child = createItemContentNode(item, { isActive: false, itemNumber: i + 1, panelHeight: m.galleryPanelHeight })
+            child = createItemContentNode(item, { isActive: false, itemNumber: i + 1, panelHeight: m.galleryPanelHeight, ownRatings: ownRatings(item) })
             content.appendChild(child)
         end for
         m.galleryPages.push(page)
@@ -1051,39 +1026,23 @@ function getGalleryActiveItem() as object
     return invalid
 end function
 
-' Build the bookshelf ContentNode with spine colours and initial column widths
+' Build the bookshelf ContentNode and its starting column widths, with each book colored by its genres like the gallery's glow
 sub setupBookshelfPages()
     allItems = m.mediaBarItems
     totalItems = allItems.count()
     if totalItems = 0 then return
 
-    blendColors = [
-        "0xBF441BFF", ' orange
-        "0xae792dFF", ' gold
-        "0xD98934FF", ' yellow
-        "0x870F19FF", ' burgundy
-        "0x7A5334FF", ' brown
-        "0x592B2BFF", ' purpleish brown
-        "0x30A49CFF", ' cyan/light blue
-        "0x6C7851FF" ' army green
-    ]
-
     content = createObject("roSGNode", "ContentNode")
     for i = 0 to totalItems - 1
         item = allItems[i]
-
-        colorIndex = Rnd(8) - 1
-
-        child = createItemContentNode(item, { isActive: (i = 0), itemNumber: i + 1, blendColor: blendColors[colorIndex] })
+        child = createItemContentNode(item, { isActive: (i = 0), itemNumber: i + 1, blendColor: galleryGlow.ForGenres(item.genres) })
         content.appendChild(child)
     end for
 
     m.bookshelfContentNode = content
-    m.bookshelfActiveIndex = m.currentIndex
-
     m.bookshelfGrid.numColumns = totalItems
 
-    updateBookshelfLayout(m.bookshelfActiveIndex)
+    updateBookshelfLayout(m.currentIndex)
 end sub
 
 ' Render the current bookshelf page, marking the active item and recentering
@@ -1094,28 +1053,21 @@ sub showBookshelfPage()
     totalItems = pageContent.getChildCount()
 
     for i = 0 to totalItems - 1
-        pageContent.getChild(i).isActive = (i = m.bookshelfActiveIndex)
+        pageContent.getChild(i).isActive = (i = m.currentIndex)
     end for
-    item = m.mediaBarItems[m.bookshelfActiveIndex]
+    item = m.mediaBarItems[m.currentIndex]
     if isValid(item) then m.top.featured = { title: item.title, backdropUrl: item.backdropUrl }
 
     m.bookshelfGrid.content = pageContent
 
-    updateBookshelfLayout(m.bookshelfActiveIndex)
+    updateBookshelfLayout(m.currentIndex)
 end sub
 
-' Navigate between gallery items
+' The shelf stops at either end rather than turning round, so auto advance rests on the last book
 sub bookshelfAdvance(direction as integer)
-    totalItems = m.mediaBarItems.count()
-    if totalItems <= 1 then return
-
-    if direction > 0
-        m.bookshelfActiveIndex = (m.bookshelfActiveIndex + 1) mod totalItems
-    else
-        m.bookshelfActiveIndex = m.bookshelfActiveIndex - 1
-        if m.bookshelfActiveIndex < 0 then m.bookshelfActiveIndex = totalItems - 1
-    end if
-    m.currentIndex = m.bookshelfActiveIndex
+    target = m.currentIndex + direction
+    if target < 0 or target >= m.mediaBarItems.count() then return
+    m.currentIndex = target
     showBookshelfPage()
 end sub
 
@@ -1254,14 +1206,8 @@ function dockedSidebar() as dynamic
 end function
 
 sub renderFeaturedRatings(pluginRatings as object)
-    entries = []
-    if isValid(m.featuredCommunity) then entries.push(m.featuredCommunity)
-    for each rating in pluginRatings
-        entries.push(rating)
-    end for
-
     moonfinPlugin.StyleRatingsRow(m.ratingsRow, "mediaBar")
-    m.ratingsRow.ratingsData = { data: entries }
+    m.ratingsRow.ratingsData = { data: withPluginRatings(m.featuredOwnRatings ?? [], pluginRatings) }
 end sub
 
 ' The hero fills the screen, so everything in it is placed against the screen
@@ -1423,7 +1369,7 @@ sub showBannerItem(item as object)
     m.bannerMeta.visible = m.bannerMeta.text <> ""
     m.bannerRelease.release = item.newRelease ?? {}
 
-    m.bannerCommunity = communityRatingEntry(item)
+    m.bannerOwnRatings = ownRatings(item)
     renderBannerRatings([])
     if moonfinPlugin.IsRatingsEnabled("mediaBar") then fetchMediaBarRatings(item)
 
@@ -1477,14 +1423,8 @@ function bannerMetaText(item as object) as string
 end function
 
 sub renderBannerRatings(pluginRatings as object)
-    entries = []
-    if isValid(m.bannerCommunity) then entries.push(m.bannerCommunity)
-    for each rating in pluginRatings
-        entries.push(rating)
-    end for
-
     moonfinPlugin.StyleRatingsRow(m.bannerRatings, "mediaBar")
-    m.bannerRatings.ratingsData = { data: entries }
+    m.bannerRatings.ratingsData = { data: withPluginRatings(m.bannerOwnRatings ?? [], pluginRatings) }
 end sub
 
 ' The card runs to the right edge of the screen from wherever the sidebar leaves
@@ -1640,11 +1580,11 @@ sub buildMakdFacts(item as object)
     facts = []
     community = item.communityRatingDisplay ?? ""
     if community <> "" then facts.push({ icon: "pkg:/images/sharp_star_white_18dp.webp", size: MAKD_STAR, blend: "#F2B01E", iconGap: 4, text: community })
-    hasCritic = isValid(item.criticRating) and item.criticRating > 0 and item.criticRating <= 100
+    hasCritic = isValid(item.criticScore)
     if hasCritic
         tomato = "pkg:/images/icons/ratings/rt-rotten.webp"
-        if item.criticRating >= 60 then tomato = "pkg:/images/icons/ratings/rt-fresh.webp"
-        facts.push({ icon: tomato, size: MAKD_TOMATO, iconGap: 5, text: Int(item.criticRating).toStr() + "%" })
+        if item.criticScore >= 60 then tomato = "pkg:/images/icons/ratings/rt-fresh.webp"
+        facts.push({ icon: tomato, size: MAKD_TOMATO, iconGap: 5, text: item.criticScore.toStr() + "%" })
     end if
     for each rating in m.makdPluginRatings
         source = LCase(rating.source ?? "")
@@ -1870,17 +1810,28 @@ sub styleMakdFavorite(item as object)
     end for
 end sub
 
-function communityRatingEntry(item as object) as dynamic
+' The community and critic scores the title carries itself
+function ownRatings(item as object) as object
+    entries = []
     community = item.communityRatingDisplay ?? ""
-    if community = "" then return invalid
+    if community <> "" then entries.push({ source: "stars", name: tr("Community"), iconPath: "pkg:/images/sharp_star_white_18dp.webp", iconBlendColor: "#FFD700", formatted: community })
+    if isValid(item.criticScore) then entries.push({ source: "tomatoes", name: tr("Rotten Tomatoes"), iconPath: moonfinPlugin.GetIconPath("tomatoes", { score: item.criticScore }), formatted: item.criticScore.toStr() + "%" })
+    return entries
+end function
 
-    return {
-        source: "stars",
-        name: tr("Community"),
-        iconPath: "pkg:/images/sharp_star_white_18dp.webp",
-        iconBlendColor: "#FFD700",
-        formatted: community
-    }
+' The title's own score wins over the plugin's for the same source
+function withPluginRatings(own as object, pluginRatings as object) as object
+    entries = []
+    entries.Append(own)
+    for each rating in pluginRatings
+        source = LCase(rating.source ?? "")
+        shared = false
+        for each mine in own
+            if mine.source = source then shared = true
+        end for
+        if not shared then entries.push(rating)
+    end for
+    return entries
 end function
 
 ' The column stacks up from its foot over the first row: buttons, overview, genres, facts, the
@@ -2020,8 +1971,7 @@ sub updateMakdFocus()
 end sub
 
 ' Left and Right step along the buttons. Past either end onKeyEvent turns the slide, as the original
-' does, or hands Left to a docked sidebar from any slide. Info's OK opens the title the way every
-' style does.
+' does, or hands Left to a docked sidebar from any slide. OK on Info opens the title.
 function onMakdKey(key as string) as boolean
     count = 0
     if isValid(m.makdButtonNodes) then count = m.makdButtonNodes.count()
@@ -2038,7 +1988,7 @@ function onMakdKey(key as string) as boolean
     else if key = KeyCode.OK
         kind = m.makdButtonNodes[m.makdButton].kind
         if kind = "play"
-            playMakdItem()
+            playSlide()
             return true
         else if kind = "favorite"
             toggleMakdFavorite()
@@ -2048,8 +1998,8 @@ function onMakdKey(key as string) as boolean
     return false
 end function
 
-sub playMakdItem()
-    item = m.mediaBarItems[m.currentIndex]
+sub playSlide()
+    item = currentSlideItem()
     if not isValid(item) or item.isExternal then return
     node = CreateObject("roSGNode", "ContentNode")
     node.id = item.id
@@ -2076,6 +2026,8 @@ sub onMediaBarFocusChanged()
     if focused <> m.barFocused
         m.barFocused = focused
         restartAutoAdvance()
+        ' An OK let go after focus moves belongs to whatever it was pressed on
+        m.okPressedAt = invalid
     end if
     refreshTrailer()
 
@@ -2244,7 +2196,7 @@ sub showMediaBarItem(index as integer)
     m.featuredRelease.release = item.newRelease ?? {}
     buildFeaturedMeta(item)
 
-    m.featuredCommunity = communityRatingEntry(item)
+    m.featuredOwnRatings = ownRatings(item)
     renderFeaturedRatings([])
     if moonfinPlugin.IsRatingsEnabled("mediaBar")
         fetchMediaBarRatings(item)
@@ -2392,43 +2344,78 @@ end function
 ' Auto-advance handler
 sub onAutoAdvance()
     if not getMediaBarAutoAdvanceEnabled() then return
-    ' A playing trailer moves the bar on itself once it ends
-    if m.trailerHolding then return
+    ' A playing trailer moves the bar on itself once it ends, and one still on its way holds the slide for it
+    if m.trailerHolding or trailerStillResolving() then return
 
-    if not m.isPaused and m.mediaBarItems.count() > 1
-        if m.mediaBarMode = "gallery"
-            galleryAdvance(1)
-        else if m.mediaBarMode = "bookshelf"
-            bookshelfAdvance(1)
-        else
-            nextSlide()
-        end if
-    end if
+    if not m.isPaused then advanceSlide(1)
 end sub
 
-' Navigate to next slide
-sub nextSlide()
-    if m.mediaBarItems.count() <= 1 then return
-
-    m.currentIndex = (m.currentIndex + 1) mod m.mediaBarItems.count()
-    displayMediaBarItem(m.currentIndex)
-end sub
-
-' Navigate to previous slide
-sub previousSlide()
-    if m.mediaBarItems.count() <= 1 then return
-
-    if m.currentIndex = 0
-        m.currentIndex = m.mediaBarItems.count() - 1
+' Turns the bar one slide either way, in whatever style it draws
+sub advanceSlide(direction as integer)
+    total = m.mediaBarItems.count()
+    if total <= 1 then return
+    if m.mediaBarMode = "gallery"
+        galleryAdvance(direction)
+    else if m.mediaBarMode = "bookshelf"
+        bookshelfAdvance(direction)
     else
-        m.currentIndex = m.currentIndex - 1
+        m.currentIndex = (m.currentIndex + direction + total) mod total
+        displayMediaBarItem(m.currentIndex)
     end if
-
-    displayMediaBarItem(m.currentIndex)
 end sub
+
+' The title the bar shows now. Bookshelf keeps currentIndex on its active book, and Gallery pages on its own.
+function currentSlideItem() as dynamic
+    if m.mediaBarMode = "gallery" then return getGalleryActiveItem()
+    if m.currentIndex < 0 or m.currentIndex >= m.mediaBarItems.count() then return invalid
+    return m.mediaBarItems[m.currentIndex]
+end function
+
+' Whether the bar is on its first slide, which Gallery counts by its own pages
+function atFirstSlide() as boolean
+    if m.mediaBarMode = "gallery" then return m.galleryCurrentPage = 0 and m.galleryActiveIndex = 0
+    return m.currentIndex = 0
+end function
+
+' Opens the title on screen, or plays it when asked and it's the server's own
+sub openSlide(play as boolean)
+    item = currentSlideItem()
+    if not isValid(item) or not isValid(item.id) or not isValid(item.itemType) then return
+    if play and not item.isExternal
+        playSlide()
+        return
+    end if
+    itemNode = createObject("roSGNode", "ContentNode")
+    itemNode.id = item.id
+    itemNode.title = item.title
+    itemNode.addFields({ type: item.itemType })
+    if item.isExternal then itemNode.addFields({ json: { SeerrItem: item.seerrItem } })
+    m.top.itemSelected = itemNode
+end sub
+
+' OK acts once it's let go. Held for OK_HOLD_TO_PLAY seconds it plays the title, otherwise it opens it.
+' Only the first press of a hold counts, and a release with no press seen here does nothing. The slide
+' holds still meanwhile, so the release acts on the title OK went down on.
+function onOkKey(press as boolean) as boolean
+    if press
+        if not isValid(m.okPressedAt)
+            m.okPressedAt = UpTime(0)
+            if isValid(m.autoAdvanceTimer) then m.autoAdvanceTimer.control = "stop"
+        end if
+        return true
+    end if
+    if not isValid(m.okPressedAt) then return true
+    held = UpTime(0) - m.okPressedAt
+    m.okPressedAt = invalid
+    restartAutoAdvance()
+    openSlide(held >= OK_HOLD_TO_PLAY)
+    return true
+end function
 
 ' Handle key events
 function onKeyEvent(key as string, press as boolean) as boolean
+    ' OK waits for its release, except on MakD's buttons, which take it as it's pressed
+    if key = KeyCode.OK and not barButtonsShown() then return onOkKey(press)
     if not press then return false
 
     ' Over a full screen trailer the first Left or Right ends it and brings the bar back. Its title
@@ -2447,52 +2434,26 @@ function onKeyEvent(key as string, press as boolean) as boolean
         ' Navigate down to home rows
         return false ' Let parent handle
     else if key = KeyCode.LEFT
+        ' Left steps back to the first slide and goes no further, handing on to a docked sidebar
+        ' there. Past MakD's first button the sidebar takes it from any slide, and without one
+        ' the slides turn back round.
+        buttonsShown = barButtonsShown()
+        atStart = atFirstSlide()
         sidebar = dockedSidebar()
-        ' The banner steps back through its slides and only hands Left to the sidebar from the first one
-        if isValid(sidebar) and (m.mediaBarMode <> "banner" or m.currentIndex = 0)
+        if isValid(sidebar) and (buttonsShown or atStart)
             sidebar.setFocus(true)
             return true
         end if
-        if m.mediaBarMode = "gallery"
-            galleryAdvance(-1)
-        else if m.mediaBarMode = "bookshelf"
-            bookshelfAdvance(-1)
-        else
-            previousSlide()
-        end if
+        if atStart and not buttonsShown then return true
+        advanceSlide(-1)
         restartAutoAdvance()
         return true
     else if key = KeyCode.RIGHT
-        if m.mediaBarMode = "gallery"
-            galleryAdvance(1)
-        else if m.mediaBarMode = "bookshelf"
-            bookshelfAdvance(1)
-        else
-            nextSlide()
-        end if
+        advanceSlide(1)
         restartAutoAdvance()
         return true
     else if key = KeyCode.OK
-        ' Navigate to item details
-        activeItem = invalid
-        if m.mediaBarMode = "gallery"
-            activeItem = getGalleryActiveItem()
-        else if m.mediaBarMode = "bookshelf"
-            if m.bookshelfActiveIndex >= 0 and m.bookshelfActiveIndex < m.mediaBarItems.count()
-                activeItem = m.mediaBarItems[m.bookshelfActiveIndex]
-            end if
-        else if m.currentIndex >= 0 and m.currentIndex < m.mediaBarItems.count()
-            activeItem = m.mediaBarItems[m.currentIndex]
-        end if
-
-        if isValid(activeItem) and isValid(activeItem.id) and isValid(activeItem.itemType)
-            itemNode = createObject("roSGNode", "ContentNode")
-            itemNode.id = activeItem.id
-            itemNode.title = activeItem.title
-            itemNode.addFields({ type: activeItem.itemType })
-            if activeItem.isExternal then itemNode.addFields({ json: { SeerrItem: activeItem.seerrItem } })
-            m.top.itemSelected = itemNode
-        end if
+        openSlide(false)
         return true
     else if key = KeyCode.PLAY or key = "pause"
         ' Toggle pause/play

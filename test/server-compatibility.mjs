@@ -1767,7 +1767,47 @@ for (const [logo, handler, flip] of [
   assert.match(treeWiring.match(/sub releaseBarTree\(\)[^]*?end sub/)[0], /m\.featuredRelease\.opacity = 1\.0/, 'Moonfin gets its label back once the tree stops drawing');
   assert.match(mediaBarWiring.match(/sub onNewReleasesLoaded\([^]*?end sub/)[0], /m\.featuredRelease\.release = release\s+' [^\n]*\s+layoutBarTree\(\)/, 'A label that arrives after the slide is drawn gets its room in the tree');
 }
-assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).match(/sub onTrailerVideoState\(\)[^]*?end sub/)[0], /markTrailerUnavailable\(\)\s+if m\.isPaused then return[^]*?nextSlide\(\)\s+end if\s+' [^\n]*\s+restartAutoAdvance\(\)/, 'A trailer that ends leaves paused slides where they are, and otherwise gives the next slide a full turn');
+assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).match(/sub onTrailerVideoState\(\)[^]*?end sub/)[0], /markTrailerUnavailable\(\)\s+if m\.isPaused then return\s+advanceSlide\(1\)\s+' [^\n]*\s+restartAutoAdvance\(\)/, 'A trailer that ends leaves paused slides where they are, and otherwise gives the next slide a full turn');
+{
+  const slides = mediaBarWiring + (await readFile('components/home/mediaBarTrailer.bs', 'utf8'));
+  assert.equal((slides.match(/(galleryAdvance|bookshelfAdvance)\(/g) || []).length, 4, 'Every slide move goes through advanceSlide, so each style turns the same way');
+  for (const handler of ['onMediaBarDataLoaded', 'onMediaBarModeChanged']) {
+    assert.match(mediaBarWiring.match(new RegExp(`sub ${handler}\\([^]*?end sub`))[0], /showSet\(\)/, `${handler} lays the slides out through showSet`);
+  }
+}
+{
+  const trailerWiring = await readFile('components/home/mediaBarTrailer.bs', 'utf8');
+  const routine = (text, name) => text.match(new RegExp(`^(?:sub|function) ${name}\\([^]*?^end (?:sub|function)`, 'm'))[0];
+  assert.match(routine(mediaBarWiring, 'onKeyEvent'), /^function onKeyEvent\(key as string, press as boolean\) as boolean\s+' [^\n]*\s+if key = KeyCode\.OK and not barButtonsShown\(\) then return onOkKey\(press\)\s+if not press then return false/, 'OK on a slide waits for its release, while MakD\'s buttons still take it as it is pressed');
+  assert.match(mediaBarWiring, /const OK_HOLD_TO_PLAY = 0\.5/, 'Half a second of OK counts as a long press');
+  assert.match(routine(mediaBarWiring, 'onOkKey'), /if press\s+if not isValid\(m\.okPressedAt\)\s+m\.okPressedAt = UpTime\(0\)\s+if isValid\(m\.autoAdvanceTimer\) then m\.autoAdvanceTimer\.control = "stop"\s+end if\s+return true\s+end if\s+if not isValid\(m\.okPressedAt\) then return true\s+held = UpTime\(0\) - m\.okPressedAt\s+m\.okPressedAt = invalid\s+restartAutoAdvance\(\)\s+openSlide\(held >= OK_HOLD_TO_PLAY\)/, 'A long press plays the title, a short one opens it, a release with no press seen does nothing, and the slide holds still in between');
+  assert.match(routine(mediaBarWiring, 'onMediaBarFocusChanged'), /m\.okPressedAt = invalid/, 'A press made before focus moved is forgotten');
+  assert.match(routine(mediaBarWiring, 'openSlide'), /if play and not item\.isExternal\s+playSlide\(\)\s+return/, 'A title from an outside list only ever opens');
+  assert.match(routine(mediaBarWiring, 'playSlide'), /item = currentSlideItem\(\)\s+if not isValid\(item\) or item\.isExternal then return/, 'Play reaches the title on screen in every style, the gallery included');
+  assert.match(routine(mediaBarWiring, 'onMakdKey'), /if kind = "play"\s+playSlide\(\)/, 'MakD\'s Play button plays the same way');
+  assert.match(routine(mediaBarWiring, 'bookshelfAdvance'), /target = m\.currentIndex \+ direction\s+if target < 0 or target >= m\.mediaBarItems\.count\(\) then return/, 'The bookshelf stops at its first and last book');
+  assert.doesNotMatch(routine(mediaBarWiring, 'bookshelfAdvance'), /\bmod\b/, 'The bookshelf never turns round');
+  assert.match(trailerWiring, /const TRAILER_RESOLVE_HOLD = 20/, 'A slide waits up to 20 seconds for its trailer');
+  assert.match(routine(trailerWiring, 'refreshTrailer'), /m\.trailerPhase = "resolving"\s+m\.trailerResolvingSince = UpTime\(0\)/, 'The wait for a trailer is timed from when it is first asked for');
+  assert.match(routine(trailerWiring, 'trailerStillResolving'), /return m\.trailerPhase = "resolving" and isValid\(item\) and item\.id = m\.trailerItemId and UpTime\(0\) - m\.trailerResolvingSince < TRAILER_RESOLVE_HOLD/, 'Only the slide on screen waits for its own trailer');
+  assert.match(routine(mediaBarWiring, 'onAutoAdvance'), /if m\.trailerHolding or trailerStillResolving\(\) then return/, 'Auto advance holds while the trailer is on its way');
+  assert.match(routine(mediaBarWiring, 'atFirstSlide'), /if m\.mediaBarMode = "gallery" then return m\.galleryCurrentPage = 0 and m\.galleryActiveIndex = 0\s+return m\.currentIndex = 0/, 'The gallery\'s first slide is the first panel on its first page');
+  assert.match(routine(mediaBarWiring, 'onKeyEvent'), /if isValid\(sidebar\) and \(buttonsShown or atStart\)\s+sidebar\.setFocus\(true\)\s+return true\s+end if\s+if atStart and not buttonsShown then return true\s+advanceSlide\(-1\)/, 'Left only reaches the sidebar from the first slide and never turns back round, except past MakD\'s first button');
+  assert.match(routine(mediaBarWiring, 'processItem'), /item\.criticRating <= 100 and moonfinPlugin\.IsRatingSourceEnabled\("tomatoes", "mediaBar"\)\s+processed\.criticScore = Int\(item\.criticRating\)/, 'The critic score is kept when it is in range and its source is picked');
+  assert.match(routine(mediaBarWiring, 'ownRatings'), /source: "tomatoes"[^\n]*GetIconPath\("tomatoes", \{ score: item\.criticScore \}\)/, 'The critic score sits beside the community rating');
+  assert.match(routine(mediaBarWiring, 'withPluginRatings'), /if mine\.source = source then shared = true\s+end for\s+if not shared then entries\.push\(rating\)/, 'The title\'s own score wins over the plugin\'s for the same source');
+  for (const [render, own] of [['renderFeaturedRatings', 'featuredOwnRatings'], ['renderBannerRatings', 'bannerOwnRatings']]) {
+    assert.match(routine(mediaBarWiring, render), new RegExp(`withPluginRatings\\(m\\.${own} \\?\\? \\[\\], pluginRatings\\)`), `${render} shows the critic score`);
+  }
+  assert.match(routine(mediaBarWiring, 'setupGalleryPages'), /ownRatings: ownRatings\(item\)/, 'Each gallery panel carries the title\'s own scores');
+  assert.match(await readFile('components/home/GalleryItem.bs', 'utf8'), /m\.galleryRatings\.ratingsData = \{ data: data\.ownRatings \?\? \[\] \}/, 'The gallery shows the critic score');
+  assert.match(routine(mediaBarWiring, 'buildMakdFacts'), /hasCritic = isValid\(item\.criticScore\)/, 'MakD reads the same critic score');
+  assert.match(routine(mediaBarWiring, 'setupBookshelfPages'), /blendColor: galleryGlow\.ForGenres\(item\.genres\)/, 'Each book takes its color from its genres, as the gallery does');
+  assert.doesNotMatch(routine(mediaBarWiring, 'setupBookshelfPages'), /Rnd\(/, 'A book\'s color never changes from one set to the next');
+  const barSettings = await readFile('components/settings/settings.bs', 'utf8');
+  assert.match(routine(barSettings, 'settingConditionMet'), /if key = "ui\.home\.mediaBarMode"\s+value = LCase\(themeTrees\.DrawnMediaBarMode\(settings\)\)/, 'The media bar\'s rows follow the style it is drawn in');
+  assert.match(routine(barSettings, 'boolSettingChanged'), /if selectedSetting\.settingName = screenLayout\.SWITCH_SETTING then dependsOn = "ui\.home\.mediaBarMode"\s+refreshDependentRows\(selectedSetting\.settingName, dependsOn\)/, 'Turning the theme\'s layouts on or off redraws the rows that follow the drawn style');
+}
 {
   const keys = mediaBarWiring.match(/function onKeyEvent\([^]*?end function/)[0];
   assert.doesNotMatch(keys, /autoAdvanceTimer\.control/, 'Keys restart auto advance through restartAutoAdvance, so its rules for hidden, covered and paused hold');
