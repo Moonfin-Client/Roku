@@ -154,7 +154,7 @@ const selections = {
     'components/home/HomeRows.bs': ['toNormalizedString'],
     'components/tasks/MultiServerTask.bs': ['withSortFields', 'withField'],
     'components/home/LoadItemsTask.bs': ['isPlaylistOrder', 'playableMembers', 'normalizeLatestItems', 'oneCardPerSeries', 'seriesCardForLatestItem', 'firstItems', 'providerKeys', 'indexByProviderIds', 'getBoolSetting', 'getStringSetting', 'appendRadarrCalendar', 'radarrRowRelease', 'appendSonarrCalendar', 'sonarrRowPicks', 'sonarrEpisodeCode', 'calendarSubtitle', 'sortByCalendarDate', 'rowSortByParam', 'rowSortOrderParam'],
-    'components/home/MediaBarTask.bs': ['pickSlides', 'keepSlide', 'filterAndDedupeItems', 'dedupeKeys', 'externalSlideItem', 'addExternalDetails', 'applyExternalDetails', 'filterItemsByExcludedGenres'],
+    'components/home/MediaBarTask.bs': ['pickSlides', 'appendCopy', 'followedFirst', 'isFollowedSeries', 'seriesIdOf', 'seriesIdsOf', 'keepSlide', 'filterAndDedupeItems', 'dedupeKeys', 'externalSlideItem', 'addExternalDetails', 'applyExternalDetails', 'filterItemsByExcludedGenres'],
     'source/api/Image.bs': ['ImageURL', 'metadataPosterURL', 'chapterImageURL'],
     'components/account/AccountDialog.bs': ['accountImageURL'],
     'components/config/SigninScene.bs': ['showsQuickConnect'],
@@ -440,6 +440,8 @@ source += '\n' + await readFile('test/multi-server-sort.bs', 'utf8');
 source += '\n' + await readFile('test/media-bar-external.bs', 'utf8');
 source += '\n' + (await readFile('source/utils/mediaBarNewRelease.bs', 'utf8')).replace(/^import .*$/gm, '');
 source += '\n' + await readFile('test/media-bar-new-release.bs', 'utf8');
+source += '\n' + (await readFile('source/utils/mediaBarSavedSet.bs', 'utf8')).replace(/^import .*$/gm, '');
+source += '\n' + await readFile('test/media-bar-saved-set.bs', 'utf8');
 source += '\n' + (await readFile('source/utils/seerrSliders.bs', 'utf8')).replace(/^import .*$/gm, '');
 source += '\n' + await readFile('test/seerr-sliders.bs', 'utf8');
 source += '\n' + (await readFile('source/utils/SeerrUtils.bs', 'utf8')).match(/^const SEERR_(?:MEDIA|REQUEST)_\w+ = .+$/gm).join('\n');
@@ -947,6 +949,16 @@ for (const key of ['playback.mediasegments.intro', 'playback.mediasegments.outro
     assert.ok(previewTable.includes(`"${key}": "player"`), `${key} shows on the Player preview`);
 }
 assert.match(await readFile('source/utils/settingsSync.bs', 'utf8'), /\{ pluginKey: "showDescriptionOnPause", rokuKey: "playback\.showDescriptionOnPause", type: "bool" \}/, 'Show Description on Pause syncs with the server profile');
+// The Media Bar screen's copy of the theme layout switch previews Home, while the Details one keeps its own
+assert.match(settingsScreen, /barSwitch\.requires = [^\n]+\s+barSwitch\.previewScene = "home"/, 'The theme layout switch on the Media Bar screen previews Home');
+assert.match(settingsScreen.match(/function previewSceneFor\([^]*?end function/)[0], /if isValid\(item\) and isString\(item\.previewScene\) then return item\.previewScene/, 'A row can name its own preview');
+assert.equal((settingsScreen.match(/previewSceneFor\(\w+, item\)/g) || []).length, 2, 'Both preview lookups pass the row along');
+{
+  const syncSource = await readFile('source/utils/settingsSync.bs', 'utf8');
+  for (const [pluginKey, type] of [['mediaBarNewReleaseKinds', 'direct'], ['mediaBarNewMovieDays', 'intToStr'], ['mediaBarNewMovieDetail', 'bool'], ['mediaBarFollowedFirst', 'bool']]) {
+    assert.ok(syncSource.includes(`{ pluginKey: "${pluginKey}", rokuKey: "ui.home.${pluginKey}", type: "${type}" }`), `${pluginKey} syncs with the other clients`);
+  }
+}
 const playerPreviewSource = await readFile('components/settings/SettingsPlayerPreview.bs', 'utf8');
 for (const name of ['OVERLAY_EDGE', 'OVERLAY_BOTTOM', 'SKIP_PROMPT_TOP']) {
     assert.equal(playerPreviewSource.match(new RegExp(`^const ${name} = (\\d+)`, 'm'))[1], playerView.match(new RegExp(`^const ${name} = (\\d+)`, 'm'))[1], `The preview's ${name} is the player's`);
@@ -1773,8 +1785,11 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
 {
   const slides = mediaBarWiring + (await readFile('components/home/mediaBarTrailer.bs', 'utf8'));
   assert.equal((slides.match(/(galleryAdvance|bookshelfAdvance)\(/g) || []).length, 4, 'Every slide move goes through advanceSlide, so each style turns the same way');
-  for (const handler of ['onMediaBarDataLoaded', 'onMediaBarModeChanged']) {
+  for (const handler of ['fillBar', 'onMediaBarModeChanged']) {
     assert.match(mediaBarWiring.match(new RegExp(`sub ${handler}\\([^]*?end sub`))[0], /showSet\(\)/, `${handler} lays the slides out through showSet`);
+  }
+  for (const handler of ['onMediaBarDataLoaded', 'onSavedSetLoaded']) {
+    assert.match(mediaBarWiring.match(new RegExp(`sub ${handler}\\([^]*?end sub`))[0], /fillBar\(/, `${handler} fills the bar through fillBar`);
   }
 }
 {

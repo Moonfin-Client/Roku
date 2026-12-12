@@ -3,18 +3,27 @@ import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/api/sdk.bs"
 import "pkg:/source/utils/externalList.bs"
 import "pkg:/source/utils/mediaBarNewRelease.bs"
+import "pkg:/source/utils/mediaBarSavedSet.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/parentalControls.bs"
 import "pkg:/source/utils/recentRows.bs"
 import "pkg:/source/utils/userViews.bs"
 
-const MEDIA_BAR_FIELDS = "Overview,People,Genres,CommunityRating,CriticRating,OfficialRating,ProductionYear,RunTimeTicks,ChildCount,ProviderIds,RemoteTrailers,DateCreated,DateLastMediaAdded,PremiereDate"
+const MEDIA_BAR_FIELDS = "Overview,People,Genres,CommunityRating,CriticRating,OfficialRating,ProductionYear,RunTimeTicks,ChildCount,ProviderIds,RemoteTrailers,DateCreated,DateLastMediaAdded,PremiereDate,Taglines"
 
 sub init()
     m.top.functionName = "getMediaBarData"
 end sub
 
 sub getMediaBarData()
+    savedIds = m.top.savedIds ?? []
+    if savedIds.count() > 0
+        slides = fetchInOrder(savedIds, {})
+        labelNewMovies(slides)
+        m.top.mediaBarData = { items: slides }
+        return
+    end if
+
     sourceType = LCase(m.top.sourceType ?? "random")
     sortOrder = normalizeSortOrder(m.top.sortOrder)
     allowedCollectionTypes = getAllowedCollectionTypes()
@@ -47,7 +56,7 @@ sub getMediaBarData()
         hasBackdrop: true,
         imageTypes: "Backdrop",
         limit: m.top.featuredCount * 2,
-        fields: MEDIA_BAR_FIELDS,
+        fields: mediaBarFields(),
         personTypes: "Actor,GuestStar"
     }
     ' The dated sources read the newest titles instead, and one with nothing in its window falls
@@ -60,65 +69,84 @@ sub getMediaBarData()
     end if
     usedDatedPool = isDated and pool.count() > 0
     if pool.count() = 0 then pool = readSources(shuffleArray(parentIds), query, excludedGenreNames)
-    ' A chart can hold hundreds of titles, so beside a library it gets as many places as the bar
-    ' has slides
-    externalItems = shuffleArray(filterAndDedupeItems(externalItems))
-    if pool.count() > 0 and externalItems.count() > m.top.featuredCount then externalItems = externalItems.slice(0, m.top.featuredCount)
+    if not usedDatedPool then pool = shuffleArray(pool)
 
-    if usedDatedPool
-        pool = mergeDatedWithExternal(filterAndDedupeItems(pool), externalItems, m.top.featuredCount)
-    else
-        pool.append(externalItems)
-        pool = shuffleArray(filterAndDedupeItems(pool))
-    end if
-
-    picked = pickSlides(pool, m.top.featuredCount, excludedGenreNames)
-    m.top.mediaBarData = { items: sortSlides(picked, sortOrder) }
+    picked = pickSlides(pool, externalItems, m.top.featuredCount, usedDatedPool, m.top.followedFirst, excludedGenreNames)
+    ' The order applies within the followed series and within the rest
+    slides = followedFirst(sortSlides(picked, sortOrder), m.top.followedFirst)
+    labelNewMovies(slides)
+    m.top.mediaBarData = { items: slides }
+    rememberSet(slides)
 end sub
 
-' Keeps dated library picks in their relative order while interleaving external picks,
-' appending remaining library items at the end so pickSlides can backfill if an external
-' title turns out to have no backdrop or an excluded genre.
-function mergeDatedWithExternal(libraryPool as object, externalPool as object, wanted as integer) as object
-    if externalPool.count() = 0 then return libraryPool
-    if libraryPool.count() = 0 then return externalPool
+' The server only says how much of a series was watched when asked for its episode count, which
+' costs a count per series, so it's asked for only to put followed series first
+function mediaBarFields() as string
+    if m.top.followedFirst then return MEDIA_BAR_FIELDS + ",RecursiveItemCount"
+    return MEDIA_BAR_FIELDS
+end function
 
-    dedupedAll = filterAndDedupeItems(appendCopy(libraryPool, externalPool))
-    libOnly = []
-    extOnly = []
-    for each item in dedupedAll
-        if isValid(item.External)
-            extOnly.push(item)
+' A series the user started or marked as a favorite. Started needs both counts, or a missing one
+' would read as every episode watched.
+function isFollowedSeries(item as object) as boolean
+    if toString(item.LookupCI("Type")) <> "Series" then return false
+    if chainLookupReturn(item, "UserData.IsFavorite", false) = true or chainLookupReturn(item, "UserData.Played", false) = true then return true
+    if isValid(chainLookupReturn(item, "UserData.LastPlayedDate", invalid)) then return true
+    total = item.LookupCI("RecursiveItemCount")
+    unplayed = chainLookupReturn(item, "UserData.UnplayedItemCount", invalid)
+    return recentRows.IsNumber(total) and recentRows.IsNumber(unplayed) and unplayed < total
+end function
+
+' The followed series first when on, each part in the order it came
+function followedFirst(items as object, enabled as boolean) as object
+    if not enabled then return items
+    followed = []
+    rest = []
+    for each item in items
+        if isFollowedSeries(item)
+            followed.push(item)
         else
-            libOnly.push(item)
+            rest.push(item)
         end if
     end for
-    if extOnly.count() = 0 then return libOnly
+    followed.append(rest)
+    return followed
+end function
 
-    targetExt = extOnly.count()
-    half = Int(wanted / 2)
-    if half < 1 then half = 1
-    if targetExt > half then targetExt = half
+' A movie that came out lately gets its label whatever source put it on the bar
+sub labelNewMovies(slides as object)
+    if not m.top.newMovieLabels then return
+    now = CreateObject("roDateTime").AsSeconds()
+    for each slide in slides
+        release = mediaBarNewRelease.NewMovieOf(slide, now, m.top.newMovieDays, m.top.newMovieTagline)
+        if isValid(release) then slide.newRelease = release
+    end for
+end sub
 
-    libKeep = wanted - targetExt
-    if libKeep < 0 then libKeep = 0
-    if libKeep > libOnly.count() then libKeep = libOnly.count()
-    extKeep = wanted - libKeep
-    if extKeep > extOnly.count() then extKeep = extOnly.count()
+' Outside titles have no server item to look up on the next launch, so only library ids are kept
+sub rememberSet(slides as object)
+    if m.top.savedSetKey = "" then return
+    ids = []
+    for each slide in slides
+        if not isValid(slide.External) then ids.push(toString(slide.LookupCI("Id")))
+    end for
+    mediaBarSavedSet.Remember(m.top.savedSetKey, ids, mediaBarSavedSet.DayNow())
+end sub
 
-    merged = []
-    maxLen = libKeep > extKeep ? libKeep : extKeep
-    for i = 0 to maxLen - 1
-        if i < libKeep then merged.push(libOnly[i])
-        if i < extKeep then merged.push(extOnly[i])
+' The items with these ids in the same order, since a server can answer a lookup by id in its own
+function fetchInOrder(ids as object, excludedGenreNames as object) as object
+    if ids.count() = 0 then return []
+    items = []
+    keepFetched(getJson(APIRequest("/Items/", { userId: m.top.userId, ids: ids.Join(","), fields: mediaBarFields(), personTypes: "Actor,GuestStar" })), items, {}, excludedGenreNames)
+    byId = {}
+    for each item in items
+        byId[toString(item.LookupCI("Id"))] = item
     end for
-    for i = libKeep to libOnly.count() - 1
-        merged.push(libOnly[i])
+    ordered = []
+    for each id in ids
+        if byId.DoesExist(id) then ordered.push(byId[id])
     end for
-    for i = extKeep to extOnly.count() - 1
-        merged.push(extOnly[i])
-    end for
-    return merged
+    return ordered
 end function
 
 function appendCopy(first as object, second as object) as object
@@ -223,11 +251,11 @@ function interleaveBatches(batches as object) as object
     return interleaved
 end function
 
-' The newest titles of a dated source. New Seasons & Episodes asks for the episodes, since a
-' series' own date is its first season's, and carries the latest episode air/added dates onto
-' each hydrated series while preserving rank order.
+' The newest titles of a dated source. New Releases asks for the episodes, since a series' own
+' date is its first season's, and carries the latest episode air/added dates onto each hydrated
+' series while preserving rank order.
 function readDatedSources(parentIds as object, sourceType as string, includeTypes as string, excludedGenreNames as object) as object
-    query = { userId: m.top.userId, includeItemTypes: includeTypes, limit: 40, fields: MEDIA_BAR_FIELDS, personTypes: "Actor,GuestStar" }
+    query = { userId: m.top.userId, includeItemTypes: includeTypes, limit: 40, fields: mediaBarFields(), personTypes: "Actor,GuestStar" }
     if sourceType = "recentlyadded"
         ' Filter each source batch before interleaving so unusable items cannot consume a library's turns.
         filtered = []
@@ -243,9 +271,13 @@ function readDatedSources(parentIds as object, sourceType as string, includeType
     query.excludeItemTypes = "BoxSet,CollectionFolder"
     query.collapseBoxSetItems = false
     query.hasBackdrop = true
+    if m.top.hideWatched then query.filters = "IsUnplayed"
     if sourceType = "recentlyreleased"
         query.maxPremiereDate = CreateObject("roDateTime").ToISOString()
-        if m.top.hideWatched then query.filters = "IsUnplayed"
+        childType = ""
+        if LCase(m.top.seriesType) = "season" then childType = "Season"
+        if LCase(m.top.seriesType) = "episode" then childType = "Episode"
+        if childType <> "" and Instr(1, includeTypes, "Series") > 0 then return readReleasedByChild(parentIds, childType, query, includeTypes, excludedGenreNames)
         filtered = []
         for each batch in readSources(parentIds, query, excludedGenreNames, "/Items/", true, true)
             filtered.push(withoutWatchedIfHidden(batch))
@@ -253,43 +285,23 @@ function readDatedSources(parentIds as object, sourceType as string, includeType
         return interleaveBatches(filtered)
     end if
 
-    ' Movies only, so nothing here, and the bar falls back to random titles
-    if includeTypes = "Movie" then return []
-    days = m.top.newReleaseDays
     now = CreateObject("roDateTime").AsSeconds()
-    since = CreateObject("roDateTime")
-    since.FromSeconds(now - days * 86400)
-    episodeQuery = { userId: m.top.userId, includeItemTypes: "Episode", recursive: true, sortBy: "PremiereDate", sortOrder: "Descending", minPremiereDate: since.ToISOString(), limit: 300, fields: "DateCreated" }
-    if m.top.hideWatched then episodeQuery.filters = "IsUnplayed"
-    ' Episodes rarely carry a rating of their own, so only their series has to pass the unrated check
-    episodeBatches = readSources(parentIds, episodeQuery, [], "/Items/", true, true, false)
-    latestAired = {}
-    latestAdded = {}
+    days = m.top.newReleaseDays
+    recent = []
     seriesBatches = []
-    for each batch in episodeBatches
-        libSeries = []
-        libSeen = {}
-        for each episode in mediaBarNewRelease.RecentlyAired(batch, now, days)
-            seriesId = toString(episode.LookupCI("SeriesId"))
-            if seriesId <> ""
-                if not libSeen.DoesExist(seriesId)
-                    libSeen[seriesId] = true
-                    libSeries.push(seriesId)
-                end if
-                epPremiere = toString(episode.LookupCI("PremiereDate"))
-                epPremiereKey = isoDateTimeKey(epPremiere)
-                if epPremiereKey <> "" and (not latestAired.DoesExist(seriesId) or epPremiereKey > latestAired[seriesId].key)
-                    latestAired[seriesId] = { key: epPremiereKey, iso: epPremiere }
-                end if
-                epAdded = toString(episode.LookupCI("DateCreated"))
-                epAddedKey = isoDateTimeKey(epAdded)
-                if epAddedKey <> "" and (not latestAdded.DoesExist(seriesId) or epAddedKey > latestAdded[seriesId].key)
-                    latestAdded[seriesId] = { key: epAddedKey, iso: epAdded }
-                end if
-            end if
+    if includeTypes <> "Movie"
+        since = CreateObject("roDateTime")
+        since.FromSeconds(now - days * 86400)
+        episodeQuery = { userId: m.top.userId, includeItemTypes: "Episode", recursive: true, sortBy: "PremiereDate", sortOrder: "Descending", minPremiereDate: since.ToISOString(), limit: 300, fields: "DateCreated" }
+        if m.top.hideWatched then episodeQuery.filters = "IsUnplayed"
+        ' Episodes rarely carry a rating of their own, so only their series has to pass the unrated check
+        episodeBatches = readSources(parentIds, episodeQuery, [], "/Items/", true, true, false)
+        for each batch in episodeBatches
+            aired = mediaBarNewRelease.RecentlyAired(batch, now, days)
+            recent.append(aired)
+            seriesBatches.push(seriesIdsOf(aired))
         end for
-        seriesBatches.push(libSeries)
-    end for
+    end if
 
     ' Interleave by series across libraries so a multi-episode season drop in one library
     ' does not spend extra turns on the same show.
@@ -317,23 +329,126 @@ function readDatedSources(parentIds as object, sourceType as string, includeType
             end if
         end for
     end while
-    if seriesIds.count() = 0 then return []
 
-    items = []
-    keepFetched(getJson(APIRequest("/Items/", { userId: m.top.userId, ids: seriesIds.Join(","), fields: MEDIA_BAR_FIELDS, personTypes: "Actor,GuestStar" })), items, {}, excludedGenreNames)
     byId = {}
-    for each item in withBackdrops(items)
+    for each item in seriesWithChildDates(seriesIds, recent, excludedGenreNames)
+        byId[toString(item.LookupCI("Id"))] = item
+    end for
+    movieBatches = []
+    if Instr(1, includeTypes, "Movie") > 0
+        movieSince = CreateObject("roDateTime")
+        movieSince.FromSeconds(now - m.top.newMovieDays * 86400)
+        query.includeItemTypes = "Movie"
+        query.minPremiereDate = movieSince.ToISOString()
+        movieBatches = readSources(parentIds, query, excludedGenreNames, "/Items/", true, true)
+    end if
+    ' Each source's movies come after its series
+    batches = []
+    for i = 0 to parentIds.count() - 1
+        batch = []
+        if i < seriesBatches.count()
+            for each sid in seriesBatches[i]
+                if byId.DoesExist(sid) then batch.push(byId[sid])
+            end for
+        end if
+        ' A server can ignore the date floor or date a movie in the future, so each is checked again
+        if i < movieBatches.count()
+            for each movie in movieBatches[i]
+                if isValid(mediaBarNewRelease.NewMovieOf(movie, now, m.top.newMovieDays, false)) then batch.push(movie)
+            end for
+        end if
+        batches.push(batch)
+    end for
+    return interleaveBatches(batches)
+end function
+
+' Recently Released the way its home row reads TV in Season or Episode mode: series by their latest
+' season or episode rather than their first air date, ahead of each source's movies
+function readReleasedByChild(parentIds as object, childType as string, query as object, includeTypes as string, excludedGenreNames as object) as object
+    ' Several seasons or episodes share a series, so four times as many are read
+    childQuery = { userId: m.top.userId, includeItemTypes: childType, recursive: true, sortBy: "PremiereDate", sortOrder: "Descending", maxPremiereDate: query.maxPremiereDate, limit: 160, fields: "DateCreated,DateLastMediaAdded", enableTotalRecordCount: false }
+    if m.top.hideWatched then childQuery.filters = "IsUnplayed"
+    childBatches = readSources(parentIds, childQuery, [], "/Items/", true, true, false)
+    movieBatches = []
+    if Instr(1, includeTypes, "Movie") > 0
+        query.includeItemTypes = "Movie"
+        movieBatches = readSources(parentIds, query, excludedGenreNames, "/Items/", true, true)
+    end if
+    batches = []
+    for i = 0 to parentIds.count() - 1
+        children = childBatches[i]
+        series = []
+        if children.count() = 0
+            ' A collection lists its shows but not their seasons or episodes, so it keeps its series
+            query.includeItemTypes = "Series"
+            query.parentId = parentIds[i]
+            keepFetched(getJson(APIRequest("/Items/", query)), series, {}, excludedGenreNames)
+        else
+            ids = seriesIdsOf(children)
+            ' One show can fill the whole first read, so a short answer is read again at the home row's ceiling
+            if ids.count() < m.top.featuredCount + 2 and children.count() >= 160
+                childQuery.parentId = parentIds[i]
+                childQuery.limit = 500
+                more = getJson(APIRequest("/Items/", childQuery))
+                if isChainValid(more, "items")
+                    children = more.items
+                    ids = seriesIdsOf(children)
+                end if
+            end if
+            series = seriesWithChildDates(ids, children, excludedGenreNames)
+        end if
+        if i < movieBatches.count() then series.append(movieBatches[i])
+        batches.push(withoutWatchedIfHidden(series))
+    end for
+    return interleaveBatches(batches)
+end function
+
+' The series an episode or season belongs to. Silo lists no seasons and answers a season request
+' with the series themselves.
+function seriesIdOf(child as object) as string
+    if toString(child.LookupCI("Type")) = "Series" then return toString(child.LookupCI("Id"))
+    return toString(child.LookupCI("SeriesId"))
+end function
+
+' The series the children belong to, in their order, 40 at most
+function seriesIdsOf(children as object) as object
+    ids = []
+    seen = {}
+    for each child in children
+        seriesId = seriesIdOf(child)
+        if seriesId <> "" and not seen.DoesExist(seriesId) and ids.count() < 40
+            seen[seriesId] = true
+            ids.push(seriesId)
+        end if
+    end for
+    return ids
+end function
+
+' The series with these ids in their order, each carrying the newest air and added dates of its
+' children for the sort order
+function seriesWithChildDates(ids as object, children as object, excludedGenreNames as object) as object
+    latestAired = {}
+    latestAdded = {}
+    for each child in children
+        seriesId = seriesIdOf(child)
+        noteLatest(latestAired, seriesId, child.LookupCI("PremiereDate"))
+        noteLatest(latestAdded, seriesId, child.LookupCI("DateLastMediaAdded"))
+        noteLatest(latestAdded, seriesId, child.LookupCI("DateCreated"))
+    end for
+    series = withBackdrops(fetchInOrder(ids, excludedGenreNames))
+    for each item in series
         itemId = toString(item.LookupCI("Id"))
         if latestAired.DoesExist(itemId) then item._effectivePremiereDate = latestAired[itemId].iso
         if latestAdded.DoesExist(itemId) then item._effectiveDateCreated = latestAdded[itemId].iso
-        byId[itemId] = item
     end for
-    ordered = []
-    for each sid in seriesIds
-        if byId.DoesExist(sid) then ordered.push(byId[sid])
-    end for
-    return ordered
+    return series
 end function
+
+sub noteLatest(latest as object, seriesId as string, value as dynamic)
+    key = isoDateTimeKey(value)
+    if seriesId = "" or key = "" then return
+    if not latest.DoesExist(seriesId) or key > latest[seriesId].key then latest[seriesId] = { key: key, iso: value }
+end sub
 
 function normalizeSortOrder(value as dynamic) as string
     raw = LCase(toString(value).Trim())
@@ -472,24 +587,43 @@ sub keepFetched(json as dynamic, items as object, seen as object, excludedGenreN
     end for
 end sub
 
-' The first titles of the shuffled pool, with only the outside ones that make it looked up on
-' TMDB. One that turns out to be an excluded genre or to have no backdrop gives its place to
-' the next title in the pool.
-function pickSlides(pool as object, wanted as integer, excludedGenreNames as object) as object
-    picked = []
-    cursor = 0
-    while picked.count() < wanted and cursor < pool.count()
-        batch = []
-        while batch.count() < wanted - picked.count() and cursor < pool.count()
-            batch.push(pool[cursor])
-            cursor++
-        end while
+' The mix is cut to the bar first, so only the outside titles that make it are looked up on TMDB,
+' and one with no backdrop or an excluded genre leaves the bar a slide short. A dated pool keeps
+' its newest first order with a list title in every other slot.
+function pickSlides(pool as object, external as object, wanted as integer, dated as boolean, followed as boolean, excludedGenreNames as object) as object
+    ' A title an outside list repeats keeps its server item
+    library = []
+    picks = []
+    for each item in filterAndDedupeItems(appendCopy(pool, shuffleArray(external)))
+        if not isValid(item.External)
+            library.push(item)
+        else if picks.count() < wanted
+            picks.push(item)
+        end if
+    end for
+    library = followedFirst(library, followed)
+    if library.count() > wanted then library = library.slice(0, wanted)
 
-        addExternalDetails(batch)
-        for each item in batch
-            if keepSlide(item, excludedGenreNames) then picked.push(item)
+    mixed = []
+    if dated
+        for i = 0 to library.count() - 1
+            mixed.push(library[i])
+            if i < picks.count() then mixed.push(picks[i])
         end for
-    end while
+        for i = library.count() to picks.count() - 1
+            mixed.push(picks[i])
+        end for
+    else
+        mixed = shuffleArray(appendCopy(library, picks))
+    end if
+    mixed = followedFirst(mixed, followed)
+    if mixed.count() > wanted then mixed = mixed.slice(0, wanted)
+
+    addExternalDetails(mixed)
+    picked = []
+    for each item in mixed
+        if keepSlide(item, excludedGenreNames) then picked.push(item)
+    end for
     return picked
 end function
 

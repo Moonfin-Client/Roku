@@ -9208,34 +9208,74 @@
         <translation>Saved</translation>
     </message>
     <message>
-        <source>New Seasons &amp; Episodes</source>
-        <extracomment>Media bar source: series with episodes that aired recently</extracomment>
-        <translation>New Seasons &amp; Episodes</translation>
+        <source>New Releases</source>
+        <extracomment>Media bar source: new series, seasons and episodes that aired recently, and new movies</extracomment>
+        <translation>New Releases</translation>
     </message>
     <message>
-        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or series with new episodes.</source>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
         <extracomment>Description of the Media Bar Source setting</extracomment>
-        <translation>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or series with new episodes.</translation>
+        <translation>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</translation>
     </message>
     <message>
         <source>New Release Banner</source>
-        <extracomment>Setting that flags series in the media bar when new episodes aired recently</extracomment>
+        <extracomment>Setting that labels new series, seasons, episodes and movies in the media bar</extracomment>
         <translation>New Release Banner</translation>
     </message>
     <message>
-        <source>Flag series with a new season or new episodes that aired recently.</source>
+        <source>Flag new series, seasons, episodes and movies.</source>
         <extracomment>Description of the New Release Banner setting</extracomment>
-        <translation>Flag series with a new season or new episodes that aired recently.</translation>
+        <translation>Flag new series, seasons, episodes and movies.</translation>
     </message>
     <message>
-        <source>New Release Window</source>
+        <source>New Episode Window</source>
         <extracomment>Setting for how many days an episode counts as new in the media bar</extracomment>
-        <translation>New Release Window</translation>
+        <translation>New Episode Window</translation>
     </message>
     <message>
         <source>How long after an episode airs it still counts as new.</source>
-        <extracomment>Description of the New Release Window setting</extracomment>
+        <extracomment>Description of the New Episode Window setting</extracomment>
         <translation>How long after an episode airs it still counts as new.</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <extracomment>Setting that picks which new release labels the media bar shows</extracomment>
+        <translation>Labels</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <extracomment>Summary of a multi-select setting with nothing picked</extracomment>
+        <translation>None selected</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <extracomment>Setting for how many days a movie counts as new in the media bar</extracomment>
+        <translation>New Movie Window</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <extracomment>Description of the New Movie Window setting</extracomment>
+        <translation>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <extracomment>Setting that shows a new movie&apos;s tagline under its media bar label</extracomment>
+        <translation>Show Tagline</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <extracomment>Description of the Show Tagline setting</extracomment>
+        <translation>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <extracomment>Setting that puts series the user started or marked as favorite first on the media bar</extracomment>
+        <translation>Followed Series First</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <extracomment>Description of the Followed Series First setting</extracomment>
+        <translation>Series you&apos;ve started or marked as favorite come first.</translation>
     </message>
     <message>
         <source>New Series</source>
@@ -9256,6 +9296,11 @@
         <source>New Episodes</source>
         <extracomment>Media bar label on a series with several episodes that aired recently</extracomment>
         <translation>New Episodes</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <extracomment>Media bar label on a movie released recently</extracomment>
+        <translation>New Movie</translation>
     </message>
     <message>
         <source>{0} Seasons</source>
@@ -9286,6 +9331,21 @@
         <source>90 days</source>
         <extracomment>A number of days</extracomment>
         <translation>90 days</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <extracomment>A number of days</extracomment>
+        <translation>120 days</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <extracomment>A number of days</extracomment>
+        <translation>180 days</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <extracomment>A number of days</extracomment>
+        <translation>365 days</translation>
     </message>
     <message>
         <source>Watching on MDBList</source>

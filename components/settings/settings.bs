@@ -22,6 +22,7 @@ import "pkg:/source/utils/homePreview.bs"
 import "pkg:/source/utils/homeRowLayout.bs"
 import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/libraryOrder.bs"
+import "pkg:/source/utils/mediaBarNewRelease.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/parentalControls.bs"
 import "pkg:/source/utils/parentalFilter.bs"
@@ -492,6 +493,7 @@ function previewSceneTable() as object
         "ui.home.classicRowsPadding": "home",
         "ui.home.modernRowsPadding": "home",
         "ui.home.mediaBarNewReleaseBanner": "home",
+        "ui.home.mediaBarNewReleaseKinds": "home",
         "ui.home.mediaBarNewReleaseDays": "home",
         "ui.home.featuredMediaItems": "home",
         "ui.home.mediaBarSortOrder": "home",
@@ -531,7 +533,9 @@ end function
 
 ' The music style draws the music library and every other library row the video one, so each
 ' needs that kind of library to show
-function previewSceneFor(settingName as string) as string
+function previewSceneFor(settingName as string, item = invalid as dynamic) as string
+    ' A row that sits on more than one screen can name its own preview
+    if isValid(item) and isString(item.previewScene) then return item.previewScene
     ' Each Home row has an image type setting of its own
     if Left(settingName, Len(settingsSync.ROW_IMAGE_TYPE_KEY)) = settingsSync.ROW_IMAGE_TYPE_KEY then return "home"
     sceneId = m.previewScenes[settingName] ?? ""
@@ -606,7 +610,7 @@ function previewEntryFor(item as object) as object
         screens.push(tr(m.userLocation[i].pathTitle ?? m.userLocation[i].title ?? ""))
     end for
     entry.path = settingPath(screens, m.rowBands ?? [], m.settingsMenu.itemFocused, entry.title)
-    sceneId = previewSceneFor(settingName)
+    sceneId = previewSceneFor(settingName, item)
     ' Rows the preview draws say so, editors included, and the rest only when they hold a value
     if settingName = "" or (sceneId = "" and not inArray([SettingType.BOOL, SettingType.RADIO, SettingType.integer, SettingType.string, SettingType.COLORGRID], rowType)) then return entry
 
@@ -657,6 +661,7 @@ sub updatePreview()
     if not isValid(m.categoryEntry) then return
     entry = m.categoryEntry
     focusKey = ""
+    item = invalid
     if not m.pillFocused
         item = getFocusedSetting()
         if isValid(item)
@@ -665,7 +670,7 @@ sub updatePreview()
         end if
     end if
     ' A row the preview doesn't draw, like one inside an editor, leaves it on the last one that did
-    sceneId = previewSceneFor(focusKey)
+    sceneId = previewSceneFor(focusKey, item)
     if sceneId <> ""
         m.previewScene = sceneId
         m.previewKey = focusKey
@@ -742,7 +747,7 @@ const CALENDAR_LIBRARIES_SETTING = "calendar.libraryIds"
 
 ' The bar fetches its titles again after any of these change
 sub noteMediaBarSourceChange(settingName as string)
-    sources = ["ui.home.mediaBarContentType", "ui.home.mediaBarSourceType", "ui.home.mediaBarSortOrder", "ui.home.featuredMediaItems", "ui.home.mediaBarNewReleaseBanner", "ui.home.mediaBarNewReleaseDays", "ui.home.hideWatchedInRecentRows"]
+    sources = ["ui.home.mediaBarContentType", "ui.home.mediaBarSourceType", "ui.home.mediaBarSortOrder", "ui.home.featuredMediaItems", "ui.home.mediaBarNewReleaseBanner", "ui.home.mediaBarNewReleaseDays", NEW_RELEASE_KINDS_SETTING, "ui.home.mediaBarNewMovieDays", "ui.home.mediaBarNewMovieDetail", "ui.home.mediaBarFollowedFirst", "ui.home.hideWatchedInRecentRows", "ui.home.recentlyReleasedSeriesType"]
     if isStringEqual(settingName, CALENDAR_LIBRARIES_SETTING) then return
     if not isMediaBarMultiSelectSetting(settingName) and not inArray(sources, settingName) then return
     if m.global.hasField("mediaBarSourcesChanged") then m.global.mediaBarSourcesChanged = m.global.mediaBarSourcesChanged + 1
@@ -821,6 +826,56 @@ function transcodeAudioCodecsSummary(currentValue as dynamic) as string
     if names.count() = 0 then return tr("None")
     return names.join(", ")
 end function
+
+const NEW_RELEASE_KINDS_SETTING = "ui.home.mediaBarNewReleaseKinds"
+
+' The media bar's labels, saved as a comma list in this order
+function newReleaseKindOptions() as object
+    return [
+        { id: "newSeries", title: tr("New Series") },
+        { id: "newSeason", title: tr("New Season") },
+        { id: "newEpisodes", title: tr("New Episodes") },
+        { id: "newMovie", title: tr("New Movie") }
+    ]
+end function
+
+function newReleaseKindsSummary(currentValue as dynamic) as string
+    picked = mediaBarNewRelease.KindsOf(currentValue)
+    names = []
+    for each option in newReleaseKindOptions()
+        if picked.DoesExist(option.id) then names.push(option.title)
+    end for
+    if names.count() = 0 then return tr("None selected")
+    return names.join(", ")
+end function
+
+sub showNewReleaseKindsDialog(settingItem as object)
+    stored = get_user_setting(NEW_RELEASE_KINDS_SETTING)
+    if not isValid(stored) then stored = settingItem.default
+    picked = mediaBarNewRelease.KindsOf(stored)
+    options = newReleaseKindOptions()
+    checked = []
+    for each option in options
+        checked.push(picked.DoesExist(option.id))
+    end for
+    m.mediaBarSelectorSetting = settingItem
+    openMultiPicker(tr(settingItem.title), options, checked, [], "onNewReleaseKindsSaved")
+end sub
+
+sub onNewReleaseKindsSaved()
+    checked = m.picker.checked ?? []
+    closePicker()
+    kinds = []
+    options = newReleaseKindOptions()
+    for i = 0 to options.Count() - 1
+        if i < checked.Count() and checked[i] = true then kinds.push(options[i].id)
+    end for
+    value = kinds.Join(",")
+    set_user_setting(NEW_RELEASE_KINDS_SETTING, value)
+    syncSettingToServer(NEW_RELEASE_KINDS_SETTING, value)
+    noteMediaBarSourceChange(NEW_RELEASE_KINDS_SETTING)
+    refreshCurrentItemValue(m.mediaBarSelectorSetting)
+end sub
 
 ' The languages the default subtitle language offers, less its "any" entry
 function subtitleDownloadLanguageOptions() as object
@@ -1301,6 +1356,10 @@ function getSettingCurrentValueLabel(settingItem as dynamic) as string
         return transcodeAudioCodecsSummary(currentValue)
     end if
 
+    if isStringEqual(settingItem.settingName, NEW_RELEASE_KINDS_SETTING)
+        return newReleaseKindsSummary(currentValue)
+    end if
+
     if isStringEqual(settingItem.type, SettingType.BOOL)
         valueString = LCase(dynamicToDisplayString(currentValue))
         if isStringEqual(valueString, "true")
@@ -1425,7 +1484,7 @@ function settingsRowSpec(settingItem as object) as object
         return spec
     end if
 
-    opensList = isMediaBarMultiSelectSetting(settingName) or isStringEqual(settingName, seasonalRow.HIDDEN_HOLIDAYS_SETTING) or isStringEqual(settingName, SUBTITLE_DOWNLOAD_LANGUAGES_SETTING) or isStringEqual(settingName, TRANSCODE_AUDIO_CODECS_SETTING)
+    opensList = isMediaBarMultiSelectSetting(settingName) or isStringEqual(settingName, seasonalRow.HIDDEN_HOLIDAYS_SETTING) or isStringEqual(settingName, SUBTITLE_DOWNLOAD_LANGUAGES_SETTING) or isStringEqual(settingName, TRANSCODE_AUDIO_CODECS_SETTING) or isStringEqual(settingName, NEW_RELEASE_KINDS_SETTING)
     if rowType = SettingType.RADIO or rowType = SettingType.integer or rowType = SettingType.COLORGRID or (rowType = SettingType.string and not opensList)
         spec.kind = "picker"
         spec.subtitle = description
@@ -2724,6 +2783,7 @@ function reorderSettingsForFlutter(configTree as object) as object
                 barSwitch = {}
                 barSwitch.Append(item)
                 barSwitch.requires = `setting:${screenLayout.CatalogOf("mediaBar").setting}!=`
+                barSwitch.previewScene = "home"
                 barChildren = []
                 for each child in featuredMediaBar.children
                     barChildren.push(child)
@@ -3485,6 +3545,11 @@ sub settingSelected()
 
     if isValid(selectedItem.settingName) and isStringEqual(selectedItem.settingName, TRANSCODE_AUDIO_CODECS_SETTING)
         showMediaBarSelectorDialog(selectedItem, transcodeAudioCodecChoices(), false, 0)
+        return
+    end if
+
+    if isValid(selectedItem.settingName) and isStringEqual(selectedItem.settingName, NEW_RELEASE_KINDS_SETTING)
+        showNewReleaseKindsDialog(selectedItem)
         return
     end if
 

@@ -7,7 +7,10 @@ import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/galleryGlow.bs"
+import "pkg:/source/utils/homeCache.bs"
 import "pkg:/source/utils/kidsMode.bs"
+import "pkg:/source/utils/mediaBarNewRelease.bs"
+import "pkg:/source/utils/mediaBarSavedSet.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/recentRows.bs"
 import "pkg:/source/utils/themeApply.bs"
@@ -642,6 +645,8 @@ end sub
 sub loadMediaBarItems()
     ' A reload can start while the last one is out, and only the newest may fill the bar
     if isValid(m.mediaBarTask) then m.mediaBarTask.unobserveFieldScoped("mediaBarData")
+    stopSavedSet()
+    m.fromSavedSet = false
     m.newSetTask = invalid
     m.mediaBarTask = invalid
     currentSession = sessionNow()
@@ -651,19 +656,56 @@ sub loadMediaBarItems()
     m.loadSkipped = mode = "off" or mode = "" or kidsMode.Enabled()
     if m.loadSkipped then return
     m.mediaBarTask = createObject("roSGNode", "MediaBarTask")
-    m.mediaBarTask.userId = currentSession.user.id
-    m.mediaBarTask.contentType = settings["ui.home.mediaBarContentType"] ?? "both"
-    m.mediaBarTask.sourceType = settings["ui.home.mediaBarSourceType"] ?? "random"
-    m.mediaBarTask.sortOrder = settings["ui.home.mediaBarSortOrder"] ?? "default"
-    m.mediaBarTask.selectedLibraryIds = settings["ui.home.mediaBarLibraryIds"] ?? "[]"
-    m.mediaBarTask.featuredCount = toString(settings["ui.home.featuredMediaItems"] ?? "10").ToInt()
-    m.mediaBarTask.selectedCollectionIds = settings["ui.home.mediaBarCollectionIds"] ?? "[]"
-    m.mediaBarTask.excludedGenreIds = settings["ui.home.mediaBarExcludedGenres"] ?? "[]"
-    m.mediaBarTask.externalListIds = settings["ui.home.mediaBarExternalLists"] ?? "[]"
-    m.mediaBarTask.newReleaseDays = newReleaseDays()
-    m.mediaBarTask.hideWatched = get_user_setting_bool(recentRows.HIDE_WATCHED_SETTING, false)
+    config = {
+        userId: currentSession.user.id,
+        contentType: settings["ui.home.mediaBarContentType"] ?? "both",
+        sourceType: settings["ui.home.mediaBarSourceType"] ?? "random",
+        sortOrder: settings["ui.home.mediaBarSortOrder"] ?? "default",
+        selectedLibraryIds: settings["ui.home.mediaBarLibraryIds"] ?? "[]",
+        featuredCount: toString(settings["ui.home.featuredMediaItems"] ?? "10").ToInt(),
+        selectedCollectionIds: settings["ui.home.mediaBarCollectionIds"] ?? "[]",
+        excludedGenreIds: settings["ui.home.mediaBarExcludedGenres"] ?? "[]",
+        externalListIds: settings["ui.home.mediaBarExternalLists"] ?? "[]",
+        newReleaseDays: newReleaseDays(),
+        hideWatched: get_user_setting_bool(recentRows.HIDE_WATCHED_SETTING, false),
+        newMovieDays: toString(settings["ui.home.mediaBarNewMovieDays"] ?? "120").ToInt(),
+        newMovieLabels: get_user_setting_bool("ui.home.mediaBarNewReleaseBanner", true) and mediaBarNewRelease.KindsOf(newReleaseKinds()).DoesExist("newMovie"),
+        newMovieTagline: get_user_setting_bool("ui.home.mediaBarNewMovieDetail", true),
+        followedFirst: get_user_setting_bool("ui.home.mediaBarFollowedFirst", false),
+        seriesType: settings["ui.home.recentlyReleasedSeriesType"] ?? "series"
+    }
+    ' Only ids are saved, so the key is what picks them and the server they're on
+    config.savedSetKey = homeCache.Signature([toString(get_url()), config])
+    m.mediaBarTask.setFields(config)
     m.mediaBarTask.observeFieldScoped("mediaBarData", "onMediaBarDataLoaded")
     m.mediaBarTask.control = "RUN"
+    if m.mediaBarItems.count() = 0 then startSavedSet(config)
+end sub
+
+' Nothing is up yet, so the set saved for these settings shows while the new one loads
+sub startSavedSet(config as object)
+    ids = mediaBarSavedSet.IdsFor(config.savedSetKey, mediaBarSavedSet.DayNow())
+    if ids.count() = 0 then return
+    m.savedSetTask = createObject("roSGNode", "MediaBarTask")
+    m.savedSetTask.setFields(config)
+    m.savedSetTask.savedIds = ids
+    m.savedSetTask.observeFieldScoped("mediaBarData", "onSavedSetLoaded")
+    m.savedSetTask.control = "RUN"
+end sub
+
+sub stopSavedSet()
+    if isValid(m.savedSetTask) then m.savedSetTask.unobserveFieldScoped("mediaBarData")
+    m.savedSetTask = invalid
+end sub
+
+' The new set may have landed first, and then the saved one isn't wanted
+sub onSavedSetLoaded(event as object)
+    data = event.getData()
+    stopSavedSet()
+    if m.mediaBarItems.count() > 0 or not isChainValid(data, "items") then return
+    if data.items.count() = 0 then return
+    m.fromSavedSet = true
+    fillBar(data.items)
 end sub
 
 ' Handle data loaded from task
@@ -677,12 +719,20 @@ sub onMediaBarDataLoaded(event as object)
     if isValid(m.mediaBarTask)
         m.mediaBarTask.unobserveFieldScoped("mediaBarData")
     end if
+    stopSavedSet()
 
     allItems = isChainValid(data, "items") ? data.items : []
     newSet = isValid(m.newSetTask)
     m.newSetTask = invalid
     if newSet and allItems.count() = 0 then return
+    ' A saved set stays up when the new one comes back empty. A new random draw would swap the slide
+    ' out from under the viewer, so it waits for the next launch, which the task saved it for.
+    if m.fromSavedSet and (allItems.count() = 0 or isStringEqual(event.getRoSGNode().sourceType, "random")) then return
+    m.fromSavedSet = false
+    fillBar(allItems)
+end sub
 
+sub fillBar(allItems as object)
     m.mediaBarItems = []
     forgetShownItem()
     titles = []
@@ -727,11 +777,18 @@ function newReleaseDays() as integer
     return toString(sessionNow().user.settings["ui.home.mediaBarNewReleaseDays"] ?? "30").ToInt()
 end function
 
+function newReleaseKinds() as string
+    return toString(sessionNow().user.settings["ui.home.mediaBarNewReleaseKinds"] ?? mediaBarNewRelease.ALL_KINDS)
+end function
+
 ' Asked for once the bar shows, so a slow server only holds back the labels
 sub loadNewReleases()
     if isValid(m.newReleasesTask) then m.newReleasesTask.unobserveFieldScoped("releases")
     m.newReleasesTask = invalid
     if not get_user_setting_bool("ui.home.mediaBarNewReleaseBanner", true) then return
+    kinds = mediaBarNewRelease.KindsOf(newReleaseKinds())
+    ' With no series label picked, the series aren't asked about at all
+    if not (kinds.DoesExist("newSeries") or kinds.DoesExist("newSeason") or kinds.DoesExist("newEpisodes")) then return
 
     seriesIds = []
     for each item in m.mediaBarItems
@@ -743,6 +800,7 @@ sub loadNewReleases()
     m.newReleasesTask.userId = sessionNow().user.id
     m.newReleasesTask.seriesIds = seriesIds
     m.newReleasesTask.days = newReleaseDays()
+    m.newReleasesTask.kinds = newReleaseKinds()
     m.newReleasesTask.hideWatched = get_user_setting_bool(recentRows.HIDE_WATCHED_SETTING, false)
     m.newReleasesTask.observeFieldScoped("releases", "onNewReleasesLoaded")
     m.newReleasesTask.control = "RUN"
@@ -814,6 +872,7 @@ function processItem(item as object) as object
         people: invalid,
         remoteTrailers: item.remoteTrailers ?? [],
         isExternal: isValid(item.external),
+        newRelease: item.newRelease,
         childCount: item.childCount,
         runTimeTicks: item.runTimeTicks,
         isFavorite: chainLookupReturn(item, "UserData.IsFavorite", false) = true,
