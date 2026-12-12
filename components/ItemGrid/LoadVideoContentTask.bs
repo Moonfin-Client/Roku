@@ -1138,8 +1138,6 @@ function getContainerType(meta as object) as string
 end function
 
 sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit as integer, serverData = invalid as dynamic)
-    ' Cap next episodes limit to 15 to conserve memory on Roku devices
-    if queueLimit > 15 then queueLimit = 15
     ' Don't queue next episodes if we already have a playback queue
     maxQueueCount = additionalPartsCount + 1
 
@@ -1148,10 +1146,17 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
     end if
 
     ' A queue already lined up is left alone, unless the episode loading is the last of the window
-    ' the player built: then the window is laid again around it, so the show plays on
+    ' the player built and the limit has episodes left: then the window is laid again around it, so
+    ' the show plays on
     queueCount = m.global.queueManager.callFunc("getCount")
-    extend = episodeQueue.LaysAgain(queueCount, m.global.queueManager.callFunc("getPosition"), maxQueueCount, m.global.queueManager.callFunc("isSeasonWindow"), m.top.isIntro)
+    autoplayLeft = m.global.queueManager.callFunc("getAutoplayLeft")
+    extend = episodeQueue.LaysAgain(queueCount, m.global.queueManager.callFunc("getPosition"), maxQueueCount, m.global.queueManager.callFunc("isSeasonWindow"), m.top.isIntro, autoplayLeft)
     if queueCount > maxQueueCount and not extend then return
+
+    ' The limit counts every episode played on after the one picked, across the windows laid for it,
+    ' and a window lines up 15 at most to conserve memory on Roku devices
+    if not extend then autoplayLeft = queueLimit
+    queueLimit = episodeQueue.Ahead(autoplayLeft)
 
     videoID = m.top.itemId
 
@@ -1180,6 +1185,12 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
         "Fields": "PrimaryImageAspectRatio,BasicSyncInfo"
     }
     data = getShowEpisodesForPlayback(showID, urlParams, serverData)
+    ' Laid again at the window's last episode, the read is the show's one chance to play on, so a
+    ' read that failed is tried once more
+    if extend and not isChainValid(data, "Items") and not m.top.abandoned
+        sleep(1000)
+        data = getShowEpisodesForPlayback(showID, urlParams, serverData)
+    end if
 
     if not isChainValid(data, "Items") or data.Items.Count() = 0 then return
     if m.top.abandoned then return
@@ -1226,15 +1237,18 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
     end for
 
     ' Laid again mid play, the queue keeps what this play carries: its audio and subtitle picks, its
-    ' subtitle offset, and no preroll between episodes
+    ' subtitle offset, the episode Show Next Up After Finish picked, and no preroll between episodes
     preroll = m.global.queueManager.callFunc("isPrerollActive")
     offset = m.global.queueManager.callFunc("getSubtitleOffset")
+    showAtFinish = m.global.queueManager.callFunc("getEpisodeToShowAtFinish")
     if extend then m.global.queueManager.callFunc("bypassNextPreferredAudioTrackIndexReset")
     m.global.queueManager.callFunc("set", windowQueue)
     m.global.queueManager.callFunc("markSeasonWindow")
+    m.global.queueManager.callFunc("setAutoplayLeft", autoplayLeft - (endIndex - targetIndex))
     if extend
         m.global.queueManager.callFunc("setPrerollStatus", preroll)
         m.global.queueManager.callFunc("setSubtitleOffset", offset)
+        if isValidAndNotEmpty(showAtFinish) then m.global.queueManager.callFunc("setEpisodeToShowAtFinish", showAtFinish)
     end if
 
     newPosition = targetIndex - startIndex
