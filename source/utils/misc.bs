@@ -404,6 +404,14 @@ sub setFieldText(field, value)
     node.text = value
 end sub
 
+' Whether a value is a runtime or position in ticks above zero. One under about 3.5 minutes fits an
+' Integer, so ParseJson gives that rather than a LongInteger
+function isTicks(value as dynamic) as boolean
+    kind = type(value)
+    isNumeric = kind = "LongInteger" or kind = "roLongInteger" or kind = "Integer" or kind = "roInt" or kind = "roInteger" or kind = "Float" or kind = "roFloat" or kind = "Double" or kind = "roDouble"
+    return isNumeric and value > 0
+end function
+
 ' Returns whether or not passed value is valid
 function isValid(input as dynamic) as boolean
     return input <> invalid
@@ -725,9 +733,32 @@ end function
 
 ' The MOVIE or SERIES badge in a Seerr poster's top left corner, or invalid for anything else
 function seerrMediaBadge(mediaType as dynamic) as dynamic
-    if isStringEqual(mediaType, "movie") then return { text: "MOVIE", color: "#3B82F6" }
-    if isStringEqual(mediaType, "tv") then return { text: "SERIES", color: "#8B5CF6" }
+    if isStringEqual(mediaType, "movie") then return { text: UCase(tr("Movie")), color: "#3B82F6" }
+    if isStringEqual(mediaType, "tv") then return { text: UCase(tr("Series")), color: "#8B5CF6" }
     return invalid
+end function
+
+' movie or tv for a Home row card of a title from outside the library, Seerr's own type for its
+' other cards, and "" for library cards. Watching on MDBList's cards say what they are on their own.
+function mediaTypeBadgeKind(json as dynamic) as string
+    if not isValid(json) or isValid(json.WatchingNow) then return ""
+    if isValid(json.SeerrTmdbId) then return LCase(toString(json.SeerrMediaType))
+    if not isValid(json.CalendarDate) then return ""
+    if isStringEqual(json.Type, "Series") then return "tv"
+    return "movie"
+end function
+
+' The Media type badges setting for one row of cards. Mixed Rows Only shows them on a row with both
+' an outside movie and an outside series, Never hides them, and anything else shows them.
+function showsMediaTypeBadges(behavior as dynamic, cards as object) as boolean
+    if isStringEqual(behavior, "never") then return false
+    if not isStringEqual(behavior, "mixedRowsOnly") then return true
+    seen = {}
+    for each card in cards
+        seen[mediaTypeBadgeKind(card.json)] = true
+        if seen.DoesExist("movie") and seen.DoesExist("tv") then return true
+    end for
+    return false
 end function
 
 ' Returns true when Seerr availability badges are enabled (defaults to true).
@@ -1148,6 +1179,18 @@ function releaseDay(entry as object) as string
     year = json.ProductionYear ?? 0
     if year > 0 then return `${year}-01-01`
     return ""
+end function
+
+' The rating intervals a style offers, 6, 11 or 21 for stars and 11, 21 or 41 for numbers, as in Core
+function ratingIntervalsFor(style as string, configured as dynamic) as integer
+    count = Int(Val(toString(configured)))
+    if style = "stars"
+        if count = 6 then return 6
+        if count = 21 or count = 41 then return 21
+    else if style = "numeric"
+        if count = 21 or count = 41 then return count
+    end if
+    return 11
 end function
 
 ' An insertion sort, so entries that tie keep the order they came in. comesFirst(a, b, context)

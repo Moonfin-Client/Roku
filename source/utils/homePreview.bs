@@ -72,6 +72,39 @@ namespace homePreview
         return homePreview.TrailerSource(invalid, [{ Url: toString(chainLookupReturn(details, "trailerUrl", "")) }])
     end function
 
+    ' The same TMDB details fill in an outside title's logo, runtime and genres where it's focused.
+    ' A Radarr or Sonarr calendar title plays no trailer but has details, by its TMDB id.
+    function OutsideDetailsQuery(json as dynamic) as dynamic
+        query = homePreview.OutsideTrailerQuery(json)
+        if isValid(query) or type(json) <> "roAssociativeArray" or not isValid(json.LookupCI("CalendarDate")) then return query
+        tmdbId = toString(chainLookupReturn(json, "ProviderIds.Tmdb", "")).Trim()
+        kind = LCase(toString(json.LookupCI("Type")))
+        if tmdbId = "" or (kind <> "movie" and kind <> "series") then return invalid
+        if kind = "series" then kind = "tv"
+        return { "type": kind, "tmdbId": tmdbId }
+    end function
+
+    ' A movie and a show can share a TMDB number, so the type is part of what a title is known by
+    function DetailsKey(query as object) as string
+        id = toString(query.tmdbId)
+        if id = "" then id = toString(query.imdbId)
+        return toString(query.type) + "_" + id
+    end function
+
+    ' What an outside card takes from its TMDB details: the logo as a w500 image, the runtime and the
+    ' genres. It keeps its own overview and only takes the details' one when it has none.
+    sub AddOutsideDetails(json as object, details as dynamic)
+        if type(details) <> "roAssociativeArray" then return
+        logoPath = toString(details.LookupCI("logoPath")).Trim()
+        if logoPath <> "" and not logoPath.StartsWith("http") then logoPath = "https://image.tmdb.org/t/p/w500" + logoPath
+        if logoPath <> "" then json.TmdbLogoUrl = logoPath
+        ticks = details.LookupCI("runTimeTicks")
+        if homePreview.Numeric(ticks) and ticks > 0 then json.RunTimeTicks = 0& + ticks
+        genres = details.LookupCI("genres")
+        if type(genres) = "roArray" and genres.count() > 0 then json.Genres = genres
+        if not isValidAndNotEmpty(json.Overview) and isValidAndNotEmpty(details.LookupCI("overview")) then json.Overview = details.LookupCI("overview")
+    end sub
+
     ' A clip stops at the cap, and a trailer plays to its end, which 0 stands for
     function PlayCapSeconds(previewMode as string) as integer
         if previewMode = "trailer" then return 0

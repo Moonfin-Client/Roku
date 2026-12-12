@@ -1,5 +1,6 @@
 import "pkg:/components/itemMenu/itemMenuToastHost.bs"
 import "pkg:/components/settings/settingsEditors.bs"
+import "pkg:/components/settings/settingsNotifications.bs"
 import "pkg:/components/settings/settingsRows.bs"
 import "pkg:/components/settings/settingsStyle.bs"
 import "pkg:/source/api/Achievements.bs"
@@ -21,11 +22,13 @@ import "pkg:/source/utils/homePreview.bs"
 import "pkg:/source/utils/homeRowLayout.bs"
 import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/libraryOrder.bs"
+import "pkg:/source/utils/mediaBarNewRelease.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/parentalControls.bs"
 import "pkg:/source/utils/parentalFilter.bs"
 import "pkg:/source/utils/pinLockout.bs"
 import "pkg:/source/utils/remoteSubtitles.bs"
+import "pkg:/source/utils/screenLayout.bs"
 import "pkg:/source/utils/seasonalRow.bs"
 import "pkg:/source/utils/seerrSliders.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
@@ -34,6 +37,7 @@ import "pkg:/source/utils/settingsSync.bs"
 import "pkg:/source/utils/signInPin.bs"
 import "pkg:/source/utils/themeApply.bs"
 import "pkg:/source/utils/themeRegistry.bs"
+import "pkg:/source/utils/themeTrees.bs"
 import "pkg:/source/utils/tvKeyboard.bs"
 import "pkg:/source/utils/userConfigSync.bs"
 
@@ -173,10 +177,8 @@ sub buildCategories()
     for each section in m.configTree
         if isValid(section.visible) and not section.visible and not m.showSecretMenu then continue for
         if isValid(section.requires) and not settingRequirementMet(section.requires) then continue for
-        category = section
-        if not isValid(section.children) then category = { title: "Kids Mode", description: section.description, children: [section] }
-        m.categories.push(category)
-        labels.push(tr(category.title))
+        m.categories.push(section)
+        labels.push(tr(section.title))
     end for
     m.categoryPill.labels = labels
 end sub
@@ -371,6 +373,7 @@ function previewSceneTable() as object
         "ui.mediaBar.ratings.showRatingNames": "home",
         "ui.mediaBar.ratings.showRatingBadges": "home",
         "ui.itemdetail.style": "details",
+        "ui.theme.screenLayouts": "details",
         "ui.itemdetail.hideMediaDescriptionMovie": "details",
         "ui.itemdetail.hideMediaDescriptionShow": "details",
         "ui.itemdetail.hideMediaDescriptionSeason": "details",
@@ -379,6 +382,7 @@ function previewSceneTable() as object
         "ui.itemdetail.showBackdrop": "details",
         "ui.backdrop.detailBlurAmount": "details",
         "ui.library.showTechnicalDetails": "details",
+        "ui.itemdetail.showFullDate": "details",
         "ui.itemdetail.metadataLayout": "details",
         "ui.itemdetail.metadataOrder": "details",
         "ui.itemdetail.hiddenMetadata": "details",
@@ -489,8 +493,10 @@ function previewSceneTable() as object
         "ui.home.classicRowsPadding": "home",
         "ui.home.modernRowsPadding": "home",
         "ui.home.mediaBarNewReleaseBanner": "home",
+        "ui.home.mediaBarNewReleaseKinds": "home",
         "ui.home.mediaBarNewReleaseDays": "home",
         "ui.home.featuredMediaItems": "home",
+        "ui.home.mediaBarSortOrder": "home",
         "ui.posterSize": "home",
         "ui.home.modernCardsOnMyMediaRow": "home",
         "ui.backdrop.homeBlurAmount": "home",
@@ -527,7 +533,9 @@ end function
 
 ' The music style draws the music library and every other library row the video one, so each
 ' needs that kind of library to show
-function previewSceneFor(settingName as string) as string
+function previewSceneFor(settingName as string, item = invalid as dynamic) as string
+    ' A row that sits on more than one screen can name its own preview
+    if isValid(item) and isString(item.previewScene) then return item.previewScene
     ' Each Home row has an image type setting of its own
     if Left(settingName, Len(settingsSync.ROW_IMAGE_TYPE_KEY)) = settingsSync.ROW_IMAGE_TYPE_KEY then return "home"
     sceneId = m.previewScenes[settingName] ?? ""
@@ -602,7 +610,7 @@ function previewEntryFor(item as object) as object
         screens.push(tr(m.userLocation[i].pathTitle ?? m.userLocation[i].title ?? ""))
     end for
     entry.path = settingPath(screens, m.rowBands ?? [], m.settingsMenu.itemFocused, entry.title)
-    sceneId = previewSceneFor(settingName)
+    sceneId = previewSceneFor(settingName, item)
     ' Rows the preview draws say so, editors included, and the rest only when they hold a value
     if settingName = "" or (sceneId = "" and not inArray([SettingType.BOOL, SettingType.RADIO, SettingType.integer, SettingType.string, SettingType.COLORGRID], rowType)) then return entry
 
@@ -648,9 +656,12 @@ end function
 
 ' The preview speaks for the category until a row takes focus, then for that row
 sub updatePreview()
+    ' In Kids Mode the preview would show the full app's home, so it stays hidden
+    m.livePreview.visible = not kidsMode.Enabled()
     if not isValid(m.categoryEntry) then return
     entry = m.categoryEntry
     focusKey = ""
+    item = invalid
     if not m.pillFocused
         item = getFocusedSetting()
         if isValid(item)
@@ -659,7 +670,7 @@ sub updatePreview()
         end if
     end if
     ' A row the preview doesn't draw, like one inside an editor, leaves it on the last one that did
-    sceneId = previewSceneFor(focusKey)
+    sceneId = previewSceneFor(focusKey, item)
     if sceneId <> ""
         m.previewScene = sceneId
         m.previewKey = focusKey
@@ -736,7 +747,7 @@ const CALENDAR_LIBRARIES_SETTING = "calendar.libraryIds"
 
 ' The bar fetches its titles again after any of these change
 sub noteMediaBarSourceChange(settingName as string)
-    sources = ["ui.home.mediaBarContentType", "ui.home.mediaBarSourceType", "ui.home.featuredMediaItems", "ui.home.mediaBarNewReleaseBanner", "ui.home.mediaBarNewReleaseDays", "ui.home.hideWatchedInRecentRows"]
+    sources = ["ui.home.mediaBarContentType", "ui.home.mediaBarSourceType", "ui.home.mediaBarSortOrder", "ui.home.featuredMediaItems", "ui.home.mediaBarNewReleaseBanner", "ui.home.mediaBarNewReleaseDays", NEW_RELEASE_KINDS_SETTING, "ui.home.mediaBarNewMovieDays", "ui.home.mediaBarNewMovieDetail", "ui.home.mediaBarFollowedFirst", "ui.home.hideWatchedInRecentRows", "ui.home.recentlyReleasedSeriesType"]
     if isStringEqual(settingName, CALENDAR_LIBRARIES_SETTING) then return
     if not isMediaBarMultiSelectSetting(settingName) and not inArray(sources, settingName) then return
     if m.global.hasField("mediaBarSourcesChanged") then m.global.mediaBarSourcesChanged = m.global.mediaBarSourcesChanged + 1
@@ -792,6 +803,7 @@ end function
 
 const SUBTITLE_DOWNLOAD_LANGUAGES_SETTING = "playback.subs.downloadLanguages"
 const TRANSCODE_AUDIO_CODECS_SETTING = "playback.transcodeAudioCodecs"
+const RATING_INTERVALS_SETTING = "ui.itemdetail.personalRatingIntervals"
 const SEERR_SLIDER_SETTING = "seerr.slider"
 const SEERR_SLIDERS_TITLE = "Seerr Discover Sliders"
 
@@ -814,6 +826,56 @@ function transcodeAudioCodecsSummary(currentValue as dynamic) as string
     if names.count() = 0 then return tr("None")
     return names.join(", ")
 end function
+
+const NEW_RELEASE_KINDS_SETTING = "ui.home.mediaBarNewReleaseKinds"
+
+' The media bar's labels, saved as a comma list in this order
+function newReleaseKindOptions() as object
+    return [
+        { id: "newSeries", title: tr("New Series") },
+        { id: "newSeason", title: tr("New Season") },
+        { id: "newEpisodes", title: tr("New Episodes") },
+        { id: "newMovie", title: tr("New Movie") }
+    ]
+end function
+
+function newReleaseKindsSummary(currentValue as dynamic) as string
+    picked = mediaBarNewRelease.KindsOf(currentValue)
+    names = []
+    for each option in newReleaseKindOptions()
+        if picked.DoesExist(option.id) then names.push(option.title)
+    end for
+    if names.count() = 0 then return tr("None selected")
+    return names.join(", ")
+end function
+
+sub showNewReleaseKindsDialog(settingItem as object)
+    stored = get_user_setting(NEW_RELEASE_KINDS_SETTING)
+    if not isValid(stored) then stored = settingItem.default
+    picked = mediaBarNewRelease.KindsOf(stored)
+    options = newReleaseKindOptions()
+    checked = []
+    for each option in options
+        checked.push(picked.DoesExist(option.id))
+    end for
+    m.mediaBarSelectorSetting = settingItem
+    openMultiPicker(tr(settingItem.title), options, checked, [], "onNewReleaseKindsSaved")
+end sub
+
+sub onNewReleaseKindsSaved()
+    checked = m.picker.checked ?? []
+    closePicker()
+    kinds = []
+    options = newReleaseKindOptions()
+    for i = 0 to options.Count() - 1
+        if i < checked.Count() and checked[i] = true then kinds.push(options[i].id)
+    end for
+    value = kinds.Join(",")
+    set_user_setting(NEW_RELEASE_KINDS_SETTING, value)
+    syncSettingToServer(NEW_RELEASE_KINDS_SETTING, value)
+    noteMediaBarSourceChange(NEW_RELEASE_KINDS_SETTING)
+    refreshCurrentItemValue(m.mediaBarSelectorSetting)
+end sub
 
 ' The languages the default subtitle language offers, less its "any" entry
 function subtitleDownloadLanguageOptions() as object
@@ -1055,12 +1117,23 @@ end sub
 ' A theme with its own layout asks before it changes the layout here
 sub offerThemeLayout(theme as object)
     changes = settingsSync.LayoutChanges(theme.layout, m.global.session.user.settings, GetConfigTree())
-    if changes.Count() = 0 then return
-
     labels = []
     for each change in changes
         labels.push(tr(change.label))
     end for
+    ' The theme's own screen layouts are offered until they're taken, and the answer stays here
+    if not get_user_setting_bool(screenLayout.SWITCH_SETTING, false)
+        screens = []
+        for each screen in screenLayout.ScreenNames()
+            if screenLayout.TreeJson(theme.screens, screen) <> "" then screens.push(tr(screenLayout.CatalogOf(screen).label))
+        end for
+        if screens.Count() > 0
+            changes.push({ key: screenLayout.SWITCH_SETTING, value: "true", label: "" })
+            labels.Append(screens)
+        end if
+    end if
+    if changes.Count() = 0 then return
+
     m.themeLayoutChanges = changes
     message = Substitute(tr("Use its layout on this device too? It changes: ^0."), labels.Join(", "))
     m.global.sceneManager.callFunc("optionDialog", "themeLayout", Substitute(tr("^0 has its own layout"), theme.displayName), [message], [tr("Use its layout"), tr("Keep mine")], {})
@@ -1268,6 +1341,7 @@ function getSettingCurrentValueLabel(settingItem as dynamic) as string
     end if
 
     if isStringEqual(settingItem.settingName, "ui.home.mediaPreviewMode") then currentValue = homePreview.Mode(m.global.session.user.settings)
+    if isStringEqual(settingItem.settingName, RATING_INTERVALS_SETTING) then currentValue = fitRatingIntervalsRow(settingItem)
     if isStringEqual(settingItem.settingName, "ui.home.backdropStyle") then currentValue = getHomeBackdropStyle(m.global.session.user.settings)
 
     if isStringEqual(settingItem.settingName, seasonalRow.HIDDEN_HOLIDAYS_SETTING)
@@ -1280,6 +1354,10 @@ function getSettingCurrentValueLabel(settingItem as dynamic) as string
 
     if isStringEqual(settingItem.settingName, TRANSCODE_AUDIO_CODECS_SETTING)
         return transcodeAudioCodecsSummary(currentValue)
+    end if
+
+    if isStringEqual(settingItem.settingName, NEW_RELEASE_KINDS_SETTING)
+        return newReleaseKindsSummary(currentValue)
     end if
 
     if isStringEqual(settingItem.type, SettingType.BOOL)
@@ -1298,6 +1376,8 @@ function getSettingCurrentValueLabel(settingItem as dynamic) as string
                 return tr(chainLookupReturn(option, "title", optionId))
             end if
         end for
+        ' Another app can sync a length this list doesn't offer
+        if isStringEqual(settingItem.settingName, "ui.home.mediaBarIntervalMs") then return substitute(tr("{0}s"), (Val(selectedValue) / 1000).toStr())
         return selectedValue
     end if
 
@@ -1374,6 +1454,11 @@ function settingsRowSpec(settingItem as object) as object
     description = tr(settingItem.description ?? "")
     if settingName = SIGN_IN_PIN_ENABLED_KEY and signInPinRecord().server = true then description = tr("PIN synced")
     spec = { id: settingName, title: tr(settingItem.title ?? ""), glyph: settingItem.glyph ?? "tune", logo: settingItem.logo ?? "" }
+    if settingName = "kids.ask" then spec.title = Substitute(spec.title, kidsMode.GrownUpNames(kidsAskTitles()))
+    if isNotificationRow(settingName)
+        notice = notificationRowSpec(settingItem, spec)
+        if isValid(notice) then return notice
+    end if
 
     if rowType = SettingType.BOOL
         enabled = boolSettingDisplay(settingItem) = "true"
@@ -1399,7 +1484,7 @@ function settingsRowSpec(settingItem as object) as object
         return spec
     end if
 
-    opensList = isMediaBarMultiSelectSetting(settingName) or isStringEqual(settingName, seasonalRow.HIDDEN_HOLIDAYS_SETTING) or isStringEqual(settingName, SUBTITLE_DOWNLOAD_LANGUAGES_SETTING) or isStringEqual(settingName, TRANSCODE_AUDIO_CODECS_SETTING)
+    opensList = isMediaBarMultiSelectSetting(settingName) or isStringEqual(settingName, seasonalRow.HIDDEN_HOLIDAYS_SETTING) or isStringEqual(settingName, SUBTITLE_DOWNLOAD_LANGUAGES_SETTING) or isStringEqual(settingName, TRANSCODE_AUDIO_CODECS_SETTING) or isStringEqual(settingName, NEW_RELEASE_KINDS_SETTING)
     if rowType = SettingType.RADIO or rowType = SettingType.integer or rowType = SettingType.COLORGRID or (rowType = SettingType.string and not opensList)
         spec.kind = "picker"
         spec.subtitle = description
@@ -1429,15 +1514,24 @@ end function
 
 function currentOptionIndex(settingItem as object) as integer
     stored = dynamicToDisplayString(getUserSettingValue(settingItem.settingName, settingItem.default))
+    if isStringEqual(settingItem.settingName, RATING_INTERVALS_SETTING) then stored = fitRatingIntervalsRow(settingItem)
     for i = 0 to settingItem.options.Count() - 1
         if isStringEqual(dynamicToDisplayString(settingItem.options[i].id), stored) then return i
     end for
-    return 0
+    ' A synced value the slider doesn't offer sits at its nearest stop
+    nearest = 0
+    if settingItem.slider = true
+        for i = 1 to settingItem.options.Count() - 1
+            if Abs(Val(settingItem.options[i].id) - Val(stored)) < Abs(Val(settingItem.options[nearest].id) - Val(stored)) then nearest = i
+        end for
+    end if
+    return nearest
 end function
 
 ' "true" or "false" for a switch row. A rating's switch shows whether it is on the blocked list
 ' rather than a stored setting.
 function boolSettingDisplay(settingItem as object) as string
+    if isNotificationRow(settingItem.settingName) then return notificationSwitchDisplay(settingItem)
     if isStringEqual(settingItem.settingName, SIGN_IN_PIN_ENABLED_KEY) then return signInPin.IsEnabled(signInPinRecord()) ? "true" : "false"
     if isStringEqual(settingItem.settingName, "parental.rating")
         return inArray(parentalControls.BlockedRatings(), settingItem.rating) ? "true" : "false"
@@ -1665,7 +1759,7 @@ sub submitKidsPin()
         return
     end if
 
-    if kidsMode.NeedsPin() and not pinLockout.Matches(entered, kidsMode.PinHash())
+    if not pinLockout.Matches(entered, kidsMode.PinHash())
         wait = pinLockout.RegisterFailure(pinLockout.KidsKeys())
         ShowToast(wait > 0 ? pinLockout.TooManyAttempts(wait) : tr("Incorrect PIN"))
         m.integerSetting.text = ""
@@ -1765,7 +1859,7 @@ end sub
 ' Switches for the parts of the Details screen, limited to what the chosen style draws. The hidden
 ' list is shared, so a section switched off under one style stays off after switching to another
 function detailSectionRows() as object
-    style = normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))
+    style = themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")))
     offered = detailSectionLayout.Offered(style, GetSeerrConfig().enabled)
 
     rows = [{ title: "Only the sections the current Details screen style can show are listed. Hiding one hides it in every style that has it.", type: SettingType.NOTE }]
@@ -2642,7 +2736,7 @@ function reorderSettingsForFlutter(configTree as object) as object
     shuffleContent = takeSettingByName(configTree, "shuffle_content_type")
 
     homeRows = takeSettings(configTree, ["ui.home.rowLayout"])
-    homeLooks = takeSettings(configTree, ["ui.home.rowsStyle", "ui.home.modernCardsOnMyMediaRow", "ui.home.mediaPreviewMode", "ui.home.previewAudioEnabled", "ui.home.classicRowsPadding", "ui.home.modernRowsPadding", "ui.posterSize", "ui.home.rowImageTypes", "ui.home.preferThumbnails", "ui.home.rowInfoOverlay", "ui.home.backdropStyle", "ui.home.hideMediaDescription"])
+    homeLooks = takeSettings(configTree, ["ui.home.rowsStyle", "ui.home.modernCardsOnMyMediaRow", "ui.home.mediaPreviewMode", "ui.home.previewAudioEnabled", "ui.home.classicRowsPadding", "ui.home.modernRowsPadding", "ui.posterSize", "ui.home.rowImageTypes", "ui.home.mediaTypeBadgeBehavior", "ui.home.preferThumbnails", "ui.home.rowInfoOverlay", "ui.home.backdropStyle", "ui.home.hideMediaDescription"])
     homeRatings = takeSettings(configTree, ["ui.home.ratings.enabled", "ui.home.ratings.ratingSources", "ui.home.ratings.episodeRatings", "ui.home.ratings.showRatingNames", "ui.home.ratings.showRatingBadges"])
     continueWatching = takeSettings(configTree, ["ui.home.mergeContinueWatchingNextUp", "ui.home.continueWatchingDefaultAction", "ui.details.maxdaysnextup"])
     recentlyAdded = takeSettings(configTree, ["ui.home.hideWatchedInRecentRows", "ui.home.recentlyReleasedSeriesType", "ui.home.mergeRecentRowsByType"])
@@ -2657,8 +2751,8 @@ function reorderSettingsForFlutter(configTree as object) as object
         { title: "STUDIOS", settings: takeSettings(configTree, ["ui.home.displayStudiosRows"]) }
     ]
 
-    detailsDisplay = takeSettings(configTree, ["ui.itemdetail.style", "ui.itemdetail.showBackdrop", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible", "ui.itemdetail.personalRatingStyle"])
-    detailsContent = takeSettings(configTree, ["ui.itemdetail.metadataLayout", "ui.itemdetail.sections", "ui.itemdetail.expandedTabs", "ui.library.showTechnicalDetails", "ui.itemdetail.showFullDate", "ui.itemdetail.originalTitleMode", "ui.itemdetail.useSeriesThumbnails"])
+    detailsDisplay = takeSettings(configTree, ["ui.itemdetail.style", screenLayout.SWITCH_SETTING, "ui.itemdetail.showBackdrop", "ui.itemdetail.backdropShuffle", "ui.itemdetail.backdropIntervalMs", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible", "ui.itemdetail.personalRatingStyle", "ui.itemdetail.personalRatingIntervals"])
+    detailsContent = takeSettings(configTree, ["ui.itemdetail.metadataLayout", "ui.itemdetail.sections", "ui.itemdetail.expandedTabs", "ui.library.showTechnicalDetails", "ui.itemdetail.showFullDate", "ui.itemdetail.originalTitleMode", "ui.itemdetail.useSeriesThumbnails", "ui.itemdetail.minimalistEpisodeDetails"])
     recommendations = takeSettings(configTree, ["ui.home.recommendationSource"])
     ratingSettings = takeSettings(configTree, ["plugin.mdblist.enabled", "plugin.mdblist.ratingSources", "plugin.tmdb.episodeRatings", "plugin.mdblist.showRatingNames", "plugin.mdblist.showRatingBadges", "ui.itemdetail.showRatings"])
     themeMusic = takeSettings(configTree, ["playback.thememusic.enabled", "playback.thememusic.homeRows", "playback.thememusic.loop"])
@@ -2673,7 +2767,7 @@ function reorderSettingsForFlutter(configTree as object) as object
     cinemaMode = takeSettings(configTree, ["playback.cinemamode", "playback.cinemamode.episodes", "playback.cinemamode.skip"])
     audioStream = takeSettings(configTree, ["playback.audioPreferredLanguage", "playback.audioFallbackLanguage", "playback.playDefaultAudioTrack", "playback.preferAudioDescription"])
     audioAdvanced = takeSettings(configTree, ["playback.media.maxAudioChannels", "playback.transcodeAudioCodecs", "playback.preferredAudioCodec"])
-    subtitleMode = takeSettings(configTree, ["playback.subs.mode", "playback.subs.downloadLanguages"])
+    subtitleMode = takeSettings(configTree, ["playback.subs.mode", "playback.quickSubtitleToggle", "playback.quickSubtitleToggleToast", "playback.subs.downloadLanguages"])
     subtitleStream = takeSettings(configTree, ["playback.subs.language", "playback.subs.secondary.enabled", "playback.subs.secondary.language", "playback.subs.fallbackLanguage", "playback.preferSdhSubtitles"])
     customSubtitles = takeSettings(configTree, ["playback.subs.custom"])
     subtitleRendering = takeSettings(configTree, ["playback.subs.assdirectplay", "playback.subs.burnin", "playback.subs.onlytext"])
@@ -2682,6 +2776,23 @@ function reorderSettingsForFlutter(configTree as object) as object
     navigationBar = takeChildByTitle(moonfinSettings, "Navigation")
     homeScreen = takeChildByTitle(moonfinSettings, "Home Screen")
     featuredMediaBar = takeChildByTitle(moonfinSettings, "Media Bar")
+    ' The one switch for a theme's trees also sits under the media bar's style, while the theme has a tree for the bar
+    if isValid(featuredMediaBar) and isValid(featuredMediaBar.children)
+        for each item in detailsDisplay
+            if isStringEqual(item.settingName, screenLayout.SWITCH_SETTING)
+                barSwitch = {}
+                barSwitch.Append(item)
+                barSwitch.requires = `setting:${screenLayout.CatalogOf("mediaBar").setting}!=`
+                barSwitch.previewScene = "home"
+                barChildren = []
+                for each child in featuredMediaBar.children
+                    barChildren.push(child)
+                    if isStringEqual(child.settingName, "ui.home.mediaBarMode") then barChildren.push(barSwitch)
+                end for
+                featuredMediaBar.children = barChildren
+            end if
+        end for
+    end if
     seasonalEffectsPage = takeChildByTitle(moonfinSettings, "Seasonal Effects")
     loadingAnimation = takeChildByTitle(moonfinSettings, "Loading Animation")
     supportMoonfin = takeChildByTitle(moonfinSettings, "Support Moonfin")
@@ -2697,6 +2808,7 @@ function reorderSettingsForFlutter(configTree as object) as object
     calendarPage = takeChildByTitle(pluginRootSection, "Calendar")
     achievementBadges = takeChildByTitle(pluginRootSection, "Achievement Badges")
     friends = takeChildByTitle(pluginRootSection, "Friends")
+    notificationsPage = takeChildByTitle(pluginRootSection, "Notifications")
     externalLists = findSettingsChildByTitle(pluginRootSection, "External Lists")
     imdbLists = takeChildByTitle(externalLists, "IMDb Lists")
     tmdbLists = takeChildByTitle(externalLists, "TMDB Lists")
@@ -3022,6 +3134,7 @@ function reorderSettingsForFlutter(configTree as object) as object
     pushSettingIfValid(integrationsChildren, calendarPage)
     pushSettingIfValid(integrationsChildren, achievementBadges)
     pushSettingIfValid(integrationsChildren, friends)
+    pushSettingIfValid(integrationsChildren, notificationsPage)
     if integrationsChildren.count() > 0
         reordered.push({
             title: "Integrations",
@@ -3258,7 +3371,16 @@ sub settingSelected()
     end if
 
     if isValid(selectedItem.settingName) and selectedItem.settingName = "kids.exit"
-        openKidsPin("exit")
+        if kidsMode.HasPin()
+            openKidsPin("exit")
+        else
+            ShowToast(tr("There's no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off."))
+        end if
+        return
+    end if
+
+    if isValid(selectedItem.settingName) and selectedItem.settingName = "kids.ask"
+        askGrownUps(selectedItem)
         return
     end if
 
@@ -3269,6 +3391,11 @@ sub settingSelected()
 
     if isValid(selectedItem.settingName) and selectedItem.settingName = "pin.remove"
         openSignInPinFlow("remove")
+        return
+    end if
+
+    if isNotificationRow(selectedItem.settingName)
+        notificationRowSelected(selectedItem)
         return
     end if
 
@@ -3421,6 +3548,11 @@ sub settingSelected()
         return
     end if
 
+    if isValid(selectedItem.settingName) and isStringEqual(selectedItem.settingName, NEW_RELEASE_KINDS_SETTING)
+        showNewReleaseKindsDialog(selectedItem)
+        return
+    end if
+
     if selectedItem.type <> invalid
         if isStringEqual(selectedItem.type, SettingType.BOOL)
             boolSettingChanged(selectedItem)
@@ -3461,6 +3593,7 @@ sub settingSelected()
             selectedValue = m.global.session.user.settings[selectedItem.settingName] ?? selectedItem.default
             if isStringEqual(selectedItem.settingName, "ui.home.mediaPreviewMode") then selectedValue = homePreview.Mode(m.global.session.user.settings)
             if isStringEqual(selectedItem.settingName, "ui.home.backdropStyle") then selectedValue = getHomeBackdropStyle(m.global.session.user.settings)
+            if isStringEqual(selectedItem.settingName, RATING_INTERVALS_SETTING) then selectedValue = fitRatingIntervalsRow(selectedItem)
             radioOptions = selectedItem.options
 
             if Left(chainLookupReturn(selectedItem, "settingName", ""), 17) = "homeScreenSection"
@@ -3609,7 +3742,7 @@ sub boolSettingChanged(selectedSetting as object)
         end if
         if selectedSetting.settingName = seasonalRow.ALL_YEAR_SETTING then m.homeRowsSwitched = true
         ' The bar and the rows behind it lay themselves out again for the peek
-        if selectedSetting.settingName = "ui.home.mediaBarRowPeek" and m.global.hasField("mediaBarModeChanged")
+        if (selectedSetting.settingName = "ui.home.mediaBarRowPeek" or selectedSetting.settingName = screenLayout.SWITCH_SETTING) and m.global.hasField("mediaBarModeChanged")
             m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
         end if
         noteMediaBarSourceChange(selectedSetting.settingName)
@@ -3628,7 +3761,10 @@ sub boolSettingChanged(selectedSetting as object)
     refreshCurrentItemValue(selectedSetting)
     hideEditingControls()
     m.settingsMenu.setFocus(true)
-    refreshDependentRows(selectedSetting.settingName)
+    ' The theme's switch changes the style the bar is drawn in, which the bar's rows follow
+    dependsOn = ""
+    if selectedSetting.settingName = screenLayout.SWITCH_SETTING then dependsOn = "ui.home.mediaBarMode"
+    refreshDependentRows(selectedSetting.settingName, dependsOn)
 end sub
 
 sub onRadioChosen()
@@ -3672,7 +3808,7 @@ function storeRadioChoice(settingName as string, selectedValue as dynamic) as st
         end if
     end if
 
-    if isStringEqual(settingName, "ui.home.mediaBarMode")
+    if isStringEqual(settingName, "ui.home.mediaBarMode") or settingName = screenLayout.SWITCH_SETTING
         if isValid(m.global) and m.global.hasField("mediaBarModeChanged")
             m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
         end if
@@ -3752,6 +3888,7 @@ end sub
 ' Assumes settings were changed and they affect the device profile.
 ' Posts a new device profile to the server using the task thread
 sub OnScreenHidden()
+    forgetKidsAsk()
     m.postTask.arrayData = getDeviceCapabilities()
     m.postTask.apiUrl = "/Sessions/Capabilities/Full"
     m.postTask.control = "RUN"
@@ -3888,7 +4025,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if key = "right" and listFocused
-        focusChips(true)
+        if m.livePreview.visible then focusChips(true)
         return true
     end if
 
@@ -3931,6 +4068,17 @@ sub onQrLinkDialogClosed(_obj as object)
     m.settingsMenu.setFocus(true)
 end sub
 
+' The row offers the steps the chosen rating style has, as in Core, and shows the saved count as one of them
+function fitRatingIntervalsRow(item as object) as string
+    style = LCase(dynamicToDisplayString(getUserSettingValue("ui.itemdetail.personalRatingStyle", "thumbs")))
+    ids = ["11", "21", "41"]
+    if style = "stars" then ids = ["6", "11", "21"]
+    for i = 0 to 2
+        item.options[i].id = ids[i]
+    end for
+    return ratingIntervalsFor(style, getUserSettingValue(RATING_INTERVALS_SETTING, "11")).ToStr()
+end function
+
 ' Classic reads ui.backdrop.detailBlurAmount as a blur radius and the other styles read it as the
 ' backdrop scrim's strength, so the menu entry is retitled for the style picked, as in Core.
 sub adjustDetailsBackdropBlurItem(item as dynamic)
@@ -3947,7 +4095,7 @@ sub adjustDetailsBackdropBlurItem(item as dynamic)
         }
     end if
 
-    if normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")) = "classic"
+    if themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))) = "classic"
         item.title = m.detailBlurItemDefaults.title
         item.description = m.detailBlurItemDefaults.description
         item.options = m.detailBlurItemDefaults.options
@@ -3972,7 +4120,7 @@ sub adjustDetailButtonsCapItem(item as dynamic)
 
     if not isValid(m.detailButtonsCapDescription) then m.detailButtonsCapDescription = item.description
     item.description = m.detailButtonsCapDescription
-    if inArray(["stage", "quickLook", "frost"], normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")))
+    if inArray(["stage", "quickLook", "frost"], themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))))
         item.description = "Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More."
     end if
 end sub
@@ -4309,12 +4457,20 @@ function settingRequirementMet(requirement as string) as boolean
     if requirement = "liveTv" then return libraryOrder.HasLiveTv(libraryOrder.Loaded())
     if requirement = "plugin" then return moonfinPlugin.IsEnabled()
     if requirement = "calendar" then return moonfinPlugin.IsCalendarAvailable()
+    if requirement = "notificationCenter" then return moonfinPlugin.IsNotificationCenterAvailable() and not kidsMode.Enabled()
+    if requirement = "newMediaOn" then return isValid(m.notificationPrefs) and isOn(m.notificationPrefs.notifyOnNewMedia)
     ' The server's answer only arrives once Watch Parties first asks for it
     if requirement = "watchParties" then return chainLookupReturn(m.global, "watchParty.serverConfig.enabled", false) = true
     if requirement = "syncPlay" then return not isEmbyServer() and not isPlexServer()
     if requirement = "kidsMode" then return kidsMode.Enabled()
+    if requirement = "kidsAsk" then return moonfinPlugin.IsNotificationCenterAvailable() and kidsAskTitles().Count() > 0
     if requirement = "notKidsMode" then return not kidsMode.Enabled()
     if requirement = "signInPin" then return signInPin.IsEnabled(signInPinRecord())
+    ' Silo keeps whole scores and Plex only a like or a dislike
+    if requirement = "fractionalRatings" then return not isSiloServer() and not isPlexServer()
+    ' A named check can lead a setting rule, joined with &&
+    joined = Instr(1, requirement, "&&setting:")
+    if joined > 0 and Left(requirement, 8) <> "setting:" then return settingRequirementMet(Left(requirement, joined - 1)) and settingRequirementMet(Mid(requirement, joined + 2))
     ' Either side of an || is enough, and each side can still join conditions with &&
     if Left(requirement, 8) = "setting:"
         for each alternative in requirement.Split("||")
@@ -4334,8 +4490,9 @@ function settingAlternativeMet(alternative as string) as boolean
 end function
 
 ' A row that only makes sense for another setting's value: "key" while that switch is on, or
-' "key=value" and "key!=value" against a choice
+' "key=value" and "key!=value" against a choice, or "notPlex" anywhere but a Plex server
 function settingConditionMet(condition as string) as boolean
+    if condition = "notPlex" then return not isPlexServer()
     expected = invalid
     negate = false
     key = condition
@@ -4352,7 +4509,13 @@ function settingConditionMet(condition as string) as boolean
         end if
     end if
 
-    value = LCase(dynamicToDisplayString(m.global.session.user.settings[key]))
+    settings = m.global.session.user.settings
+    ' A theme's tree draws the bar as Moonfin, so the bar's rows follow the style it's drawn in
+    if key = "ui.home.mediaBarMode"
+        value = LCase(themeTrees.DrawnMediaBarMode(settings))
+    else
+        value = LCase(dynamicToDisplayString(settings[key]))
+    end if
     if not isValid(expected) then return value = "true"
     matches = value = LCase(expected)
     if negate then return not matches

@@ -31,7 +31,7 @@ sub onItemChanged()
     if onlyModernShiftChanged(node) then return
     m.json = node.json
     if not isValid(m.json) then m.json = {}
-    id = toString(m.json.Id ?? node.id)
+    id = panelKey(m.json, toString(m.json.Id ?? node.id))
 
     ' The same card's json was written again, a watched mark for instance
     if isValid(m.shownId) and m.shownId = id
@@ -74,10 +74,12 @@ end sub
 
 sub setDetails(json as object)
     if not isValid(json) or not isValid(json.Id) then return
+    ' Home sends an outside title's card filled in from TMDB as well as a library item's details
+    key = panelKey(json, toString(json.Id))
     ' Full details are large, so a long browse doesn't keep every one it passed
     if m.details.Count() >= 40 then m.details.Clear()
-    m.details[json.Id] = json
-    if json.Id <> m.shownId then return
+    m.details[key] = json
+    if key <> m.shownId then return
     m.detailsWait.control = "stop"
     redraw()
     loadRatings(json)
@@ -86,6 +88,15 @@ end sub
 ' Calendar releases, Seerr results and watch parties aren't in the library, so there's nothing to look up
 function outsideCard(json as object) as boolean
     return isValid(json.CalendarDate) or isValid(json.SeerrTmdbId) or isStringEqual(json.Type, "CalendarSeeAll") or isStringEqual(json.Type, "WatchPartyRoom") or isStringEqual(json.Type, "WatchPartyStart")
+end function
+
+' What the panel knows a card by. A Seerr or outside title's id is its bare TMDB number, which a
+' movie and a show can share.
+function panelKey(json as object, id as string) as string
+    if not outsideCard(json) then return id
+    ' A list title known only to IMDb has no TMDB id to go by
+    if id = "" then id = toString(chainLookupReturn(json, "ProviderIds.Imdb", ""))
+    return toString(json.SeerrMediaType ?? json.Type) + "_" + id
 end function
 
 sub loadDetails()
@@ -112,8 +123,10 @@ end sub
 
 ' Scores follow the home rows settings, an episode's from its own switch
 sub loadRatings(json as object)
-    id = toString(json.Id)
+    id = panelKey(json, toString(json.Id))
     if m.pluginRatings.DoesExist(id) then return
+    ' TMDB details landing for an outside card don't change its ratings, so a read on its way is kept
+    if id = m.ratingsId and isValid(m.ratingsTask) then return
     itemType = toString(json.Type)
     if itemType = "Episode"
         if not moonfinPlugin.IsEpisodeRatingsEnabled("home") then return

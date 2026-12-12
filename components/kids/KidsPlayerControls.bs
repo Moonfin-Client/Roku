@@ -1,0 +1,412 @@
+import "pkg:/components/kids/kidsPieces.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/kidsMode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/settingsGlyphs.bs"
+
+' The player sits over the video rather than the night sky, so its panels let some of it through
+const KIDS_PLAYER_PILL = "#0E1028CC"
+const KIDS_PLAYER_PANEL = "#0E1028DB"
+const KIDS_PLAYER_TRACK = "#3A3F78"
+const KIDS_PLAYER_SWITCH_OFF = "#5A6099"
+const KIDS_PLAYER_MUTED = "#C5C9EE"
+const KIDS_ALMOST_DONE_AT = 0.7
+
+sub init()
+    ' Laid out on a 1280 by 720 board and drawn on the 1920 by 1080 screen
+    m.k = 1.5
+    m.spot = "play"
+    m.spots = {}
+    m.row = []
+    m.built = ""
+    m.board = m.top.createChild("Group")
+end sub
+
+sub build()
+    state = m.top.state
+    if not isValid(state) then return
+    ' The player sends the state each time the controls come up, and only a change redraws them
+    json = FormatJson(state)
+    if json = m.built then return
+    m.built = json
+    m.board.removeChildrenIndex(m.board.getChildCount(), 0)
+    m.spots = {}
+    buildTop(state, m.k)
+    buildPanel(state, m.k)
+    m.row = []
+    if m.spots.DoesExist("words") then m.row.push("words")
+    m.row.append(["back", "play", "forward"])
+    if m.spots.DoesExist("next") then m.row.push("next")
+    if not m.spots.DoesExist(m.spot) then m.spot = "play"
+    drawProgress()
+    drawPlaying()
+    showFocus()
+end sub
+
+' Home, then the show and the episode, then the language being spoken at the far end
+sub buildTop(state as object, k as float)
+    top = m.board.createChild("Group")
+    top.translation = [56 * k, 32 * k]
+    rowWidth = 1168 * k
+
+    home = kidsPill(tr("Home"), kidsGlyph("chevron_left_rounded", 24 * k, "#FFFFFF", 24 * k), 24 * k, 24 * k, k)
+    home.node.getChild(0).blendColor = KIDS_PLAYER_PILL
+    top.appendChild(home.node)
+    addSpot("home", home.node, home.ring, home.width, home.height, 1.0)
+
+    titleRight = rowWidth
+    if toString(state.languageName) <> ""
+        language = kidsPill(state.languageName, kidsGlyph("language", 26 * k, "#FFFFFF", 26 * k), 26 * k, 26 * k, k)
+        language.node.getChild(0).blendColor = KIDS_PLAYER_PILL
+        language.node.translation = [rowWidth - language.width, 0]
+        top.appendChild(language.node)
+        addSpot("language", language.node, language.ring, language.width, language.height, 1.0)
+        titleRight = rowWidth - language.width - 20 * k
+    end if
+
+    pill = top.createChild("Group")
+    pill.translation = [home.width + 20 * k, 0]
+    m.titleRoom = titleRight - home.width - 20 * k
+    m.titleFill = kidsShape(0, 64 * k, 32 * k, KIDS_PLAYER_PILL)
+    pill.appendChild(m.titleFill)
+    m.titleLeadWidth = 0
+    if toString(state.logo) <> ""
+        m.titleLead = pill.createChild("Poster")
+        m.titleLead.loadDisplayMode = "scaleToFit"
+        m.titleLead.visible = false
+        m.titleLead.observeField("loadStatus", "onTitleLogo")
+        m.titleLead.uri = state.logo
+    else
+        m.titleLead = titleLabel(toString(state.showName), pill)
+    end if
+    m.titleEpisode = invalid
+    if toString(state.episodeName) <> "" then m.titleEpisode = titleLabel(state.episodeName, pill)
+    placeTitle()
+end sub
+
+function titleLabel(text as string, pill as object) as object
+    label = kidsLabel(text, 26 * m.k, "#FFFFFF")
+    label.addField("naturalWidth", "float", false)
+    label.naturalWidth = label.boundingRect().width
+    label.height = 64 * m.k
+    label.vertAlign = "center"
+    pill.appendChild(label)
+    return label
+end function
+
+' A logo keeps its own shape, at most 180 wide and 36 tall on the 1280 by 720 board. One that won't load
+' gives way to the show's name.
+sub onTitleLogo(event as object)
+    logo = event.getRoSGNode()
+    status = logo.loadStatus
+    if status <> "ready" and status <> "failed" then return
+    logo.unobserveField("loadStatus")
+    if not logo.isSameNode(m.titleLead) then return
+    k = m.k
+    if status = "failed" or logo.bitmapWidth <= 0 or logo.bitmapHeight <= 0
+        pill = logo.getParent()
+        pill.removeChild(logo)
+        m.titleLead = titleLabel(toString(m.top.state.showName), pill)
+        placeTitle()
+        return
+    end if
+    logo.height = 36 * k
+    logo.width = logo.height * logo.bitmapWidth / logo.bitmapHeight
+    if logo.width > 180 * k
+        logo.width = 180 * k
+        logo.height = logo.width * logo.bitmapHeight / logo.bitmapWidth
+    end if
+    logo.translation = [20 * k, (64 * k - logo.height) / 2]
+    logo.visible = true
+    m.titleLeadWidth = logo.width
+    placeTitle()
+end sub
+
+' The pill only takes the room it needs, up to the space between Home and the language
+sub placeTitle()
+    k = m.k
+    right = m.titleRoom - 24 * k
+    x = 20 * k
+    lead = m.titleLead
+    if lead.subtype() = "Label"
+        width = lead.naturalWidth
+        if width > right - x then width = right - x
+        lead.width = width
+        lead.translation = [x, 0]
+        m.titleLeadWidth = width
+    end if
+    x += m.titleLeadWidth
+    episode = m.titleEpisode
+    if isValid(episode)
+        if m.titleLeadWidth > 0 then x += 14 * k
+        width = episode.naturalWidth
+        if width > right - x then width = right - x
+        ' A label with no width draws all its text, so one with no room is hidden instead
+        episode.visible = width > 0
+        if width > 0
+            episode.width = width
+            episode.translation = [x, 0]
+            x += width
+        end if
+    end if
+    m.titleFill.width = x + 24 * k
+end sub
+
+' The bar, then the three big buttons with the words switch to their left and the next episode to
+' their right
+sub buildPanel(state as object, k as float)
+    width = 1168 * k
+    height = 236 * k
+    m.top.panelTop = 720 * k - 32 * k - height
+    panel = m.board.createChild("Group")
+    panel.translation = [56 * k, m.top.panelTop]
+    panel.appendChild(kidsShape(width, height, 36 * k, KIDS_PLAYER_PANEL))
+    inner = width - 64 * k
+
+    bar = panel.createChild("Group")
+    bar.translation = [32 * k, 24 * k]
+    m.barWidth = inner
+    m.track = barPiece(bar, KIDS_PLAYER_TRACK, k)
+    m.fill = barPiece(bar, KIDS_ACCENT, k)
+    m.star = kidsGlyph("star", 44 * k, "#FFFFFF", 44 * k)
+    bar.appendChild(m.star)
+    m.almost = kidsLabel(tr("Almost done!"), 22 * k, "#FFFFFF")
+    m.almostWidth = m.almost.boundingRect().width
+    m.almost.height = 44 * k
+    m.almost.vertAlign = "center"
+    m.almost.translation = [inner - m.almostWidth, 0]
+    bar.appendChild(m.almost)
+
+    rowTop = 88 * k
+    rowHeight = 124 * k
+    left = 32 * k + (inner - 340 * k) / 2
+    back = roundButton("fast_rewind_rounded", 80 * k, KIDS_KEY, 40 * k, "#FFFFFF")
+    back.node.translation = [left, rowTop + 22 * k]
+    panel.appendChild(back.node)
+    addSpot("back", back.node, back.ring, back.width, back.height, 1.0)
+
+    ' Play's ring is part of the button, faint until it lights up, and the two grow together
+    play = panel.createChild("Group")
+    play.translation = [left + 108 * k, rowTop]
+    ring = kidsCircle(rowHeight, "#FFFFFF")
+    play.appendChild(ring)
+    gap = kidsCircle(rowHeight - 10 * k, "#0E1028")
+    gap.translation = [5 * k, 5 * k]
+    play.appendChild(gap)
+    button = kidsRoundGlyph("play_arrow_rounded", 104 * k, KIDS_ACCENT, 56 * k, KIDS_BACKGROUND)
+    button.translation = [10 * k, 10 * k]
+    play.appendChild(button)
+    m.playGlyph = button.getChild(1)
+    addSpot("play", play, ring, rowHeight, rowHeight, 1.0, true)
+
+    forward = roundButton("fast_forward_rounded", 80 * k, KIDS_KEY, 40 * k, "#FFFFFF")
+    forward.node.translation = [left + 260 * k, rowTop + 22 * k]
+    panel.appendChild(forward.node)
+    addSpot("forward", forward.node, forward.ring, forward.width, forward.height, 1.0)
+
+    ' The sides shrink what they hold to fit, scaled about its middle
+    side = left - 24 * k - 32 * k
+    if state.hasWords = true
+        words = wordsSwitch(state.wordsOn = true, k)
+        fit = fitInto(words.width, side)
+        words.node.translation = [32 * k - words.width * (1 - fit) / 2, rowTop + (rowHeight - words.height) / 2]
+        panel.appendChild(words.node)
+        addSpot("words", words.node, words.ring, words.width, words.height, fit)
+    end if
+    if isValid(state.upNext)
+        card = upNextCard(state.upNext, k)
+        fit = fitInto(card.width, side)
+        card.node.translation = [32 * k + inner - card.width / 2 - card.width * fit / 2, rowTop + (rowHeight - card.height) / 2]
+        panel.appendChild(card.node)
+        addSpot("next", card.node, card.ring, card.width, card.height, fit)
+    end if
+end sub
+
+function fitInto(width as float, room as float) as float
+    if width <= room then return 1.0
+    return room / width
+end function
+
+' The bar is thinner than the smallest pill art, so it uses art cut for its own height
+function barPiece(bar as object, color as string, k as float) as object
+    piece = bar.createChild("Poster")
+    piece.uri = "pkg:/images/livetv/fill12.9.png"
+    piece.height = 18 * k
+    piece.translation = [0, 13 * k]
+    piece.blendColor = color
+    return piece
+end function
+
+' A round button, with a white disc behind it that shows as its focus ring
+function roundButton(glyph as string, size as float, color as string, glyphSize as float, glyphColor as string) as object
+    group = CreateObject("roSGNode", "Group")
+    ring = kidsCircle(size + 12, "#FFFFFF")
+    ring.translation = [-6, -6]
+    ring.visible = false
+    group.appendChild(ring)
+    group.appendChild(kidsRoundGlyph(glyph, size, color, glyphSize, glyphColor))
+    return { node: group, ring: ring, width: size, height: size }
+end function
+
+function wordsSwitch(wordsOn as boolean, k as float) as object
+    height = 64 * k
+    group = CreateObject("roSGNode", "Group")
+    fill = kidsShape(0, height, 32 * k, KIDS_KEY)
+    group.appendChild(fill)
+    glyph = kidsGlyph("closed_caption_outlined", 28 * k, "#FFFFFF", 28 * k)
+    glyph.translation = [22 * k, 18 * k]
+    group.appendChild(glyph)
+    text = kidsLabel(tr("Words on screen"), 22 * k, "#FFFFFF")
+    toggleLeft = 62 * k + text.boundingRect().width + 12 * k
+    text.height = height
+    text.vertAlign = "center"
+    text.translation = [62 * k, 0]
+    group.appendChild(text)
+    toggleColor = KIDS_PLAYER_SWITCH_OFF
+    knobLeft = toggleLeft + 4 * k
+    if wordsOn
+        toggleColor = KIDS_ACCENT
+        knobLeft = toggleLeft + 28 * k
+    end if
+    toggle = kidsShape(56 * k, 32 * k, 16 * k, toggleColor)
+    toggle.translation = [toggleLeft, 16 * k]
+    group.appendChild(toggle)
+    knob = kidsCircle(24 * k, "#FFFFFF")
+    knob.translation = [knobLeft, 20 * k]
+    group.appendChild(knob)
+    width = toggleLeft + 70 * k
+    fill.width = width
+    ring = kidsFocusRing(width, height, 32 * k)
+    group.appendChild(ring)
+    return { node: group, ring: ring, width: width, height: height }
+end function
+
+' The next episode's picture, its name under "Up next" and its number in a ring
+function upNextCard(upcoming as object, k as float) as object
+    height = 80 * k
+    group = CreateObject("roSGNode", "Group")
+    fill = kidsShape(0, height, 24 * k, KIDS_KEY)
+    group.appendChild(fill)
+    frame = kidsShape(96 * k, 64 * k, 16 * k, KIDS_PLAYER_TRACK)
+    frame.translation = [8 * k, 8 * k]
+    group.appendChild(frame)
+    if toString(upcoming.image) <> ""
+        picture = group.createChild("Poster")
+        picture.loadDisplayMode = "scaleToZoom"
+        picture.width = 96 * k
+        picture.height = 64 * k
+        picture.loadWidth = Int(96 * k)
+        picture.loadHeight = Int(64 * k)
+        picture.translation = [8 * k, 8 * k]
+        picture.uri = upcoming.image
+    end if
+
+    textLeft = 118 * k
+    heading = kidsLabel(UCase(tr("Up next")), 15 * k, KIDS_PLAYER_MUTED)
+    title = kidsLabel(toString(upcoming.title), 22 * k, "#FFFFFF")
+    column = title.boundingRect().width
+    if heading.boundingRect().width > column then column = heading.boundingRect().width
+    if column > 220 * k then column = 220 * k
+    title.width = column
+    headingHeight = heading.boundingRect().height
+    columnTop = (height - headingHeight - title.boundingRect().height) / 2
+    heading.translation = [textLeft, columnTop]
+    title.translation = [textLeft, columnTop + headingHeight]
+    group.appendChild(heading)
+    group.appendChild(title)
+    width = textLeft + column + 12 * k
+    if isValid(upcoming.number)
+        badge = kidsNumberBadge(upcoming.number, 48 * k, KIDS_ACCENT, 20 * k, 4 * k)
+        badge.getChild(1).blendColor = KIDS_KEY
+        badge.translation = [textLeft + column + 14 * k, 16 * k]
+        group.appendChild(badge)
+        width = textLeft + column + 74 * k
+    end if
+    fill.width = width
+    ring = kidsFocusRing(width, height, 24 * k)
+    group.appendChild(ring)
+    return { node: group, ring: ring, width: width, height: height }
+end function
+
+sub addSpot(name as string, node as object, ring as object, width as float, height as float, fit as float, faint = false as boolean)
+    node.scaleRotateCenter = [width / 2, height / 2]
+    m.spots[name] = { node: node, ring: ring, fit: fit, faint: faint }
+end sub
+
+sub showFocus()
+    for each name in m.spots
+        spot = m.spots[name]
+        lit = name = m.spot
+        if spot.faint
+            spot.ring.opacity = 0.3
+            if lit then spot.ring.opacity = 1.0
+        else
+            spot.ring.visible = lit
+        end if
+        grow = spot.fit
+        if lit then grow = spot.fit * 1.08
+        spot.node.scale = [grow, grow]
+    end for
+end sub
+
+' The bar has no clock, only a star that travels along it, and near the end it says so
+sub drawProgress()
+    if not isValid(m.track) then return
+    value = m.top.progress
+    if value < 0 then value = 0
+    if value > 1 then value = 1
+    almost = value >= KIDS_ALMOST_DONE_AT
+    m.almost.visible = almost
+    width = m.barWidth
+    if almost then width = m.barWidth - 24 * m.k - m.almostWidth
+    m.track.width = width
+    m.fill.visible = value > 0
+    m.fill.width = width * value
+    if m.fill.width < m.fill.height then m.fill.width = m.fill.height
+    m.star.translation = [width * value - 22 * m.k, 0]
+end sub
+
+sub drawPlaying()
+    if not isValid(m.playGlyph) then return
+    glyph = "play_arrow_rounded"
+    if m.top.playing then glyph = "pause_rounded"
+    m.playGlyph.text = settingsGlyphs.Char(glyph)
+end sub
+
+sub focusPlay()
+    m.spot = "play"
+    showFocus()
+end sub
+
+' The OSD keeps the remote and hands each press here first. Keys this leaves go on to the OSD,
+' which plays, skips, hides or leaves the way it always does.
+function pressKey(key as string) as boolean
+    if key = KeyCode.OK
+        actions = { home: "kidshome", language: "kidslanguage", words: "kidswords", back: "rewind", play: "videoplaypause", forward: "fastforward", next: "kidsnext" }
+        m.top.action = actions[m.spot]
+        return true
+    end if
+    ' Every arrow stops here, so focus never wanders onto the player's hidden controls
+    if key <> KeyCode.LEFT and key <> KeyCode.RIGHT and key <> KeyCode.UP and key <> KeyCode.DOWN then return false
+
+    if m.spot = "home"
+        if key = KeyCode.DOWN then m.spot = "play"
+        if key = KeyCode.RIGHT and m.spots.DoesExist("language") then m.spot = "language"
+    else if m.spot = "language"
+        if key = KeyCode.LEFT then m.spot = "home"
+        if key = KeyCode.DOWN then m.spot = "play"
+    else if key = KeyCode.UP
+        m.spot = "home"
+    else
+        ' Left and Right walk the bottom row and stop at its ends
+        at = 0
+        for i = 0 to m.row.Count() - 1
+            if m.row[i] = m.spot then at = i
+        end for
+        if key = KeyCode.LEFT and at > 0 then m.spot = m.row[at - 1]
+        if key = KeyCode.RIGHT and at < m.row.Count() - 1 then m.spot = m.row[at + 1]
+    end if
+    showFocus()
+    return true
+end function

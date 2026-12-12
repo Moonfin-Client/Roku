@@ -1,34 +1,30 @@
+import "pkg:/components/details/detailExtrasTaskHost.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/ItemType.bs"
-import "pkg:/source/enums/PersonType.bs"
-import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/enums/VideoType.bs"
 import "pkg:/source/utils/detailSectionLayout.bs"
 import "pkg:/source/utils/episodeCast.bs"
-import "pkg:/source/utils/homeCards.bs"
+import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/nouveauLayout.bs"
 import "pkg:/source/utils/tmdbReviews.bs"
 
 sub init()
     m.top.visible = true
 
     m.top.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.WHITE)
-    ' With Card Focus Expansion on, a focused poster grows and draws its own ring, as Core's do
-    m.top.growsPosters = get_user_setting_bool("ui.cardFocusExpansion", true)
 
+    ' An extra draws its title and kind under the poster, whichever screen adds its row
+    m.cardBottoms = { "180x270": 349 }
     updateSize()
+    m.top.observeField("rowItemSize", "fitRowHeights")
     m.top.observeField("rowItemSelected", "onRowItemSelected")
-    if m.top.growsPosters then m.top.observeField("rowItemSize", "onRowItemSizeChanged")
     m.top.observeField("rowItemFocused", "onRowItemFocused")
 end sub
 
 sub updateSize()
-    itemHeight = 425
-    ' A growing poster sits lower in its cell to grow without being clipped, so each row is taller
-    ' by what the tallest poster (234 x 351) needs
-    if m.top.growsPosters then itemHeight += homeCards.GrowRoom(351)
-    m.top.itemSize = [1710, itemHeight]
+    m.top.itemSize = [1710, 425]
     m.top.rowItemSpacing = [36, 36]
     ' Initialize rowItemSize as empty array - will be populated by addRowSize calls
     m.top.rowItemSize = []
@@ -112,63 +108,17 @@ sub onSeasonOfEpisodesLoaded()
         end for
 
         ' Portrait poster size to match movies/shows: 234 width, 351 height
-        addRowSize([234, 351])
+        addRowSize([234, 351], 430)
     end if
 end sub
 
 sub loadParts(data as object)
     m.top.content = CreateObject("roSGNode", "ContentNode")
     m.top.parentId = data.id
+    m.chapterSource = data
 
     if isValid(m.LoadExtrasTask) then m.LoadExtrasTask.unobserveField("content")
-    m.LoadExtrasTask = CreateObject("roSGNode", "LoadExtrasTask")
-    m.LoadExtrasTask.withLabels = true
-    m.LoadExtrasTask.observeField("content", "onExtrasLoaded")
-
-    ' Determine if this is a TV show (but not an Episode)
-    isTVShow = false
-    isEpisodeMode = false
-    if isValid(data.Type)
-        if data.Type = "Series"
-            isTVShow = true
-            m.top.showID = data.id
-        else if data.Type = "Episode"
-            ' Episodes should not show seasons, but should show same-season episodes
-            isTVShow = false
-            isEpisodeMode = true
-        else if isValid(m.top.showID) and m.top.showID <> ""
-            ' Season or other TV content
-            isTVShow = true
-        end if
-    else if isValid(m.top.showID) and m.top.showID <> ""
-        isTVShow = true
-    end if
-
-    ' Launch unified task to load all data in parallel
-    m.LoadExtrasTask.itemId = data.id
-    m.LoadExtrasTask.itemType = data.Type ?? ""
-    m.LoadExtrasTask.providerIds = data.ProviderIds ?? {}
-    m.LoadExtrasTask.includeCollections = m.top.loadsCollections
-    m.LoadExtrasTask.isTVShow = isTVShow
-    m.LoadExtrasTask.isEpisode = isEpisodeMode
-
-    ' Pass episode-specific data for same-season episode loading
-    if isEpisodeMode
-        m.LoadExtrasTask.showID = m.top.showID
-        m.LoadExtrasTask.seasonID = m.top.seasonID
-    else if isTVShow and isValidAndNotEmpty(m.top.showID)
-        m.LoadExtrasTask.showID = m.top.showID
-    end if
-
-    ' Pass multi-server info if available
-    if isValid(data._serverUrl) and isValidAndNotEmpty(data._serverUrl)
-        m.LoadExtrasTask.serverUrl = data._serverUrl
-        m.LoadExtrasTask.serverUserId = data._userId
-        m.LoadExtrasTask.serverAuthToken = data._authToken
-    else
-    end if
-
-    m.LoadExtrasTask.control = TaskControl.RUN
+    m.LoadExtrasTask = startExtrasTask(data, toString(data.Type ?? ""), "onExtrasLoaded", { withLabels: true, includeCollections: m.top.loadsCollections })
     loadReviews(data)
 end sub
 
@@ -256,16 +206,7 @@ sub onExtrasLoaded(event as object)
     ' the film's collection, more like this, then special features
 
     ' The titles in a collection, on the collection's own page
-    if isValid(collectionItemsNode) and collectionItemsNode.getChildCount() > 0
-        if not m.top.hasItems then m.top.hasItems = true
-        row = m.top.content.createChild("ContentNode")
-        row.Title = tr("Items in Collection")
-        row.addFields({ rowKind: "collectionItems", order: collectionItemsNode.order, missing: collectionItemsNode.missing, nextIndex: collectionItemsNode.nextIndex, hasMore: collectionItemsNode.hasMore })
-        for each item in collectionItemsNode.getChildren(-1, 0)
-            row.appendChild(item)
-        end for
-        addRowSize([180, 305])
-    end if
+    if isValid(collectionItemsNode) then addCollectionRow(collectionItemsNode)
 
     ' 0. Same-season episodes (for episode detail views)
     if isValid(episodesNode) and episodesNode.getChildCount() > 0
@@ -323,6 +264,7 @@ sub onExtrasLoaded(event as object)
             ' row starts after it
             row.addFields({ seasonRun: allEpisodes })
 
+            describeLines = episodeDescribeLines()
             for each episode in filteredEpisodes
                 if not isValid(episode) or not isValid(episode.json) then continue for
 
@@ -342,12 +284,13 @@ sub onExtrasLoaded(event as object)
 
                 ' Set landscape card width for ExtrasItem rendering
                 episode.imageWidth = 400
+                describeEpisode(episode, describeLines)
 
                 row.appendChild(episode)
             end for
 
-            ' Landscape card size for episode thumbnails (16:9)
-            addRowSize([400, 280])
+            ' Landscape card size for episode thumbnails (16:9), with room for the description
+            addRowSize([400, 280], 270 + 32 * describeLines)
         end if
     end if
 
@@ -385,6 +328,7 @@ sub onExtrasLoaded(event as object)
         if not m.top.hasItems then m.top.hasItems = true
         row = m.top.content.createChild("ContentNode")
         row.Title = tr("Next Episode")
+        describeLines = episodeDescribeLines()
 
         ' Get all episodes at once
         allEpisodes = nextupNode.getChildren(-1, 0)
@@ -412,10 +356,11 @@ sub onExtrasLoaded(event as object)
             else
                 episode.subTitle = ""
             end if
+            describeEpisode(episode, describeLines)
 
             row.appendChild(episode)
         end for
-        addRowSize([502, 283])
+        addRowSize([502, 283], describeLines > 0 ? 327 + 32 * describeLines : 321)
     end if
 
     ' 3. Cast
@@ -431,29 +376,11 @@ sub onExtrasLoaded(event as object)
         for each item in collectionNode.getChildren(-1, 0)
             row.appendChild(item)
         end for
-        addRowSize([180, 305])
+        addRowSize([180, 305], 349)
     end for
 
     ' 4. More Like This
-    if isValid(similarNode) and similarNode.getChildCount() > 0
-        if not m.top.hasItems then m.top.hasItems = true
-        row = m.top.content.createChild("ContentNode")
-        row.Title = tr("More Like This")
-
-        ' Get all similar items at once
-        allSimilar = similarNode.getChildren(-1, 0)
-        for each item in allSimilar
-            if not isValid(item) or not isValid(item.json) then continue for
-
-            item.Id = item.json.LookupCI("Id")
-            item.Type = item.json.LookupCI("Type")
-            item.labelText = item.json.LookupCI("Name")
-            item.shortDescriptionLine1 = item.json.LookupCI("Name")
-
-            row.appendChild(item)
-        end for
-        addRowSize([180, 305])
-    end if
+    if isValid(similarNode) then addSimilarRow(similarNode.getChildren(-1, 0))
 
     ' 5. Special Features
     if isValid(specialsNode) and specialsNode.getChildCount() > 0
@@ -470,22 +397,117 @@ sub onExtrasLoaded(event as object)
             special.Type = special.json.LookupCI("Type")
             row.appendChild(special)
         end for
-        addRowSize([180, 270])
+        addRowSize([180, 270], 349)
     end if
+
+    if m.top.chaptersRow then addChaptersRow(m.chapterSource)
 
     m.extrasDone = true
     addReviewsRow()
 end sub
 
-' A Seerr title has no library item for the loader to ask about, so the screen hands over the
-' people Seerr credits and they take the cast row's place. With no row to show the grid is left
-' empty, so Classic's focus moves past it to the Seerr block.
-sub showPeople(people as object)
-    if not showsCastRow(people) then return
+' Each chapter's still over its name and where it starts. Picking one plays the title from there.
+sub addChaptersRow(data as dynamic)
+    chapters = chainLookupReturn(data, "Chapters", [])
+    if chapters.count() = 0 or not detailSectionLayout.Shows("chapters") then return
+    if not m.top.hasItems then m.top.hasItems = true
+
+    row = m.top.content.createChild("ContentNode")
+    row.Title = tr("Chapters")
+    for i = 0 to chapters.count() - 1
+        chapter = chapters[i]
+        ticks = chapter.LookupCI("StartPositionTicks") ?? 0
+        card = row.createChild("HomeData")
+        card.type = "Chapter"
+        card.startingPoint = ticks
+        card.imageWidth = 400
+        card.posterURL = chapterImageURL(data.id, i, chapter.LookupCI("ImageTag"), data._serverUrl, data._authToken ?? "")
+        name = chapter.LookupCI("Name")
+        if not isValidAndNotEmpty(name) then name = tr("Chapter") + " " + (i + 1).toStr()
+        card.labelText = name
+        card.subTitle = secondsToHuman(Int(ticks / 10000000), true)
+    end for
+    addRowSize([400, 225], 304)
+end sub
+
+sub addCollectionRow(collectionItemsNode as object)
+    if collectionItemsNode.getChildCount() = 0 then return
+    if not m.top.hasItems then m.top.hasItems = true
+    row = m.top.content.createChild("ContentNode")
+    row.Title = tr("Items in Collection")
+    row.addFields({ rowKind: "collectionItems", order: collectionItemsNode.order, missing: collectionItemsNode.missing, nextIndex: collectionItemsNode.nextIndex, hasMore: collectionItemsNode.hasMore })
+    for each item in collectionItemsNode.getChildren(-1, 0)
+        row.appendChild(item)
+    end for
+    addRowSize([180, 305], 349)
+end sub
+
+' A collection from Seerr has no library behind it, so its films come from the screen, all of them
+' missing
+sub showCollection(cards as object)
+    m.top.content = CreateObject("roSGNode", "ContentNode")
+    m.top.rowItemSize = []
+    node = CreateObject("roSGNode", "ContentNode")
+    node.addFields({ order: [], missing: cards, nextIndex: 0, hasMore: false })
+    node.appendChildren(cards)
+    addCollectionRow(node)
+end sub
+
+' Rows a screen gathered itself: a Seerr show's seasons and the people Seerr credits, or a season's
+' cast, its extras and its show's similar titles. With no row to show the grid is left empty, so
+' Classic's focus moves past it to the Seerr block.
+sub showParts(parts as object)
+    seasons = parts.seasons ?? []
+    people = parts.people ?? []
+    extras = parts.extras ?? []
+    similar = parts.similar ?? []
+    if seasons.count() = 0 and extras.count() = 0 and similar.count() = 0 and not showsCastRow(people) then return
 
     m.top.content = CreateObject("roSGNode", "ContentNode")
     m.top.rowItemSize = []
+    addPosterRow(tr("Seasons"), seasons, [200, 385])
     addCastRow(people)
+    addPosterRow(tr("Extras"), extras, [180, 270])
+    addSimilarRow(similar)
+end sub
+
+sub addSimilarRow(allSimilar as object)
+    if allSimilar.count() = 0 then return
+    if not m.top.hasItems then m.top.hasItems = true
+    row = m.top.content.createChild("ContentNode")
+    row.Title = tr("More Like This")
+    for each item in allSimilar
+        if not isValid(item) or not isValid(item.json) then continue for
+
+        item.Id = item.json.LookupCI("Id")
+        item.Type = item.json.LookupCI("Type")
+        item.labelText = item.json.LookupCI("Name")
+        item.shortDescriptionLine1 = item.json.LookupCI("Name")
+
+        row.appendChild(item)
+    end for
+    addRowSize([180, 305], 349)
+end sub
+
+sub addPosterRow(title as string, items as object, size as object)
+    if items.count() = 0 then return
+    if not m.top.hasItems then m.top.hasItems = true
+    row = m.top.content.createChild("ContentNode")
+    row.Title = title
+    row.appendChildren(items)
+    addRowSize(size)
+end sub
+
+' An episode card shows two lines of its description unless the viewer hid episode descriptions
+function episodeDescribeLines() as integer
+    if mediaDescription.Hidden("Episode") then return 0
+    return 2
+end function
+
+' The card reads its description lines off the node, which the episode loaders don't give it
+sub describeEpisode(episode as object, describeLines as integer)
+    if not episode.hasField("describeLines") then episode.addFields({ describeLines: 0 })
+    episode.describeLines = describeLines
 end sub
 
 ' With the cast switched off the row holds only the crew, which Classic already shows in its columns
@@ -516,7 +538,7 @@ sub addCastRow(people as object)
         person.Type = "Person"
         row.appendChild(person)
     end for
-    addRowSize([250, 330])
+    addRowSize([250, 330], 355)
 end sub
 
 ' Update content with pre-loaded data from task
@@ -542,14 +564,14 @@ sub updateContent(loadedContent as object)
     ' Add Movies row if there are any
     if movies.count() > 0
         row = buildRow("Movies", movies, 180)
-        addRowSize([180, 305])
+        addRowSize([180, 305], 349)
         m.top.content.appendChild(row)
     end if
 
     ' Add TV Shows row if there are any
     if shows.count() > 0
         row = buildRow("TV Shows", shows, 180)
-        addRowSize([180, 305])
+        addRowSize([180, 305], 349)
         m.top.content.appendChild(row)
     end if
 end sub
@@ -565,12 +587,6 @@ sub onSeriesLoaded()
     end if
     m.top.visible = true
 end sub
-
-' Whether ExtrasItem draws this as a poster, the only kind that grows
-function isGrowingPoster(item as dynamic) as boolean
-    if not isValid(item) or item.hasField("review") then return false
-    return not isStringEqual(item.LookupCI("type"), PersonType.PERSON)
-end function
 
 function buildRow(rowTitle as string, items, imgWdth = 0)
     row = CreateObject("roSGNode", "ContentNode")
@@ -613,20 +629,22 @@ function buildRow(rowTitle as string, items, imgWdth = 0)
     return row
 end function
 
-' A growing poster grows to the right, so a row of wide posters (episodes) keeps a wider gap after
-' each, clear of the next one. Review cards don't grow.
-sub onRowItemSizeChanged()
-    spacings = []
+' Each row is as tall as its heading and its cards, so every row sits the list's itemSpacing under the one
+' before it however tall its cards are
+sub fitRowHeights()
+    if not isValid(m.labelBand) then m.labelBand = rowLabelBand(m.top)
+    heights = []
     for each size in m.top.rowItemSize
-        gap = 36
-        if size[0] <> tmdbReviews.CARD_WIDTH or size[1] <> tmdbReviews.CARD_HEIGHT then gap = homeCards.CornerGrowGap(size[0], 36)
-        spacings.push([gap, 36])
+        heights.push(m.labelBand + (m.cardBottoms[`${size[0]}x${size[1]}`] ?? size[1]))
     end for
-    if spacings.count() = 0 then spacings.push([36, 36])
-    if FormatJson(spacings) <> FormatJson(m.top.rowItemSpacing) then m.top.rowItemSpacing = spacings
+    if heights.count() > 0 and FormatJson(heights) <> FormatJson(m.top.rowHeights) then m.top.rowHeights = heights
 end sub
 
-sub addRowSize(newRow)
+' bottom is how far down a row's cards draw when ExtrasItem's text under the poster or photo runs
+' past the cell the ring is drawn around. Its title sits 5 under the art and a second line 40 under
+' that, each 34 tall.
+sub addRowSize(newRow, bottom = 0 as integer)
+    if bottom > newRow[1] then m.cardBottoms[`${newRow[0]}x${newRow[1]}`] = bottom
     sizeArray = m.top.rowItemSize
     newSizeArray = []
     for each size in sizeArray
@@ -643,12 +661,14 @@ sub onRowItemSelected()
         return
     end if
 
-    if isValid(selectedItem)
-        if isValid(selectedItem.json)
-            if isChainValid(selectedItem, "json._serverUrl")
-            else
-            end if
-        end if
+    if chainLookupReturn(selectedItem, "json.SeerrSeason", false) = true
+        m.top.seerrSeasonPicked = selectedItem.json.IndexNumber
+        return
+    end if
+
+    if isValid(selectedItem) and isStringEqual(selectedItem.LookupCI("type"), "Chapter")
+        m.top.chapterPicked = selectedItem.startingPoint
+        return
     end if
 
     if isStringEqual(chainLookupReturn(selectedItem, "json.Type", ""), "Episode") and isStringEqual(chainLookupReturn(selectedItem, "json.Id", ""), m.top.parentId)
@@ -664,8 +684,6 @@ sub onRowItemFocused()
     focused = m.top.rowItemFocused
     focusedItem = getRowListItemAt(m.top, focused)
     m.top.focusedItem = focusedItem
-    ' A growing poster rings itself, while cast and review cards keep the list's ring
-    if m.top.growsPosters then m.top.drawFocusFeedback = not isGrowingPoster(focusedItem)
 
     ' A collection's own row loads a page at a time, so nearing its end asks for the next one
     row = invalid

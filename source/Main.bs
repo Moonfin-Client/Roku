@@ -113,6 +113,7 @@ sub Main (args as dynamic) as void
 
     app_start:
     stopAchievementsPoll()
+    stopNotificationsPoll()
     ' A party belongs to the account that joined it
     m.global.watchParty.callFunc("leave", false)
     m.global.syncPlayManager.callFunc("disable")
@@ -202,6 +203,7 @@ sub Main (args as dynamic) as void
     displayWhatsNewPopup(args)
     startServerMessages()
     startAchievementsPoll()
+    startNotificationsPoll()
 
     ' Handle input messages
     input = CreateObject("roInput")
@@ -302,6 +304,8 @@ sub Main (args as dynamic) as void
             onAchievementUnlocks(msg)
         else if isNodeEvent(msg, "incoming")
             onChatMessages(msg)
+        else if isNodeEvent(msg, "notices")
+            onNotificationNotices(msg)
         else if isNodeEvent(msg, "search_value")
             onSearch_valueEvent(msg)
         else if isNodeEvent(msg, "itemSelected")
@@ -501,6 +505,62 @@ sub onChatMessages(msg as object)
     end for
     m.scene.findNode("notificationBanner").callFunc("enqueue", notices)
 end sub
+
+' The plugin's notifications show in the same banner while the app is open
+sub startNotificationsPoll()
+    if not moonfinPlugin.IsNotificationCenterAvailable() then return
+
+    m.notificationsPoll = CreateObject("roSGNode", "NotificationsPollTask")
+    m.notificationsPoll.observeField("notices", m.port)
+    m.notificationsPoll.control = "RUN"
+end sub
+
+sub stopNotificationsPoll()
+    if not isValid(m.notificationsPoll) then return
+
+    m.notificationsPoll.unobserveField("notices")
+    m.notificationsPoll.control = "STOP"
+    m.notificationsPoll = invalid
+end sub
+
+' A message from the admin has the messages read again, which opens any marked to pop up. Everything
+' else stays in the history when Kids Mode is on or a video is playing.
+sub onNotificationNotices(msg as object)
+    if not isValid(m.notificationsPoll) or not m.notificationsPoll.isSameNode(msg.getRoSGNode()) then return
+
+    notices = []
+    messages = false
+    for each item in msg.getData()
+        if isStringEqual(item.category, "message") then messages = true
+        notices.push({ title: item.title ?? "", body: item.body ?? "", icon: notificationIcon(item.category ?? "") })
+    end for
+    if messages then startServerMessages()
+    if kidsMode.Enabled() or isVideoPlaying() then return
+
+    m.scene.findNode("notificationBanner").callFunc("enqueue", notices)
+end sub
+
+function notificationIcon(category as string) as string
+    name = "notifications_active"
+    if Left(category, 5) = "issue" or category = "requestFailed"
+        name = "warning"
+    else if Left(category, 7) = "request"
+        name = "check_circle"
+    else if Left(category, 8) = "newMedia"
+        name = "movie"
+    else if Left(category, 9) = "recording"
+        name = "live_tv"
+    else if category = "message"
+        name = "forum"
+    else if category = "watchParty"
+        name = "groups"
+    else if category = "calendar"
+        name = "event"
+    else if category = "stuckDownload"
+        name = "timer"
+    end if
+    return achievementsIcons.PathFor(name)
+end function
 
 ' The plugin's grouping setting decides between one banner for the lot, under the icon of the
 ' rarest, and one each

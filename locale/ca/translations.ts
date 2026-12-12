@@ -10418,5 +10418,536 @@
         <source> and </source>
         <translation> i </translation>
     </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Commuta la visibilitat de les descripcions dels mitjans</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Amaga les descripcions dels mitjans a diverses pàgines de detalls.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Pàgines de pel·lícules</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Amaga les descripcions a les pàgines de detalls de les pel·lícules</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Pàgines de sèries</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Amaga les descripcions a les pàgines de detalls de les sèries</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Pàgines de temporades</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Amaga les descripcions a les pàgines de detalls de les temporades</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Pàgines d&apos;episodis</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Amaga les descripcions a les pàgines de detalls dels episodis, a les llistes d&apos;episodis de les temporades i al calaix del reproductor</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Pàgines de col·leccions</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Amaga les descripcions a les pàgines de col·leccions i de recopilatoris</translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>Detalls o il·lustracions</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>Versió o edició incorrecta</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>Detalls (opcional)</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>Descriu la incidència per informar-ne a «Altres».</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>Només tu i els administradors podeu veure el teu informe.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>Només tu i els administradors podeu veure el teu informe a Silo. També s&apos;envia, amb el teu nom, al sistema de seguiment d&apos;incidències que fan servir els administradors.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>S&apos;ha informat de la incidència</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>Aquest títol ja no està disponible per a tu.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>Les incidències estan desactivades en aquest servidor.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>Ara mateix no pots informar de més incidències. Torna-ho a provar més tard.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>Tens massa incidències obertes. Podràs informar-ne de més quan se n&apos;hagin resolt algunes.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>No s&apos;ha pogut informar d&apos;aquesta incidència. Torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>Keep it under ^0 characters.</source>
+        <translation>Ha de tenir menys de ^0 caràcters.</translation>
+    </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>Intervals de valoració</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>Enter (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>Mig (0,5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>Quart (0,25)</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Mostra el títol original als elements de la biblioteca quan és diferent del títol localitzat</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 segons</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Telons de fons en ordre aleatori</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Mostra els telons de fons en l&apos;ordre del servidor o en ordre aleatori</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Durada del teló de fons</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Per defecte de la font</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Data d&apos;addició (més recents primer)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Data d&apos;addició (més antigues primer)</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Data de llançament (més recents primer)</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Data de llançament (més antigues primer)</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>Commutació ràpida de subtítols</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>Notificació de commutació de subtítols</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>Mostra una notificació breu en commutar ràpidament els subtítols.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>Subtítols: desactivats</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>Subtítols: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>No hi ha subtítols disponibles</translation>
+    </message>
+    <message>
+        <source>New Episode</source>
+        <translation>Nou episodi</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Incidències</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <translation>Descartada</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <translation>Retira l&apos;informe</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <translation>Respon a tothom que ho ha informat</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <translation>No s&apos;ha pogut actualitzar aquesta incidència. Torna-ho a provar.</translation>
+        <source>Sync to audio</source>
+        <extracomment>Title of the panel and picker row that lines the subtitles up with the audio</extracomment>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>S&apos;està esperant el servidor</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>El servidor escolta l&apos;àudio i desplaça els subtítols perquè hi coincideixin. En un vídeo llarg, això pot trigar uns minuts.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Sincronitza</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Restableix la temporització</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>S&apos;està escoltant l&apos;àudio</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>S&apos;estan ajustant els subtítols</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>Sincronitzats ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>Els subtítols ja coincideixen amb l&apos;àudio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>Aquests subtítols no coincideixen amb l&apos;àudio. Probablement són d&apos;una altra versió.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>S&apos;ha restaurat la temporització original.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>El servidor no pot llegir l&apos;àudio d&apos;aquest vídeo.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>Ara mateix el servidor no pot sincronitzar els subtítols. Torna-ho a provar més tard.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>Els subtítols han canviat mentre es sincronitzaven. Torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>No s&apos;han pogut sincronitzar els subtítols.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>El servidor encara està sincronitzant. La nova temporització es mostrarà la pròxima vegada que es carreguin els subtítols.</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>Aquest compte no pot sincronitzar subtítols.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>No s&apos;ha pogut connectar amb la sincronització de subtítols del servidor.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Temporització original</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>Temporització actual: {timing}</translation>
+    </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Ordre en què es mostren les diapositives seleccionades de la barra multimèdia.</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>Prem Amunt mentre els controls estan amagats per activar i desactivar els subtítols. Fes servir els controls del reproductor per triar una pista.</translation>
+    </message>
+    <message>
+        <source>{0} Seasons</source>
+        <translation>{0} temporades</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <translation>^0 informes</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <translation>Afegeix un comentari</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <translation>Afegeix un comentari (també s&apos;envia al sistema de seguiment d&apos;incidències)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <translation>No s&apos;ha pogut enviar el comentari.</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>Sincronitza els subtítols amb el diàleg</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notificacions</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Nou contingut afegit</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Qualsevol contingut multimèdia nou afegit a la biblioteca</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <translation>Només les sèries que veig</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <translation>Les pel·lícules sempre envien notificacions. Les sèries que veus són les que has marcat com a preferides o que has començat.</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <translation>Quan un enregistrament que has programat acaba o falla</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Notificacions de sol·licituds noves</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Avisa&apos;m quan algú enviï una sol·licitud</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Actualitzacions de sol·licituds</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Aprovades, rebutjades i afegides a la teva biblioteca</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Actualitzacions d&apos;incidències</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Incidències noves, respostes i resolucions</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <translation>Historial de notificacions</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Envia una notificació de prova</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <translation>Encara no hi ha cap notificació</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>No s&apos;ha pogut enviar la notificació de prova</translation>
+    </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <translation>Alertes del teu servidor i el seu historial</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <translation>Envia una alerta de prova als teus telèfons</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>S&apos;està enviant</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <translation>No s&apos;ha pogut desar aquest canvi. Comprova la connexió i torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <translation>No s&apos;han pogut carregar les notificacions</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <translation>Esborra l&apos;historial</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">Nova</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <translation>Res sense llegir</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <translation>1 sense llegir</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <translation>{count} sense llegir</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <translation>Les notificacions push del servidor no estan activades.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <translation>No hi ha cap dispositiu registrat per a les notificacions push.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <translation>S&apos;ha enviat a 1 dispositiu.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <translation>S&apos;ha enviat a {count} dispositius.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <translation>1 dispositiu ja no està registrat i s&apos;ha eliminat.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <translation>{count} dispositius ja no estan registrats i s&apos;han eliminat.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <translation>No s&apos;ha pogut contactar amb 1 dispositiu.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <translation>No s&apos;ha pogut contactar amb {count} dispositius.</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <translation>Les meves sèries</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <translation>Les meves pel·lícules</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <translation>Hola, {0}!</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <translation>Lletreja-ho</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <translation>Tria una lletra</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <translation>No hi ha res que es digui «{0}»</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <translation>Prova una altra lletra o tria&apos;n un d&apos;aquests</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <translation>Encara no hi ha sèries aquí</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <translation>Encara no hi ha pel·lícules aquí</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <translation>No hi ha cap PIN del mode infantil en aquest dispositiu, així que el mode infantil es manté activat. Si elimines l&apos;aplicació i la tornes a afegir, es desactiva.</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <translation type="unfinished">Demana-ho a {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <translation>{0} o {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <translation>Els envia un missatge perquè desactivin el mode infantil</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <translation>S&apos;està esperant que {0} respongui</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <translation>{0} ha dit que sí</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <translation>{0} ha dit que ara no</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <translation>No ha respost ningú. Ho pots tornar a demanar més tard.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <translation>No s&apos;ha pogut enviar el missatge. Torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <translation>Paraules a la pantalla</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>Ja gairebé està!</translation>
+    </message>
 </context>
 </TS>

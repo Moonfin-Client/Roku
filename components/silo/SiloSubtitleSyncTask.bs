@@ -1,0 +1,71 @@
+import "pkg:/source/api/silo/SiloSubtitleSync.bs"
+
+' Polls a running job this often, gives up on it after 15 minutes, and shows a failure only after 3 missed polls
+const SYNC_POLL_MS = 1500
+const SYNC_MAX_WAIT_MS = 900000
+const SYNC_MAX_MISSES = 3
+
+sub init()
+    m.top.functionName = "runRequest"
+end sub
+
+sub runRequest()
+    ' The server and profile the stream came from, which may be another Silo than the signed in one
+    ctx = m.top.context
+    request = m.top.request
+
+    if request = "status"
+        answer = silo.SubtitleSyncStatus(ctx)
+        publish({ request: request, ok: answer.ok, status: answer.status, sync: answer.sync, done: true })
+        return
+    end if
+
+    fileId = m.top.fileId
+    key = m.top.syncKey
+    if request = "sync"
+        answer = silo.StartSubtitleSync(ctx, fileId, key)
+    else if request = "reset"
+        answer = silo.ResetSubtitleTiming(ctx, fileId, key, m.top.etag)
+    else
+        answer = silo.GetSubtitleSync(ctx, fileId, key)
+    end if
+    if not answer.ok or request = "reset" or not silo.SubtitleSyncJobActive(answer.state.job)
+        publish({ request: request, ok: answer.ok, status: answer.status, state: answer.state, done: true })
+        return
+    end if
+
+    ' A job running, the one just started or one Silo or another viewer started, is followed to its end
+    state = answer.state
+    publish({ request: request, ok: true, status: answer.status, state: state, following: true })
+    clock = CreateObject("roTimespan")
+    misses = 0
+    status = answer.status
+    while silo.SubtitleSyncJobActive(state.job)
+        sleep(SYNC_POLL_MS)
+        if m.top.cancel then return
+        if clock.TotalMilliseconds() > SYNC_MAX_WAIT_MS
+            publish({ request: request, ok: false, status: status, state: state, done: true, stillRunning: true })
+            return
+        end if
+        read = silo.GetSubtitleSync(ctx, fileId, key)
+        if read.ok
+            misses = 0
+            state = read.state
+            status = read.status
+            if silo.SubtitleSyncJobActive(state.job) then publish({ request: request, ok: true, status: status, state: state, following: true })
+        else
+            misses = misses + 1
+            if misses >= SYNC_MAX_MISSES
+                publish({ request: request, ok: false, status: read.status, state: state, done: true })
+                return
+            end if
+        end if
+    end while
+    if m.top.cancel then return
+    publish({ request: request, ok: true, status: status, state: state, done: true, followed: true })
+end sub
+
+sub publish(update as object)
+    if m.top.cancel then return
+    m.top.update = update
+end sub

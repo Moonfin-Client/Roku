@@ -165,6 +165,7 @@ sub onSelectSubtitlePressed()
     m.subtitleSelector.observeField("visible", "onSubtitleSelectorVisibleChanged")
     m.subtitleSelector.observeField("downloadRequested", "onSubtitleDownloadRequested")
     m.subtitleSelector.observeField("offsetRequested", "onSubtitleOffsetRequested")
+    m.subtitleSelector.observeField("syncRequested", "onSubtitleSyncRequested")
     m.subtitleSelector.observeField("appearanceRequested", "onSubtitleAppearanceRequested")
 end sub
 
@@ -194,6 +195,7 @@ sub fillSecondarySubtitles()
     end for
     m.subtitleSelector.mode = "secondary"
     m.subtitleSelector.showOffset = true
+    m.subtitleSelector.showSync = false
     m.subtitleSelector.offset = m.view.secondarySubtitleDelay
     m.subtitleSelector.subtitleTracks = tracks
 end sub
@@ -255,8 +257,16 @@ sub fillPrimarySubtitles()
     m.subtitleSelector.mode = "primary"
     ' The offset moves subtitles the player draws itself, and does nothing for ones Roku draws
     m.subtitleSelector.showOffset = m.view.suppressCaptions = true
+    ' Silo syncs a stored or downloaded track to the audio itself
+    m.subtitleSelector.showSync = isValid(m.view.callFunc("subtitleSyncTarget").key)
     m.subtitleSelector.offset = m.global.queueManager.callFunc("getSubtitleOffset")
     m.subtitleSelector.subtitleTracks = subtitleTracks
+end sub
+
+sub onSubtitleSyncRequested()
+    if not m.subtitleSelector.syncRequested then return
+    m.subtitleSelector.syncRequested = false
+    m.view.findNode("osd").action = "showsubtitlesync"
 end sub
 
 sub onSubtitleOffsetRequested()
@@ -325,53 +335,7 @@ sub onSubtitleSelectorStreamChanged()
     end if
 
     m.playbackData = invalid
-
-    for each item in m.view.fullSubtitleData
-        if item.index = m.view.selectedSubtitle
-            m.view.previousSubtitleWasEncoded = item.IsEncoded
-            exit for
-        end if
-    end for
-
-    if LCase(m.selectedSubtitle.Track.description) = "none"
-        m.view.globalCaptionMode = "Off"
-        m.view.subtitleTrack = ""
-
-        if m.view.selectedSubtitle <> SubtitleSelection.NONE
-            m.view.selectedSubtitle = SubtitleSelection.NONE
-        end if
-
-        m.global.queueManager.callFunc("setPreferredSubtitleTrack", m.selectedSubtitle)
-        trackMemory.Remember(m.view.videoId, m.view.showID, "subtitle", SubtitleSelection.NONE, m.view.fullSubtitleData)
-        return
-    end if
-
-    ' A track the stream doesnt hold comes with a reload from here; captions off tells the player to reload
-    if m.selectedSubtitle.NeedsReload = true
-        m.view.globalCaptionMode = "Off"
-        m.global.queueManager.callFunc("setPreferredSubtitleTrack", m.selectedSubtitle)
-        m.view.selectedSubtitle = m.selectedSubtitle.Index
-        trackMemory.Remember(m.view.videoId, m.view.showID, "subtitle", m.selectedSubtitle.Index, m.view.fullSubtitleData)
-        return
-    end if
-
-    if m.selectedSubtitle.IsEmbeddedNative = true
-        m.view.callFunc("selectEmbeddedSubtitle", m.selectedSubtitle.Index)
-    else if m.selectedSubtitle.IsEncoded
-        m.view.globalCaptionMode = "Off"
-    else
-        m.view.globalCaptionMode = "On"
-
-        availableSubtitleTrackIndex = availSubtitleTrackIdx(m.selectedSubtitle.Track.TrackName)
-        if availableSubtitleTrackIndex = SubtitleSelection.NONE then return
-
-        m.view.subtitleTrack = m.view.availableSubtitleTracks[availableSubtitleTrackIndex].TrackName
-    end if
-
-    m.global.queueManager.callFunc("setPreferredSubtitleTrack", m.selectedSubtitle)
-    m.view.selectedSubtitle = m.selectedSubtitle.Index
-    trackMemory.Remember(m.view.videoId, m.view.showID, "subtitle", m.selectedSubtitle.Index, m.view.fullSubtitleData)
-    m.view.callFunc("releaseSecondaryIfPrimary", m.selectedSubtitle.Index)
+    m.view.callFunc("applySubtitle", m.selectedSubtitle)
 end sub
 
 sub onSubtitleDownloadRequested()
@@ -446,10 +410,11 @@ sub onSubtitleSelectorVisibleChanged()
     m.subtitleSelector.unobserveField("subtitleStream")
     m.subtitleSelector.unobserveField("downloadRequested")
     m.subtitleSelector.unobserveField("offsetRequested")
+    m.subtitleSelector.unobserveField("syncRequested")
     m.subtitleSelector.unobserveField("appearanceRequested")
 
-    ' Offset, appearance and download open their own panel as the picker closes, and that panel keeps focus
-    for each id in ["subtitleOffsetOverlay", "subtitleAppearance", "subtitleDownloadDialog"]
+    ' Offset, appearance, sync and download open their own panel as the picker closes, and that panel keeps focus
+    for each id in ["subtitleOffsetOverlay", "subtitleAppearance", "subtitleDownloadDialog", "subtitleSyncPanel"]
         if m.view.findNode(id).visible then return
     end for
     m.view.callFunc("showControlsOn", "showSubtitleMenu")

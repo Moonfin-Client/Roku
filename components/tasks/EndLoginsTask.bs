@@ -1,0 +1,33 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/silo/SiloSession.bs"
+
+' Ends logins the app has already forgotten. A server that's off or slow only costs the wait
+
+const END_LOGIN_TIMEOUT_MS = 5000
+
+sub init()
+    m.top.functionName = "endLogins"
+end sub
+
+sub endLogins()
+    for each login in m.top.logins
+        try
+            if login.kind = "silo"
+                endSiloLogin(login)
+            else
+                silo.Exchange("POST", buildServerURL(login.server, "Sessions/Logout"), { "Authorization": login.authorization, "X-Emby-Authorization": login.authorization }, invalid, END_LOGIN_TIMEOUT_MS)
+            end if
+        catch error
+            diagnostics.Auth("Ending a saved login failed: " + error.message, diagnostics.LEVEL_WARN)
+        end try
+    end for
+end sub
+
+' The pair isn't saved anymore, so an expired access token is renewed here, once
+sub endSiloLogin(login as object)
+    logout = login.server + "/api/v2/auth/logout"
+    if silo.Exchange("POST", logout, silo.HeadersFor(login.access), invalid, END_LOGIN_TIMEOUT_MS).status <> 401 or login.refresh = "" then return
+    renewed = silo.Exchange("POST", login.server + "/api/v2/auth/refresh", silo.HeadersFor(), { refresh_token: login.refresh }, END_LOGIN_TIMEOUT_MS)
+    access = silo.TokensFrom(renewed.data).access
+    if access <> "" then silo.Exchange("POST", logout, silo.HeadersFor(access), invalid, END_LOGIN_TIMEOUT_MS)
+end sub

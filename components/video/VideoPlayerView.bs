@@ -3,6 +3,7 @@ import "pkg:/components/video/watchPartyPlayer.bs"
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/silo/SiloPlayback.bs"
+import "pkg:/source/api/silo/SiloSubtitleSync.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/ItemType.bs"
@@ -23,6 +24,7 @@ import "pkg:/source/utils/diagnostics.bs"
 import "pkg:/source/utils/embyFeatures.bs"
 import "pkg:/source/utils/episodeBrowser.bs"
 import "pkg:/source/utils/heldSeek.bs"
+import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/liveRecovery.bs"
 import "pkg:/source/utils/liveTvGuide.bs"
 import "pkg:/source/utils/liveTvLastChannel.bs"
@@ -143,6 +145,7 @@ sub init()
     preferredSubtitle = m.global.queueManager.callFunc("getPreferredSubtitleTrack")
     m.top.SelectedSubtitle = isChainValid(preferredSubtitle, "StreamIndex") ? preferredSubtitle.StreamIndex : SubtitleSelection.NOTSET
     m.originalClosedCaptionState = invalid
+    m.quickSubIndex = SubtitleSelection.NONE
 
     ' Load meta data
     m.LoadMetaDataTask = CreateObject("roSGNode", "LoadVideoContentTask")
@@ -221,6 +224,11 @@ sub init()
     m.osdSeekbar = m.osd.findNode("seekbarGroup")
     m.pauseOverlay = m.top.findNode("pauseOverlay")
     m.osd.observeField("action", "onOSDAction")
+    ' Kids Mode keeps this player and swaps its controls for the big kid ones
+    m.kidsMode = kidsMode.Enabled()
+    m.kidsControls = m.osd.findNode("kidsControls")
+    m.kidsTitle = { showName: "", episodeName: "", logo: "" }
+    m.osd.kidsMode = m.kidsMode
     m.clock = m.osd.findNode("clock")
     currentTimeTimer = m.clock.findNode("currentTimeTimer")
     currentTimeTimer.observeField("fire", "setVideoEndingTime")
@@ -260,6 +268,12 @@ sub init()
     m.subtitleAppearance = m.top.findNode("subtitleAppearance")
     m.subtitleAppearance.observeField("changed", "onSubtitleAppearanceChanged")
     m.subtitleAppearance.observeField("closed", "onSubtitleAppearanceClosed")
+    m.subtitleSyncPanel = m.top.findNode("subtitleSyncPanel")
+    m.subtitleSyncPanel.observeField("applied", "onSubtitleSyncApplied")
+    m.subtitleSyncPanel.observeField("notice", "onSubtitleSyncNotice")
+    m.subtitleSyncPanel.observeField("closed", "onSubtitleSyncClosed")
+    ' What Silo lets the profile sync, read once a Silo stream loads; invalid until then
+    m.subtitleSyncStatus = invalid
     m.isHdrOutput = false
 
     m.nextUp = m.top.findNode("nextUp")
@@ -292,7 +306,7 @@ sub init()
     m.skipAutoHideTimer.observeField("fire", "onSkipPromptLapsed")
     m.subtitleDownloadDialog = m.top.findNode("subtitleDownloadDialog")
     m.playerModals = []
-    for each id in ["audioSelector", "subtitleSelector", "subtitleDownloadDialog", "subtitleOffsetOverlay", "subtitleAppearance"]
+    for each id in ["audioSelector", "subtitleSelector", "subtitleDownloadDialog", "subtitleOffsetOverlay", "subtitleAppearance", "subtitleSyncPanel"]
         m.playerModals.push(m.top.findNode(id))
     end for
     m.cinemaSkipOn = false
@@ -438,6 +452,7 @@ sub playQueueItem(move as string)
     m.top.unobserveField("state")
     m.top.control = VideoControl.STOP
     letGoControlLane()
+    m.subtitleSyncPanel.stop = true
     m.global.sceneManager.callFunc("clearPreviousScene")
     m.global.queueManager.callFunc(move)
     m.global.queueManager.callFunc("playQueue")
@@ -448,6 +463,7 @@ sub leaveForGroupItem()
     m.top.unobserveField("state")
     m.top.control = VideoControl.STOP
     letGoControlLane()
+    m.subtitleSyncPanel.stop = true
     m.global.sceneManager.callFunc("clearPreviousScene")
 end sub
 
@@ -592,6 +608,7 @@ sub onEpisodePicked()
     ReportPlayback("stop")
     m.top.unobserveField("state")
     m.top.control = VideoControl.STOP
+    m.subtitleSyncPanel.stop = true
     m.global.sceneManager.callFunc("clearPreviousScene")
     m.global.queueManager.callFunc("bypassNextPreferredAudioTrackIndexReset")
     m.global.queueManager.callFunc("clear")
@@ -972,6 +989,14 @@ sub onOSDAction()
         return
     end if
 
+    if action = "showsubtitlesync"
+        target = subtitleSyncTarget()
+        if not isValid(target.key) then return
+        handleHideAction(false)
+        m.subtitleSyncPanel.target = target
+        return
+    end if
+
     if action = "showsubtitleappearance" or action = "showsecondaryappearance"
         handleHideAction(false)
         m.subtitleAppearance.isHdr = m.isHdrOutput
@@ -1010,6 +1035,30 @@ sub onOSDAction()
 
     if action = "showrecord"
         refreshRecordState(true)
+        return
+    end if
+
+    ' Home leaves the way Back does, and closes the screen itself since no key goes on to the scene
+    if action = "kidshome"
+        hideNextItem()
+        m.bufferCheckTimer.control = "stop"
+        stopAsViewer()
+        m.global.sceneManager.callFunc("popScene")
+        return
+    end if
+
+    if action = "kidswords"
+        toggleKidsWords()
+        return
+    end if
+
+    if action = "kidslanguage"
+        nextKidsLanguage()
+        return
+    end if
+
+    if action = "kidsnext"
+        playNextUpItem()
         return
     end if
 end sub
@@ -1071,6 +1120,107 @@ end sub
 ' Closing hands back to the controls, the way the other clients do
 sub onSubtitleOffsetClosed()
     m.subtitleOffsetOverlay.visible = false
+    showOSD()
+end sub
+
+' ---- Silo subtitle sync
+
+' What Silo lets the profile sync, asked once per player. A failure (Silo busy) is asked again on the next load
+sub readSubtitleSyncStatus()
+    if isValid(m.subtitleSyncStatus) or isValid(m.subtitleSyncStatusTask) or not playsFromSilo() then return
+    task = CreateObject("roSGNode", "SiloSubtitleSyncTask")
+    task.request = "status"
+    task.context = subtitleSyncContext()
+    task.observeField("update", "onSubtitleSyncStatus")
+    m.subtitleSyncStatusTask = task
+    task.control = "RUN"
+end sub
+
+sub onSubtitleSyncStatus()
+    update = m.subtitleSyncStatusTask.update
+    m.subtitleSyncStatusTask = invalid
+    if isValid(update) and update.ok then m.subtitleSyncStatus = update.sync
+end sub
+
+' The server, account and profile the stream was planned with, so a title from another signed in Silo syncs there
+function subtitleSyncContext() as object
+    record = invalid
+    if m.controlSession <> "" then record = silo.PlaybackSessions()[m.controlSession]
+    if type(record) = "roAssociativeArray" and isValidAndNotEmpty(record.server)
+        return { server: record.server, account: record.account ?? "", profileId: record.profileId ?? "" }
+    end if
+    profileId = siloMap.IdOf(chainLookupReturn(m.global, "session.user.id", ""))
+    if isValid(m.itemServerData) then profileId = siloMap.IdOf(m.itemServerData.userId)
+    return { server: controlLaneKey(), account: silo.ProfileAccount(profileId), profileId: profileId }
+end function
+
+function selectedSubtitleItem() as dynamic
+    if m.top.selectedSubtitle = SubtitleSelection.NONE then return invalid
+    return trackMemory.StreamWithIndex(m.top.fullSubtitleData, m.top.selectedSubtitle)
+end function
+
+' { fileId, key, context } of the picked track when Silo can sync it, else an empty one. The picker offers Sync to
+' audio for it
+function subtitleSyncTarget() as object
+    ' A status read that failed as playback started is asked again, for the next time the picker opens
+    readSubtitleSyncStatus()
+    if not isValid(m.subtitleSyncStatus) or not playsFromSilo() then return {}
+    item = selectedSubtitleItem()
+    if not isValid(item) then return {}
+    sync = item.LookupCI("SiloSync")
+    if type(sync) <> "roAssociativeArray" or not silo.CanSyncKey(m.subtitleSyncStatus, sync.key) then return {}
+    return { fileId: sync.fileId, key: sync.key, context: subtitleSyncContext() }
+end function
+
+' Silo serves the track with its new cue times, so it loads again
+sub onSubtitleSyncApplied()
+    applied = m.subtitleSyncPanel.applied
+    item = selectedSubtitleItem()
+    sync = invalid
+    if isValid(item) then sync = item.LookupCI("SiloSync")
+    ' Another track picked meanwhile loads with its own timing anyway
+    if type(sync) <> "roAssociativeArray" or sync.key <> applied.key or sync.fileId <> applied.fileId
+        m.subtitleSyncPanel.reloaded = true
+        return
+    end if
+    ' A burned-in track is part of the picture, so the stream is asked for again from where it is
+    if item.IsEncoded = true
+        m.subtitleSyncReload = { paused: isStringEqual(m.top.state, MediaPlaybackState.PAUSED) }
+        reloadWithSubtitle(item.Index)
+        return
+    end if
+    if m.top.suppressCaptions = true and isValid(m.captionTask)
+        ' The same address is skipped as already loaded, so it is cleared first
+        url = m.captionTask.url
+        m.captionTask.url = ""
+        m.captionTask.url = url
+    else
+        track = m.top.subtitleTrack
+        m.top.subtitleTrack = ""
+        m.top.subtitleTrack = track
+    end if
+    m.subtitleSyncPanel.reloaded = true
+end sub
+
+' The stream asked for again for a burned-in track is up (or failed), and a paused video stays paused
+sub finishSubtitleSyncReload()
+    if not isValid(m.subtitleSyncReload) then return
+    if isStringEqual(m.top.state, MediaPlaybackState.PLAYING) and m.subtitleSyncReload.paused then m.top.control = VideoControl.PAUSE
+    m.subtitleSyncReload = invalid
+    m.subtitleSyncPanel.reloaded = true
+    ' The new stream brought the controls up, and the panel still open keeps the focus
+    if m.subtitleSyncPanel.visible
+        handleHideAction(false)
+        m.subtitleSyncPanel.setFocus(true)
+    end if
+end sub
+
+sub onSubtitleSyncNotice()
+    showRecordToast(m.subtitleSyncPanel.notice)
+end sub
+
+sub onSubtitleSyncClosed()
+    m.subtitleSyncPanel.visible = false
     showOSD()
 end sub
 
@@ -1349,6 +1499,92 @@ sub reloadWithSubtitle(index as integer)
     runLoad()
 end sub
 
+' The subtitle menu and the quick toggle put a track on here, and Index NONE turns subtitles off
+sub applySubtitle(choice as object)
+    for each item in m.top.fullSubtitleData
+        if item.index = m.top.selectedSubtitle
+            m.top.previousSubtitleWasEncoded = item.IsEncoded
+            exit for
+        end if
+    end for
+
+    if choice.Index = SubtitleSelection.NONE
+        ' An embedded track still waiting on the device would turn them back on
+        m.pendingEmbeddedSubtitle = invalid
+        m.top.globalCaptionMode = "Off"
+        m.top.subtitleTrack = ""
+        if m.top.selectedSubtitle <> SubtitleSelection.NONE then m.top.selectedSubtitle = SubtitleSelection.NONE
+        m.global.queueManager.callFunc("setPreferredSubtitleTrack", choice)
+        trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", SubtitleSelection.NONE, m.top.fullSubtitleData)
+        return
+    end if
+
+    ' Captions off makes the player reload, for a track the stream doesnt hold or one burned into the picture
+    if choice.NeedsReload = true or choice.IsEncoded = true
+        m.top.globalCaptionMode = "Off"
+    else if choice.IsEmbeddedNative = true
+        selectEmbeddedSubtitle(choice.Index)
+    else
+        m.top.globalCaptionMode = "On"
+        available = availSubtitleTrackIdx(chainLookupReturn(choice, "Track.TrackName", ""))
+        if available = SubtitleSelection.NONE then return
+        m.top.subtitleTrack = m.top.availableSubtitleTracks[available].TrackName
+    end if
+
+    m.global.queueManager.callFunc("setPreferredSubtitleTrack", choice)
+    m.top.selectedSubtitle = choice.Index
+    trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", choice.Index, m.top.fullSubtitleData)
+    if choice.NeedsReload <> true then releaseSecondaryIfPrimary(choice.Index)
+end sub
+
+' Up with the controls away, when the viewer turned on Quick Subtitle Toggle
+function quickSubtitleKey() as boolean
+    return not m.osd.visible and not m.pauseDescriptionOn and not isValid(m.liveChannel) and m.LoadMetaDataTask.isIntro <> true and get_user_setting_bool("playback.quickSubtitleToggle", false)
+end function
+
+' Nothing changes while a stream loads, since the load puts its own track on when it lands
+sub toggleSubtitlesQuick()
+    if m.loadInFlight then return
+    toast = get_user_setting_bool("playback.quickSubtitleToggleToast", true)
+
+    if m.top.selectedSubtitle >= 0
+        m.quickSubIndex = m.top.selectedSubtitle
+        applySubtitle({ Index: SubtitleSelection.NONE })
+        if toast then showRecordToast(tr("Subtitles: Off"))
+        return
+    end if
+
+    pick = trackLabels.QuickSubtitle(playableSubtitles(), m.global.session.user.settings, m.quickSubIndex)
+    if not isValid(pick)
+        if toast then showRecordToast(tr("No subtitles available"))
+        return
+    end if
+
+    applySubtitle(pick)
+    if not toast then return
+    label = chainLookupReturn(pick, "Track.description", "")
+    if label = "" then label = chainLookupReturn(pick, "Track.Language", "")
+    if label = "" then label = tr("Subtitle")
+    showRecordToast(tr("Subtitles: {track}").Replace("{track}", label))
+end sub
+
+' Only tracks that would show, leaving out the one already up as the second subtitle
+function playableSubtitles() as object
+    playable = []
+    for each item in m.top.fullSubtitleData ?? []
+        if item.Index <> m.top.secondarySubtitleIndex
+            if item.NeedsReload = true or item.IsEncoded = true
+                playable.push(item)
+            else if item.IsEmbeddedNative = true
+                if embeddedTrackNameFor(item.Index) <> "" then playable.push(item)
+            else if availSubtitleTrackIdx(chainLookupReturn(item, "Track.TrackName", "")) <> SubtitleSelection.NONE
+                playable.push(item)
+            end if
+        end if
+    end for
+    return playable
+end function
+
 ' Event handler for when audioIndex changes
 sub onAudioIndexChange()
     ' Skip initial audio index setting
@@ -1377,6 +1613,7 @@ sub onPlaybackErrorDialogClosed(msg)
     sourceNode.unobserveField("buttonSelected")
     sourceNode.unobserveField("wasClosed")
 
+    m.subtitleSyncPanel.stop = true
     m.global.sceneManager.callFunc("popScene")
 end sub
 
@@ -1770,6 +2007,8 @@ sub dropPendingPlayback()
     abandonLoad(true)
     m.top.findNode("switchTimer").control = TimerControl.STOP
     m.channelSwitch = invalid
+    ' A sync still followed has no player to reload
+    m.subtitleSyncPanel.stop = true
     ' A seek still settling would otherwise move the next title's start
     m.seekSettleTimer.control = "stop"
     m.pendingSeek = invalid
@@ -1955,10 +2194,13 @@ sub onVideoContentLoaded(event as object)
         m.controlSession = ""
         m.controlKey = handedKey
     end if
+    ' A remembered track's index only means something in the file it came from
+    if toString(videoContent[0].id) <> m.top.videoId or toString(videoContent[0].mediaSourceId) <> m.top.mediaSourceId then m.quickSubIndex = SubtitleSelection.NONE
     m.top.videoId = videoContent[0].id
     m.top.container = videoContent[0].container
     m.top.mediaSourceId = videoContent[0].mediaSourceId
     m.top.fullSubtitleData = videoContent[0].fullSubtitleData
+    readSubtitleSyncStatus()
     m.osd.hasSubtitles = isValidAndNotEmpty(m.top.fullSubtitleData)
     m.top.fullAudioData = videoContent[0].fullAudioData
     ' The track the server checked for this stream, which the player may always go back to
@@ -2046,6 +2288,12 @@ sub onVideoContentLoaded(event as object)
         if label <> string.EMPTY then m.osd.itemTitleText = `${label} - ${m.top.content.title}`
         m.osd.itemSecondaryText = videoContent[0].seriesName ?? string.EMPTY
     end if
+
+    m.kidsTitle = { showName: m.top.content.title, episodeName: "", logo: "" }
+    if m.top.content.contenttype = 4 and isValidAndNotEmpty(videoContent[0].seriesName)
+        m.kidsTitle = { showName: videoContent[0].seriesName, episodeName: m.top.content.title, logo: "" }
+    end if
+    if isValidAndNotEmpty(videoContent[0].logoImage) then m.kidsTitle.logo = videoContent[0].logoImage
 
     ' Attempt to add logo to OSD. A live channel has its badge and name there instead.
     if isValidAndNotEmpty(videoContent[0].logoImage) and not isValid(m.liveChannel)
@@ -2236,7 +2484,10 @@ sub onNextEpisodeDataLoaded()
 end sub
 
 sub onSkipSegmentResized()
-    m.skipSegmentButton.translation = [1920 - OVERLAY_EDGE - m.skipSegmentButton.overlayWidth, SKIP_PROMPT_TOP]
+    top = SKIP_PROMPT_TOP
+    ' The kid controls reach higher than the usual ones, so the prompt sits above their panel
+    if m.kidsMode then top = m.kidsControls.panelTop - 24 - m.skipSegmentButton.overlayHeight
+    m.skipSegmentButton.translation = [1920 - OVERLAY_EDGE - m.skipSegmentButton.overlayWidth, top]
 end sub
 
 sub onNextUpResized()
@@ -2649,6 +2900,11 @@ function handleSkipPromptKey(key as string) as boolean
     if key = KeyCode.BACK and now < m.skipBackHeldUntil then return true
     if not isValid(m.skipPrompt) or cinemaSkipShown() then return false
 
+    if key = KeyCode.UP and quickSubtitleKey()
+        if stateAllowsOSD() then toggleSubtitlesQuick()
+        return true
+    end if
+
     ' Up or Down with the controls away brings them up on the prompt, which comes back with them
     ' after its few seconds have run out
     if not m.osd.visible and (key = KeyCode.UP or key = KeyCode.DOWN)
@@ -2778,6 +3034,7 @@ sub onPositionChanged()
     else
         m.osd.progressPercentage = position / duration
     end if
+    if m.kidsMode then drawKidsProgress()
     if isValid(m.liveChannel) then updateLiveWindow()
 
     ' Ensure position text is accurate
@@ -2848,6 +3105,7 @@ sub onState()
 
     if isStringEqual(m.top.state, MediaPlaybackState.PLAYING) or isStringEqual(m.top.state, MediaPlaybackState.ERROR)
         m.streamLoading = false
+        finishSubtitleSyncReload()
     end if
     updateLoadingLayer()
 
@@ -2864,7 +3122,7 @@ sub onState()
         if wasPlaying and not m.scrubHold.active and pauseDescriptionAllowed()
             if m.osd.visible then handleHideAction(false)
         else if not isValid(m.chapterOverlay) and not isValid(m.episodeOverlay) and not isValid(m.castOverlay)
-            if not m.osd.visible and not wpHolding()
+            if not m.osd.visible and not wpHolding() and not m.subtitleSyncPanel.visible
                 showOSD()
             end if
         end if
@@ -3041,6 +3299,8 @@ sub onState()
         ' A retry that keeps its Silo session is still under way, and the stopped state that follows clears it
         if not isValid(m.liveChannel) and not m.suppressStopReport then ReportPlayback("stop")
         m.playReported = false
+        ' The title is over, so a sync still followed has nothing to reload
+        m.subtitleSyncPanel.stop = true
     end if
 
     feedLiveRecovery(state)
@@ -3373,7 +3633,7 @@ function skipSegmentTo(endTicks as dynamic) as boolean
 end function
 
 function pauseDescriptionAvailable() as boolean
-    return m.pauseDescription.overview <> string.EMPTY and get_user_setting_bool("playback.showDescriptionOnPause", false)
+    return not m.kidsMode and m.pauseDescription.overview <> string.EMPTY and get_user_setting_bool("playback.showDescriptionOnPause", false)
 end function
 
 function pauseDescriptionAllowed() as boolean
@@ -3397,6 +3657,7 @@ sub showControlsOn(buttonId as string)
 end sub
 
 sub showOSD(focusTarget = "seekbar" as string)
+    if m.kidsMode then refreshKidsControls()
     m.osd.focusTarget = focusTarget
     m.osd.visible = true
     m.osd.hasFocus = true
@@ -3406,6 +3667,105 @@ sub showOSD(focusTarget = "seekbar" as string)
     ' The controls coming up is the cue that a scrub may follow, so the sheets ahead start loading
     if not m.scrubHold.active then prefetchSheets(mediaPosition() * 1000, true)
     applySkipPrompt()
+end sub
+
+' ------------------------------------------------------------------------------------------------
+' Kids Mode
+' ------------------------------------------------------------------------------------------------
+
+' What the kid controls show, read again each time they come up
+sub refreshKidsControls()
+    spoken = trackLabels.Field(kidsVoice(), "Language")
+    languageName = ""
+    if spoken <> "" and trackLabels.KidsLanguages(m.top.fullAudioData).Count() > 0 then languageName = trackLabels.LanguageOwnName(spoken)
+    wordsOn = m.top.selectedSubtitle >= 0
+    m.kidsControls.state = {
+        showName: m.kidsTitle.showName,
+        episodeName: m.kidsTitle.episodeName,
+        logo: m.kidsTitle.logo,
+        wordsOn: wordsOn,
+        ' Off with nothing to turn on, the switch is left out
+        hasWords: wordsOn or isValid(kidsWords(spoken)),
+        languageName: languageName,
+        upNext: kidsUpNext()
+    }
+end sub
+
+' The audio playing. A load can name no track, and then the server plays the one the file flags.
+function kidsVoice() as dynamic
+    stream = audioStreamAt(m.top.audioIndex)
+    if isValid(stream) then return stream
+    streams = m.top.fullAudioData ?? []
+    for each candidate in streams
+        if candidate.IsDefault = true then return candidate
+    end for
+    if streams.Count() > 0 then return streams[0]
+    return invalid
+end function
+
+function kidsWords(spoken as string) as dynamic
+    return trackLabels.KidsWords(playableSubtitles(), spoken, m.global.session.user.settings, Left(chainLookupReturn(m.global, "device.locale", "en"), 2))
+end function
+
+' The next episode in the queue, which the Up next card plays
+function kidsUpNext() as dynamic
+    if wpActive() then return invalid
+    position = m.global.queueManager.callFunc("getPosition")
+    if position >= m.global.queueManager.callFunc("getCount") - 1 then return invalid
+    upcoming = m.global.queueManager.callFunc("getItemByIndex", position + 1)
+    if not isValid(upcoming) or not isStringEqual(upcoming.lookupCI("Type"), ItemType.EPISODE) then return invalid
+    if isStringEqual(upcoming.lookupCI("id"), m.top.id) then return invalid
+    image = ""
+    primaryTag = chainLookupReturn(upcoming.lookupCI("ImageTags"), ImageType.PRIMARY, invalid)
+    if isValid(primaryTag) then image = ImageURL(upcoming.lookupCI("id"), ImageType.PRIMARY, { "maxWidth": 400, "Tag": primaryTag })
+    return { title: upcoming.lookupCI("name") ?? "", image: image, number: upcoming.lookupCI("IndexNumber") }
+end function
+
+' The star follows a skip's target until playback catches up with it
+sub drawKidsProgress()
+    duration = mediaDuration()
+    if duration <= 0 then return
+    m.kidsControls.progress = (m.pendingSeek ?? mediaPosition()) / duration
+end sub
+
+' The words switch turns subtitles off, or on in a language the home reads
+sub toggleKidsWords()
+    if m.loadInFlight then return
+    if m.top.selectedSubtitle >= 0
+        applySubtitle({ Index: SubtitleSelection.NONE })
+    else
+        words = kidsWords(trackLabels.Field(kidsVoice(), "Language"))
+        if isValid(words) then applySubtitle(words)
+    end if
+    refreshKidsControls()
+end sub
+
+' Each press moves to the next language, and words that are on follow the new voices
+sub nextKidsLanguage()
+    if m.loadInFlight then return
+    choices = trackLabels.KidsLanguages(m.top.fullAudioData)
+    if choices.Count() = 0 then return
+    spoken = trackLabels.LanguageKey(trackLabels.Field(kidsVoice(), "Language"))
+    at = -1
+    for i = 0 to choices.Count() - 1
+        if trackLabels.LanguageKey(trackLabels.Field(choices[i], "Language")) = spoken then at = i
+    end for
+    chosen = choices[(at + 1) mod choices.Count()]
+
+    words = invalid
+    if m.top.selectedSubtitle >= 0 then words = kidsWords(trackLabels.Field(chosen, "Language"))
+    ' A track change that reloads the stream brings these words with it, or keeps them off
+    keep = m.top.selectedSubtitle
+    if isValid(words) then keep = words.Index
+    m.LoadMetaDataTask.selectedSubtitleIndex = keep
+    inPlace = not (m.isTranscoded ?? true) and audioSwitchesInPlace(chosen)
+
+    m.global.queueManager.callFunc("setPreferredAudioTrackName", chosen.RokuTrackName ?? "")
+    m.global.queueManager.callFunc("setPreferredAudioTrackIndex", chosen.Index)
+    m.top.audioIndex = chosen.Index
+    trackMemory.Remember(m.top.videoId, m.top.showID, "audio", chosen.Index, m.top.fullAudioData)
+    if inPlace and isValid(words) and words.Index <> m.top.selectedSubtitle then applySubtitle(words)
+    refreshKidsControls()
 end sub
 
 ' ------------------------------------------------------------------------------------------------
@@ -3507,6 +3867,7 @@ sub skipBy(delta as integer)
     if not isValid(bounds) then return
     target = clampSeconds((m.pendingSeek ?? mediaPosition()) + delta, bounds)
     m.pendingSeek = target
+    if m.kidsMode then drawKidsProgress()
     if syncPlayIntercepts()
         holdSkipPrompts(target)
     else if streamHolds(target)
@@ -4842,6 +5203,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.subtitleAppearance.setFocus(true)
         return true
     end if
+    if m.subtitleSyncPanel.visible
+        m.subtitleSyncPanel.setFocus(true)
+        return true
+    end if
     if m.subtitleDownloadDialog.visible
         m.subtitleDownloadDialog.setFocus(true)
         return true
@@ -4923,6 +5288,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = KeyCode.LEFT or key = KeyCode.RIGHT
         if not stateAllowsOSD() then return true
 
+        ' The kid controls have no seek bar, so Left and Right only bring them up
+        if m.kidsMode
+            showOSD()
+            return true
+        end if
+
         direction = -1
         if key = KeyCode.RIGHT then direction = 1
         if isValid(m.liveChannel)
@@ -4945,7 +5316,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' A pre-roll gets the controls too, so the remote can reach its Skip button from the seek bar
     if key = KeyCode.UP or key = KeyCode.DOWN
         if not stateAllowsOSD() then return true
-        showOSD()
+        if key = KeyCode.UP and quickSubtitleKey() then toggleSubtitlesQuick() else showOSD()
         return true
     end if
 
