@@ -138,7 +138,7 @@ const selections = {
     'components/embyPreview/EmbyPreviewTask.bs': ['loadPreviewData'],
     'components/PlaystateTask.bs': ['closeEmbyPlayback', 'closeUnstartedLiveStream'],
     'components/captionTask.bs': ['trackAddress'],
-    'components/ItemGrid/LoadVideoContentTask.bs': ['playbackResourceURL', 'resolvePlaybackURL', 'playbackPort', 'normalizedPlaybackPort', 'playbackUsesServerAuth', 'isHTTPStream', 'getTranscodeReasons', 'addVideoContentURL', 'addSourceCodecs', 'shouldBurnInSubtitle', 'transcodeCopiesVideo', 'audioPlaysDirect', 'containersOverlap', 'liveDirectStreamFormat'],
+    'components/ItemGrid/LoadVideoContentTask.bs': ['playbackResourceURL', 'resolvePlaybackURL', 'playbackPort', 'normalizedPlaybackPort', 'playbackUsesServerAuth', 'isHTTPStream', 'getTranscodeReasons', 'addVideoContentURL', 'addSourceCodecs', 'shouldBurnInSubtitle', 'transcodeCopiesVideo', 'audioPlaysDirect', 'containersOverlap', 'liveDirectStreamFormat', 'playableIntros', 'introQueueSlot'],
     'components/ItemGrid/LoadItemsTask2.bs': ['getTargetImageURL', 'getTargetServerUrl', 'isUsingRemoteServer'],
     'source/api/userauth.bs': ['passwordLoginRequest', 'validPasswordLogin', 'passwordLoginError', 'signInRefusedMessage', 'AuthenticateViaQuickConnect', 'sessionLoginOf'],
     'source/utils/config.bs': ['current_user_id', 'get_user_setting', 'settingOr', 'getSavedUsers', 'savedUserFirst', 'findConfigTreeKey'],
@@ -197,6 +197,7 @@ source += '\n' + await readFile('test/access-schedule.bs', 'utf8');
 source += '\n' + await readFile('test/log-redaction.bs', 'utf8');
 source += '\n' + await readFile('test/youtube-trailer.bs', 'utf8');
 source += '\n' + await readFile('test/playback-fallback.bs', 'utf8');
+source += '\n' + await readFile('test/cinema-intros.bs', 'utf8');
 source += '\n' + await readFile('test/home-backdrop-blur.bs', 'utf8');
 source += '\n' + await readFile('test/home-backdrop-style.bs', 'utf8');
 source += '\n' + await readFile('test/home-poster-retry.bs', 'utf8');
@@ -706,6 +707,9 @@ assert.match(episodeWindow, /if i = targetIndex and isValid\(playingItem\)\s+win
 
 const introPlayback = videoLoader.match(/function getIntroVideosForPlayback\([^]*?end function/)[0];
 assert.match(introPlayback, /serverItemMetadataPath\([^]*?APIRequestForServer\(/, 'Remote prerolls are requested from the item server');
+const videoLoadItems = videoLoader.match(/sub loadItems\(\)[^]*?end sub/)[0];
+assert.match(videoLoadItems, /for i = 1 to intros\.Count\(\) - 1\s+m\.global\.queueManager\.callFunc\("push", introQueueSlot\(currentItem, intros\[i\][^]*?end for\s+m\.global\.queueManager\.callFunc\("push", currentItem\)/, 'Every intro after the first queues ahead of the feature');
+assert.match(videoLoadItems, /introId = chainLookupReturn\([^\n]*"cinemaIntroId"[^]*?m\.top\.itemId = introId\s+m\.top\.isIntro = true/, 'and a queued intro plays as an intro');
 
 const additionalPartsPlayback = videoLoader.match(/function getAdditionalPartsForPlayback\([^]*?end function/)[0];
 assert.match(additionalPartsPlayback, /APIRequestForServer\([^]*?AdditionalParts[^]*?tagPlaybackServerItems/, 'Remote multipart videos stay on the item server');
