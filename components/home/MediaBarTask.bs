@@ -59,6 +59,11 @@ sub getMediaBarData()
         fields: mediaBarFields(),
         personTypes: "Actor,GuestStar"
     }
+    ' The server can't be asked for a backdrop or a thumb, so keepFetched checks for either
+    if m.top.thumbArt
+        query.Delete("hasBackdrop")
+        query.Delete("imageTypes")
+    end if
     ' The dated sources read the newest titles instead, and one with nothing in its window falls
     ' back to the random draw. Library titles come first, so one an outside list repeats keeps its
     ' server item.
@@ -260,7 +265,7 @@ function readDatedSources(parentIds as object, sourceType as string, includeType
         ' Filter each source batch before interleaving so unusable items cannot consume a library's turns.
         filtered = []
         for each batch in readSources(parentIds, query, excludedGenreNames, "/Items/Latest", true, true)
-            filtered.push(withoutWatchedIfHidden(withBackdrops(batch)))
+            filtered.push(withoutWatchedIfHidden(withArt(batch)))
         end for
         return interleaveBatches(filtered)
     end if
@@ -270,7 +275,7 @@ function readDatedSources(parentIds as object, sourceType as string, includeType
     query.sortOrder = "Descending"
     query.excludeItemTypes = "BoxSet,CollectionFolder"
     query.collapseBoxSetItems = false
-    query.hasBackdrop = true
+    if not m.top.thumbArt then query.hasBackdrop = true
     if m.top.hideWatched then query.filters = "IsUnplayed"
     if sourceType = "recentlyreleased"
         query.maxPremiereDate = CreateObject("roDateTime").ToISOString()
@@ -435,7 +440,7 @@ function seriesWithChildDates(ids as object, children as object, excludedGenreNa
         noteLatest(latestAdded, seriesId, child.LookupCI("DateLastMediaAdded"))
         noteLatest(latestAdded, seriesId, child.LookupCI("DateCreated"))
     end for
-    series = withBackdrops(fetchInOrder(ids, excludedGenreNames))
+    series = withArt(fetchInOrder(ids, excludedGenreNames))
     for each item in series
         itemId = toString(item.LookupCI("Id"))
         if latestAired.DoesExist(itemId) then item._effectivePremiereDate = latestAired[itemId].iso
@@ -563,12 +568,17 @@ function withoutWatchedIfHidden(items as object) as object
     return recentRows.WithoutWatched(items)
 end function
 
-' The Latest list and a lookup by id can't be asked for backdrops only
-function withBackdrops(items as object) as object
+' The titles with a backdrop, since the Latest list and a lookup by id can't be asked for backdrops
+' only. A theme's tree takes a title with only a thumb too.
+function withArt(items as object) as object
     kept = []
     for each item in items
         tags = item.LookupCI("BackdropImageTags")
-        if type(tags) = "roArray" and tags.count() > 0 then kept.push(item)
+        if type(tags) = "roArray" and tags.count() > 0
+            kept.push(item)
+        else if m.top.thumbArt and isValidAndNotEmpty(chainLookupReturn(item, "ImageTags.Thumb", ""))
+            kept.push(item)
+        end if
     end for
     return kept
 end function
@@ -577,6 +587,7 @@ sub keepFetched(json as dynamic, items as object, seen as object, excludedGenreN
     ' The Latest list comes back as a bare array
     fetched = type(json) = "roArray" ? json : (isChainValid(json, "items") ? json.items : [])
     if excludedGenreNames.count() > 0 then fetched = filterItemsByExcludedGenres(fetched, excludedGenreNames)
+    if strict and m.top.thumbArt then fetched = withArt(fetched)
     ' Once a rating is blocked, an unrated title stays off the bar too, as an outside one does
     kept = strict ? parentalControls.WithoutUnratedOrBlockedItems(fetched) : parentalControls.WithoutBlockedItems(fetched)
     for each item in kept
