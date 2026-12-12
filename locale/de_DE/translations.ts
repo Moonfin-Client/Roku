@@ -11006,5 +11006,201 @@
         <source>Failed to send test notification</source>
         <translation>Testbenachrichtigung konnte nicht gesendet werden</translation>
     </message>
+    <message>
+        <source>{0} Seasons</source>
+        <translation>{0} Staffeln</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <translation>Kommentar hinzufügen</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <translation>^0 Meldungen</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <translation>Kommentar hinzufügen (wird auch an den Issue-Tracker gesendet)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <translation>Dein Kommentar konnte nicht gesendet werden.</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>Untertitel mit der Sprache synchronisieren</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <translation>Bei Filmen wirst du immer benachrichtigt. Serien, die du schaust, sind solche, die du favorisiert oder begonnen hast.</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <translation>Nur Serien, die ich schaue</translation>
+    </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <translation>Benachrichtigungen von deinem Server und ihr Verlauf</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <translation>Benachrichtigungsverlauf</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <translation>Wenn eine von dir geplante Aufnahme fertig ist oder fehlschlägt</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <translation>Die Änderung konnte nicht gespeichert werden. Prüfe deine Verbindung und versuch es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>Wird gesendet</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <translation>Sendet eine Testbenachrichtigung an deine Smartphones</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <translation>Benachrichtigungen konnten nicht geladen werden</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <translation>Noch keine Benachrichtigungen</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <translation>Verlauf löschen</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Neu</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <translation>Nichts ungelesen</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <translation>1 ungelesen</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <translation>{count} ungelesen</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <translation>Server-Push ist nicht aktiviert.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <translation>An 1 Gerät gesendet.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <translation>Es sind keine Geräte für Push registriert.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <translation>An {count} Geräte gesendet.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <translation>1 Gerät ist nicht mehr registriert und wurde entfernt.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <translation>{count} Geräte sind nicht mehr registriert und wurden entfernt.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <translation>1 Gerät war nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <translation>{count} Geräte waren nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <translation>Meine Filme</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <translation>Meine Serien</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <translation>Hallo, {0}!</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <translation>Wähle einen Buchstaben</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <translation>Buchstabiere es</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <translation>Nichts mit dem Namen „{0}“</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <translation>Versuch einen anderen Buchstaben oder wähle etwas davon aus</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <translation>Hier gibt es noch keine Serien</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <translation>Auf diesem Gerät gibt es keine PIN für den Kindermodus, daher bleibt der Kindermodus aktiv. Entferne die App und füge sie erneut hinzu, um ihn auszuschalten.</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <translation>Hier gibt es noch keine Filme</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <translation>{0} fragen</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <translation>{0} oder {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <translation>Sendet ihnen eine Nachricht, damit sie den Kindermodus ausschalten</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <translation>Warte auf eine Antwort von {0}</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <translation>{0} hat „Jetzt nicht“ gesagt</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <translation>{0} hat Ja gesagt</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <translation>Niemand hat geantwortet. Du kannst später noch einmal fragen.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <translation>Die Nachricht konnte nicht zugestellt werden. Versuch es noch einmal.</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>Fast geschafft!</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <translation>Wörter auf dem Bildschirm</translation>
+    </message>
 </context>
 </TS>
