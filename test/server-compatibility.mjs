@@ -1855,7 +1855,7 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
   }
   assert.match(routine(mediaBarWiring, 'setupGalleryPages'), /ownRatings: ownRatings\(item\)/, 'Each gallery panel carries the title\'s own scores');
   assert.match(await readFile('components/home/GalleryItem.bs', 'utf8'), /m\.galleryRatings\.ratingsData = \{ data: data\.ownRatings \?\? \[\] \}/, 'The gallery shows the critic score');
-  assert.match(routine(mediaBarWiring, 'buildMakdFacts'), /hasCritic = isValid\(item\.criticScore\)/, 'MakD reads the same critic score');
+  assert.match(routine(mediaBarWiring, 'makdFactList'), /hasCritic = isValid\(item\.criticScore\)/, 'MakD reads the same critic score');
   assert.match(routine(mediaBarWiring, 'setupBookshelfPages'), /blendColor: galleryGlow\.ForGenres\(item\.genres\)/, 'Each book takes its color from its genres, as the gallery does');
   assert.doesNotMatch(routine(mediaBarWiring, 'setupBookshelfPages'), /Rnd\(/, 'A book\'s color never changes from one set to the next');
   const barSettings = await readFile('components/settings/settings.bs', 'utf8');
