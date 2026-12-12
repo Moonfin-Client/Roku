@@ -1680,7 +1680,9 @@ for (const [scope, keys] of Object.entries(ratingsServerKeys)) {
         assert.equal(setting.type, global.type, `${rokuKey} is the same kind of row as the global one`);
         const expected = name === 'showRatingBadges' ? 'true' : scope === 'home' && name === 'showRatingNames' ? 'false' : global.default;
         assert.equal(setting.default, expected, `${rokuKey} starts where it should`);
-        if (scope === 'mediaBar') assert.equal(setting.requires, mediaBarRatingsGate, `${rokuKey} only shows for the styles that draw ratings`);
+        // MakD draws its scores as plain facts, so labels and badges would do nothing there
+        const gate = name === 'showRatingNames' || name === 'showRatingBadges' ? `${mediaBarRatingsGate}&&setting:ui.home.mediaBarMode!=makd` : mediaBarRatingsGate;
+        if (scope === 'mediaBar') assert.equal(setting.requires, gate, `${rokuKey} only shows for the styles that draw ratings`);
     }
 }
 assert.equal(findSetting(settingsTree, 'ui.mediaBar.ratings.episodeRatings'), null, 'The media bar has no episode ratings');
@@ -1727,6 +1729,8 @@ const mediaBarTaskWiring = await readFile('components/home/MediaBarTask.bs', 'ut
 assert.match(mediaBarTaskWiring, /while running\.count\(\) < 6 and nextSource < parentIds\.count\(\) and \(dated or items\.count\(\) < m\.top\.featuredCount \* 2\)/, 'The media bar reads six sources at a time, stops random reads at twice what it shows, and reads every source for dated feeds');
 assert.match(mediaBarTaskWiring, /pool = readSources\(shuffleArray\(parentIds\), query, excludedGenreNames\)/, 'It reads its sources in a shuffled order');
 assert.match(mediaBarTaskWiring, /parentIds = filterIdsBySelection\(libraryIds, selectedLibraryIds\)\s+parentIds\.append\(selectedCollectionIds\)/, 'Every source reads the picked libraries and collections together');
+assert.match(mediaBarTaskWiring.match(/sub keepFetched\([^]*?end sub/)[0], /parentalControls\.WithoutUnratedOrBlockedItems\(fetched\)/, 'Library titles on the media bar drop unrated ones once a rating is blocked');
+assert.match(mediaBarTaskWiring, /episodeBatches = readSources\(parentIds, episodeQuery, \[\], "\/Items\/", true, true, false\)/, 'New Releases reads episodes without the unrated filter, since episodes rarely carry a rating of their own');
 for (const file of ['components/JFOverhang.bs', 'components/Sidebar.bs']) {
     assert.match(await readFile(file, 'utf8'), /callFunc\("getActiveScene"\)\?\.subtype\(\), "Home"\)\s+m\.top\.itemSelected = "homeAgain"/, `${file} tells Home it was pressed on Home`);
 }
@@ -1734,6 +1738,41 @@ assert.match(await readFile('components/home/Home.bs', 'utf8'), /selectedItem = 
 const mediaBarWiring = await readFile('components/home/MediaBar.bs', 'utf8');
 assert.match(mediaBarWiring, /if newSet and allItems\.count\(\) = 0 then return/, 'An empty new set keeps the one showing');
 assert.match(mediaBarWiring, /if item\.id <> m\.failedBannerId then art = bannerArtUrl\(item\)/, 'Banner art that failed falls back to the backdrop');
+assert.match(mediaBarWiring.match(/sub restartAutoAdvance\(\)[^]*?end sub/)[0], /m\.autoAdvanceTimer\.control = "stop"\s+if m\.top\.visible and m\.top\.isInFocusChain\(\) and not m\.trailerCovered and not m\.isPaused then m\.autoAdvanceTimer\.control = "start"/, 'Auto advance only runs while the bar shows with focus and Home is in front, and gives the slide a full turn when it does');
+assert.match(mediaBarWiring.match(/sub onMediaBarFocusChanged\(\)[^]*?end sub/)[0], /if focused <> m\.barFocused\s+m\.barFocused = focused\s+restartAutoAdvance\(\)/, 'Focus leaving the bar stops the slides, and coming back gives the slide a full turn');
+assert.match(mediaBarWiring.match(/sub onVisibilityChanged\([^]*?end sub/)[0], /restartAutoAdvance\(\)/, 'Auto advance stops while Home hides the bar under the rows');
+assert.match(mediaBarWiring.match(/sub startAutoAdvanceTimer\(\)[^]*?end sub/)[0], /restartAutoAdvance\(\)/, 'A set that loads while the bar is hidden or covered waits before moving on');
+assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).match(/sub setTrailerCovered\([^]*?end sub/)[0], /restartAutoAdvance\(\)/, 'Auto advance stops while another screen covers Home');
+{
+  const init = mediaBarWiring.match(/sub init\(\)[^]*?end sub/)[0];
+  const styled = init.indexOf('applyCurrentStyle()');
+  assert.ok(init.indexOf('m.currentIndex = 0') < styled && init.indexOf('m.mediaBarItems = []') < styled && init.indexOf('trailerInit()') < styled, 'Aya and Banner check the trailer while their style is applied, so the slide and trailer state come first');
+}
+assert.match(mediaBarWiring.match(/sub loadMediaBarItems\(\)[^]*?end sub/)[0], /m\.loadSkipped = mode = "off" or mode = "" or kidsMode\.Enabled\(\)\s+if m\.loadSkipped then return\s+m\.mediaBarTask = createObject\("roSGNode", "MediaBarTask"\)/, 'Nothing is fetched for the bar while it is off or Kids Mode is on');
+assert.match(mediaBarWiring.match(/sub onMediaBarModeChanged\([^]*?end sub/)[0], /if m\.loadSkipped then loadMediaBarItems\(\)/, 'Turning the bar back on loads the titles it skipped');
+assert.match(mediaBarWiring.match(/sub onVisibilityChanged\([^]*?end sub/)[0], /if isVisible and m\.loadSkipped then loadMediaBarItems\(\)/, 'Home showing the bar after Kids Mode loads the titles it skipped');
+assert.match(mediaBarWiring.match(/sub onMediaBarRatingsLoaded\([^]*?end sub/)[0], /if not isValid\(current\) or not isStringEqual\(current\.id, event\.getRoSGNode\(\)\.itemId\) then return/, 'Ratings only land on the title they were asked for, even after a reload starts the slides over');
+for (const [logo, handler, flip] of [
+    ['logoImage', 'onFeaturedLogoStatus', /showFeaturedLogo\(status = "ready"\)/],
+    ['ayaLogo', 'onAyaLogoStatus', /showAyaLogo\(status = "ready"\)/],
+    ['bannerLogo', 'onBannerLogoStatus', /m\.bannerTitle\.visible = not ready/],
+]) {
+    assert.match(mediaBarWiring, new RegExp(`m\\.${logo}\\.observeFieldScoped\\("loadStatus", "${handler}"\\)`), `The bar watches ${logo} load`);
+    assert.match(mediaBarWiring.match(new RegExp(`sub ${handler}\\(\\)[^]*?end sub`))[0], flip, `A ${logo} that fails to load gives its place to the title`);
+    assert.match(mediaBarWiring, new RegExp(`m\\.${logo}\\.loadStatus <> "failed"`), `A ${logo} that already failed leaves the title up when its slide comes back`);
+}
+{
+  const treeWiring = await readFile('components/home/mediaBarTree.bs', 'utf8');
+  assert.match(treeWiring.match(/sub applyBarTreeStyle\(\)[^]*?end sub/)[0], /m\.featuredRelease\.opacity = m\.barTreeBlocks\.DoesExist\("release"\) \? 1\.0 : 0\.0/, 'A tree without a release block keeps the label out, trailer or not');
+  assert.match(treeWiring.match(/sub releaseBarTree\(\)[^]*?end sub/)[0], /m\.featuredRelease\.opacity = 1\.0/, 'Moonfin gets its label back once the tree stops drawing');
+  assert.match(mediaBarWiring.match(/sub onNewReleasesLoaded\([^]*?end sub/)[0], /m\.featuredRelease\.release = release\s+' [^\n]*\s+layoutBarTree\(\)/, 'A label that arrives after the slide is drawn gets its room in the tree');
+}
+assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).match(/sub onTrailerVideoState\(\)[^]*?end sub/)[0], /markTrailerUnavailable\(\)\s+if m\.isPaused then return[^]*?nextSlide\(\)\s+end if\s+' [^\n]*\s+restartAutoAdvance\(\)/, 'A trailer that ends leaves paused slides where they are, and otherwise gives the next slide a full turn');
+{
+  const keys = mediaBarWiring.match(/function onKeyEvent\([^]*?end function/)[0];
+  assert.doesNotMatch(keys, /autoAdvanceTimer\.control/, 'Keys restart auto advance through restartAutoAdvance, so its rules for hidden, covered and paused hold');
+  assert.equal((keys.match(/restartAutoAdvance\(\)/g) || []).length, 4, 'Left, Right, the trailer skip and the Play key all restart auto advance the same way');
+}
 const homeRowsWiring = await readFile('components/home/HomeRows.bs', 'utf8');
 assert.match(homeRowsWiring, /m\.emptySections\[sectionTitle\] = true/, 'A section that comes back empty is remembered');
 assert.equal((homeRowsWiring.match(/if not sectionExists\(sectionName\) and not knownEmpty\(sectionName\)/g) || []).length, 12, 'Every placeholder skips a section known to be empty');

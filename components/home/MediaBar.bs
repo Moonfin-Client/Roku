@@ -7,6 +7,7 @@ import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/galleryGlow.bs"
+import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/recentRows.bs"
 import "pkg:/source/utils/themeApply.bs"
@@ -153,6 +154,7 @@ sub init()
     ' The media bar reads settings many times per build, and there is one of it, so it keeps a session copy (see sessionNow)
     m.keepsSessionCopy = true
     m.logoImage = m.top.findNode("logoImage")
+    m.logoImage.observeFieldScoped("loadStatus", "onFeaturedLogoStatus")
     m.logoShadow = m.top.findNode("logoShadow")
     m.titleText = m.top.findNode("titleText")
     m.featuredRelease = m.top.findNode("featuredRelease")
@@ -185,6 +187,7 @@ sub init()
     m.ayaBackdrop = m.top.findNode("ayaBackdrop")
     m.ayaBackdropNext = m.top.findNode("ayaBackdropNext")
     m.ayaLogo = m.top.findNode("ayaLogo")
+    m.ayaLogo.observeFieldScoped("loadStatus", "onAyaLogoStatus")
     m.ayaTitle = m.top.findNode("ayaTitle")
     m.ayaRelease = m.top.findNode("ayaRelease")
     m.ayaIndicators = m.top.findNode("ayaIndicators")
@@ -253,23 +256,15 @@ sub init()
     m.ayaSlideIn.observeField("state", "onAyaSlideInComplete")
 
     m.global.observeFieldScoped("mediaBarModeChanged", "onMediaBarModeChanged")
-    applyCurrentStyle()
-
-    ' Content fade animations
-    m.contentFadeOut = m.top.findNode("contentFadeOut")
-    m.contentFadeIn = m.top.findNode("contentFadeIn")
-    m.infoBgFadeInInterp = m.top.findNode("infoBgFadeInInterp")
-    m.logoShadowFadeInInterp = m.top.findNode("logoShadowFadeInInterp")
-    m.pendingDisplayIndex = -1
-    if isValid(m.contentFadeOut)
-        m.contentFadeOut.observeFieldScoped("state", "onContentFadeOutComplete")
-    end if
+    ' A setting changed elsewhere shows up the next time the bar does, so the slide is drawn again then
+    m.global.observeFieldScoped("session", "forgetShownItem")
 
     ' Initialize state
     m.mediaBarItems = []
     m.currentIndex = 0
     m.isPaused = false
-    m.clearBackdrop = false
+    m.loadSkipped = false
+    m.barFocused = false
 
     ' Gallery mode state
     m.galleryPages = []
@@ -282,14 +277,26 @@ sub init()
     m.bookshelfContentNode = invalid
     m.bookshelfActiveIndex = 0
 
+    ' Aya and Banner start the trailer check while their style is applied
+    trailerInit()
+    applyCurrentStyle()
+
+    ' Content fade animations
+    m.contentFadeOut = m.top.findNode("contentFadeOut")
+    m.contentFadeIn = m.top.findNode("contentFadeIn")
+    m.infoBgFadeInInterp = m.top.findNode("infoBgFadeInInterp")
+    m.logoShadowFadeInInterp = m.top.findNode("logoShadowFadeInInterp")
+    m.pendingDisplayIndex = -1
+    if isValid(m.contentFadeOut)
+        m.contentFadeOut.observeFieldScoped("state", "onContentFadeOutComplete")
+    end if
+
     ' Make component focusable
     m.top.focusable = true
 
     ' Observe visibility changes to refresh display when shown
     m.top.observeFieldScoped("visible", "onVisibilityChanged")
 
-    ' Observe focus changes to ensure backdrop is set on initial focus
-    m.top.observeFieldScoped("hasFocus", "onFocusChanged")
     m.top.observeField("focusedChild", "onMediaBarFocusChanged")
 
     ' Observe overlay settings changes
@@ -303,7 +310,6 @@ sub init()
 
     ' Apply UI overlay settings
     applyOverlaySettings()
-    trailerInit()
 
     ' Load media items
     loadMediaBarItems()
@@ -342,6 +348,7 @@ sub onMediaBarModeChanged(_event as object)
             m.top.currentBackdrop = barBackdropUrl(m.mediaBarItems[m.currentIndex])
         end if
     end if
+    if m.loadSkipped then loadMediaBarItems()
 end sub
 
 ' Configure visibility, translations, and font sizes for current media bar mode
@@ -351,6 +358,7 @@ sub applyCurrentStyle()
     m.barTree = themeTrees.MediaBarTree(settings)
     if isValid(m.barTree) then mode = "moonfin" else releaseBarTree()
     m.mediaBarMode = mode
+    forgetShownItem()
     m.ayaGroup.visible = false
     m.makdGroup.visible = false
     m.bannerGroup.visible = false
@@ -570,38 +578,17 @@ sub refreshMediaBarBackdropUrls()
     end for
 end sub
 
-' Handle focus changes - ensure backdrop is set when component gets focus
-sub onFocusChanged(event as object)
-    hasFocus = event.getData()
-
-    if hasFocus and m.mediaBarItems.count() > 0
-        ' Immediately refresh display when focus is gained
-        refreshDisplay()
-        updateArrowVisibility()
-        ' Resume auto-advance timer
-        if isValid(m.autoAdvanceTimer)
-            m.autoAdvanceTimer.control = "start"
-        end if
-    else
-        if m.clearBackdrop
-            ' Clear backdrop when focus is lost (if allowed)
-            m.top.currentBackdrop = "" ' Clear backdrop on focus loss
-            m.clearBackdrop = false ' reset flag
-        end if
-        ' Stop auto-advance timer when losing focus (e.g., navigating to navbar)
-        if isValid(m.autoAdvanceTimer)
-            m.autoAdvanceTimer.control = "stop"
-        end if
-    end if
-end sub
-
 ' Handle visibility changes - refresh display when component becomes visible
 sub onVisibilityChanged(event as object)
     isVisible = event.getData()
 
+    ' Home shows the bar again when Kids Mode goes off
+    if isVisible and m.loadSkipped then loadMediaBarItems()
     if isVisible and m.mediaBarItems.count() > 0
         refreshDisplay()
     end if
+    ' Home hides the bar while focus is down in the rows, so the slides wait there
+    restartAutoAdvance()
     refreshTrailer()
 end sub
 
@@ -612,9 +599,18 @@ sub refreshDisplay()
         showGalleryPage(m.galleryCurrentPage)
     else if m.mediaBarMode = "bookshelf"
         showBookshelfPage()
+    else if m.mediaBarMode = "moonfin" and m.shownIndex = m.currentIndex
+        ' The slide is still drawn when focus comes back up from the rows, so only the page behind it is put back
+        item = m.mediaBarItems[m.currentIndex]
+        if item.backdropUrl <> "" or isValid(m.barTreeArt) then m.top.currentBackdrop = barBackdropUrl(item)
+        refreshTrailer()
     else
         displayMediaBarItem(m.currentIndex)
     end if
+end sub
+
+sub forgetShownItem()
+    m.shownIndex = -1
 end sub
 
 ' Handle overlay settings changes
@@ -658,7 +654,7 @@ end sub
 ' Home pressed while Home is showing draws a new set, while the current one stays up and is kept
 ' if the draw comes back empty. A press while one is on its way is dropped.
 sub drawNewSet()
-    if isValid(m.newSetTask) or (sessionNow().user.settings["ui.home.mediaBarMode"] ?? "moonfin") = "off" then return
+    if isValid(m.newSetTask) then return
     loadMediaBarItems()
     m.newSetTask = m.mediaBarTask
 end sub
@@ -668,15 +664,20 @@ sub loadMediaBarItems()
     ' A reload can start while the last one is out, and only the newest may fill the bar
     if isValid(m.mediaBarTask) then m.mediaBarTask.unobserveFieldScoped("mediaBarData")
     m.newSetTask = invalid
-    m.mediaBarTask = createObject("roSGNode", "MediaBarTask")
+    m.mediaBarTask = invalid
     currentSession = sessionNow()
     settings = currentSession.user.settings
+    ' Off and Kids Mode never show the bar, so its titles wait until the mode changes or the bar shows again
+    mode = settings["ui.home.mediaBarMode"] ?? "moonfin"
+    m.loadSkipped = mode = "off" or mode = "" or kidsMode.Enabled()
+    if m.loadSkipped then return
+    m.mediaBarTask = createObject("roSGNode", "MediaBarTask")
     m.mediaBarTask.userId = currentSession.user.id
     m.mediaBarTask.contentType = settings["ui.home.mediaBarContentType"] ?? "both"
     m.mediaBarTask.sourceType = settings["ui.home.mediaBarSourceType"] ?? "random"
     m.mediaBarTask.sortOrder = settings["ui.home.mediaBarSortOrder"] ?? "default"
     m.mediaBarTask.selectedLibraryIds = settings["ui.home.mediaBarLibraryIds"] ?? "[]"
-    m.mediaBarTask.featuredCount = settings["ui.home.featuredMediaItems"] ?? 15
+    m.mediaBarTask.featuredCount = toString(settings["ui.home.featuredMediaItems"] ?? "15").ToInt()
     m.mediaBarTask.selectedCollectionIds = settings["ui.home.mediaBarCollectionIds"] ?? "[]"
     m.mediaBarTask.excludedGenreIds = settings["ui.home.mediaBarExcludedGenres"] ?? "[]"
     m.mediaBarTask.externalListIds = settings["ui.home.mediaBarExternalLists"] ?? "[]"
@@ -704,6 +705,7 @@ sub onMediaBarDataLoaded(event as object)
     if newSet and allItems.count() = 0 then return
 
     m.mediaBarItems = []
+    forgetShownItem()
     titles = []
     for each item in allItems
         processed = processItem(item)
@@ -799,6 +801,10 @@ sub onNewReleasesLoaded(event as object)
     release = current.newRelease ?? {}
     if m.mediaBarMode = "moonfin"
         m.featuredRelease.release = release
+        ' A tree laid the slide out before the label came, so it makes room for it now
+        layoutBarTree()
+        ' The label is laid out with the rest of the slide the next time it shows
+        forgetShownItem()
     else if m.mediaBarMode = "makd"
         m.makdRelease.release = release
         layoutMakd()
@@ -865,7 +871,7 @@ function processItem(item as object) as object
         processed.imdbId = item.providerIds.LookupCI("Imdb") ?? ""
     end if
 
-    if isValid(item.runTimeTicks)
+    if isValid(item.runTimeTicks) and item.runTimeTicks >= 600000000
         minutes = int(item.runTimeTicks / 600000000)
         processed.runtime = minutes
         if minutes >= 60
@@ -877,7 +883,7 @@ function processItem(item as object) as object
         end if
     end if
 
-    if isValid(item.communityRating) and moonfinPlugin.IsRatingSourceEnabled("stars", "mediaBar")
+    if isValid(item.communityRating) and item.communityRating > 0 and item.communityRating <= 10 and moonfinPlugin.IsRatingSourceEnabled("stars", "mediaBar")
         processed.communityRatingDisplay = moonfinPlugin.formatDecimal(item.communityRating, 1)
     end if
 
@@ -995,6 +1001,8 @@ sub showGalleryPage(pageIndex as integer)
     active = pageContent.getChild(m.galleryActiveIndex)
     active.isActive = true
     m.galleryGlow.blendColor = galleryGlow.ForGenres(active.genres)
+    item = m.galleryPages[pageIndex][m.galleryActiveIndex]
+    m.top.featured = { title: item.title, backdropUrl: item.backdropUrl }
 
     m.galleryGrid.content = pageContent
     setGalleryColumnWidths(m.galleryActiveIndex)
@@ -1088,6 +1096,8 @@ sub showBookshelfPage()
     for i = 0 to totalItems - 1
         pageContent.getChild(i).isActive = (i = m.bookshelfActiveIndex)
     end for
+    item = m.mediaBarItems[m.bookshelfActiveIndex]
+    if isValid(item) then m.top.featured = { title: item.title, backdropUrl: item.backdropUrl }
 
     m.bookshelfGrid.content = pageContent
 
@@ -1328,7 +1338,7 @@ sub buildFeaturedMeta(item as object)
     if rating <> "" then parts.push({ text: rating, badge: true })
 
     runtime = item.runtimeDisplay ?? ""
-    if not isStringEqual(item.itemType ?? "", "Series") and runtime <> "" and runtime <> "0m"
+    if not isStringEqual(item.itemType ?? "", "Series") and runtime <> ""
         parts.push({ text: runtime })
     end if
 
@@ -1404,10 +1414,10 @@ sub showBannerItem(item as object)
         m.bannerLogo.width = BANNER_LOGO_WIDTH
         m.bannerLogo.uri = logoUri
     end if
-    m.bannerLogo.visible = hasLogo
+    m.bannerLogo.visible = hasLogo and m.bannerLogo.loadStatus <> "failed"
 
     m.bannerTitle.text = item.title
-    m.bannerTitle.visible = not hasArt and not hasLogo
+    m.bannerTitle.visible = not hasArt and not m.bannerLogo.visible
 
     m.bannerMeta.text = bannerMetaText(item)
     m.bannerMeta.visible = m.bannerMeta.text <> ""
@@ -1428,11 +1438,19 @@ function bannerArtUrl(item as object) as string
     return ImageURL(item.id, "Banner", { maxWidth: 1280, Tag: item.bannerTag })
 end function
 
-' scaleToFit centers a narrow logo in its box, so the box shrinks to the drawn logo to sit flush left
+' scaleToFit centers a narrow logo in its box, so the box shrinks to the drawn logo to sit flush left.
+' The title stands in for one that fails to load.
 sub onBannerLogoStatus()
-    if m.bannerLogo.loadStatus <> "ready" or m.bannerLogo.bitmapHeight <= 0 then return
-    drawnWidth = m.bannerLogo.bitmapWidth * m.bannerLogo.height / m.bannerLogo.bitmapHeight
-    if drawnWidth < BANNER_LOGO_WIDTH then m.bannerLogo.width = drawnWidth
+    status = m.bannerLogo.loadStatus
+    if m.bannerLogo.uri = "" or (status <> "ready" and status <> "failed") then return
+    ready = status = "ready"
+    m.bannerLogo.visible = ready
+    m.bannerTitle.visible = not ready
+    if ready and m.bannerLogo.bitmapHeight > 0
+        drawnWidth = m.bannerLogo.bitmapWidth * m.bannerLogo.height / m.bannerLogo.bitmapHeight
+        if drawnWidth < BANNER_LOGO_WIDTH then m.bannerLogo.width = drawnWidth
+    end if
+    layoutBannerContent()
 end sub
 
 sub onBannerArtStatus()
@@ -1448,7 +1466,7 @@ function bannerMetaText(item as object) as string
     if isValid(item.year) and item.year > 0 then parts.push(item.year.toStr())
 
     runtime = item.runtimeDisplay ?? ""
-    if not isStringEqual(item.itemType ?? "", "Series") and runtime <> "" and runtime <> "0m"
+    if not isStringEqual(item.itemType ?? "", "Series") and runtime <> ""
         parts.push(runtime)
     end if
 
@@ -1622,7 +1640,7 @@ sub buildMakdFacts(item as object)
     facts = []
     community = item.communityRatingDisplay ?? ""
     if community <> "" then facts.push({ icon: "pkg:/images/sharp_star_white_18dp.webp", size: MAKD_STAR, blend: "#F2B01E", iconGap: 4, text: community })
-    hasCritic = isValid(item.criticRating)
+    hasCritic = isValid(item.criticRating) and item.criticRating > 0 and item.criticRating <= 100
     if hasCritic
         tomato = "pkg:/images/icons/ratings/rt-rotten.webp"
         if item.criticRating >= 60 then tomato = "pkg:/images/icons/ratings/rt-fresh.webp"
@@ -2051,14 +2069,19 @@ sub toggleMakdFavorite()
     styleMakdFavorite(item)
 end sub
 
-' The home screen hands the bar real focus rather than setting hasFocus, so the
-' styles that mark themselves follow the focus chain
+' The trailer and the styles that mark themselves follow the focus chain
 sub onMediaBarFocusChanged()
     focused = m.top.isInFocusChain()
+    ' The slides only turn while the bar has focus, and a move inside the bar leaves the interval alone
+    if focused <> m.barFocused
+        m.barFocused = focused
+        restartAutoAdvance()
+    end if
+    refreshTrailer()
 
     if m.mediaBarMode = "aya"
         m.ayaFocusRing.visible = focused
-        m.ayaGroup.scale = focused ? [AYA_FOCUS_SCALE, AYA_FOCUS_SCALE] : [1.0, 1.0]
+        m.ayaGroup.scale = (focused and get_user_setting_bool("ui.cardFocusExpansion", true)) ? [AYA_FOCUS_SCALE, AYA_FOCUS_SCALE] : [1.0, 1.0]
         return
     end if
 
@@ -2071,20 +2094,26 @@ sub onMediaBarFocusChanged()
 end sub
 
 sub showAyaItem(item as object)
-    if item.logoUrl <> ""
-        m.ayaLogo.uri = item.logoUrl
-        m.ayaLogo.visible = true
-        m.ayaTitle.visible = false
-    else
-        m.ayaTitle.text = item.title
-        m.ayaTitle.visible = true
-        m.ayaLogo.visible = false
-    end if
+    m.ayaTitle.text = item.title
+    m.ayaLogo.uri = item.logoUrl
+    showAyaLogo(item.logoUrl <> "" and m.ayaLogo.loadStatus <> "failed")
     m.ayaRelease.release = item.newRelease ?? {}
     layoutAyaRelease()
 
     updateAyaIndicators()
     showAyaBackdrop(item.backdropUrl)
+end sub
+
+sub showAyaLogo(shown as boolean)
+    m.ayaLogo.visible = shown
+    m.ayaTitle.visible = not shown
+end sub
+
+sub onAyaLogoStatus()
+    status = m.ayaLogo.loadStatus
+    if m.ayaLogo.uri = "" or (status <> "ready" and status <> "failed") then return
+    showAyaLogo(status = "ready")
+    layoutAyaRelease()
 end sub
 
 sub layoutAyaRelease()
@@ -2181,6 +2210,7 @@ sub showMediaBarItem(index as integer)
     if index < 0 or index >= m.mediaBarItems.count() then return
 
     item = m.mediaBarItems[index]
+    m.shownIndex = index
     refreshTrailer()
     m.top.featured = { title: item.title, backdropUrl: item.backdropUrl }
 
@@ -2206,18 +2236,10 @@ sub showMediaBarItem(index as integer)
 
     layoutFeatured()
 
-    if item.logoUrl <> ""
-        m.logoImage.uri = item.logoUrl
-        m.logoShadow.uri = item.logoUrl
-        m.logoImage.visible = true
-        m.logoShadow.visible = true
-        m.titleText.visible = false
-    else
-        m.titleText.text = item.title
-        m.titleText.visible = true
-        m.logoImage.visible = false
-        m.logoShadow.visible = false
-    end if
+    m.titleText.text = item.title
+    m.logoImage.uri = item.logoUrl
+    m.logoShadow.uri = item.logoUrl
+    showFeaturedLogo(item.logoUrl <> "" and m.logoImage.loadStatus <> "failed")
 
     m.featuredRelease.release = item.newRelease ?? {}
     buildFeaturedMeta(item)
@@ -2237,6 +2259,20 @@ sub showMediaBarItem(index as integer)
     updateIndicatorDots()
     updateInfoBackgroundSize()
     showBarTreeItem(item)
+end sub
+
+sub showFeaturedLogo(shown as boolean)
+    m.logoImage.visible = shown
+    m.logoShadow.visible = shown
+    m.titleText.visible = not shown
+end sub
+
+' The title stands in for a logo that fails to load, the way MakD's does
+sub onFeaturedLogoStatus()
+    status = m.logoImage.loadStatus
+    if m.mediaBarMode <> "moonfin" or m.logoImage.uri = "" or (status <> "ready" and status <> "failed") then return
+    showFeaturedLogo(status = "ready")
+    layoutBarTree()
 end sub
 
 ' Update info background to match content height
@@ -2263,7 +2299,6 @@ sub fetchMediaBarRatings(item as object)
 
     ' Debounce so auto-advance and rapid arrows don't fire a request per item
     m.pendingRatingsItem = item
-    m.pendingRatingsIndex = m.currentIndex
     m.ratingsDebounceTimer = moonfinPlugin.StartRatingsDebounce(m.ratingsDebounceTimer, "onRatingsDebounceFired")
 end sub
 
@@ -2290,14 +2325,16 @@ sub onMediaBarRatingsLoaded(event as object)
     result = event.getData()
     if not isValid(result) then return
 
-    if m.currentIndex <> m.pendingRatingsIndex then return
+    ' A reload starts the new titles from the first slide, so the answer is matched by title rather than by place
+    current = m.mediaBarItems[m.currentIndex]
+    if not isValid(current) or not isStringEqual(current.id, event.getRoSGNode().itemId) then return
 
     displayRatings = result.data
     if not isValidAndNotEmpty(displayRatings) then return
 
     if m.mediaBarMode = "makd"
         m.makdPluginRatings = displayRatings
-        buildMakdFacts(m.mediaBarItems[m.currentIndex])
+        buildMakdFacts(current)
         layoutMakd()
         return
     end if
@@ -2327,7 +2364,14 @@ sub startAutoAdvanceTimer()
     m.autoAdvanceTimer.duration = getMediaBarIntervalMs() / 1000.0
     m.autoAdvanceTimer.repeat = true
     m.autoAdvanceTimer.observeFieldScoped("fire", "onAutoAdvance")
-    m.autoAdvanceTimer.control = "start"
+    restartAutoAdvance()
+end sub
+
+' The slide gets a full turn from here, as long as the bar shows and has focus, Home isn't covered and the slides aren't paused
+sub restartAutoAdvance()
+    if not isValid(m.autoAdvanceTimer) then return
+    m.autoAdvanceTimer.control = "stop"
+    if m.top.visible and m.top.isInFocusChain() and not m.trailerCovered and not m.isPaused then m.autoAdvanceTimer.control = "start"
 end sub
 
 function getMediaBarAutoAdvanceEnabled() as boolean
@@ -2387,24 +2431,17 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
 
-    m.clearBackdrop = true ' Default to clearing backdrop on focus loss
-
     ' Over a full screen trailer the first Left or Right ends it and brings the bar back. Its title
     ' is kept as the trailer's, so it only plays again once the slide changes.
     if barButtonsShown() and m.trailerActive and (key = KeyCode.LEFT or key = KeyCode.RIGHT)
         markTrailerUnavailable()
-        if isValid(m.autoAdvanceTimer)
-            m.autoAdvanceTimer.control = "stop"
-            m.autoAdvanceTimer.control = "start"
-        end if
+        restartAutoAdvance()
         return true
     end if
     if barButtonsShown() and onMakdKey(key) then return true
 
     if key = KeyCode.UP
         ' Signal parent to navigate to overhang (navbar)
-        ' and don't clear the backdrop (if any)
-        m.clearBackdrop = false
         return false ' Let parent handle navigation to overhang
     else if key = KeyCode.DOWN
         ' Navigate down to home rows
@@ -2413,7 +2450,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
         sidebar = dockedSidebar()
         ' The banner steps back through its slides and only hands Left to the sidebar from the first one
         if isValid(sidebar) and (m.mediaBarMode <> "banner" or m.currentIndex = 0)
-            m.clearBackdrop = false
             sidebar.setFocus(true)
             return true
         end if
@@ -2424,11 +2460,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         else
             previousSlide()
         end if
-        ' Reset auto-advance timer
-        if isValid(m.autoAdvanceTimer)
-            m.autoAdvanceTimer.control = "stop"
-            m.autoAdvanceTimer.control = "start"
-        end if
+        restartAutoAdvance()
         return true
     else if key = KeyCode.RIGHT
         if m.mediaBarMode = "gallery"
@@ -2438,11 +2470,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         else
             nextSlide()
         end if
-        ' Reset auto-advance timer
-        if isValid(m.autoAdvanceTimer)
-            m.autoAdvanceTimer.control = "stop"
-            m.autoAdvanceTimer.control = "start"
-        end if
+        restartAutoAdvance()
         return true
     else if key = KeyCode.OK
         ' Navigate to item details
@@ -2470,15 +2498,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         ' Toggle pause/play
         m.isPaused = not m.isPaused
         m.pauseIndicator.visible = m.isPaused
-
-        ' Stop/start auto-advance timer
-        if isValid(m.autoAdvanceTimer)
-            if m.isPaused
-                m.autoAdvanceTimer.control = "stop"
-            else
-                m.autoAdvanceTimer.control = "start"
-            end if
-        end if
+        restartAutoAdvance()
         return true
     end if
 

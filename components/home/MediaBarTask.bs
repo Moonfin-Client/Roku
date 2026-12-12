@@ -135,7 +135,7 @@ end function
 ' Reads the sources six at a time. Random sources shuffle and stop once twice as many usable
 ' titles are in hand; dated sources read every source and interleave one title per source in turn
 ' so faster later sources cannot steal shared titles from earlier sources.
-function readSources(parentIds as object, query as object, excludedGenreNames as object, path = "/Items/" as string, dated = false as boolean, returnBatches = false as boolean) as object
+function readSources(parentIds as object, query as object, excludedGenreNames as object, path = "/Items/" as string, dated = false as boolean, returnBatches = false as boolean, strict = true as boolean) as object
     port = CreateObject("roMessagePort")
     running = {}
     runningIndex = {}
@@ -156,9 +156,9 @@ function readSources(parentIds as object, query as object, excludedGenreNames as
                 ' A Plex server is answered by its bridge, one source at a time
                 if plexUrls.Owns(req.GetUrl())
                     if dated
-                        keepFetched(getJson(req), batches[srcIdx], {}, excludedGenreNames)
+                        keepFetched(getJson(req), batches[srcIdx], {}, excludedGenreNames, strict)
                     else
-                        keepFetched(getJson(req), items, seen, excludedGenreNames)
+                        keepFetched(getJson(req), items, seen, excludedGenreNames, strict)
                     end if
                 else
                     req.setMessagePort(port)
@@ -182,9 +182,9 @@ function readSources(parentIds as object, query as object, excludedGenreNames as
 
         if msg.GetResponseCode() = 200
             if dated and isValid(srcIdx)
-                keepFetched(ParseJson(msg.GetString()), batches[srcIdx], {}, excludedGenreNames)
+                keepFetched(ParseJson(msg.GetString()), batches[srcIdx], {}, excludedGenreNames, strict)
             else
-                keepFetched(ParseJson(msg.GetString()), items, seen, excludedGenreNames)
+                keepFetched(ParseJson(msg.GetString()), items, seen, excludedGenreNames, strict)
             end if
         end if
     end while
@@ -261,7 +261,8 @@ function readDatedSources(parentIds as object, sourceType as string, includeType
     since.FromSeconds(now - days * 86400)
     episodeQuery = { userId: m.top.userId, includeItemTypes: "Episode", recursive: true, sortBy: "PremiereDate", sortOrder: "Descending", minPremiereDate: since.ToISOString(), limit: 300, fields: "DateCreated" }
     if m.top.hideWatched then episodeQuery.filters = "IsUnplayed"
-    episodeBatches = readSources(parentIds, episodeQuery, [], "/Items/", true, true)
+    ' Episodes rarely carry a rating of their own, so only their series has to pass the unrated check
+    episodeBatches = readSources(parentIds, episodeQuery, [], "/Items/", true, true, false)
     latestAired = {}
     latestAdded = {}
     seriesBatches = []
@@ -457,11 +458,13 @@ function withBackdrops(items as object) as object
     return kept
 end function
 
-sub keepFetched(json as dynamic, items as object, seen as object, excludedGenreNames as object)
+sub keepFetched(json as dynamic, items as object, seen as object, excludedGenreNames as object, strict = true as boolean)
     ' The Latest list comes back as a bare array
     fetched = type(json) = "roArray" ? json : (isChainValid(json, "items") ? json.items : [])
     if excludedGenreNames.count() > 0 then fetched = filterItemsByExcludedGenres(fetched, excludedGenreNames)
-    for each item in parentalControls.WithoutBlockedItems(fetched)
+    ' Once a rating is blocked, an unrated title stays off the bar too, as an outside one does
+    kept = strict ? parentalControls.WithoutUnratedOrBlockedItems(fetched) : parentalControls.WithoutBlockedItems(fetched)
+    for each item in kept
         if not seen.DoesExist(item.Id)
             seen[item.Id] = true
             items.push(item)
