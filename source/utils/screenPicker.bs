@@ -1,0 +1,165 @@
+import "pkg:/source/utils/kidsMode.bs"
+import "pkg:/source/utils/themeTrees.bs"
+
+' Which screen draws an item's details. Every way into a details page asks here: library items,
+' Seerr titles, people and collections, and a page redrawn after its style changed.
+namespace screenPicker
+
+    ' The kinds a theme's details tree lays out, and the ones Stage and Minimalist draw themselves
+    const TITLE_KINDS = ["movie", "series", "season", "episode", "video", "musicvideo", "boxset"]
+
+    ' The screen for one kind of item, given choice as { style, kids, detailsTree, personTree,
+    ' inQuickLook }. A kind a style or a tree doesn't draw goes where that style sends it with no
+    ' tree on. Kids Mode keeps Minimalist and never draws a tree.
+    function Pick(kind as string, choice as object) as string
+        kind = LCase(kind)
+        style = choice.style
+        titleKind = screenPicker.IsTitleKind(kind)
+        if choice.kids
+            style = "minimalist"
+        else if titleKind and choice.detailsTree = true
+            return "LayoutItemDetails"
+        else if kind = "person" and choice.personTree = true
+            return "LayoutItemDetails"
+        end if
+
+        if style = "classic"
+            ' Classic keeps a screen of its own for each of these
+            own = { "season": "SeasonDetails", "person": "PersonDetails", "musicalbum": "AlbumDetails", "musicartist": "ArtistDetails", "playlist": "PlaylistDetails" }
+            return own[kind] ?? "ItemDetails"
+        end if
+        ' Modern is the only other style with a track list, so a playlist opens there
+        if kind = "playlist" then return "ModernItemDetails"
+        if style = "spotlight" then return "SpotlightItemDetails"
+        if style = "nouveau"
+            ' Nouveau is a page of rails built around a title, so music keeps its own screens
+            if kind = "musicalbum" then return "AlbumDetails"
+            if kind = "musicartist" then return "ArtistDetails"
+            return "NouveauItemDetails"
+        end if
+        ' A person or an album falls through to Spotlight, which already knows how to draw one
+        if style = "minimalist" then return titleKind ? "MinimalistItemDetails" : "SpotlightItemDetails"
+        ' Premiere and Frost are Stage laid out another way, so the three draw the same pages and
+        ' hand the rest to Modern
+        stages = { "stage": "StageItemDetails", "premiere": "PremiereItemDetails", "frost": "FrostItemDetails" }
+        if stages.DoesExist(style) then return titleKind ? stages[style] : "ModernItemDetails"
+        ' Quick Look draws Stage's pages in a drawer over the screen they were picked on. What the
+        ' drawer itself opens is the full page in Modern.
+        if style = "quickLook" and titleKind and choice.inQuickLook <> true then return "QuickLookItemDetails"
+        return "ModernItemDetails"
+    end function
+
+    ' The item kind a Seerr media type opens as
+    function SeerrKind(mediaType as string) as string
+        kinds = { "tv": "series", "collection": "boxset", "person": "person" }
+        return kinds[mediaType] ?? "movie"
+    end function
+
+    ' Nouveau, Stage's family and Minimalist draw a show only Seerr has as a series, with its seasons
+    ' to request. The other screens draw one as a movie and list its seasons in their rows.
+    function SeerrItemType(kind as string, screen as string) as string
+        if kind <> "series" then return kind
+        if inArray(["NouveauItemDetails", "StageItemDetails", "PremiereItemDetails", "FrostItemDetails", "LayoutItemDetails", "QuickLookItemDetails", "MinimalistItemDetails"], screen) then return "series"
+        return "movie"
+    end function
+
+    function IsTitleKind(kind as string) as boolean
+        for each titleKind in screenPicker.TITLE_KINDS
+            if titleKind = LCase(kind) then return true
+        end for
+        return false
+    end function
+
+    ' The screen for one kind of item as this viewer has things set now
+    function ScreenFor(kind as string) as string
+        choice = screenPicker.Settings()
+        top = m.global.sceneManager.callFunc("getActiveScene")
+        choice.inQuickLook = isValid(top) and top.isSubtype("QuickLookItemDetails")
+        return screenPicker.Pick(kind, choice)
+    end function
+
+    ' What the pick reads from the session. A tree is kept only once it passed the theme format's
+    ' rules, so a tree here is one that draws.
+    function Settings() as object
+        userSettings = chainLookupReturn(m.global, "session.user.settings", invalid)
+        if type(userSettings) <> "roAssociativeArray" then userSettings = {}
+        detailsTree = ""
+        personTree = ""
+        if themeTrees.Taken(userSettings)
+            detailsTree = userSettings["ui.theme.detailsTree"]
+            personTree = userSettings["ui.theme.personTree"]
+        end if
+        return {
+            style: normalizeDetailScreenStyleToken(userSettings["ui.itemdetail.style"] ?? "frost"),
+            kids: kidsMode.Enabled(),
+            detailsTree: screenPicker.HasTree(detailsTree),
+            personTree: screenPicker.HasTree(personTree),
+            trees: `${screenPicker.TreeKey(detailsTree)}/${screenPicker.TreeKey(personTree)}`
+        }
+    end function
+
+    function HasTree(json as dynamic) as boolean
+        return (type(json) = "String" or type(json) = "roString") and json <> ""
+    end function
+
+    ' A tree's text as a short fingerprint, or "" for no tree, so one tree swapped for another shows
+    function TreeKey(json as dynamic) as string
+        if not screenPicker.HasTree(json) then return ""
+        bytes = CreateObject("roByteArray")
+        bytes.FromAsciiString(json)
+        digest = CreateObject("roEVPDigest")
+        digest.Setup("md5")
+        return digest.Process(bytes)
+    end function
+
+    ' Stamped on each details page, so a page drawn before the viewer changed any of this can be
+    ' drawn again. The trees come last, where StampTrees reads them.
+    function Stamp() as string
+        choice = screenPicker.Settings()
+        return `${choice.style}|${choice.kids}|${choice.trees}`
+    end function
+
+    ' The trees a stamp was made with, which is all that changes how a tree page draws
+    function StampTrees(stamped as string) as string
+        return stamped.Split("|").Peek()
+    end function
+
+end namespace
+
+' Opens a Seerr title, collection or person on the screen the picker gives its kind. The screen asks
+' Seerr for the rest itself, so a title already in the library can open as the library item instead.
+' @param mediaItem - ContentNode or object with tmdbId and mediaType: movie, tv, collection or person
+sub ShowSeerrDetails(mediaItem as object)
+    if mediaItem = invalid then return
+    if mediaItem.tmdbId = invalid then return
+
+    mediaType = "movie"
+    if isValidStringValue(mediaItem.mediaType) then mediaType = mediaItem.mediaType
+    kind = screenPicker.SeerrKind(mediaType)
+
+    detailsScreen = CreateObject("roSGNode", screenPicker.ScreenFor(kind))
+    if detailsScreen.hasField("itemType") then detailsScreen.itemType = screenPicker.SeerrItemType(kind, detailsScreen.subtype())
+    detailsScreen.seerrTarget = {
+        tmdbId: mediaItem.tmdbId.toStr(),
+        mediaType: mediaType
+    }
+    ' The main loop opens what the page picks, which some styles pick through their extras grid. A
+    ' page opened from the main loop tells it directly, and one opened from another screen through
+    ' the global node
+    for each picker in [detailsScreen, detailsScreen.findNode("extrasGrid")]
+        if not isValid(picker) then continue for
+        if type(m.port) = "roMessagePort"
+            picker.observeFieldScoped("selectedItem", m.port)
+        else
+            picker.observeFieldScoped("selectedItem", "onSeerrDetailsPicked")
+        end if
+    end for
+    m.global.sceneManager.callFunc("pushScene", detailsScreen)
+end sub
+
+sub onSeerrDetailsPicked(event as object)
+    picked = event.getData()
+    if not isValid(picked) then return
+    m.global.seerrPagePick = picked
+    m.global.seerrPagePick = invalid
+end sub

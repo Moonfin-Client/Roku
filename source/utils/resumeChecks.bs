@@ -1,0 +1,76 @@
+import "pkg:/source/api/sdk.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/rewatch.bs"
+
+' Whether a show or season has an episode to resume. On a big library the server can take many
+' seconds over the first, so a show's or a season's page asks from a task and shows without waiting.
+
+function hasResummableEpisode(parentID as string) as boolean
+    if not isValidAndNotEmpty(parentID) then return false
+
+    data = api.useritems.GetResumeItems({
+        parentId: parentID,
+        userid: m.global.session.user.id,
+        SortBy: "SortName",
+        recursive: true,
+        SortOrder: "Ascending",
+        Filters: "IsResumable",
+        limit: 1,
+        EnableTotalRecordCount: false
+    })
+
+    if isValid(data) and isValidAndNotEmpty(data.Items) then return true
+
+    return false
+end function
+
+function hasNextUpEpisode(parentID as string) as boolean
+    if not isValidAndNotEmpty(parentID) then return false
+
+    data = api.shows.GetNextUp({
+        seriesId: parentID,
+        recursive: true,
+        SortBy: "DatePlayed",
+        SortOrder: "Descending",
+        ImageTypeLimit: 1,
+        UserId: m.global.session.user.id,
+        enableResumable: true,
+        ' A series nobody has started would otherwise answer its first episode, which is Play, not Resume
+        DisableFirstEpisode: true,
+        limit: 1,
+        EnableTotalRecordCount: false
+    })
+
+    if isValid(data) and isValidAndNotEmpty(data.Items) then return true
+
+    return false
+end function
+
+function hasSeasonEpisodeToResume(seriesID as string, seasonID as string) as boolean
+    if not isValidAndNotEmpty(seriesID) or not isValidAndNotEmpty(seasonID) then return false
+
+    if hasResummableEpisode(seasonID) then return true
+
+    ' Resume plays the episode in progress or else the first unwatched one, so it's only offered once
+    ' the season is started and not finished. The episodes route has no played filter, so the
+    ' episodes are checked here.
+    data = api.shows.GetEpisodes(seriesID, {
+        seasonId: seasonID,
+        userid: m.global.session.user.id,
+        EnableTotalRecordCount: false,
+        isMissing: false
+    })
+    if not isValid(data) or not isValidAndNotEmpty(data.Items) then return false
+
+    anyPlayed = false
+    anyUnplayed = false
+    for each episode in data.Items
+        if rewatch.HasResumePosition(episode) then return true
+        if chainLookupReturn(episode, "UserData.Played", false)
+            anyPlayed = true
+        else
+            anyUnplayed = true
+        end if
+    end for
+    return anyPlayed and anyUnplayed
+end function

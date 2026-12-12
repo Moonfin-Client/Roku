@@ -1,4 +1,5 @@
 import "pkg:/components/setup/setupPreviewDraw.bs"
+import "pkg:/source/utils/screenLayout.bs"
 
 ' Detail screens, one per style the picker offers, filled with a real title's art and facts.
 
@@ -36,6 +37,8 @@ sub redraw()
         drawQuickLook(pal)
     else if style = "frost"
         drawFrost(pal)
+    else if style = "layout"
+        drawLayout(pal)
     else
         drawModern(pal)
     end if
@@ -200,10 +203,7 @@ end sub
 ' The poster on the left with Play spanning it and the circles under that, and the title, facts and
 ' overview beside it
 sub drawStage(pal as object)
-    drawBackdrop(pal)
-    ' The same floor and ramp the real screen darkens its picture by
-    scrim = setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, "0x000000FF")
-    scrim.opacity = 0.55 + 0.3 * scrimFactor()
+    drawStageBackdrop(pal)
 
     setupPreviewDraw.Art(m.top, 200, 172, 388, 583, setupPreviewDraw.ItemField(m.items, 0, "posterUrl"), pal.surfaceVariant)
     drawStageButtons(200, 782, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "dotDotDot"]))
@@ -213,34 +213,168 @@ sub drawStage(pal as object)
     drawOverview(pal, 656, 432 + shift, 1184, 4)
 end sub
 
-' Play as a pill the poster's width with focus on it, and up to three circles and More under it
-sub drawStageButtons(x as float, y as float, icons as object)
+' Play as a pill the poster's width with focus on it, and up to three circles and More under it. In a
+' theme's layout Play spans a narrow cell the same way, and leads a line of circles in a wide one.
+sub drawStageButtons(x as float, y as float, icons as object, parent = invalid as dynamic, span = 388 as float)
+    if parent = invalid then parent = m.top
+    wide = span >= screenLayout.WIDE_ACTIONS
     size = 87
     playHeight = 90
     focusInk = themeChrome.Token("onButtonFocused", "#000000FF")
-    pill = setupPreviewDraw.Round(m.top, x, y, 388, playHeight, playHeight / 2, themeChrome.Token("buttonFocused", "#FFFFFF"))
-    pill.opacity = 0.95
-    setupPreviewDraw.Ring(m.top, x, y, 388, playHeight, playHeight / 2, themeChrome.Token("inputBorderFocused", "#FFFFFF"))
-    play = setupPreviewDraw.TextLabel(m.top, tr("Play"), 0, y, 23, focusInk, true)
+    play = setupPreviewDraw.TextLabel(parent, tr("Play"), 0, y, 23, focusInk, true)
     labelWidth = play.boundingRect().width
-    left = x + (388 - 86 - labelWidth) / 2
+    pillWidth = span
+    if wide then pillWidth = screenLayout.LEAD_ROOM + labelWidth
+    pill = setupPreviewDraw.Round(parent, x, y, pillWidth, playHeight, playHeight / 2, themeChrome.Token("buttonFocused", "#FFFFFF"))
+    pill.opacity = 0.95
+    setupPreviewDraw.Ring(parent, x, y, pillWidth, playHeight, playHeight / 2, themeChrome.Token("inputBorderFocused", "#FFFFFF"))
+    ' The label goes on after the pill, so it draws over it
+    parent.removeChild(play)
+    parent.appendChild(play)
+    left = x + (pillWidth - 86 - labelWidth) / 2
     play.translation = [left + 86, y]
     play.height = playHeight
     play.vertAlign = "center"
-    setupPreviewDraw.Icon(m.top, "pkg:/images/icons/detail_play.webp", left, y + 24, 42, focusInk)
+    setupPreviewDraw.Icon(parent, "pkg:/images/icons/detail_play.webp", left, y + 24, 42, focusInk)
 
     restFill = themeChrome.Token("buttonNormal", "#FFFFFF")
     restInk = themeChrome.Token("onButtonNormal", "#FFFFFFFF")
     top = y + playHeight + 21
     bx = x
+    if wide
+        top = y + (playHeight - size) / 2
+        bx = x + pillWidth + screenLayout.BUTTON_GAP
+    end if
     for i = 0 to icons.count() - 1
         if i > 3 then exit for
-        fill = setupPreviewDraw.Round(m.top, bx, top, size, size, size / 2, restFill)
+        fill = setupPreviewDraw.Round(parent, bx, top, size, size, size / 2, restFill)
         fill.opacity = 0.06
-        border = setupPreviewDraw.Ring(m.top, bx, top, size, size, size / 2, "0xFFFFFFFF")
+        border = setupPreviewDraw.Ring(parent, bx, top, size, size, size / 2, "0xFFFFFFFF")
         border.opacity = 0.35
-        setupPreviewDraw.Icon(m.top, `pkg:/images/icons/${icons[i]}.webp`, bx + 23, top + 23, 41, restInk)
+        setupPreviewDraw.Icon(parent, `pkg:/images/icons/${icons[i]}.webp`, bx + 23, top + 23, 41, restInk)
         bx += size + 13
+    end for
+end sub
+
+' ===== A theme's layout =====
+
+' The theme's details tree laid out the way the page lays it out, over sample parts at Stage's sizes,
+' since a tree draws Stage's parts. Each block is drawn on its own to measure it, then moved to its
+' place and cut off where its cell meets the next.
+sub drawLayout(pal as object)
+    tree = screenLayout.TreeFrom(m.top.tree, "details")
+    if not isValid(tree)
+        drawStage(pal)
+        return
+    end if
+    shown = []
+    if setupPreviewDraw.ItemField(m.items, 0, "overview") <> "" then shown.push("overview")
+    if sectionShown("cast") then shown.push("cast")
+    if sectionShown("moreLikeThis") then shown.push("similar")
+    root = screenLayout.Prune(tree, screenLayout.ShownBlocks("details", shown))
+    links = screenLayout.IndexTree(root)
+
+    m.pal = pal
+    m.treeBackdrop = links.blocks.backdrop
+    if isValid(m.treeBackdrop)
+        m.backdropCards = screenLayout.CardsAround(links.parents, m.treeBackdrop.path)
+    else
+        ' Without a placed backdrop the page keeps Stage's picture and wash behind it
+        drawStageBackdrop(pal)
+    end if
+    cardsUnder = m.top.createChild("Group")
+    fills = m.top.createChild("Group")
+    cardsOver = m.top.createChild("Group")
+    m.layoutParts = m.top.createChild("Group")
+    m.layoutDrawn = {}
+    laid = screenLayout.Arrange(root, 200, 172, 1640, drawLayoutBlock, {}, screenLayout.DETAILS_SCALE)
+
+    ' The cards the backdrop sits in are under it
+    for each path in laid.cards
+        r = laid.cards[path]
+        layer = cardsOver
+        if screenLayout.Holds(links, path, "backdrop") then layer = cardsUnder
+        if r[3] > 0
+            card = setupPreviewDraw.Round(layer, r[0], r[1], r[2], r[3], 23, themeChrome.Surface())
+            card.opacity = screenLayout.CARD_OPACITY
+        end if
+    end for
+    for each id in laid.fills
+        fill = laid.fills[id]
+        group = fills.createChild("Group")
+        group.translation = [fill.rect[0], fill.rect[1]]
+        drawLayoutBackdrop(group, fill.rect[2], fill.rect[3])
+        screenLayout.ClipToCell(group, fill.clip, fill.rect[0], 1)
+    end for
+    for each id in laid.blocks
+        spot = laid.blocks[id]
+        group = m.layoutDrawn[id]
+        group.translation = [spot.x, spot.y]
+        screenLayout.ClipToCell(group, spot.clip, spot.x, 1)
+    end for
+end sub
+
+' Draws a block width wide on its own, and returns its size the way the page measures it
+function drawLayoutBlock(id as string, width as float) as object
+    earlier = m.layoutDrawn[id]
+    if isValid(earlier) then m.layoutParts.removeChild(earlier)
+    group = m.layoutParts.createChild("Group")
+    m.layoutDrawn[id] = group
+    pal = m.pal
+    if id = "title"
+        setupPreviewDraw.Logo(group, m.items, 0, 0, 0, screenLayout.Lesser(601, width), 173)
+        return [width, 173]
+    else if id = "poster"
+        scale = screenLayout.FitScale(width, 388)
+        setupPreviewDraw.Art(group, 0, 0, 388 * scale, 583 * scale, setupPreviewDraw.ItemField(m.items, 0, "posterUrl"), pal.surfaceVariant)
+        return [388 * scale, 583 * scale]
+    else if id = "backdrop"
+        height = screenLayout.ArtHeight(width)
+        drawLayoutBackdrop(group, width, height)
+        return [width, height]
+    else if id = "info"
+        drawFacts(pal, 0, 0, stageScores(width), group)
+        bounds = group.localBoundingRect()
+        return [screenLayout.Lesser(bounds.x + bounds.width, width), bounds.y + bounds.height]
+    else if id = "overview"
+        drawOverview(pal, 0, 0, screenLayout.Lesser(width, 1436), 4, group)
+    else if id = "actions"
+        drawStageButtons(0, 0, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "dotDotDot"]), group, width)
+    else if id = "cast"
+        setupPreviewDraw.CardRow(group, m.items, tr("Cast"), 0, 0, 150, 225, layoutCards(width), pal, 1)
+    else if id = "similar"
+        setupPreviewDraw.CardRow(group, m.items, tr("More Like This"), 0, 0, 150, 225, layoutCards(width), pal, 4)
+    end if
+    bounds = group.localBoundingRect()
+    return [width, bounds.y + bounds.height]
+end function
+
+' A row runs on past its cell, the way the page's rows do, until the cell cuts it off
+function layoutCards(width as float) as integer
+    count = Int(width / 174) + 1
+    if count > 12 then count = 12
+    return count
+end function
+
+' A placed backdrop's picture under its scrim, with its corners rounded into the page and each card it sits in
+sub drawLayoutBackdrop(group as object, width as float, height as float)
+    pal = m.pal
+    ' Shrunk onto the stage the picture can run a row past its scrim
+    parent = group.createChild("Group")
+    parent.clippingRect = [0, 0, width, height]
+    if not m.live or m.pageLayout.showBackdrop then setupPreviewDraw.Art(parent, 0, 0, width, height, setupPreviewDraw.ItemField(m.items, 0, "backdropUrl"), pal.surfaceVariant)
+    base = themeChrome.Background()
+    kind = m.treeBackdrop.options.scrim ?? "flat"
+    if kind = "flat"
+        scrim = setupPreviewDraw.Rect(parent, 0, 0, width, height, base)
+        scrim.opacity = stageShade()
+    else if kind <> "none"
+        setupPreviewDraw.Scrim(parent, screenLayout.ScrimUri(kind), 0, 0, width, height, base, 1)
+    end if
+    setupPreviewDraw.Corners(parent, 0, 0, width, height, 18, pal.background)
+    for i = 1 to m.backdropCards
+        corner = setupPreviewDraw.Corners(parent, 0, 0, width, height, 18, themeChrome.Surface())
+        corner.opacity = screenLayout.CARD_OPACITY
     end for
 end sub
 
@@ -495,6 +629,17 @@ sub drawBackdrop(pal as object)
     setupPreviewDraw.Art(m.top, 0, 0, 1920, 1080, setupPreviewDraw.ItemField(m.items, 0, "backdropUrl"), pal.surfaceVariant)
 end sub
 
+' Stage's picture under the same floor and ramp the real screen darkens it by
+sub drawStageBackdrop(pal as object)
+    drawBackdrop(pal)
+    scrim = setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, "0x000000FF")
+    scrim.opacity = stageShade()
+end sub
+
+function stageShade() as float
+    return 0.55 + 0.3 * scrimFactor()
+end function
+
 ' The real screens read Background Blur as how strong their scrims are, out of 25. The wizard
 ' draws them at the default of 10.
 function scrimFactor() as float
@@ -515,15 +660,16 @@ end sub
 ' The facts line, then the file's chips and the scores under it when the settings show them, in
 ' the order the real headers stack them. The look styles the scores like the real screen's. Returns
 ' how far the chips and scores push the rest of the page down.
-function drawFacts(pal as object, x as float, y as float, look = invalid as dynamic) as float
+function drawFacts(pal as object, x as float, y as float, look = invalid as dynamic, parent = invalid as dynamic) as float
+    if parent = invalid then parent = m.top
     order = invalid
     if m.live then order = m.pageLayout.metadata
-    setupPreviewDraw.MetaLine(m.top, m.items, 0, leadScore(m.top, x, y, 26, pal.onSurface), y, 26, playbackOverlay.WithAlpha(pal.onSurface, 230), order)
+    setupPreviewDraw.MetaLine(parent, m.items, 0, leadScore(parent, x, y, 26, pal.onSurface), y, 26, playbackOverlay.WithAlpha(pal.onSurface, 230), order)
     if not m.live then return 0
 
     below = y + 52
-    if m.pageLayout.technical then below += drawTechChips(x, below) + 14
-    scoresRow = setupPreviewDraw.RatingsLine(m.top, m.top.ratings, x, below, look)
+    if m.pageLayout.technical then below += drawTechChips(x, below, parent) + 14
+    scoresRow = setupPreviewDraw.RatingsLine(parent, m.top.ratings, x, below, look)
     if isValid(scoresRow) then below += scoresRow.boundingRect().height + 14
     return below - y - 52
 end function
@@ -567,8 +713,9 @@ function rowButtons(fallback as object) as object
     return icons
 end function
 
-sub drawOverview(pal as object, x as float, y as float, width as float, lines as integer)
-    setupPreviewDraw.Paragraph(m.top, setupPreviewDraw.ItemField(m.items, 0, "overview"), x, y, width, 26, lines, playbackOverlay.WithAlpha(pal.onSurface, 204))
+sub drawOverview(pal as object, x as float, y as float, width as float, lines as integer, parent = invalid as dynamic)
+    if parent = invalid then parent = m.top
+    setupPreviewDraw.Paragraph(parent, setupPreviewDraw.ItemField(m.items, 0, "overview"), x, y, width, 26, lines, playbackOverlay.WithAlpha(pal.onSurface, 204))
 end sub
 
 sub drawRail(pal as object, title as string, y as float, count as integer, cardWidth as float, cardHeight as float, field as string)

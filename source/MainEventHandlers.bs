@@ -8,7 +8,9 @@ import "pkg:/source/enums/SubtitleSelection.bs"
 import "pkg:/source/utils/diagnostics.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
+import "pkg:/source/utils/screenPicker.bs"
 import "pkg:/source/utils/seerrBrowseRows.bs"
+import "pkg:/source/utils/seerrHomeRows.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 
 sub onQuickPlayEvent(msg)
@@ -47,7 +49,7 @@ sub onQuickPlayEvent(msg)
     ' A Seerr browse tile stands for a filter rather than a title, so it opens the browse
     ' screen instead of anything playable
     if isStringEqual(selectedItemType, "SeerrBrowse") or isStringEqual(selectedItemType, "SeerrShortcut")
-        openSeerrBrowseTile(itemNode, selectedItemType)
+        seerrHomeRows.OpenTile(itemNode)
         return
     end if
 
@@ -174,28 +176,6 @@ sub onQuickPlayEvent(msg)
     end if
 end sub
 
-' Sends a browse tile to the screen it stands for. The browse screen already understands
-' each of these filters, so the tile only has to name one.
-sub openSeerrBrowseTile(itemNode as object, selectedItemType as string)
-    if isStringEqual(selectedItemType, "SeerrShortcut")
-        shortcut = chainLookupReturn(itemNode, "json.SeerrShortcut", "")
-        if isStringEqual(shortcut, "requests")
-            m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", "SeerrRequestsScreen"))
-            return
-        end if
-
-        m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", "SeerrDiscoveryScreen"))
-        return
-    end if
-
-    m.global.sceneManager.callFunc("pushScene", seerrBrowseRows.BrowseScreenFor(
-    chainLookupReturn(itemNode, "json.SeerrBrowseType", "genre"),
-    chainLookupReturn(itemNode, "json.SeerrBrowseId", 0),
-    chainLookupReturn(itemNode, "json.SeerrBrowseName", ""),
-    chainLookupReturn(itemNode, "json.SeerrMediaType", "movie")
-    ))
-end sub
-
 sub onJumpToEvent(msg)
     jumpToData = msg.getData()
     if not isValid(jumpToData) then return
@@ -305,19 +285,21 @@ sub onDetailsRedrawEvent(msg)
     screen = stale.subtype()
 
     if isValidAndNotEmpty(seerrTarget)
-        screen = SeerrDetailScreenComponent()
-    else if stale.hasField("seerrPersonId") and isValidAndNotEmpty(stale.seerrPersonId)
-        ' A Seerr person has one screen in every style
+        screen = screenPicker.ScreenFor(screenPicker.SeerrKind(seerrTarget.mediaType))
     else if isValid(item) and isValid(item.json)
         itemType = LCase(chainLookupReturn(item, "json.Type", ""))
         if inArray(["series", "season", "person", "movie", "episode", "recording", "boxset", "video", "musicvideo"], itemType)
-            screen = detailScreenComponent(itemType)
+            screen = screenPicker.ScreenFor(itemType)
         end if
     end if
 
-    ' Several styles hand some pages to the same screen, which then has nothing to draw differently
-    if isStringEqual(stale.subtype(), screen)
-        stale.detailStyle = kidsMode.CurrentDetailStyle()
+    ' Several styles hand some pages to the same screen, which then has nothing to draw differently,
+    ' unless it's a tree page and its tree changed
+    stamp = screenPicker.Stamp()
+    sameScreen = isStringEqual(stale.subtype(), screen)
+    if sameScreen and screen = "LayoutItemDetails" then sameScreen = screenPicker.StampTrees(stale.detailStyle) = screenPicker.StampTrees(stamp)
+    if sameScreen
+        stale.detailStyle = stamp
         return
     end if
 
@@ -668,22 +650,14 @@ sub onRefreshSeasonDetailsDataEvent()
     if (currentScene.isSubType("ItemDetails") or currentScene.isSubType("ModernItemDetails")) and isStringEqual(chainLookupReturn(currentScene, "itemType", ""), "series")
         seriesID = chainLookup(currentScene, "itemContent.id")
         if isValid(seriesID)
-            ' Determine if the resume button needs to be shown
-            displayResumeButton = hasResummableEpisode(seriesID)
-            if not displayResumeButton
-                displayResumeButton = hasNextUpEpisode(seriesID)
-            end if
-            currentScene.displayResumeButton = displayResumeButton
-
             currentScene.itemContent = ItemMetaData(seriesID)
+            currentScene.resumeSeriesId = seriesID
         end if
     else if currentScene.isSubType("SeasonDetails")
         seriesID = chainLookupReturn(currentScene, "seasonData.json.SeriesId", invalid)
         seasonID = chainLookupReturn(currentScene, "seasonData.id", invalid)
         if isAllValid([seasonID, seriesID])
-            ' Determine if the resume button needs to be shown
-            displayResumeButton = hasSeasonEpisodeToResume(seriesID, seasonID)
-            currentScene.displayResumeButton = displayResumeButton
+            currentScene.resumeSeriesId = seriesID
 
             episodeList = currentScene.findNode("episodeList")
             focusedItem = 0
@@ -842,14 +816,8 @@ sub onRefreshSeriesDetailsDataEvent()
 
     seriesID = chainLookup(currentScene, "itemContent.id")
     if isValid(seriesID)
-        ' Determine if the resume button needs to be shown
-        displayResumeButton = hasResummableEpisode(seriesID)
-        if not displayResumeButton
-            displayResumeButton = hasNextUpEpisode(seriesID)
-        end if
-        currentScene.displayResumeButton = displayResumeButton
-
         currentScene.itemContent = ItemMetaData(seriesID)
+        currentScene.resumeSeriesId = seriesID
     end if
 
     stopLoadingSpinner()
@@ -897,6 +865,11 @@ end sub
 sub onStudioSelectedEvent(msg)
     studioData = msg.getData()
     if not isValid(studioData) then return
+    seerrBrowse = seerrDetailItem.StudioBrowse(studioData.id)
+    if isValid(seerrBrowse)
+        m.global.sceneManager.callFunc("pushScene", seerrBrowseRows.BrowseScreenFor(seerrBrowse.browseType, seerrBrowse.id, studioData.name ?? "", seerrBrowse.mediaType))
+        return
+    end if
     CreateStudioBrowse(studioData)
 end sub
 
@@ -955,10 +928,7 @@ sub onSelectedItemEvent(msg)
 
     if isValid(selectedItem)
         ' Online recommendation cards open the Seerr detail screen
-        if isValid(selectedItem.json) and isValid(selectedItem.json.SeerrItem)
-            ShowSeerrDetails(CreateMediaContentNode(selectedItem.json.SeerrItem))
-            return
-        end if
+        if seerrHomeRows.OpenCard(selectedItem) then return
 
         ' The upcoming rows' See All card opens the month grid at today
         if isValid(selectedItem.json) and isStringEqual(selectedItem.json.Type, "CalendarSeeAll")
@@ -985,7 +955,7 @@ sub onSelectedItemEvent(msg)
             onLibrarySelection(selectedItem)
         else if isStringEqual(selectedItemType, "seerrbrowse") or isStringEqual(selectedItemType, "seerrshortcut")
             stopLoadingSpinner()
-            openSeerrBrowseTile(selectedItem, selectedItemType)
+            seerrHomeRows.OpenTile(selectedItem)
         else if isStringEqual(selectedItemType, "boxset")
             group = CreateMovieDetailsGroup(selectedItem)
         else if isStringEqual(selectedItemType, "genre")
@@ -1546,13 +1516,23 @@ sub onOverhangItemSelectedEvent(msg)
     ' Handle navbar button selections from JFOverhang
     selection = msg.getData()
 
-    if isStringEqual(selection, "search")
+    if isStringEqual(selection, "search") and kidsMode.Enabled()
+        ' A child finds a show on the My Shows wall, with its letter pad
+        openKidsWall("shows")
+    else if isStringEqual(selection, "search")
         group = CreateSearchPage()
         m.global.sceneManager.callFunc("pushScene", group)
     else if isStringEqual(selection, "home")
         ' Handle home button - go back to home screen
         m.global.sceneManager.callFunc("popToScene", 0)
     end if
+end sub
+
+' My Shows or My Movies, opened from Home so its picks reach the main loop the way Home's do
+sub openKidsWall(kind as string)
+    m.global.sceneManager.callFunc("goHome")
+    home = m.global.sceneManager.callFunc("getActiveScene")
+    if isValid(home) and home.isSubtype("Home") then home.callFunc("openKidsWall", kind)
 end sub
 
 sub onItemSelectedEvent(msg)

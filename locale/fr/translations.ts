@@ -8645,5 +8645,41 @@
         <source>Issues</source>
         <translation>Problèmes</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Nouveau média ajouté</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Tout nouvel ajout à la bibliothèque du serveur</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Notifications de nouvelles demandes</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>M&apos;avertir lorsque quelqu&apos;un soumet une demande</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Suivi des demandes</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Approuvées, refusées et ajoutées à votre bibliothèque</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Suivi des problèmes</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Nouveaux problèmes, réponses et résolutions</translation>
+    </message>
 </context>
 </TS>

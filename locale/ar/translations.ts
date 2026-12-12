@@ -2742,5 +2742,21 @@
         <source>Issues</source>
         <translation>المشكلات</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>الإشعارات</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>تنبيهي عندما يقدّم أحدهم طلبًا</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>المقبولة والمرفوضة والمضافة إلى مكتبتك</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>المشكلات الجديدة والردود والحلول</translation>
+    </message>
 </context>
 </TS>

@@ -9,7 +9,7 @@ import "pkg:/source/utils/youtubeTrailer.bs"
 ' Plays a short clip or the trailer of the focused modern card once it has held focus for a
 ' moment. The artwork stays until the stream shows a frame, and every way focus or the screen
 ' can move on stops it, so a preview never outlives its card and never meets real playback.
-' These run in Home's scope, so m is the screen.
+' These run in the host screen's scope, so m is the screen.
 
 sub previewInit()
     m.previewTimer = m.top.findNode("previewTimer")
@@ -28,6 +28,8 @@ sub previewInit()
     m.previewMovedFrom = -1
     m.previewUnavailableId = ""
     m.previewDetails = invalid
+    ' The TMDB details an outside title's trailer is waiting on
+    m.previewOutsideKey = ""
     ' Stop tasks are held here until they answer, so one isnt collected mid flight
     m.previewStops = []
 
@@ -115,12 +117,15 @@ sub onPreviewDwell()
         action = "trailer"
         outsideQuery = homePreview.OutsideTrailerQuery(json)
         if isValid(outsideQuery)
-            request = { requestId: m.previewRequestId, details: outsideQuery }
-        else
-            ' An episode or season plays its series' trailer, so only a card's own links stand in for it
-            request.item = { "Id": homePreview.TrailerItemId(json) }
-            if request.item.Id = m.previewItemId then request.item.RemoteTrailers = chainLookupReturn(json, "RemoteTrailers", invalid)
+            ' The info area above the rows may already have this title's details, or be fetching them
+            m.previewPhase = "resolving"
+            m.previewOutsideKey = homePreview.DetailsKey(outsideQuery)
+            fetchOutsideDetails(outsideQuery)
+            return
         end if
+        ' An episode or season plays its series' trailer, so only a card's own links stand in for it
+        request.item = { "Id": homePreview.TrailerItemId(json) }
+        if request.item.Id = m.previewItemId then request.item.RemoteTrailers = chainLookupReturn(json, "RemoteTrailers", invalid)
     else if LCase(itemType) <> "series" and isStringEqual(chainLookupReturn(m.previewDetails, "Id", ""), m.previewItemId)
         startPreviewFrom(m.previewDetails)
         return
@@ -145,13 +150,28 @@ sub onPreviewAnswer(event as object)
     if type(answer.target) = "roAssociativeArray"
         startPreviewFrom(answer.target)
     else if isValidAndNotEmpty(answer.videoId)
-        m.previewTask = CreateObject("roSGNode", "TrailerPreviewTask")
-        m.previewTask.request = { requestId: m.previewRequestId, videoId: answer.videoId, index: 0, captions: false }
-        m.previewTask.observeFieldScoped("answer", "onPreviewAnswer")
-        m.previewTask.control = "RUN"
+        lookUpTrailer(answer.videoId)
     else if isValidAndNotEmpty(answer.url)
         m.previewAudioLanguage = toString(answer.audioLanguage)
         playPreview(answer.url, answer.format, answer.start ?? 0)
+    else
+        markPreviewUnavailable()
+    end if
+end sub
+
+sub lookUpTrailer(videoId as string)
+    m.previewTask = CreateObject("roSGNode", "TrailerPreviewTask")
+    m.previewTask.request = { requestId: m.previewRequestId, videoId: videoId, index: 0, captions: false }
+    m.previewTask.observeFieldScoped("answer", "onPreviewAnswer")
+    m.previewTask.control = "RUN"
+end sub
+
+' An outside title plays the trailer its TMDB details name
+sub previewFromDetails(details as dynamic)
+    m.previewOutsideKey = ""
+    found = homePreview.DetailsTrailerSource(details)
+    if isValid(found)
+        lookUpTrailer(found.videoId)
     else
         markPreviewUnavailable()
     end if
@@ -294,6 +314,7 @@ sub stopPreview()
     m.previewMode = "off"
     m.previewItem = invalid
     m.previewItemId = ""
+    m.previewOutsideKey = ""
     m.previewServer = invalid
     m.previewPlaySessionId = ""
     m.previewAudioLanguage = ""

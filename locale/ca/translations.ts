@@ -10701,5 +10701,253 @@
         <source>Current timing: {timing}</source>
         <translation>Temporització actual: {timing}</translation>
     </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Ordre en què es mostren les diapositives seleccionades de la barra multimèdia.</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>Prem Amunt mentre els controls estan amagats per activar i desactivar els subtítols. Fes servir els controls del reproductor per triar una pista.</translation>
+    </message>
+    <message>
+        <source>{0} Seasons</source>
+        <translation>{0} temporades</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <translation>^0 informes</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <translation>Afegeix un comentari</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <translation>Afegeix un comentari (també s&apos;envia al sistema de seguiment d&apos;incidències)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <translation>No s&apos;ha pogut enviar el comentari.</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>Sincronitza els subtítols amb el diàleg</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notificacions</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Nou contingut afegit</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Qualsevol contingut multimèdia nou afegit a la biblioteca</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <translation>Només les sèries que veig</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <translation>Les pel·lícules sempre envien notificacions. Les sèries que veus són les que has marcat com a preferides o que has començat.</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <translation>Quan un enregistrament que has programat acaba o falla</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Notificacions de sol·licituds noves</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Avisa&apos;m quan algú enviï una sol·licitud</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Actualitzacions de sol·licituds</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Aprovades, rebutjades i afegides a la teva biblioteca</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Actualitzacions d&apos;incidències</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Incidències noves, respostes i resolucions</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <translation>Historial de notificacions</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Envia una notificació de prova</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <translation>Encara no hi ha cap notificació</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>No s&apos;ha pogut enviar la notificació de prova</translation>
+    </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <translation>Alertes del teu servidor i el seu historial</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <translation>Envia una alerta de prova als teus telèfons</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>S&apos;està enviant</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <translation>No s&apos;ha pogut desar aquest canvi. Comprova la connexió i torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <translation>No s&apos;han pogut carregar les notificacions</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <translation>Esborra l&apos;historial</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">Nova</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <translation>Res sense llegir</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <translation>1 sense llegir</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <translation>{count} sense llegir</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <translation>Les notificacions push del servidor no estan activades.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <translation>No hi ha cap dispositiu registrat per a les notificacions push.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <translation>S&apos;ha enviat a 1 dispositiu.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <translation>S&apos;ha enviat a {count} dispositius.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <translation>1 dispositiu ja no està registrat i s&apos;ha eliminat.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <translation>{count} dispositius ja no estan registrats i s&apos;han eliminat.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <translation>No s&apos;ha pogut contactar amb 1 dispositiu.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <translation>No s&apos;ha pogut contactar amb {count} dispositius.</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <translation>Les meves sèries</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <translation>Les meves pel·lícules</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <translation>Hola, {0}!</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <translation>Lletreja-ho</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <translation>Tria una lletra</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <translation>No hi ha res que es digui «{0}»</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <translation>Prova una altra lletra o tria&apos;n un d&apos;aquests</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <translation>Encara no hi ha sèries aquí</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <translation>Encara no hi ha pel·lícules aquí</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <translation>No hi ha cap PIN del mode infantil en aquest dispositiu, així que el mode infantil es manté activat. Si elimines l&apos;aplicació i la tornes a afegir, es desactiva.</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <translation type="unfinished">Demana-ho a {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <translation>{0} o {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <translation>Els envia un missatge perquè desactivin el mode infantil</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <translation>S&apos;està esperant que {0} respongui</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <translation>{0} ha dit que sí</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <translation>{0} ha dit que ara no</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <translation>No ha respost ningú. Ho pots tornar a demanar més tard.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <translation>No s&apos;ha pogut enviar el missatge. Torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <translation>Paraules a la pantalla</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>Ja gairebé està!</translation>
+    </message>
 </context>
 </TS>

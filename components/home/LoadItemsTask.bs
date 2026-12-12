@@ -23,6 +23,7 @@ import "pkg:/source/utils/posterLabels.bs"
 import "pkg:/source/utils/recentRows.bs"
 import "pkg:/source/utils/seasonalRow.bs"
 import "pkg:/source/utils/seerrBrowseRows.bs"
+import "pkg:/source/utils/seerrHomeRows.bs"
 import "pkg:/source/utils/seerrSliders.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/userViews.bs"
@@ -2661,37 +2662,49 @@ function loadCustomDynamicList(listName as string, additionalData as dynamic) as
     end if
 
     if source = "seerr"
-        ' Map Seerr chart types to endpoints and parameters
+        ' Map Seerr chart types to endpoints and parameters. Every list row says how many pages Seerr
+        ' has, and a row that got no answer says none.
         endpoint = ""
         queryParams = {}
-        isRequests = false
+        ' Requests, the watchlist and Recently Added list the viewer's own titles, so they keep what
+        ' the library already has, and their bare records are filled in from each title's details
+        ownTitles = false
+        page = m.taskFields.page
+        if not isValid(page) or page < 1 then page = 1
+        pageText = page.ToStr()
+        ' The request and media lists page by skipping, 20 to a page
+        skipText = ((page - 1) * 20).ToStr()
+        m.top.totalPages = 0
 
         if chartType = "seerr_recent_requests" or chartType = "recentrequests" or chartType = "recentRequests"
             endpoint = "/api/v1/request"
-            queryParams = { take: "20", skip: "0", sort: "modified", filter: "all" }
-            isRequests = true
+            queryParams = { take: "20", skip: skipText, sort: "modified", filter: "all" }
+            requestedBy = seerrHomeRows.RequestedBy(GetCurrentUserSeerrPermissions(), CurrentSeerrUserId())
+            ' Quoted, since the device lowercases a key set with a dot and Seerr reads it case sensitively
+            if requestedBy > 0 then queryParams["requestedBy"] = requestedBy.ToStr()
+            ownTitles = true
         else if chartType = "seerr_recently_added" or chartType = "recentlyadded" or chartType = "recentlyAdded"
+            ' Seerr's own pages hide this from someone without the permission, and its API doesn't
+            if not seerrHomeRows.ShowsRecentlyAdded(GetCurrentUserSeerrPermissions()) then return results
             endpoint = "/api/v1/media"
-            queryParams = { filter: "allavailable", sort: "mediaAdded", take: "20" }
+            queryParams = { filter: "allavailable", sort: "mediaAdded", take: "20", skip: skipText }
+            ownTitles = true
         else if chartType = "seerr_trending" or chartType = "trending"
             endpoint = "/api/v1/discover/trending"
-            queryParams = { page: "1", language: "en" }
         else if chartType = "seerr_popular_movies" or chartType = "popularmovies" or chartType = "popularMovies"
             endpoint = "/api/v1/discover/movies"
-            queryParams = { page: "1", language: "en" }
         else if chartType = "seerr_upcoming_movies" or chartType = "upcomingmovies" or chartType = "upcomingMovies"
             endpoint = "/api/v1/discover/movies/upcoming"
-            queryParams = { language: "en" }
         else if chartType = "seerr_popular_series" or chartType = "popularseries" or chartType = "popularSeries"
             endpoint = "/api/v1/discover/tv"
-            queryParams = { page: "1", language: "en" }
         else if chartType = "seerr_upcoming_series" or chartType = "upcomingseries" or chartType = "upcomingSeries"
             endpoint = "/api/v1/discover/tv/upcoming"
-            queryParams = { language: "en" }
         else if chartType = "seerr_watchlist" or chartType = "watchlist" or chartType = "yourWatchlist"
             endpoint = "/api/v1/discover/watchlist"
-            queryParams = { page: "1" }
+            queryParams = { page: pageText }
+            ownTitles = true
         end if
+        if not ownTitles then queryParams = { page: pageText, language: "en" }
 
         ' The browse rows are tiles rather than media, so they build their own nodes. Only the
         ' shortcuts keep their own order.
@@ -2699,7 +2712,7 @@ function loadCustomDynamicList(listName as string, additionalData as dynamic) as
         if chartType = "seerr_networks" or chartType = "networks" then return sortedSeerrTiles(seerrTileRow("network"))
         if chartType = "seerr_movie_genres" or chartType = "genreMovies" then return sortedSeerrTiles(seerrGenreTileRow("movie"))
         if chartType = "seerr_series_genres" or chartType = "genreTv" then return sortedSeerrTiles(seerrGenreTileRow("tv"))
-        if chartType = "seerr_shortcuts" or chartType = "shortcuts" then return seerrShortcutRow()
+        if chartType = "seerr_shortcuts" or chartType = "shortcuts" then return seerrShortcutRow(chainLookupReturn(rowConfig, "withoutDiscover", false) = true)
 
         if endpoint <> ""
             if Left(endpoint, 7) = "/api/v1"
@@ -2714,8 +2727,9 @@ function loadCustomDynamicList(listName as string, additionalData as dynamic) as
 
             if response <> invalid and isChainValid(response, "results")
                 found = response.results
-                if endpoint = "/api/v1/media" then found = hydrateRecentlyAdded(found)
-                results = sortedRow("seerr", seerrMediaEntries(found, isRequests))
+                if ownTitles then found = hydrateSeerrRecords(found, endpoint = "/api/v1/request")
+                results = sortedRow("seerr", seerrMediaEntries(seerrHomeRows.Kept(found, ownTitles, seerrBlocksNsfw())))
+                m.top.totalPages = seerrPageCount(response)
             end if
         end if
     else
@@ -2759,79 +2773,91 @@ function loadCustomDynamicList(listName as string, additionalData as dynamic) as
     return results
 end function
 
-' Seerr's media results as cards, each with what it sorts by. A request carries its title under media.
-function seerrMediaEntries(resultsArray as object, isRequests as boolean) as object
+' Seerr's media results as cards, each with what it sorts by
+function seerrMediaEntries(resultsArray as object) as object
     entries = []
     for each item in resultsArray
         if not isValid(item) then continue for
 
-        resItem = item
-        if isRequests
-            if item.media <> invalid
-                resItem = item.media
-                resItem.mediaType = item.type
-            else
-                continue for
-            end if
-        end if
+        mediaType = item.LookupCI("mediaType")
+        if not isValidAndNotEmpty(mediaType) then mediaType = item.LookupCI("media_type")
+        if not isValidAndNotEmpty(mediaType) then mediaType = (item.type = "Series" or item.type = "tv") ? "tv" : "movie"
 
-        mediaType = resItem.LookupCI("mediaType")
-        if not isValidAndNotEmpty(mediaType) then mediaType = resItem.LookupCI("media_type")
-        if not isValidAndNotEmpty(mediaType) then mediaType = (resItem.type = "Series" or resItem.type = "tv") ? "tv" : "movie"
-
-        tmdbId = resItem.LookupCI("tmdbId")
-        if not isValid(tmdbId) then tmdbId = resItem.LookupCI("id")
+        tmdbId = item.LookupCI("tmdbId")
+        if not isValid(tmdbId) then tmdbId = item.LookupCI("id")
         if not isValid(tmdbId) then continue for
 
-        title = resItem.LookupCI("title")
-        if not isValidAndNotEmpty(title) then title = resItem.LookupCI("name")
+        title = item.LookupCI("title")
+        if not isValidAndNotEmpty(title) then title = item.LookupCI("name")
         title = toNormalizedString(title)
         if title = "" then title = "Unknown"
 
-        posterPath = resItem.LookupCI("posterPath")
-        if not isValidAndNotEmpty(posterPath) then posterPath = resItem.LookupCI("poster_path")
+        posterPath = item.LookupCI("posterPath")
+        if not isValidAndNotEmpty(posterPath) then posterPath = item.LookupCI("poster_path")
 
-        backdropPath = resItem.LookupCI("backdropPath")
-        if not isValidAndNotEmpty(backdropPath) then backdropPath = resItem.LookupCI("backdrop_path")
+        backdropPath = item.LookupCI("backdropPath")
+        if not isValidAndNotEmpty(backdropPath) then backdropPath = item.LookupCI("backdrop_path")
 
-        resItem.mediaType = mediaType
+        item.mediaType = mediaType
 
-        ' A request's media is the media info itself, so its status sits at the top
-        mediaStatus = chainLookupReturn(resItem, "mediaInfo.status", 0)
-        if isRequests then mediaStatus = resItem.status ?? 0
-        card = seerrCardNode(toNormalizedString(tmdbId), title, mediaType, posterPath, backdropPath, resItem)
+        mediaStatus = chainLookupReturn(item, "mediaInfo.status", 0)
+        card = seerrCardNode(toNormalizedString(tmdbId), title, mediaType, posterPath, backdropPath, item)
         json = card.json
         json.SeerrStatus = mediaStatus
         card.json = json
-        entries.push(externalList.SortEntry(resItem, card))
+        entries.push(externalList.SortEntry(item, card))
     end for
     return entries
 end function
 
-' Seerr's recently added list is its own media records, which carry the TMDB id but no title or
-' artwork, so each becomes a card filled in from the title's details
-function hydrateRecentlyAdded(records as object) as object
+' Seerr's requests, watchlist and recently added lists hold bare records, which carry the TMDB id
+' but little else, so each becomes a card filled in from the title's details. A request keeps the
+' title under media, and a title asked for twice keeps a card for each request.
+function hydrateSeerrRecords(records as object, isRequests as boolean) as object
+    entries = []
     paths = []
     for each record in records
-        if type(record) = "roAssociativeArray" and isValid(record.tmdbId) and (isStringEqual(record.mediaType, "movie") or isStringEqual(record.mediaType, "tv"))
-            paths.push(`${record.mediaType}/${toNormalizedString(record.tmdbId)}`)
+        if type(record) <> "roAssociativeArray" then continue for
+        info = record
+        mediaType = record.mediaType
+        if isRequests
+            info = record.media
+            mediaType = record.type
         end if
+        if type(info) <> "roAssociativeArray" or not isValid(info.tmdbId) then continue for
+        if not isStringEqual(mediaType, "movie") and not isStringEqual(mediaType, "tv") then continue for
+        item = { id: info.tmdbId, mediaType: LCase(mediaType), mediaInfo: info }
+        ' Paging tells two requests for the same title apart by this
+        if isRequests then item.requestId = record.id
+        if isValidAndNotEmpty(record.title) then item.title = record.title
+        path = `${item.mediaType}/${toNormalizedString(info.tmdbId)}`
+        entries.push({ path: path, item: item })
+        paths.push(path)
     end for
     details = seerrDetailsByPath(paths)
 
     items = []
-    for each record in records
-        if type(record) <> "roAssociativeArray" then continue for
-        item = { id: record.tmdbId ?? record.id, mediaType: record.mediaType, mediaInfo: record }
-        found = details[`${toNormalizedString(record.mediaType)}/${toNormalizedString(record.tmdbId)}`]
+    for each entry in entries
+        item = entry.item
+        found = details[entry.path]
         if isValid(found)
-            for each key in ["title", "name", "posterPath", "backdropPath", "overview", "releaseDate", "firstAirDate", "voteAverage", "popularity"]
+            for each key in ["title", "name", "posterPath", "backdropPath", "overview", "releaseDate", "firstAirDate", "voteAverage", "popularity", "adult"]
                 if isValid(found.LookupCI(key)) then item[key] = found.LookupCI(key)
             end for
+            ' A watchlist record knows nothing of the library, which the details do
+            if not isValid(item.mediaInfo.status) and type(found.LookupCI("mediaInfo")) = "roAssociativeArray" then item.mediaInfo = found.LookupCI("mediaInfo")
         end if
         items.push(item)
     end for
     return items
+end function
+
+' How many pages Seerr has for a list. The request and media lists say so in pageInfo.pages, and
+' the discover lists and the watchlist in totalPages. A list that says neither counts as one page.
+function seerrPageCount(response as object) as integer
+    pages = chainLookupReturn(response, "pageInfo.pages", invalid)
+    if SeerrIsNumber(pages) and pages >= 1 then return Int(pages)
+    return seerrSliders.TotalPages(response)
 end function
 
 ' Each title's Seerr details by its "movie/<id>" or "tv/<id>" path, a batch at a time, one request
@@ -2874,10 +2900,11 @@ function seerrDetailsByPath(paths as object) as object
     return found
 end function
 
-' A Seerr slider's first page, under the title Seerr gives it now. A slider Seerr no longer has,
-' or has switched off, gives no row.
+' A Seerr slider's page, its first unless the row asked for more, under the title Seerr gives it
+' now. A slider Seerr no longer has, or has switched off, gives no row.
 function loadSeerrSliderRow(rowId as string) as object
     m.top.rowTitle = ""
+    m.top.totalPages = 0
     fromId = seerrSliders.FromRowId(rowId)
     if not isValid(fromId) or not homeRowLayout.IsOwnServer(rowId) or not GetSeerrConfig().enabled then return []
 
@@ -2886,11 +2913,14 @@ function loadSeerrSliderRow(rowId as string) as object
     if not isValid(slider) or not seerrSliders.IsSupported(slider) then return []
 
     request = seerrSliders.Request(slider)
-    params = { "page": "1" }
+    page = m.taskFields.page
+    if not isValid(page) or page < 1 then page = 1
+    params = { "page": page.ToStr() }
     params.Append(request.params)
     body = unwrapSeerrProxyResponse(getJson(APIRequest("/Moonfin/Seerr/Api/" + request.path, params)))
     m.top.rowTitle = slider.title
-    return sortedRow("seerr", seerrMediaEntries(seerrSliders.Results(body), false))
+    if type(body) = "roAssociativeArray" then m.top.totalPages = seerrSliders.TotalPages(body)
+    return sortedRow("seerr", seerrMediaEntries(seerrHomeRows.Kept(seerrSliders.Results(body), false, seerrBlocksNsfw())))
 end function
 
 ' The order the IMDb, TMDB or Seerr rows' sort settings ask for
@@ -3602,10 +3632,7 @@ function seerrGenreTileRow(mediaType as string) as object
         genreName = toNormalizedString(genre.LookupCI("name"))
         if not isValid(genreId) or genreName = "" then continue for
 
-        art = ""
-        backdrops = genre.LookupCI("backdrops")
-        if isValidAndNotEmpty(backdrops) then art = "https://image.tmdb.org/t/p/w780" + toNormalizedString(backdrops[0])
-
+        art = seerrBrowseRows.GenreBackdropUrl(genreId, genre.LookupCI("backdrops"))
         results.push(seerrBrowseTile("genre", genreId, genreName, mediaType, art))
     end for
 
@@ -3614,18 +3641,15 @@ end function
 
 ' The places Seerr can be browsed from, with a still borrowed off trending so the tiles
 ' carry artwork. A failed read still leaves the row usable, just plainer.
-function seerrShortcutRow() as object
-    shortcuts = [
-        { key: "discover", name: tr("Discover") },
-        { key: "movies", name: tr("Movies") },
-        { key: "series", name: tr("TV Shows") },
-        { key: "requests", name: tr("Requests") }
-    ]
+function seerrShortcutRow(withoutDiscover as boolean) as object
+    names = { discover: tr("Discover"), movies: tr("Movies"), series: tr("TV Shows"), requests: tr("Requests"), issues: tr("Issues") }
+    keys = seerrHomeRows.Shortcuts(withoutDiscover)
 
     art = []
     response = unwrapSeerrProxyResponse(getJson(APIRequest("/Moonfin/Seerr/Api/discover/trending", { page: "1", language: "en" })))
     if isValid(response) and isChainValid(response, "results")
-        for each item in response.results
+        ' Stills come only from titles the Trending row would show, so a blocked title never fronts a tile
+        for each item in seerrHomeRows.Kept(response.results, false, seerrBlocksNsfw())
             path = toNormalizedString(item.LookupCI("backdropPath"))
             if path = "" then path = toNormalizedString(item.LookupCI("backdrop_path"))
             if path <> "" then art.push("https://image.tmdb.org/t/p/w780" + path)
@@ -3633,20 +3657,20 @@ function seerrShortcutRow() as object
     end if
 
     results = []
-    for i = 0 to shortcuts.count() - 1
-        entry = shortcuts[i]
+    for i = 0 to keys.count() - 1
+        key = keys[i]
         still = i < art.count() ? art[i] : ""
 
         tile = newHomeCard()
         tile.json = {
-            Id: `seerr-shortcut-${entry.key}`,
-            name: entry.name,
+            Id: `seerr-shortcut-${key}`,
+            name: names[key],
             Type: "SeerrShortcut",
-            SeerrShortcut: entry.key
+            SeerrShortcut: key
         }
 
-        tile.id = `seerr-shortcut-${entry.key}`
-        tile.name = entry.name
+        tile.id = `seerr-shortcut-${key}`
+        tile.name = names[key]
         tile.type = "SeerrShortcut"
         if still <> "" then tile.posterURL = still
 

@@ -7141,5 +7141,196 @@
         <source>Issues</source>
         <translation>Sorunlar</translation>
     </message>
+    <message>
+        <source>New Episode</source>
+        <translation>Yeni Bölüm</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <translation>Yoksayıldı</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <translation>Bu sorun güncellenemedi. Tekrar deneyin.</translation>
+        <source>Sync to audio</source>
+        <extracomment>Title of the panel and picker row that lines the subtitles up with the audio</extracomment>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>Sunucu bekleniyor</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>Sunucu sesi dinler ve altyazıları buna uyacak şekilde kaydırır. Uzun videolarda bu işlem birkaç dakika sürebilir.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Eşitle</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Zamanlamayı sıfırla</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Ses dinleniyor</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Altyazılar eşleştiriliyor</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>Eşitlendi ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>Altyazılar zaten sesle eşleşiyor.</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>Bu altyazılar sesle eşleşmiyor. Muhtemelen başka bir sürüme aittir.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Orijinal zamanlama geri yüklendi.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>Sunucu bu videonun sesini okuyamıyor.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>Sunucu şu anda altyazı eşitleyemiyor. Daha sonra tekrar deneyin.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>Altyazılar eşitlenirken değişti. Tekrar deneyin.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>Altyazılar eşitlenemedi.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>Sunucu hâlâ eşitliyor. Yeni zamanlama, altyazılar bir sonraki yüklendiğinde görünür.</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>Bu hesapla altyazı eşitlenemez.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>Sunucunun altyazı eşitleme hizmetine ulaşılamadı.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Orijinal zamanlama</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Bildirimler</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Yeni Medya Eklendi</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Sunucu kütüphanesine eklenen yeni içerikler</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <translation>Yalnızca izlediğim diziler</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <translation>Filmler için her zaman bildirim gelir. İzlediğiniz diziler, favorilere eklediğiniz veya izlemeye başladığınız dizilerdir.</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <translation>Planladığınız bir kayıt tamamlandığında veya başarısız olduğunda</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Yeni Keşfet Bildirimleri</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Birisi talep gönderdiğinde bana bildirim gönder</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>İstek Güncellemeleri</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Onaylandı, reddedildi ve kütüphanenize eklendi</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Sorun Güncellemeleri</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Yeni sorunlar, yanıtlar ve çözümler</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <translation>Bildirim Geçmişi</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Test Bildirimi Gönder</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <translation>Henüz bildirim yok</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>Test bildirimi gönderilemedi</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <translation>Dizilerim</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <translation>Filmlerim</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <translation>Harf harf yaz</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <translation>Bir harf seç</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <translation>Başka bir harf dene ya da bunlardan birini seç</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <translation>Burada henüz dizi yok</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <translation>Burada henüz film yok</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <translation>Onlara Çocuk Modunu kapatmaları için mesaj gönderir</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <translation>Kimse cevap vermedi. Daha sonra tekrar sorabilirsin.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <translation>Mesaj gitmedi. Tekrar dene.</translation>
+    </message>
 </context>
 </TS>

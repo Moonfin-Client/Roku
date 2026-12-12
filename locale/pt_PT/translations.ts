@@ -5438,5 +5438,41 @@
         <source>Issues</source>
         <translation>Problemas</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notificações</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Novo conteúdo adicionado</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Qualquer novo conteúdo adicionado à biblioteca do servidor</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Notificações de novos pedidos</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Avisar-me quando alguém enviar um pedido</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Atualizações de pedidos</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Aprovados, recusados e adicionados à tua biblioteca</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Atualizações de problemas</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Novos problemas, respostas e resoluções</translation>
+    </message>
 </context>
 </TS>

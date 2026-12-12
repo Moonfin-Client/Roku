@@ -1,6 +1,8 @@
 import "pkg:/source/utils/detailSectionLayout.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/nouveauLayout.bs"
 import "pkg:/source/utils/seerrDetailItem.bs"
+import "pkg:/source/utils/seerrMissingCollection.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 
 ' The Seerr side of a detail screen, shared by the classic and modern ones so both behave the
@@ -63,12 +65,62 @@ function seerrPeople() as object
     return people
 end function
 
-' The extras loader never runs for a Seerr title, so Classic and Modern hand its row Seerr's
-' credits instead. This goes before the Seerr block loads, so Modern's tabs already hold the people
-' when that block adds its own.
+' The extras loader never runs for a Seerr title, so Classic and Modern hand its rows Seerr's
+' seasons and credits instead, or a collection's films. This goes before the Seerr block loads, so
+' Modern's tabs already hold them when that block adds its own.
 sub showSeerrPeople()
-    if m.top.seerrOnly and isValid(m.extrasGrid) then m.extrasGrid.callFunc("showPeople", seerrPeople())
+    if not m.top.seerrOnly or not isValid(m.extrasGrid) then return
+    parts = chainLookupReturn(m.top.itemContent, "json._seerrParts", invalid)
+    if isValid(parts)
+        m.extrasGrid.callFunc("showCollection", seerrMissingCollection.PartCards(parts))
+    else
+        m.extrasGrid.callFunc("showParts", { seasons: seerrSeasonNodes(), people: seerrPeople() })
+    end if
 end sub
+
+' The seasons Seerr lists for a show the library doesn't have, with where each one's request
+' stands. Specials are left out.
+function seerrSeasonList() as object
+    list = []
+    seasons = chainLookupReturn(m.seerrDetails, "seasons", invalid)
+    if type(seasons) <> "roArray" then return list
+    markers = GetSeerrSeasonMarkers(m.seerrDetails)
+    posterBase = GetTmdbImageBaseUrls().posterW342
+    for each season in seasons
+        number = season.seasonNumber ?? 0
+        if number > 0
+            name = season.name ?? ""
+            if name = "" then name = nouveauLayout.SeasonLabel(number)
+            poster = ""
+            if isValidAndNotEmpty(season.posterPath) then poster = posterBase + season.posterPath
+            list.push({ number: number, name: name, poster: poster, episodeCount: season.episodeCount ?? 0, airDate: season.airDate ?? "", status: markers[number.toStr()] ?? 0 })
+        end if
+    end for
+    return list
+end function
+
+' The same seasons as cards the rows and grids draw like the library's own
+function seerrSeasonNodes() as object
+    nodes = []
+    for each season in seerrSeasonList()
+        node = CreateObject("roSGNode", "HomeData")
+        node.json = { Id: "seerr-season-" + season.number.toStr(), Type: "Season", Name: season.name, IndexNumber: season.number, SeerrSeason: true, SeerrStatus: season.status }
+        node.type = "Season"
+        node.imageWidth = 200
+        node.labelText = season.name
+        if season.episodeCount > 0 then node.subTitle = `${season.episodeCount} ${tr("episodes")}`
+        node.posterURL = season.poster
+        nodes.push(node)
+    end for
+    return nodes
+end function
+
+' A Seerr season card asks Seerr for that season rather than opening anything
+function requestsSeerrSeason(item as dynamic) as boolean
+    if chainLookupReturn(item, "json.SeerrSeason", false) <> true then return false
+    startSeerrRequest("seerrRequest", item.json.IndexNumber)
+    return true
+end function
 
 sub startSeerrRequest(action as string, season = 0 as integer)
     if not isValid(m.seerrRequests)
@@ -199,11 +251,28 @@ sub loadSeerrBlock(itemData as object)
     target = GetSeerrTargetFor(itemData)
     loadLibrarySeerrDetails(target)
 
-    if not isValid(m.seerrBlock) then return
+    for each block in seerrBlocks()
+        block.mediaType = target.mediaType
+        block.tmdbId = target.tmdbId
+        block.callFunc("loadTarget")
+    end for
+    handSeerrDetails()
+end sub
 
-    m.seerrBlock.mediaType = target.mediaType
-    m.seerrBlock.tmdbId = target.tmdbId
-    m.seerrBlock.callFunc("loadTarget")
+' The Seerr blocks on the screen. The layout page overrides this to add one for each part its tree places.
+function seerrBlocks() as object
+    blocks = []
+    if isValid(m.seerrBlock) then blocks.push(m.seerrBlock)
+    return blocks
+end function
+
+' The blocks draw from the payload the screen fetched for its buttons, once it's for their title
+sub handSeerrDetails()
+    if not isValid(m.seerrDetails) then return
+    id = toString(m.seerrDetails.id).Trim()
+    for each block in seerrBlocks()
+        if id <> "" and block.tmdbId = id then block.details = m.seerrDetails
+    end for
 end sub
 
 ' On Silo, Report Issue goes to Silo and shows when Silo takes reports from the viewer, whether or
@@ -267,6 +336,7 @@ sub onLibrarySeerrDetails(event as object)
     m.top.seerrButtonsStale = true
     if not isValid(m.seerrSeries) then updateSeerrSeasonMarkers()
     loadSeerrArrQueue()
+    handSeerrDetails()
 end sub
 
 ' Quick play can put another title on the same screen. Its queue is dropped, and any read still on

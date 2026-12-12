@@ -7372,5 +7372,21 @@
         <source>Current timing: {timing}</source>
         <translation>Sincronización actual: {timing}</translation>
     </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notificaciones</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Avisarme cuando alguien envíe una solicitud</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Aprobadas, rechazadas y añadidas a tu biblioteca</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Nuevos problemas, respuestas y resoluciones</translation>
+    </message>
 </context>
 </TS>

@@ -1,5 +1,6 @@
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/accentFolding.bs"
 
 ' Kids Mode strips the app back to what a child needs and locks the way out behind a PIN.
 '
@@ -26,6 +27,16 @@ const KIDS_BUTTONS = ["shuffle", "favorite"]
 const KIDS_ENABLED_KEY = "global.kids.enabled"
 const KIDS_PIN_KEY = "global.kids.pinHash"
 
+' The night sky the kids screens draw in, the same whatever theme the grown-ups picked
+const KIDS_BACKGROUND = "#161936"
+const KIDS_PANEL = "#23285A"
+const KIDS_KEY = "#2E3470"
+const KIDS_MUTED = "#B8BCE6"
+const KIDS_ACCENT = "#FFC933"
+const KIDS_PLAY = "#2459C2"
+const KIDS_PINK = "#FF9CC6"
+const KIDS_RINGS = ["#7DB9FF", "#FF8A65", "#FFC933", "#FF9CC6", "#B79CFF", "#5FD3A8"]
+
 ' The guide, the recordings, everything Seerr and the calendar, named by the screens that draw them
 const BLOCKED_SCENES = ["LiveTvGuide", "LiveTvRecordings", "SeerrDiscoveryScreen", "SeerrRequestsScreen", "SeerrGenreBrowseScreen", "SeerrHubScreen", "SeerrIssueThread", "SeerrSettingsScreen", "CalendarScreen", "CalendarMonthScreen"]
 
@@ -39,10 +50,8 @@ namespace kidsMode
         return get_setting(KIDS_PIN_KEY, "")
     end function
 
-    ' Whether the way out needs a PIN at all. Nothing should be able to leave the mode on without
-    ' one, but if anything ever did there would be no code to check and no way to recover on a
-    ' television, so the door opens rather than locking for good.
-    function NeedsPin() as boolean
+    ' The PIN is the whole way out, so with none saved the mode stays on rather than opening up
+    function HasPin() as boolean
         return kidsMode.PinHash() <> ""
     end function
 
@@ -141,6 +150,152 @@ namespace kidsMode
     ' go on, so the setting that swaps every one of them for the show's own artwork is set aside.
     function SeriesThumbnails(chosen as boolean) as boolean
         return Enabled() ? false : chosen
+    end function
+
+    ' The ids a grown-up picked for My Shows or My Movies, synced from the server as a JSON list.
+    ' None means everything the account can see.
+    function PickedIds(stored as dynamic) as object
+        ids = []
+        if not isValidAndNotEmpty(stored) then return ids
+        picked = ParseJson(stored)
+        if type(picked) <> "roArray" then return ids
+        for each id in picked
+            if isValidAndNotEmpty(id) then ids.push(toString(id))
+        end for
+        return ids
+    end function
+
+    ' The titles of the grown-ups a child can ask to leave the mode, like Mom and Dad
+    function GrownUpTitles(stored as dynamic) as object
+        titles = []
+        if not isValidAndNotEmpty(stored) then return titles
+        grownUps = ParseJson(stored)
+        if type(grownUps) <> "roArray" then return titles
+        for each grownUp in grownUps
+            title = ""
+            if type(grownUp) = "roAssociativeArray" then title = toString(grownUp.title).Trim()
+            if title <> "" then titles.push(title)
+        end for
+        return titles
+    end function
+
+    ' "Mom", "Mom or Dad", "Mom, Dad or Tio"
+    function GrownUpNames(titles as object) as string
+        if titles.Count() = 0 then return ""
+        if titles.Count() = 1 then return titles[0]
+        firstOnes = []
+        for i = 0 to titles.Count() - 2
+            firstOnes.push(titles[i])
+        end for
+        return Substitute(tr("{0} or {1}"), firstOnes.Join(", "), titles.Peek())
+    end function
+
+    ' Blue's reads as blues and Spider-Man as spider man, so a child never has to find an
+    ' apostrophe or a dash
+    function SpellKey(text as dynamic) as string
+        folded = accentFolding.ForSearch(toString(text))
+        folded = CreateObject("roRegex", "['’]", "").ReplaceAll(folded, "")
+        folded = CreateObject("roRegex", "[^a-z0-9]+", "").ReplaceAll(folded, " ")
+        return folded.Trim()
+    end function
+
+    ' The items the letters from the letter pad could mean, in their original order. Any word in a
+    ' name can match, so B finds Clifford the Big Red Dog, and spaces don't count, so SPIDERMAN
+    ' finds Spider-Man.
+    function SpellMatches(items as object, letters as string) as object
+        query = kidsMode.SpellKey(letters)
+        if query = "" then return items
+        joined = query.Replace(" ", "")
+        matches = []
+        for each item in items
+            itemName = kidsMode.SpellKey(item.name)
+            if Instr(1, itemName, " " + query) > 0 or Left(itemName.Replace(" ", ""), Len(joined)) = joined then matches.push(item)
+        end for
+        return matches
+    end function
+
+    function PlayCount(item as object) as integer
+        userData = item.UserData
+        if type(userData) <> "roAssociativeArray" then return 0
+        plays = userData.PlayCount
+        if type(plays) = "Integer" or type(plays) = "roInt" or type(plays) = "roInteger" or type(plays) = "LongInteger" then return plays
+        return 0
+    end function
+
+    ' The shows ordered by how often their recently played episodes were played, since a series
+    ' has no play count of its own
+    function MostWatchedFirst(shows as object, playedEpisodes as object) as object
+        plays = {}
+        for each episode in playedEpisodes
+            seriesId = toString(episode.SeriesId)
+            if seriesId <> ""
+                count = kidsMode.PlayCount(episode)
+                if count < 1 then count = 1
+                plays[seriesId] = (plays[seriesId] ?? 0) + count
+            end if
+        end for
+        return kidsMode.byPlays(shows, plays)
+    end function
+
+    function MostPlayedFirst(movies as object) as object
+        plays = {}
+        for each movie in movies
+            plays[toString(movie.Id)] = kidsMode.PlayCount(movie)
+        end for
+        return kidsMode.byPlays(movies, plays)
+    end function
+
+    ' Highest plays first, and items that tie keep their order
+    function byPlays(items as object, plays as object) as object
+        ranked = []
+        for i = 0 to items.Count() - 1
+            entry = { item: items[i] }
+            entry.rank = i - (plays[toString(items[i].Id)] ?? 0) * 100000
+            ranked.push(entry)
+        end for
+        ranked.SortBy("rank")
+        sorted = []
+        for each entry in ranked
+            sorted.push(entry.item)
+        end for
+        return sorted
+    end function
+
+    ' What the Keep watching card plays: of everything part way through and each show's next
+    ' episode, the one played last. A next episode carries the date its show was last played.
+    function KeepWatching(resume as object, nextUp as object) as dynamic
+        best = invalid
+        bestPlayed = ""
+        seen = {}
+        for each list in [resume, nextUp]
+            for each item in list
+                itemId = toString(item.Id)
+                if not seen.DoesExist(itemId)
+                    seen[itemId] = true
+                    played = toString(chainLookupReturn(item, "UserData.LastPlayedDate", ""))
+                    if not isValid(best) or played > bestPlayed
+                        best = item
+                        bestPlayed = played
+                    end if
+                end if
+            end for
+        end for
+        return best
+    end function
+
+    ' Where a kids screen goes, under the top bar or beside the sidebar, and k for how big one unit
+    ' of Core's 1280 wide kids layouts is here, fitting boardHeight units below the bar
+    function Frame(scene as dynamic, boardHeight as float) as object
+        x0 = 0
+        y0 = 120
+        nav = getActiveNav(scene)
+        if isValid(nav) and nav.isSubType("Sidebar")
+            x0 = 78
+            y0 = 45
+        end if
+        k = (1920 - x0) / 1280
+        if (1080 - y0) / boardHeight < k then k = (1080 - y0) / boardHeight
+        return { x: x0, y: y0, width: 1920 - x0, k: k }
     end function
 
     ' Screens the mode refuses to open. Hiding a way in is presentation, and a home row, a search
