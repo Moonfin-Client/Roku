@@ -65,6 +65,7 @@ const selections = {
     'source/utils/seerrMissingCollection.bs': null,
     'source/utils/settingsIcons.bs': null,
     'source/utils/episodeBrowser.bs': null,
+    'source/utils/episodeQueue.bs': null,
     'source/utils/rewatch.bs': null,
     'source/utils/animeMarkers.bs': null,
     'source/utils/settingsMetrics.bs': null,
@@ -229,6 +230,7 @@ source += '\n' + await readFile('test/library-group-by.bs', 'utf8');
 source += '\n' + await readFile('test/library-sorts.bs', 'utf8');
 source += '\n' + await readFile('test/item-menu.bs', 'utf8');
 source += '\n' + await readFile('test/episode-browser.bs', 'utf8');
+source += '\n' + await readFile('test/episode-queue.bs', 'utf8');
 source += '\n' + await readFile('test/anime-markers.bs', 'utf8');
 // The rest of the poster labels reach for the server and the session
 const posterLabelsFile = await readFile('source/utils/posterLabels.bs', 'utf8');
@@ -701,6 +703,10 @@ assert.match(seriesRemote, /applyResumeStartingPoint\(data\.Items\[0\]\)/, 'Remo
 const videoLoader = await readFile('components/ItemGrid/LoadVideoContentTask.bs', 'utf8');
 const episodeWindow = videoLoader.match(/sub addNextEpisodesToQueue\([^]*?end sub/)[0];
 assert.match(episodeWindow, /if i = targetIndex and isValid\(playingItem\)\s+windowQueue\.push\(playingItem\)/, 'The rebuilt episode queue keeps the playing item and its start position');
+assert.match(episodeWindow, /extend = episodeQueue\.LaysAgain\(queueCount, m\.global\.queueManager\.callFunc\("getPosition"\), maxQueueCount, m\.global\.queueManager\.callFunc\("isSeasonWindow"\), m\.top\.isIntro, autoplayLeft\)\s+if queueCount > maxQueueCount and not extend then return\s+(?:'[^\n]*\s+)*if not extend then autoplayLeft = queueLimit\s+queueLimit = episodeQueue\.NextBatch\(autoplayLeft\)[^]*?episodeQueue\.Span\(targetIndex, episodes\.Count\(\), queueLimit\)[^]*?if extend\s+playingItem = m\.global\.queueManager\.callFunc\("getCurrentItem"\)[^]*?if extend then m\.global\.queueManager\.callFunc\("bypassNextPreferredAudioTrackIndexReset"\)\s+m\.global\.queueManager\.callFunc\("set", windowQueue\)\s+m\.global\.queueManager\.callFunc\("markSeasonWindow"\)\s+m\.global\.queueManager\.callFunc\("setAutoplayLeft", autoplayLeft - \(endIndex - targetIndex\)\)/, 'The episode window is laid again around its last episode, keeping the play\'s picks, so a show plays on to the Autoplay Episode Limit');
+assert.match(episodeWindow, /data = getShowEpisodesForPlayback\(showID, urlParams, serverData\)\s+(?:'[^\n]*\s+)*if extend and not isChainValid\(data, "Items"\) and not m\.top\.abandoned\s+sleep\(\d+\)\s+data = getShowEpisodesForPlayback\(showID, urlParams, serverData\)/, 'A failed read of the show at the window\'s last episode is tried once more');
+assert.match(episodeWindow, /extraParts = \[\]\s+for i = queueCount - additionalPartsCount to queueCount - 1\s+extraParts\.push\(m\.global\.queueManager\.callFunc\("getItemByIndex", i\)\)\s+end for[^]*?if i = targetIndex then windowQueue\.Append\(extraParts\)\s+end for/, 'The playing episode\'s extra parts stay right behind it in the window');
+assert.match(episodeWindow, /showAtFinish = m\.global\.queueManager\.callFunc\("getEpisodeToShowAtFinish"\)[^]*?m\.global\.queueManager\.callFunc\("set", windowQueue\)[^]*?if extend\s[^]*?if isValidAndNotEmpty\(showAtFinish\) then m\.global\.queueManager\.callFunc\("setEpisodeToShowAtFinish", showAtFinish\)\s+end if/, 'Laid again, the queue keeps the episode Show Next Up After Finish picked');
 
 const introPlayback = videoLoader.match(/function getIntroVideosForPlayback\([^]*?end function/)[0];
 assert.match(introPlayback, /serverItemMetadataPath\([^]*?APIRequestForServer\(/, 'Remote prerolls are requested from the item server');
