@@ -12,6 +12,7 @@ import "pkg:/source/utils/blockedContent.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/embyFeatures.bs"
+import "pkg:/source/utils/episodeQueue.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/trackLabels.bs"
 import "pkg:/source/utils/trackMemory.bs"
@@ -1146,7 +1147,11 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
         maxQueueCount = 2
     end if
 
-    if m.global.queueManager.callFunc("getCount") > maxQueueCount then return
+    ' A queue already lined up is left alone, unless the episode loading is the last of the window
+    ' the player built: then the window is laid again around it, so the show plays on
+    queueCount = m.global.queueManager.callFunc("getCount")
+    extend = episodeQueue.LaysAgain(queueCount, m.global.queueManager.callFunc("getPosition"), maxQueueCount, m.global.queueManager.callFunc("isSeasonWindow"), m.top.isIntro)
+    if queueCount > maxQueueCount and not extend then return
 
     videoID = m.top.itemId
 
@@ -1196,11 +1201,9 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
     if targetIndex < 0 then return
 
     ' Calculate queue window (up to 5 previous episodes and up to queueLimit next episodes)
-    startIndex = targetIndex - 5
-    if startIndex < 0 then startIndex = 0
-
-    endIndex = targetIndex + queueLimit
-    if endIndex >= episodes.Count() then endIndex = episodes.Count() - 1
+    bounds = episodeQueue.Span(targetIndex, episodes.Count(), queueLimit)
+    startIndex = bounds[0]
+    endIndex = bounds[1]
 
     windowQueue = []
     if m.top.isIntro
@@ -1209,7 +1212,11 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
     end if
 
     ' The playing item keeps its place, since the fresh copy from the server has no start position
-    playingItem = m.global.queueManager.callFunc("getItemByIndex", m.top.isIntro ? 1 : 0)
+    if extend
+        playingItem = m.global.queueManager.callFunc("getCurrentItem")
+    else
+        playingItem = m.global.queueManager.callFunc("getItemByIndex", m.top.isIntro ? 1 : 0)
+    end if
     for i = startIndex to endIndex
         if i = targetIndex and isValid(playingItem)
             windowQueue.push(playingItem)
@@ -1218,7 +1225,17 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
         end if
     end for
 
+    ' Laid again mid play, the queue keeps what this play carries: its audio and subtitle picks, its
+    ' subtitle offset, and no preroll between episodes
+    preroll = m.global.queueManager.callFunc("isPrerollActive")
+    offset = m.global.queueManager.callFunc("getSubtitleOffset")
+    if extend then m.global.queueManager.callFunc("bypassNextPreferredAudioTrackIndexReset")
     m.global.queueManager.callFunc("set", windowQueue)
+    m.global.queueManager.callFunc("markSeasonWindow")
+    if extend
+        m.global.queueManager.callFunc("setPrerollStatus", preroll)
+        m.global.queueManager.callFunc("setSubtitleOffset", offset)
+    end if
 
     newPosition = targetIndex - startIndex
     if m.top.isIntro then newPosition = newPosition + 1

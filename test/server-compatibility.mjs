@@ -65,6 +65,7 @@ const selections = {
     'source/utils/seerrMissingCollection.bs': null,
     'source/utils/settingsIcons.bs': null,
     'source/utils/episodeBrowser.bs': null,
+    'source/utils/episodeQueue.bs': null,
     'source/utils/rewatch.bs': null,
     'source/utils/animeMarkers.bs': null,
     'source/utils/settingsMetrics.bs': null,
@@ -229,6 +230,7 @@ source += '\n' + await readFile('test/library-group-by.bs', 'utf8');
 source += '\n' + await readFile('test/library-sorts.bs', 'utf8');
 source += '\n' + await readFile('test/item-menu.bs', 'utf8');
 source += '\n' + await readFile('test/episode-browser.bs', 'utf8');
+source += '\n' + await readFile('test/episode-queue.bs', 'utf8');
 source += '\n' + await readFile('test/anime-markers.bs', 'utf8');
 // The rest of the poster labels reach for the server and the session
 const posterLabelsFile = await readFile('source/utils/posterLabels.bs', 'utf8');
@@ -701,6 +703,7 @@ assert.match(seriesRemote, /applyResumeStartingPoint\(data\.Items\[0\]\)/, 'Remo
 const videoLoader = await readFile('components/ItemGrid/LoadVideoContentTask.bs', 'utf8');
 const episodeWindow = videoLoader.match(/sub addNextEpisodesToQueue\([^]*?end sub/)[0];
 assert.match(episodeWindow, /if i = targetIndex and isValid\(playingItem\)\s+windowQueue\.push\(playingItem\)/, 'The rebuilt episode queue keeps the playing item and its start position');
+assert.match(episodeWindow, /extend = episodeQueue\.LaysAgain\([^]*?if queueCount > maxQueueCount and not extend then return[^]*?episodeQueue\.Span\(targetIndex, episodes\.Count\(\), queueLimit\)[^]*?if extend\s+playingItem = m\.global\.queueManager\.callFunc\("getCurrentItem"\)[^]*?if extend then m\.global\.queueManager\.callFunc\("bypassNextPreferredAudioTrackIndexReset"\)\s+m\.global\.queueManager\.callFunc\("set", windowQueue\)\s+m\.global\.queueManager\.callFunc\("markSeasonWindow"\)/, 'The episode window is laid again around its last episode, keeping the play\'s picks, so a show plays on past 15');
 
 const introPlayback = videoLoader.match(/function getIntroVideosForPlayback\([^]*?end function/)[0];
 assert.match(introPlayback, /serverItemMetadataPath\([^]*?APIRequestForServer\(/, 'Remote prerolls are requested from the item server');
