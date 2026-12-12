@@ -1,5 +1,7 @@
 import "pkg:/source/utils/detailCompatibility.bs"
+import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/playableAudio.bs"
 import "pkg:/source/utils/remoteSubtitles.bs"
 import "pkg:/source/utils/trackLabels.bs"
 import "pkg:/source/utils/trackMemory.bs"
@@ -150,10 +152,25 @@ sub SetCurrentVideoCodec(itemData)
     end for
 end sub
 
-' A new version starts from the server's choice rather than a remembered one
+' A new version starts from the server's choice rather than a remembered one. A track picked for the
+' viewer, not by them, that the Roku can't play gives way to a playable one in the same language, as
+' playback does, so the details show the track that plays.
 sub SetDefaultAudioTrack(itemData, useMemory = true as boolean)
     if not isValidAndNotEmpty(chainLookup(itemData, "mediaStreams")) then return
 
+    picked = m.global.queueManager.callFunc("getPreferredAudioTrackIndex") >= 0
+    if not picked and useMemory then picked = trackMemory.RememberedAudio(trackMemory.Load(), itemData.LookupCI("Id"), itemData.LookupCI("SeriesId"), trackMemory.OfType(itemData.mediaStreams, "Audio")) >= 0
+    chooseDefaultAudioTrack(itemData, useMemory)
+    if picked then return
+
+    chosen = m.top.selectedAudioStreamIndex
+    playable = playableAudio.Index(itemData.mediaStreams, chosen, directPlayAudioCodecs(playableAudio.Container(itemData, m.top.selectedVideoStreamId)))
+    if playable = chosen then return
+    m.top.selectedAudioStreamIndex = playable
+    m.global.queueManager.callFunc("setPreferredAudioTrackName", playableAudio.RokuTrackName(itemData.mediaStreams, playable))
+end sub
+
+sub chooseDefaultAudioTrack(itemData, useMemory as boolean)
     preferredAudioTrackIndex = m.global.queueManager.callFunc("getPreferredAudioTrackIndex")
     if preferredAudioTrackIndex < 0 and useMemory
         remembered = trackMemory.RememberedAudio(trackMemory.Load(), itemData.LookupCI("Id"), itemData.LookupCI("SeriesId"), trackMemory.OfType(itemData.mediaStreams, "Audio"))
@@ -389,6 +406,10 @@ function applyPickedVersion(itemData as object, sourceId as string) as boolean
             end for
             if isValid(mediaSource.RunTimeTicks)
                 itemData.RunTimeTicks = mediaSource.RunTimeTicks
+            end if
+            ' Its container too, which says what audio the Roku plays from it as it is
+            if isValid(mediaSource.Container)
+                itemData.Container = mediaSource.Container
             end if
             return true
         end if
