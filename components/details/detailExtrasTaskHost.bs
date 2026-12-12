@@ -1,0 +1,52 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/enums/TaskControl.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Where a title sits in its show, so every page asks the loader the same way. A season's cast and
+' similar titles go through its show, and a season that says it has no extras isn't asked for them.
+function extrasTaskFields(json as dynamic, itemType as string) as object
+    kind = LCase(itemType)
+    fields = { isTVShow: false, isEpisode: false, showID: "", seasonID: "", skips: [] }
+    if kind = "series"
+        fields.isTVShow = true
+        fields.showID = toString(chainLookupReturn(json, "Id", ""))
+    else if kind = "season"
+        fields.showID = toString(chainLookupReturn(json, "SeriesId", ""))
+        if chainLookupReturn(json, "SpecialFeatureCount", 0) = 0 then fields.skips.push("extras")
+    else if kind = "episode"
+        fields.isEpisode = true
+        fields.showID = toString(chainLookupReturn(json, "SeriesId", ""))
+        fields.seasonID = toString(chainLookupReturn(json, "SeasonId", ""))
+    end if
+    return fields
+end function
+
+' The one extras loader a page starts for its title. setup holds the page's own task fields, and its
+' skips are added to the ones the title brings.
+function startExtrasTask(json as object, itemType as string, handler as string, setup = {} as object) as object
+    fields = extrasTaskFields(json, itemType)
+    if isValid(setup.skips) then fields.skips.Append(setup.skips)
+    fields.itemId = toString(chainLookupReturn(json, "Id", ""))
+    fields.itemType = itemType
+    fields.providerIds = chainLookupReturn(json, "ProviderIds", {})
+
+    task = CreateObject("roSGNode", "LoadExtrasTask")
+    task.setFields(fields)
+    setup.Delete("skips")
+    task.setFields(setup)
+    setTaskServerFromItem(task, json)
+    task.observeField("content", handler)
+    task.control = TaskControl.RUN
+    return task
+end function
+
+' A show's whole run of episodes at once, asked of the server the title came from
+function startSeriesEpisodesTask(seriesId as string, itemData as dynamic, handler as string, withLabels = true as boolean) as object
+    task = CreateObject("roSGNode", "NouveauSeriesEpisodesTask")
+    task.seriesId = seriesId
+    task.withLabels = withLabels
+    setTaskServerFromItem(task, itemData)
+    task.observeField("episodes", handler)
+    task.control = TaskControl.RUN
+    return task
+end function

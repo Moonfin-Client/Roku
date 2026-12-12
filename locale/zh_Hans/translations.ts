@@ -7829,5 +7829,65 @@
         <source>Try Again</source>
         <translation>重试</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 秒</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>添加日期（最新优先）</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>添加日期（最旧优先）</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>媒体问题反馈</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>通知</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>新增媒体</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>服务器媒体库新增内容提醒</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>新请求通知</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>有人提交请求时通知我</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>请求更新</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>已批准、已拒绝和已添加到媒体库</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>媒体问题通知</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>新增问题、回复及问题解决通知</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>发送测试通知</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>发送测试通知失败</translation>
+    </message>
 </context>
 </TS>

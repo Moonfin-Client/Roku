@@ -13,10 +13,12 @@ const SEERR_PERMISSION_REQUEST_4K = 1024
 const SEERR_PERMISSION_REQUEST_4K_MOVIE = 2048
 const SEERR_PERMISSION_REQUEST_4K_TV = 4096
 const SEERR_PERMISSION_REQUEST_ADVANCED = 8192
+const SEERR_PERMISSION_REQUEST_VIEW = 16384
 const SEERR_PERMISSION_REQUEST_MOVIE = 262144
 const SEERR_PERMISSION_MANAGE_ISSUES = 1048576
 const SEERR_PERMISSION_VIEW_ISSUES = 2097152
 const SEERR_PERMISSION_CREATE_ISSUES = 4194304
+const SEERR_PERMISSION_RECENT_VIEW = 67108864
 
 ' Check if user has a specific Seerr permission
 ' @param permissions - User's permission bitmask
@@ -709,11 +711,22 @@ function SeerrArrQueueAvailable() as boolean
     return SeerrParseBool(chainLookupReturn(m.global.session, "pluginInfo.arrQueueAvailable", false), false)
 end function
 
+' Silo with requests off but issues on, where the Seerr entry opens the Issues tab alone
+function SeerrIssuesOnly() as boolean
+    return chainLookupReturn(sessionNow(), "pluginInfo.seerrIssuesOnly", false) = true
+end function
+
 ' What to call Seerr on screen, which the admin can rename in the plugin config
 function GetSeerrDisplayName() as string
     name = chainLookupReturn(sessionNow(), "pluginInfo.seerrDisplayName", "")
     if isValidStringValue(name) then return name
     return "Seerr"
+end function
+
+' The heading over what Seerr credits a person with, key being "appearances" or "crew"
+function SeerrCreditsTitle(key as string) as string
+    if key = "crew" then return tr("Crew Contributions (Seerr)").Replace("Seerr", GetSeerrDisplayName())
+    return tr("Appearances (Seerr)").Replace("Seerr", GetSeerrDisplayName())
 end function
 
 ' A season or an episode, which Seerr only knows as part of its series
@@ -934,55 +947,6 @@ function SeerrFormatFloat(value as dynamic, decimals as integer) as string
     return strVal
 end function
 
-' Create a content node for a Seerr genre item
-' Genre items have id, name, and backdrops (array of TMDB backdrop paths)
-function CreateGenreContentNode(genre as object, mediaType as string) as object
-    if genre = invalid then return invalid
-    if genre.id = invalid or genre.name = invalid then return invalid
-
-    node = CreateObject("roSGNode", "ContentNode")
-
-    node.title = genre.name
-
-    ' Store genre ID and media type for navigation
-    node.addField("genreId", "integer", false)
-    node.genreId = genre.id
-
-    node.addField("mediaType", "string", false)
-    node.mediaType = mediaType
-
-    node.addField("isGenre", "boolean", false)
-    node.isGenre = true
-
-    ' Use a random backdrop from the list if available
-    backdrops = genre.backdrops
-    if type(backdrops) = "roArray" and backdrops.count() > 0
-        tmdbUrls = GetTmdbImageBaseUrls()
-
-        ' Pick random backdrop for variety
-        randomIdx = Rnd(backdrops.count()) - 1
-        backdropPath = backdrops[randomIdx]
-
-        if backdropPath <> invalid and backdropPath <> ""
-            ' Use backdrop as poster for genre cards (landscape style)
-            backdropUrl = tmdbUrls.backdropW780 + backdropPath
-            node.hdPosterUrl = backdropUrl
-            node.sdPosterUrl = backdropUrl
-            node.HDGRIDPOSTERURL = backdropUrl
-            node.SDGRIDPOSTERURL = backdropUrl
-            node.addField("posterUrl", "string", false)
-            node.posterUrl = backdropUrl
-            node.url = backdropUrl
-
-            ' Also set as background
-            node.hdBackgroundImageUrl = tmdbUrls.backdropW1280 + backdropPath
-            node.sdBackgroundImageUrl = tmdbUrls.backdropW780 + backdropPath
-        end if
-    end if
-
-    return node
-end function
-
 function CreateMediaContentNode(item as object) as object
     if item = invalid or type(item) <> "roAssociativeArray" then return invalid
 
@@ -1141,6 +1105,8 @@ const SEERR_ISSUE_RESOLVED = 2
 function SeerrPosterUrl(media as object, size as string) as string
     if media = invalid then return ""
     if not isValidStringValue(media.posterPath) then return ""
+    ' Silo's own pictures come as full addresses
+    if LCase(Left(media.posterPath, 4)) = "http" then return media.posterPath
 
     return "https://image.tmdb.org/t/p/" + size + media.posterPath
 end function
@@ -1245,11 +1211,20 @@ function SeerrQueueHasWork(queue as object) as boolean
 end function
 
 function SeerrIssueStatusInfo(issue as object) as object
+    if issue <> invalid and issue.dismissed = true then return { label: tr("Dismissed"), color: "muted" }
     if issue <> invalid and issue.status = SEERR_ISSUE_RESOLVED
         return { label: tr("Resolved"), color: "available" }
     end if
 
     return { label: tr("Open"), color: "pending" }
+end function
+
+' Silo's issues name their category, which has two more kinds than Seerr's types
+function SeerrIssueKindLabel(issue as object) as string
+    category = chainLookupReturn(issue, "category", "")
+    if category = "metadata" then return tr("Details or artwork")
+    if category = "version" then return tr("Wrong version or edition")
+    return SeerrIssueTypeLabel(chainLookupReturn(issue, "issueType", 4))
 end function
 
 function SeerrIssueTypeLabel(issueType as integer) as string
@@ -1815,6 +1790,11 @@ function IsItemBlacklisted(item as object) as boolean
     return false
 end function
 
+' Whether NSFW titles stay out of Seerr's rows, which they do unless the viewer let them in
+function seerrBlocksNsfw() as boolean
+    return GetSeerrGlobalConfig().blockNsfw
+end function
+
 function IsItemNsfw(item as object) as boolean
     ' Check adult flag and keyword detection
     if item = invalid then return false
@@ -1970,65 +1950,6 @@ function SeerrSearchCards(items as object) as object
     end for
 
     return results
-end function
-
-' Opens a Seerr title on whichever detail screen the viewer has chosen. The screen asks Seerr
-' for the rest itself, so a title already in the library can open as the library item instead.
-' @param mediaItem - ContentNode with media information (title, tmdbId, mediaType, etc.)
-sub ShowSeerrDetails(mediaItem as object)
-    if mediaItem = invalid then return
-    if mediaItem.tmdbId = invalid then return
-
-    mediaType = "movie"
-    if isValidStringValue(mediaItem.mediaType) then mediaType = mediaItem.mediaType
-
-    detailsScreen = CreateObject("roSGNode", SeerrDetailScreenComponent())
-    detailsScreen.seerrTarget = {
-        tmdbId: mediaItem.tmdbId.toStr(),
-        mediaType: mediaType
-    }
-    ' The main loop opens what the page picks, which some styles pick through their extras grid. A
-    ' page opened from the main loop tells it directly, and one opened from another screen through
-    ' the global node
-    for each picker in [detailsScreen, detailsScreen.findNode("extrasGrid")]
-        if not isValid(picker) then continue for
-        if type(m.port) = "roMessagePort"
-            picker.observeFieldScoped("selectedItem", m.port)
-        else
-            picker.observeFieldScoped("selectedItem", "onSeerrDetailsPicked")
-        end if
-    end for
-    m.global.sceneManager.callFunc("pushScene", detailsScreen)
-end sub
-
-sub onSeerrDetailsPicked(event as object)
-    picked = event.getData()
-    if not isValid(picked) then return
-    m.global.seerrPagePick = picked
-    m.global.seerrPagePick = invalid
-end sub
-
-' Mirrors detailScreenComponent in ShowScenes, read without the lookup helpers so this stays
-' usable from the task scopes this file is pulled into
-function SeerrDetailScreenComponent() as string
-    if m.global = invalid or m.global.session = invalid then return "ModernItemDetails"
-
-    user = m.global.session.user
-    if user = invalid or user.settings = invalid then return "ModernItemDetails"
-
-    style = normalizeDetailScreenStyleToken(user.settings["ui.itemdetail.style"])
-    ' Kids Mode always shows the stripped back screen, which drops the request buttons
-    if SeerrParseBool(user.settings["global.kids.enabled"], false) then style = "minimalist"
-    if style = "classic" then return "ItemDetails"
-    if style = "spotlight" then return "SpotlightItemDetails"
-    if style = "nouveau" then return "NouveauItemDetails"
-    if style = "minimalist" then return "MinimalistItemDetails"
-    if style = "stage" then return "StageItemDetails"
-    if style = "premiere" then return "PremiereItemDetails"
-    if style = "quickLook" then return "QuickLookItemDetails"
-    if style = "frost" then return "FrostItemDetails"
-
-    return "ModernItemDetails"
 end function
 
 ' ============================================

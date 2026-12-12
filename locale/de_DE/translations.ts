@@ -10672,5 +10672,339 @@
         <source> and </source>
         <translation> und </translation>
     </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Sichtbarkeit der Medienbeschreibungen umschalten</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Medienbeschreibungen auf verschiedenen Detailseiten ausblenden.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Filmseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Beschreibungen auf Filmdetailseiten ausblenden</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Serienseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Beschreibungen auf Seriendetailseiten ausblenden</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Staffelseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Beschreibungen auf Staffeldetailseiten ausblenden</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Episodenseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Beschreibungen auf Episodendetailseiten, in den Episodenlisten der Staffeln und in der Player-Seitenleiste ausblenden</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Sammlungsseiten</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Beschreibungen auf Sammlungs- und Box-Set-Seiten ausblenden</translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>Details oder Artwork</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>Falsche Version oder Edition</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>Details (optional)</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>Beschreibe das Problem, um es unter „Sonstiges“ zu melden.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>Nur du und die Admins können deine Meldung sehen.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>Nur du und die Admins können deine Meldung in Silo sehen. Sie wird außerdem mit deinem Namen an den Issue-Tracker der Admins gesendet.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>Problem gemeldet</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>Dieser Titel ist für dich nicht mehr verfügbar.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>Problemmeldungen sind auf diesem Server deaktiviert.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>Du kannst gerade keine weiteren Probleme melden. Versuche es später erneut.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>Du hast zu viele offene Meldungen. Du kannst weitere melden, sobald einige erledigt sind.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>Das Problem konnte nicht gemeldet werden. Versuche es erneut.</translation>
+    </message>
+    <message>
+        <source>Keep it under ^0 characters.</source>
+        <translation>Bleib unter ^0 Zeichen.</translation>
+    </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>Bewertungsschritte</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>Ganz (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>Halb (0,5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>Viertel (0,25)</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Den Originaltitel bei Bibliothekselementen anzeigen, wenn er vom lokalisierten Titel abweicht</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 Sekunden</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Hintergründe zufällig anzeigen</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Hintergründe in der Reihenfolge des Servers oder zufällig anzeigen</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Anzeigedauer der Hintergründe</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Standard der Quelle</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Hinzugefügt am (neueste zuerst)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Hinzugefügt am (älteste zuerst)</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Erscheinungsdatum (neueste zuerst)</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Erscheinungsdatum (älteste zuerst)</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>Untertitel per Tastendruck</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>Hinweis beim Umschalten der Untertitel</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>Beim schnellen Umschalten der Untertitel kurz einen Hinweis anzeigen.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>Untertitel: Aus</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>Untertitel: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>Keine Untertitel verfügbar</translation>
+    </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Reihenfolge, in der die ausgewählten Folien der Medienleiste angezeigt werden.</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>Drücke bei ausgeblendeter Steuerung nach oben, um Untertitel ein- und auszuschalten. Über die Player-Steuerung wählst du eine Spur aus.</translation>
+    </message>
+    <message>
+        <source>New Episode</source>
+        <translation>Neue Episode</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Probleme</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <translation>Verworfen</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <translation>Meldung zurückziehen</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <translation>Allen antworten, die dies gemeldet haben</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <translation>Das Problem konnte nicht aktualisiert werden. Versuche es erneut.</translation>
+        <source>Sync to audio</source>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>Warten auf den Server</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>Der Server analysiert das Audio und verschiebt die Untertitel passend dazu. Bei einem langen Video kann das einige Minuten dauern.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Synchronisieren</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Timing zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Audio wird analysiert</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Untertitel werden abgeglichen</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>Synchronisiert ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>Die Untertitel passen bereits zum Audio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>Diese Untertitel passen nicht zum Audio. Sie sind wahrscheinlich für ein anderes Release.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Ursprüngliches Timing wiederhergestellt.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>Der Server kann das Audio dieses Videos nicht lesen.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>Der Server kann Untertitel gerade nicht synchronisieren. Versuche es später erneut.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>Die Untertitel wurden während der Synchronisierung geändert. Versuche es erneut.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>Die Untertitel konnten nicht synchronisiert werden.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>Der Server synchronisiert noch. Das neue Timing ist beim nächsten Laden der Untertitel zu sehen.</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>Dieses Konto kann keine Untertitel synchronisieren.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>Die Untertitel-Synchronisierung des Servers ist nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Ursprüngliches Timing</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>Aktuelles Timing: {timing}</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Benachrichtigungen</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Neue Medien hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Alles, was neu zur Serverbibliothek hinzugefügt wird</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Benachrichtigungen zu neuen Anfragen</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Benachrichtigen, wenn jemand eine Anfrage stellt</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Anfrage-Updates</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Genehmigt, abgelehnt und zur Bibliothek hinzugefügt</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Problem-Updates</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Neue Probleme, Antworten und Lösungen</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Testbenachrichtigung senden</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>Testbenachrichtigung konnte nicht gesendet werden</translation>
+    </message>
 </context>
 </TS>

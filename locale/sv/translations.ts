@@ -10169,5 +10169,229 @@
         <source> and </source>
         <translation> och </translation>
     </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Visa/dölj beskrivningen av mediet</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Dölj mediebeskrivningar på olika detaljsidor.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Filmsidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Dölj beskrivningar på filmsidorna</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Seriesidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Dölj beskrivningar på seriernas detaljsidor</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Säsongssidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Dölj beskrivningarna på säsongsöversiktssidorna</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Avsnittssidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Dölj beskrivningar på avsnittssidor, i säsongernas avsnittslistor och i spelarens sidopanel</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Samlingssidor</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Dölj beskrivningarna på sidorna för samlingar och boxset</translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>Information eller bilder</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>Fel version eller utgåva</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>Beskrivning (valfritt)</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>Beskriv problemet om du vill rapportera det under Övrigt.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>Bara du och administratörerna kan se din rapport.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>Bara du och administratörerna kan se rapporten i Silo. Rapporten skickas även med ditt namn till administratörernas ärendehanteringssystem.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>Problemet har rapporterats</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>Du har inte längre tillgång till den här titeln.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>Felrapportering är avstängd på den här servern.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>Du kan inte rapportera fler problem just nu. Försök igen senare.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>Du har för många öppna ärenden. Du kan rapportera fler problem när några av ärendena är lösta.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>Det gick inte att rapportera problemet. Försök igen.</translation>
+    </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>Betygsintervall</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>Hela poäng (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>Halva poäng (0,5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>Kvartspoäng (0,25)</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Visa originaltiteln på biblioteksobjekten när den skiljer sig från den lokaliserade titeln</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 sekunder</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Blanda bakgrundsbilder</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Visa bakgrunder i serverordning eller slumpmässig ordning</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Visningstid per bakgrundsbild</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Källans standardordning</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Datum tillagt (nyast först)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Datum tillagt (äldst först)</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Utgivningsdatum (nyaste först)</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Utgivningsdatum (äldsta först)</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>Snabbväxling av undertexter</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>Meddelande om att visa eller dölja undertexter</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>Visa ett kort meddelande när undertexterna snabbt slås på eller av.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>Undertexter: Avstängda</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>Undertexter: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>Det finns inga undertexter tillgängliga</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Problem</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Aviseringar</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Nya medier har lagts till</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>När något nytt läggs till i serverbiblioteket</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Meddelanden om nya förfrågningar</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Meddela mig när någon skickar en förfrågan</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Uppdateringar om förfrågningar</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Godkända, nekade och tillagda i ditt bibliotek</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Uppdateringar om ärendet</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Nya problem, svar och lösningar</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Skicka testmeddelande</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>Det gick inte att skicka testmeddelandet</translation>
+    </message>
 </context>
 </TS>

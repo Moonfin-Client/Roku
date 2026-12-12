@@ -1,5 +1,7 @@
 import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/calendarEntries.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
+import "pkg:/source/utils/detailsBackdropCycle.bs"
 import "pkg:/source/utils/detailSectionLayout.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
@@ -24,9 +26,52 @@ const SEERR_PILL_GAP = 12
 ' observers, this file has none.
 '
 ' Hooks each screen provides:
+'   sub populateRatings(itemData as object)
+'   sub fetchMDBListRatings(itemData as object)
+'   sub populateGenres(itemData as object)
 '   sub buildStreamSummary(itemData as object)
 '   function backdropSourceFor(itemData as object) as object
 '   function backdropRequestParams(params as object) as object
+
+' The header's text cleared and filled again for the item's kind: the details line, the ratings, the
+' genres, the badges and the runtime. Each screen fills an episode its own way, and the screens
+' that draw a person or music pass how they fill those, or invalid.
+sub fillDetailHeader(item as object, cleared as object, fillEpisode as function, fillPerson = invalid as dynamic, fillMusic = invalid as dynamic)
+    itemData = item.json
+    for each id in cleared
+        setFieldText(id, "")
+    end for
+    for each id in ["statusBadge", "upcomingBadge"]
+        badge = m.top.findNode(id)
+        if isValid(badge) then badge.visible = false
+    end for
+
+    if isPerson() and isValid(fillPerson)
+        fillPerson(itemData)
+    else if isEpisode()
+        fillEpisode(itemData, item)
+    else if isSeries()
+        populateSeriesMetadata(itemData)
+    else if isSeason()
+        populateSeasonMetadata(itemData)
+    else if isValid(fillMusic) and inArray(["musicalbum", "musicartist", "playlist"], LCase(m.top.itemType))
+        fillMusic(itemData)
+    else
+        populateMovieMetadata(itemData)
+    end if
+
+    if not isPerson()
+        populateRatings(itemData)
+        fetchMDBListRatings(itemData)
+    end if
+    populateGenres(itemData)
+    updateStatusBadge(itemData)
+    updateUpcomingBadge(itemData)
+    updateSeerrPills()
+    populateRuntime(itemData)
+    tagline = m.top.findNode("tagline")
+    if isValid(tagline) then tagline.visible = tagline.text <> ""
+end sub
 
 sub updateStatusBadge(itemData as object)
     badge = m.top.findNode("statusBadge")
@@ -130,7 +175,7 @@ sub updateUpcomingBadge(itemData as object)
     if not isValid(badge) then return
 
     badge.visible = false
-    if not isSeries() and not (m.upcomingIncludesSeasons = true and LCase(m.top.itemType) = "season") then return
+    if not isSeries() then return
 
     if isValid(m.upcomingEpisodeTask)
         m.upcomingEpisodeTask.unobserveField("text")
@@ -201,23 +246,13 @@ end sub
 sub populateMovieMetadata(itemData as object)
     hideEpisodeHeader()
 
-    if isValid(itemData.PremiereDate)
-        releaseDate = CreateObject("roDateTime")
-        releaseDate.FromISO8601String(itemData.PremiereDate)
-        releaseText = stri(releaseDate.GetYear()).trim()
-        if get_user_setting_bool("ui.itemdetail.showFullDate", false) then releaseText = `${getMonthName(releaseDate.GetMonth())} ${releaseDate.GetDayOfMonth()}, ${releaseText}`
-        setFieldText("releaseYear", releaseText)
-    else if isValid(itemData.productionYear)
-        setFieldText("releaseYear", itemData.productionYear)
-    end if
+    setFieldText("releaseYear", calendarEntries.DetailDate(itemData))
 
     if isValid(itemData.officialRating)
         setFieldText("officialRating", itemData.officialRating)
     end if
 
-    if isValidAndNotEmpty(itemData.Taglines) and detailSectionLayout.Shows("tagline")
-        setFieldText("tagline", itemData.Taglines[0])
-    end if
+    setFieldText("tagline", taglineText(itemData))
 
     buildStreamSummary(itemData)
 end sub
@@ -225,9 +260,7 @@ end sub
 sub populateSeriesMetadata(itemData as object)
     hideEpisodeHeader()
 
-    if isValid(itemData.productionYear)
-        setFieldText("releaseYear", itemData.productionYear)
-    end if
+    setFieldText("releaseYear", calendarEntries.DetailDate(itemData))
 
     if isValid(itemData.officialRating)
         setFieldText("officialRating", itemData.officialRating)
@@ -243,9 +276,7 @@ sub populateSeriesMetadata(itemData as object)
         setFieldText("seasonCount", seasonText)
     end if
 
-    if isValidAndNotEmpty(itemData.Taglines) and detailSectionLayout.Shows("tagline")
-        setFieldText("tagline", itemData.Taglines[0])
-    end if
+    setFieldText("tagline", taglineText(itemData))
 end sub
 
 sub populateSeasonMetadata(itemData as object)
@@ -259,13 +290,7 @@ sub populateSeasonMetadata(itemData as object)
         end if
     end if
 
-    if isValid(itemData.productionYear)
-        setFieldText("releaseYear", itemData.productionYear)
-    else if isValid(itemData.PremiereDate)
-        d = CreateObject("roDateTime")
-        d.FromISO8601String(itemData.PremiereDate)
-        setFieldText("releaseYear", stri(d.GetYear()).trim())
-    end if
+    setFieldText("releaseYear", calendarEntries.DetailDate(itemData))
 
     epCount = 0
     if isChainValid(itemData, "ChildCount") then epCount = itemData.ChildCount
@@ -293,7 +318,7 @@ sub populateRuntime(itemData as object)
         return
     end if
 
-    if type(itemData.RunTimeTicks) = "LongInteger"
+    if isTicks(itemData.RunTimeTicks)
         setFieldText("runtime", getFormattedRuntime(itemData.RunTimeTicks))
         endsAtText = tr("Ends at %1").Replace("%1", getEndTimeFromTicks(itemData.RunTimeTicks))
         setFieldText("endsAt", endsAtText)
@@ -302,14 +327,6 @@ sub populateRuntime(itemData as object)
         setFieldText("endsAt", "")
     end if
 end sub
-
-function getMonthName(month as integer) as string
-    months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-    if month >= 1 and month <= 12
-        return months[month - 1]
-    end if
-    return ""
-end function
 
 ' The title as it reads with no logo over it, under the Show Original Title setting
 function shownTitle(title as string, itemData as dynamic) as string
@@ -331,26 +348,28 @@ sub setBackdropImage(itemData as object)
     ' Hidden rather than left empty, since some cards fall back to this picture for their art
     backdropPoster.visible = get_user_setting_bool("ui.itemdetail.showBackdrop", true)
 
-    backdropUrl = backdropImageUrl(itemData, backdropRequestParams({ "maxWidth": 1920, "maxHeight": 1080, "quality": 90 }))
-    if isValid(backdropUrl) then backdropPoster.uri = backdropUrl
+    urls = backdropUrls(itemData, backdropRequestParams({ "maxWidth": 1920, "maxHeight": 1080, "quality": 90 }))
+    ' Quick Look keeps one still picture in its frame
+    if urls.count() > 1 and m.top.subtype() = "QuickLookItemDetails" then urls = [urls[0]]
+    startBackdropCycle(backdropPoster, urls)
 end sub
 
 function backdropImageUrl(itemData as object, params as object) as dynamic
-    ' A Seerr title has no library images, so it carries finished TMDB urls instead
-    if isValidAndNotEmpty(itemData._externalBackdropUrl) then return itemData._externalBackdropUrl
+    return backdropUrls(itemData, params)[0]
+end function
 
-    serverBaseUrl = invalid
-    if isChainValid(itemData, "_serverUrl")
-        serverBaseUrl = itemData._serverUrl
-        if serverBaseUrl.right(1) = "/"
-            serverBaseUrl = serverBaseUrl.left(serverBaseUrl.len() - 1)
-        end if
-    end if
+' Every backdrop of the item or the parent it borrows them from, or the one picture standing in for them
+function backdropUrls(itemData as object, params as object) as object
+    ' A Seerr title has no library images, so it carries finished TMDB urls instead
+    if isValidAndNotEmpty(itemData._externalBackdropUrl) then return [itemData._externalBackdropUrl]
 
     backdropSource = backdropSourceFor(itemData)
-    if not isValid(backdropSource.imageTag) then return invalid
+    if not isValid(backdropSource.imageTag) then return []
 
-    params["Tag"] = backdropSource.imageTag
-    if isValid(serverBaseUrl) then return buildImageURLForServer(serverBaseUrl, backdropSource.backdropItemId, backdropSource.imageVersion, params)
-    return ImageURL(backdropSource.backdropItemId, backdropSource.imageVersion, params)
+    tags = [backdropSource.imageTag]
+    if backdropSource.imageVersion = ImageType.BACKDROP
+        tags = itemData.BackdropImageTags
+        if not isValidAndNotEmpty(tags) then tags = itemData.ParentBackdropImageTags
+    end if
+    return backdropCycleUrls(itemData, backdropSource.backdropItemId, backdropSource.imageVersion, tags, params)
 end function

@@ -59,6 +59,9 @@ const CAROUSEL_ROOM = 594
 
 ' Helper function to check if Featured Media is enabled via toggle (not home sections)
 function isFeaturedMediaEnabled() as boolean
+    ' Kids Mode leads with its own home, so the bar stays off
+    if kidsMode.Enabled() then return false
+
     ' Check the media bar enabled toggle in Moonfin settings
     mediaBarEnabled = (get_user_setting("ui.home.mediaBarMode") <> "off")
 
@@ -85,6 +88,14 @@ sub init()
         m.overhang.isVisible = true
     end if
 
+    m.top.showRowLabel = [true]
+    m.top.vertFocusAnimationStyle = "fixedFocus"
+    m.top.rowFocusAnimationStyle = "fixedFocus"
+    m.top.itemComponentName = "HomeItem"
+    m.top.rowTitleComponentName = "HomeRowTitle"
+    m.top.numRows = 2
+    m.top.rowLabelOffset = [[0, 20]]
+    m.top.focusBitmapUri = "pkg:/images/posterFocus.9.png"
     m.top.content = CreateObject("roSGNode", "ContentNode")
     m.top.growsCards = growsClassicHomeCards()
 
@@ -122,6 +133,8 @@ sub init()
     m.latestRequests = {}
     m.latestLoadingMore = {}
     m.latestExhausted = {}
+    ' Seerr's paged rows: the page each has, how many Seerr has, and the read under way
+    m.seerrPaging = {}
     m.top.observeField("rowItemFocused", "loadRowsNearFocus")
     m.top.observeField("translation", "fitRowCount")
     m.heldBackRows = {}
@@ -211,6 +224,39 @@ sub dropRowCallbacks(task as object)
     task.unobserveField("content")
     if task.hasField("isComplete") then task.unobserveField("isComplete")
     if task.hasField("rowRerun") then task.rowRerun = false
+end sub
+
+' releaseRows: Lets a hosted row list go when its screen closes. Its tasks and timers watch it while it
+' keeps them, so otherwise neither is ever freed.
+sub releaseRows()
+    dropEarlierRowWork()
+    tasks = [m.cacheReadTask, m.LoadLibrariesTask, m.labelsTask]
+    for each key in m.contentTasks
+        tasks.push(m.contentTasks[key])
+    end for
+    for each key in m.multiServerTasks
+        tasks.push(m.multiServerTasks[key])
+    end for
+    for each key in m.seerrPaging
+        tasks.push(m.seerrPaging[key].task)
+    end for
+    for each task in tasks
+        if isValid(task)
+            task.control = TaskControl.STOP
+            for each field in ["state", "content", "isComplete", "cachedRecords"]
+                if task.hasField(field) then task.unobserveField(field)
+            end for
+        end if
+    end for
+    for each timer in [m.flushTimer, m.loadingTimer, m.buildTimeout, m.watchingNowTimer]
+        if isValid(timer)
+            timer.control = "stop"
+            timer.unobserveField("fire")
+        end if
+    end for
+    m.contentTasks = {}
+    m.multiServerTasks = {}
+    m.seerrPaging = {}
 end sub
 
 ' A library reload outranks a layout reload, which outranks a plain update
@@ -536,8 +582,12 @@ end function
 ' across several passes, so the answer is kept until the rows are built again
 function localRowOrder() as object
     if not isArrayValue(m.cachedRowOrder)
-        order = homeRowLayout.Arranged()
-        if kidsMode.Enabled() then order = kidsMode.Sections(normalizedSections(order))
+        if hosted()
+            order = m.top.rowIds
+        else
+            order = homeRowLayout.Arranged()
+            if kidsMode.Enabled() then order = kidsMode.Sections(normalizedSections(order))
+        end if
         m.cachedRowOrder = order
     end if
     return m.cachedRowOrder
@@ -572,11 +622,20 @@ function getResolvedSectionName(index as integer) as string
 end function
 
 
+' A host other than Home shows rows of its own, which stay out of Home's launch cache, and they
+' follow the All rows look rather than each row's own image type
+function hosted() as boolean
+    rowIds = m.top.rowIds
+    return isValid(rowIds) and rowIds.count() > 0
+end function
+
 sub startHomeRowsLoading()
-    refreshCacheScope()
+    m.hosted = hosted()
+    if not m.hosted then refreshCacheScope()
     ' Read once per load, since every row that lands lays the list out again
     m.cardSizeName = homeCards.CardSizeName()
     m.modernRows = isModernHomeRows()
+    m.typeBadgeBehavior = get_user_setting("ui.home.mediaTypeBadgeBehavior")
     ' Row Padding can change between loads
     m.top.itemSpacing = [0, homeRowsVerticalSpacing(m.modernRows)]
     m.carouselRows = isCarouselHomeRows()
@@ -751,16 +810,17 @@ sub processUserSections()
     m.mergedRowLoading = false
     m.librarySections = []
 
-    ' Migration: Remove featuredmedia from local settings if present (run once)
-    for i = 0 to 7
-        userSection = get_user_setting("homeScreenSection" + i.toStr())
-        if isValid(userSection) and LCase(userSection) = "featuredmedia"
-            set_user_setting("homeScreenSection" + i.toStr(), "none")
-        end if
-    end for
-
-    homeRowLayout.MigrateLegacySlots()
-    homeRowLayout.MigrateSinceYouWatched()
+    if not m.hosted
+        ' Migration: Remove featuredmedia from local settings if present (run once)
+        for i = 0 to 7
+            userSection = get_user_setting("homeScreenSection" + i.toStr())
+            if isValid(userSection) and LCase(userSection) = "featuredmedia"
+                set_user_setting("homeScreenSection" + i.toStr(), "none")
+            end if
+        end for
+        homeRowLayout.MigrateLegacySlots()
+        homeRowLayout.MigrateSinceYouWatched()
+    end if
     m.cachedRowOrder = invalid
 
     m.heldBackRows = {}
@@ -796,7 +856,7 @@ sub processUserSections()
     end for
 
     ' Library sections that are still out will count toward the first load, so focus waits for them
-    if m.loadedSectionCount = 0 and m.librarySections.Count() = 0
+    if m.loadedSectionCount = 0 and m.librarySections.Count() = 0 and not m.hosted
         m.overhang.setfocus(true)
     end if
 
@@ -1013,6 +1073,11 @@ sub flushPendingRows()
     m.flushScheduled = false
     if m.pendingRows.count() = 0 then return
 
+    ' A row that loads late can land above the focused one, so the viewer is kept on the row they're on
+    focused = m.top.rowItemFocused
+    focusedRow = invalid
+    if m.top.isInFocusChain() and isValid(focused) and focused.count() = 2 then focusedRow = m.top.content.getChild(focused[0])
+
     flushedRows = []
     for each entry in m.pendingRows
         exists = sectionExists(entry.sectionName, entry.key)
@@ -1046,6 +1111,15 @@ sub flushPendingRows()
 
     sortHomeRows()
     setRowItemSize()
+
+    if isValid(focusedRow)
+        for i = 0 to m.top.content.getChildCount() - 1
+            if m.top.content.getChild(i).isSameNode(focusedRow)
+                if i <> focused[0] then m.top.jumpToRowItem = [i, focused[1]]
+                exit for
+            end if
+        end for
+    end if
 
     queueLabels(flushedRows)
 
@@ -1405,6 +1479,7 @@ sub layOutRow(row as object, modern as boolean, sizeName as string)
     row.modernCards = modern and not musicRow and useModernCardsForRow(rowId)
     ' My Media keeps plain Modern cards
     row.carousel = row.modernCards and m.carouselRows = true and rowId <> "smalllibrarytiles"
+    row.typeBadges = showsMediaTypeBadges(m.typeBadgeBehavior, items)
     fixedBox = invalid
     if row.modernCards
         imageType = "poster"
@@ -1412,6 +1487,8 @@ sub layOutRow(row as object, modern as boolean, sizeName as string)
     else if modern and rowId = "smalllibrarytiles"
         imageType = "thumb"
         fixedBox = homeCards.CardBox(sizeName, 16 / 9, true)
+    else if m.hosted = true and not isSeerrFilterRow(rowId)
+        imageType = homeCards.RowImageType("", musicRow)
     else
         imageType = homeCards.RowImageType(rowId, musicRow)
     end if
@@ -2453,6 +2530,7 @@ sub createMultiServerRecentlyReleasedRow(sessions as object)
         SortBy: "PremiereDate,ProductionYear,SortName",
         SortOrder: "Descending",
         IncludeItemTypes: "Movie,Series",
+        CollapseBoxSetItems: "false",
         Limit: "50",
         Fields: "PrimaryImageAspectRatio,Genres,Overview,ChildCount,RecursiveItemCount",
         EnableImageTypes: "Primary,Backdrop,Thumb",
@@ -2815,7 +2893,12 @@ sub loadMoreNearRowEnd()
     focused = m.top.rowItemFocused
     if not isValid(focused) or focused.count() < 2 or not isValid(m.top.content) then return
     row = m.top.content.getChild(focused[0])
-    if not isValid(row) or row.id <> "latestmedia" then return
+    if not isValid(row) then return
+    if m.seerrPaging.DoesExist(row.id)
+        loadMoreSeerr(row, focused[1])
+        return
+    end if
+    if row.id <> "latestmedia" then return
     sectionName = row.title
     count = row.getChildCount()
     if focused[1] < count - LATEST_MORE_WITHIN or count >= LATEST_MORE_MAX then return
@@ -2835,6 +2918,64 @@ sub loadMoreNearRowEnd()
     task.observeField("content", "appendMoreLatestItems")
     task.control = TaskControl.RUN
 end sub
+
+' A paged Seerr row reads its next page once focus comes as near its end as Recently Added's does
+sub loadMoreSeerr(row as object, column as integer)
+    paging = m.seerrPaging[row.id]
+    count = row.getChildCount()
+    if isValid(paging.task) or paging.page >= paging.total then return
+    if column < count - LATEST_MORE_WITHIN or count >= LATEST_MORE_MAX then return
+
+    task = createObject("roSGNode", "LoadItemsTask")
+    task.itemsToLoad = row.id
+    ' A plugin row needs its settings again to read the next page of its Seerr list
+    if isValid(paging.additionalData) then task.additionalData = paging.additionalData
+    task.page = paging.page + 1
+    task.observeField("content", "appendSeerrPage")
+    paging.task = task
+    task.control = TaskControl.RUN
+end sub
+
+' Adds the cards a Seerr page brought that the row doesn't have yet. A page that got no answer is
+' asked for again, and one whose titles were all left out still counts as read.
+sub appendSeerrPage(msg)
+    task = msg.getRoSGNode()
+    task.unobserveField("content")
+    itemData = msg.GetData()
+    task.content = []
+    rowId = task.itemsToLoad
+    paging = m.seerrPaging[rowId]
+    if not isValid(paging) or not isValid(paging.task) or not paging.task.isSameNode(task) then return
+    paging.task = invalid
+    if task.totalPages = 0 then return
+    paging.page = task.page
+    paging.total = task.totalPages
+
+    index = homeRowIndexById(rowId)
+    if index < 0 then return
+    row = m.top.content.getChild(index)
+    have = {}
+    for each child in row.getChildren(-1, 0)
+        have[seerrCardKey(child)] = true
+    end for
+    added = []
+    for each item in itemData ?? []
+        key = seerrCardKey(item)
+        if not have.DoesExist(key)
+            have[key] = true
+            added.push(item)
+        end if
+    end for
+    if added.count() = 0 then return
+    row.appendChildren(added)
+    if isValid(m.cardSizeName) then layOutRow(row, m.modernRows, m.cardSizeName)
+end sub
+
+' A movie and a show can share a TMDB id, so a Seerr card is told apart by both, and a request card
+' by its request too, since a title asked for twice keeps a card for each
+function seerrCardKey(card as object) as string
+    return LCase(toNormalizedString(chainLookupReturn(card, "json.SeerrMediaType", ""))) + "|" + toNormalizedString(chainLookupReturn(card, "json.id", "")) + "|" + toNormalizedString(chainLookupReturn(card, "json.SeerrItem.requestId", ""))
+end function
 
 ' appendMoreLatestItems: Adds the items a bigger page brought that the row doesnt have yet. A
 ' page with nothing new means the server has no more for the row
@@ -3269,6 +3410,8 @@ function customDynamicRowTitle(rowId as string) as string
         seerr_upcoming_movies: tr("Seerr Upcoming Movies"),
         seerr_upcoming_series: tr("Seerr Upcoming TV Shows"),
         seerr_shortcuts: tr("Seerr Browse"),
+        seerr_recent_requests: tr("Recent Requests"),
+        seerr_recently_added: tr("Recently Added"),
         seerr_watchlist: tr("Your Watchlist"),
         seerr_movie_genres: tr("Browse Movies by Genre"),
         seerr_series_genres: tr("Browse TV by Genre"),
@@ -3352,6 +3495,8 @@ function createCustomDynamicRow(row as object) as boolean
     if type(additionalDataVal) = "String" or type(additionalDataVal) = "roString"
         additionalDataVal = ParseJson(additionalDataVal)
     end if
+    ' Discover's own shortcut row leaves out the tile that would open Discover again
+    if rowId = "seerr_shortcuts" and hosted() then additionalDataVal = { withoutDiscover: true }
     if isValid(additionalDataVal) and type(additionalDataVal) = "roAssociativeArray"
         task.additionalData = additionalDataVal
     end if
@@ -3407,6 +3552,10 @@ sub updateCustomDynamicRowItems(event as object)
         finishIfAllRowsIn()
         return
     end if
+
+    ' A paged Seerr row starts over from its first page
+    m.seerrPaging.Delete(rowId)
+    if task.totalPages > 1 then m.seerrPaging[rowId] = { page: 1, total: task.totalPages, task: invalid, additionalData: task.additionalData }
 
     row = CreateObject("roSGNode", "HomeRow")
     row.title = sectionName

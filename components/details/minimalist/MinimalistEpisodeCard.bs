@@ -9,6 +9,8 @@ const MINIMALIST_BADGE_INSET = 8
 const MINIMALIST_BADGE_PAD = 11
 const MINIMALIST_NUMBER_HEIGHT = 26
 const MINIMALIST_WATCHED_SIZE = 22
+const MINIMALIST_CARD_INFO_GAP = 4
+const MINIMALIST_PROGRESS_HEIGHT = 5
 
 sub init()
     m.artMask = m.top.findNode("artMask")
@@ -23,7 +25,12 @@ sub init()
     m.watchBg = m.top.findNode("watchBg")
     m.watchIcon = m.top.findNode("watchIcon")
     m.cardTitle = m.top.findNode("cardTitle")
+    m.cardInfo = m.top.findNode("cardInfo")
+    m.progressTrack = m.top.findNode("progressTrack")
+    m.progressFill = m.top.findNode("progressFill")
     m.isCurrent = false
+    m.infoLines = 0
+    m.progress = 0
     m.numberHeight = MINIMALIST_NUMBER_HEIGHT
     m.badgeInset = MINIMALIST_BADGE_INSET
 
@@ -34,6 +41,7 @@ sub init()
     m.titleSize = fontApply.ThemeTextSize(18)
     m.numberText.font.size = m.numberSize
     m.cardTitle.font.size = m.titleSize
+    m.cardInfo.font.size = Int(m.titleSize * 0.85)
     ' Room for both lines whatever size the theme's font came out at
     m.titleHeight = Int(m.cardTitle.font.size * 1.25) * MINIMALIST_CARD_TITLE_LINES + 4
 
@@ -52,6 +60,7 @@ sub onCardSizeChanged()
     if scale <> 1
         m.cardTitle.font.size = Int(m.titleSize * scale)
         m.titleHeight = Int(m.cardTitle.font.size * 1.25) * MINIMALIST_CARD_TITLE_LINES + 4
+        m.cardInfo.font.size = Int(m.titleSize * 0.85 * scale)
         m.numberHeight = Int(MINIMALIST_NUMBER_HEIGHT * scale * 1.2)
         m.badgeInset = Int(MINIMALIST_BADGE_INSET * scale)
         m.numberText.font.size = Int(m.numberSize * scale)
@@ -70,12 +79,14 @@ sub onCardSizeChanged()
     m.artFocus.height = height
 
     m.cardTitle.width = width
-    m.cardTitle.height = m.titleHeight
-    m.cardTitle.translation = [0, height + MINIMALIST_CARD_TITLE_GAP]
+    m.cardInfo.width = width
+    m.progressTrack.width = width
+    m.progressTrack.translation = [0, height - MINIMALIST_PROGRESS_HEIGHT]
+    m.progressFill.translation = m.progressTrack.translation
 
     m.watchedBadge.translation = [width - MINIMALIST_WATCHED_SIZE * scale - m.badgeInset, m.badgeInset]
 
-    m.top.cardHeight = height + MINIMALIST_CARD_TITLE_GAP + m.titleHeight
+    layoutCardText()
     layoutNumber()
     if isValid(m.posterLabels) and m.posterLabels.visible then m.posterLabels.frame = posterLabelSpots()
 end sub
@@ -86,8 +97,17 @@ sub onCardDataChanged()
 
     m.artImage.uri = isValid(data.imageUrl) ? data.imageUrl : ""
     m.cardTitle.text = isValid(data.title) ? data.title : ""
+    m.cardInfo.text = data.info ?? ""
+    m.infoLines = data.infoLines ?? 0
     m.watchedBadge.visible = data.watched = true
     if m.watchedBadge.visible then paintWatchedBadge()
+
+    m.progress = data.progress ?? 0
+    inProgress = not m.watchedBadge.visible and m.progress > 0 and m.progress < 100
+    m.progressTrack.visible = inProgress
+    m.progressFill.visible = inProgress
+    if inProgress then m.progressFill.color = themeChrome.Accent()
+    layoutCardText()
 
     ' A card with no number of its own carries the sentinel the screen sends in place of invalid
     hasNumber = isValid(data.number) and data.number >= 0
@@ -123,6 +143,38 @@ function posterLabelSpots() as object
     topRight = posterLabelsBelow(m.watchedBadge, MINIMALIST_WATCHED_SIZE * m.top.textScale, POSTER_LABEL_EDGE)
     return posterLabelFrame(width, height, POSTER_LABEL_EDGE, topRight, posterLabelsAbove(m.numberBadge, height, POSTER_LABEL_EDGE), POSTER_LABEL_EDGE)
 end function
+
+' The title, and under it the runtime and description on the lines the rail keeps for them. Every
+' card in a rail reserves the same height, so a short title just lets the text under it ride up.
+sub layoutCardText()
+    size = m.top.cardSize
+    if not isValidAndNotEmpty(size) or size.count() < 2 then return
+
+    y = size[1] + MINIMALIST_CARD_TITLE_GAP
+    m.cardTitle.translation = [0, y]
+    m.cardTitle.height = m.titleHeight
+    bottom = y + m.titleHeight
+    m.progressFill.width = Int(size[0] * m.progress / 100)
+
+    m.cardInfo.visible = m.infoLines > 0 and m.cardInfo.text <> ""
+    if m.infoLines > 0
+        infoHeight = Int(m.cardInfo.font.size * 1.25) * m.infoLines + 4
+        if m.cardInfo.visible
+            ' Measured with no height, since a label with one reports that instead
+            m.cardTitle.height = 0
+            m.cardInfo.translation = [0, y + m.cardTitle.boundingRect().height + MINIMALIST_CARD_INFO_GAP]
+            m.cardTitle.height = m.titleHeight
+            m.cardInfo.maxLines = m.infoLines
+            ' The font's real line height runs past the estimate at small sizes, which would cut off the second line
+            m.cardInfo.height = 0
+            measured = m.cardInfo.boundingRect().height + 4
+            if measured > infoHeight then infoHeight = measured
+            m.cardInfo.height = infoHeight
+        end if
+        bottom += MINIMALIST_CARD_INFO_GAP + infoHeight
+    end if
+    m.top.cardHeight = bottom
+end sub
 
 sub layoutNumber()
     if not m.numberBadge.visible then return

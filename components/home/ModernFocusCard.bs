@@ -1,6 +1,7 @@
 import "pkg:/components/anime/animeMarkerWatch.bs"
 import "pkg:/components/posterLabels/posterLabelsDraw.bs"
 import "pkg:/components/recordings/incompleteRecordingWatch.bs"
+import "pkg:/components/seerr/mediaTypeBadgeDraw.bs"
 import "pkg:/source/utils/misc.bs"
 
 sub init()
@@ -70,9 +71,9 @@ sub init()
     m.mfSettling = false
     m.modernCardShown = false
 
-    m.reflowContent = invalid
-    m.prevReflowRow = invalid
+    m.reflowRow = invalid
     m.prevReflowCol = -1
+    m.reflowCount = 0
 
     ' Where the overview sits under the title, with and without a ratings row above it
     m.overviewTop = 75
@@ -132,8 +133,12 @@ sub showCard(params as object)
     watchPosterLabels(focusedItem)
     showPosterLabels(focusedItem.LookupCI("posterLabels"))
 
-    ' The card carries the same Seerr status as its cell in the row
+    ' The card carries the same Seerr status and MOVIE or SERIES pill as its cell in the row
     m.mfSeerrStatus = drawSeerrStatus(m.mfSeerrStatus, m.mfImageA.getParent(), seerrCardStatus(focusedItem), m.mfImageA.width)
+    parentRow = focusedItem.getParent()
+    mediaType = ""
+    if isValid(parentRow) and parentRow.typeBadges = true then mediaType = mediaTypeBadgeKind(focusedItem.json)
+    m.mfTypeBadge = drawMediaTypeBadge(m.mfTypeBadge, m.mfImageA.getParent(), mediaType, m.mfSeerrStatus)
 
     m.top.visible = true
 
@@ -488,10 +493,7 @@ sub hideCard()
     m.modernCardShown = false
     if m.top.cardShown then m.top.cardShown = false
 
-    if isValid(m.prevReflowRow)
-        resetRowReflow(m.prevReflowRow)
-        m.prevReflowRow = invalid
-    end if
+    resetRowReflow()
 end sub
 
 ' The focused card carries the same pill as its cell in the row, over the wide artwork
@@ -549,17 +551,15 @@ sub reflow(params as object)
     if not isValid(content) or not isValid(rowIndex) or not isValid(focusedCol) then return
     if rowIndex < 0 or focusedCol < 0 then return
 
-    if isValid(m.prevReflowRow)
-        sameContent = isValid(m.reflowContent) and m.reflowContent.isSameNode(content)
-        if sameContent and m.prevReflowRow = rowIndex and m.prevReflowCol = focusedCol then return
-
-        ' Reset the previously reflowed row if the focus moved to a different row
-        if not sameContent or m.prevReflowRow <> rowIndex then resetRowReflow(m.prevReflowRow)
-    end if
-
-    m.reflowContent = content
     row = content.getChild(rowIndex)
     if not isValid(row) then return
+
+    ' Holds the row node rather than its index, since a row that loads late moves the ones below it,
+    ' and keeps its card count, since a new page of cards needs shifting too
+    if isValid(m.reflowRow)
+        if m.reflowRow.isSameNode(row) and m.prevReflowCol = focusedCol and m.reflowCount = row.getChildCount() then return
+        if not m.reflowRow.isSameNode(row) then resetRowReflow()
+    end if
 
     shiftAmount = m.top.shiftAmount
     items = row.getChildren(-1, 0)
@@ -573,18 +573,17 @@ sub reflow(params as object)
         setItemShift(items[i], shift)
     end for
 
-    m.prevReflowRow = rowIndex
+    m.reflowRow = row
     m.prevReflowCol = focusedCol
+    m.reflowCount = items.count()
 end sub
 
-sub resetRowReflow(rowIndex as integer)
-    if not isValid(m.reflowContent) then return
-    row = m.reflowContent.getChild(rowIndex)
-    if not isValid(row) then return
-    items = row.getChildren(-1, 0)
-    for each item in items
+sub resetRowReflow()
+    if not isValid(m.reflowRow) then return
+    for each item in m.reflowRow.getChildren(-1, 0)
         setItemShift(item, 0)
     end for
+    m.reflowRow = invalid
 end sub
 
 sub setItemShift(node as object, shift as integer)

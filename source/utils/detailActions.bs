@@ -81,6 +81,25 @@ function personalRatingStyle() as string
     return "thumbs"
 end function
 
+' Silo keeps whole scores from 1 to 10
+function ratingOnSilo(itemData as object) as boolean
+    return isSiloServer(toString(chainLookupReturn(itemData, "_serverUrl", "")))
+end function
+
+' The steps a rating runs in from 0 to 10, which stay on the default where the server keeps whole scores
+function personalRatingIntervals(style as string, itemData as object) as integer
+    if ratingOnSilo(itemData) then return 11
+    return ratingIntervalsFor(style, chainLookupReturn(sessionNow(), "user.settings.`ui.itemdetail.personalRatingIntervals`", "11"))
+end function
+
+' A rating moved to the nearest step, so one saved with finer steps elsewhere reads the same here
+function snapRating(rating as float, intervals as integer) as float
+    stepSize = 10 / (intervals - 1)
+    if rating < 0 then rating = 0
+    if rating > 10 then rating = 10
+    return Int(rating / stepSize + 0.5) * stepSize
+end function
+
 function savedRating(itemData as object) as dynamic
     return chainLookupReturn(itemData, "UserData.Rating", invalid)
 end function
@@ -109,35 +128,28 @@ function ratingButtonConfig(itemData as object) as object
     else
         rating = savedRating(itemData)
         if isValid(rating)
-            label = style = "stars" ? starLabel(rating) : tr("Rated")
+            label = style = "stars" ? starLabel(rating, personalRatingIntervals(style, itemData)) : tr("Rated")
         end if
     end if
 
     return { icon: icon, label: label, action: "personalRating", id: "personalRatingButton" }
 end function
 
-' Full stars with a half added when the remainder is close enough to earn one
-function starLabel(rating as float) as string
-    stars = rating / 2
-    full = Int(stars)
-
+' Whole stars, then the quarter, half or three quarter star left over
+function starLabel(rating as float, intervals as integer) as string
+    quarters = Int(snapRating(rating, intervals) * 2 + 0.5)
+    if quarters <= 0 then return "0 / 5"
     label = ""
-    for i = 1 to full
+    for i = 1 to quarters \ 4
         label += "★"
     end for
-    if stars - full >= 0.25 then label += "½"
-
-    if label = "" then return tr("Rate")
-    return label
+    return label + ["", "¼", "½", "¾"][quarters mod 4]
 end function
 
-' The scores run from ten down to one, so a saved score sits that many rows in
-function markedRatingIndex(rating as dynamic) as integer
+' The scores run from ten down to zero, so a saved score sits that many steps in
+function markedRatingIndex(rating as dynamic, intervals as integer) as integer
     if not isValid(rating) then return -1
-    whole = Int(rating + 0.5)
-    if whole < 1 or whole > 10 then return -1
-    if Abs(rating - whole) > 0.01 then return -1
-    return 10 - whole
+    return Int((10 - snapRating(rating, intervals)) * (intervals - 1) / 10 + 0.5)
 end function
 
 sub showRatingPrompt()
@@ -156,11 +168,17 @@ sub showRatingPrompt()
         m.ratingChoices.push({ kind: "likes", value: false })
         if isValid(likes) then marked = likes ? 0 : 1
     else
-        for score = 10 to 1 step -1
-            options.push(style = "stars" ? starLabel(score * 1.0) : score.toStr())
-            m.ratingChoices.push({ kind: "rating", value: score * 1.0 })
+        intervals = personalRatingIntervals(style, itemData)
+        stepSize = 10 / (intervals - 1)
+        lowest = ratingOnSilo(itemData) ? 1 : 0
+        for i = 0 to intervals - 1
+            score = 10 - i * stepSize
+            if score < lowest then exit for
+            options.push(style = "stars" ? starLabel(score, intervals) : score.ToStr())
+            m.ratingChoices.push({ kind: "rating", value: score })
         end for
-        marked = markedRatingIndex(savedRating(itemData))
+        marked = markedRatingIndex(savedRating(itemData), intervals)
+        if marked >= options.count() then marked = -1
     end if
 
     if isValid(savedLikes(itemData)) or isValid(savedRating(itemData))

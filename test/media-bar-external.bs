@@ -86,7 +86,7 @@ sub testMediaBarExternal()
     assertEqual(kept.Count(), 2, "Repeats by TMDB or IMDb id go")
     assertEqual(kept[0].Id + "|" + kept[1].Type, "abc|Series", "The library title stays, and a show sharing a movie's TMDB id is another title")
 
-    ' Outside titles without a backdrop or in an excluded genre give their place to the next
+    ' Outside titles without a backdrop or in an excluded genre drop out and nothing takes their place
     m.global.session.pluginInfo = { installed: false }
     excluded = { horror: true }
     scary = externalSlideItem({ name: "Scary", providerIds: { Tmdb: "10" }, backdropUrl: "/h.jpg" }, "Movie")
@@ -95,10 +95,52 @@ sub testMediaBarExternal()
     fine = externalSlideItem({ name: "Fine", providerIds: { Tmdb: "12" }, backdropUrl: "/f.jpg" }, "Movie")
     untyped = externalSlideItem({ name: "Unknown genres", providerIds: { Tmdb: "13" }, backdropUrl: "/u.jpg" }, "Movie")
     assertEqual(keepSlide({ Name: "Library horror", Genres: ["Horror"] }, excluded), true, "Library titles were filtered when fetched")
-    picked = pickSlides([scary, bare, fine, untyped, library], 2, excluded)
-    assertEqual(picked.Count(), 2, "The bar still fills up")
-    assertEqual(picked[0].Name + "|" + picked[1].Name, "Fine|Unknown genres", "An excluded genre and a missing backdrop are skipped, and unknown genres stay")
-    assertEqual(pickSlides([fine], 5, {}).Count(), 1, "A short pool gives what it has")
+    picked = pickSlides([], [scary, bare, fine, untyped], 4, false, false, excluded)
+    names = []
+    for each item in picked
+        names.push(item.Name)
+    end for
+    names.Sort()
+    assertEqual(names.Join("|"), "Fine|Unknown genres", "An excluded genre and a missing backdrop leave the bar short, and unknown genres stay")
+    assertEqual(pickSlides([], [fine], 5, false, false, {}).Count(), 1, "A short pool gives what it has")
+
+    ' The mix is cut to the bar before anything is looked up
+    own = []
+    lists = []
+    for i = 1 to 5
+        own.push({ Id: "lib" + i.toStr(), Name: "Library " + i.toStr(), Type: "Movie" })
+        lists.push(externalSlideItem({ name: "List " + i.toStr(), providerIds: { Tmdb: (100 + i).toStr() }, backdropUrl: "/l.jpg" }, "Movie"))
+    end for
+    assertEqual(pickSlides(own, lists, 4, false, false, {}).Count(), 4, "A shuffled mix is cut to the bar")
+    dated = pickSlides(own, lists, 6, true, false, {})
+    assertEqual(dated[0].Id + "|" + dated[2].Id + "|" + dated[4].Id, "lib1|lib2|lib3", "A dated mix keeps the library newest first")
+    assertEqual(isValid(dated[1].External) and isValid(dated[3].External) and isValid(dated[5].External), true, "with a list title in every other slot")
+    fewer = pickSlides([own[0]], lists, 4, true, false, {})
+    assertEqual(fewer.Count().toStr() + "|" + fewer[0].Id, "4|lib1", "Lists fill the rest when the library runs short")
+    assertEqual(pickSlides([library], [fromImdb], 4, true, false, {}).Count(), 1, "A list title the library has is shown once")
+
+    ' Followed series go first, the library ones before the cut too
+    started = { Id: "started", Type: "Series", UserData: { UnplayedItemCount: 4 }, RecursiveItemCount: 10 }
+    followedPick = pickSlides([own[0], own[1], started], [lists[0]], 2, true, true, {})
+    assertEqual(followedPick[0].Id + "|" + isValid(followedPick[1].External).toStr(), "started|true", "A followed series leads and the list keeps its slot")
+    assertEqual(followedFirst([own[0], started], false)[0].Id, "lib1", "Off leaves the order alone")
+
+    assertEqual(isFollowedSeries({ Type: "Series", UserData: { IsFavorite: true } }), true, "A favorite series is followed")
+    assertEqual(isFollowedSeries({ Type: "Series", UserData: { Played: true } }), true, "So is a watched one")
+    assertEqual(isFollowedSeries({ Type: "Series", UserData: { LastPlayedDate: "2026-10-01T00:00:00Z" } }), true, "And one played before")
+    assertEqual(isFollowedSeries({ Type: "Series", RecursiveItemCount: 10, UserData: { UnplayedItemCount: 10 } }), false, "A series with nothing watched isn't")
+    assertEqual(isFollowedSeries({ Type: "Series", UserData: { UnplayedItemCount: 3 } }), false, "Without the episode count it isn't called started")
+    assertEqual(isFollowedSeries({ Type: "Movie", UserData: { IsFavorite: true } }), false, "Only series count")
+
+    ' Recently Released by season or episode reads children and goes by their series
+    assertEqual(seriesIdOf({ Type: "Episode", SeriesId: "s1" }) + "|" + seriesIdOf({ Type: "Series", Id: "s2" }), "s1|s2", "A child names its series, and a series itself")
+    children = [{ Type: "Episode", SeriesId: "s1" }, { Type: "Season", SeriesId: "s2" }, { Type: "Episode", SeriesId: "s1" }, { Type: "Episode" }]
+    assertEqual(seriesIdsOf(children).Join(","), "s1,s2", "Each series once in the order its children came")
+    many = []
+    for i = 1 to 45
+        many.push({ Type: "Episode", SeriesId: "s" + i.toStr() })
+    end for
+    assertEqual(seriesIdsOf(many).Count(), 40, "At most 40 series are fetched")
 
     m.registry["jf-user"] = savedRegistry
     m.global = savedGlobal

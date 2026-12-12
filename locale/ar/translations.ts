@@ -2726,5 +2726,37 @@
         <source>Try Again</source>
         <translation>حاول ثانية</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 ثانية</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>تاريخ الإضافة (الأحدث أولاً)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>تاريخ الإضافة (الأقدم أولاً)</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>المشكلات</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>الإشعارات</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>تنبيهي عندما يقدّم أحدهم طلبًا</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>المقبولة والمرفوضة والمضافة إلى مكتبتك</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>المشكلات الجديدة والردود والحلول</translation>
+    </message>
 </context>
 </TS>

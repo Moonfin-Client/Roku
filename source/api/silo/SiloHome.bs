@@ -2,6 +2,7 @@ import "pkg:/source/api/silo/SiloCatalog.bs"
 import "pkg:/source/api/silo/SiloMapper.bs"
 import "pkg:/source/api/silo/SiloSectionTitles.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/rewatch.bs"
 
 ' Silo's home page: its layout of sections and the cards in each. Continue Watching and Next Up come
 ' from there, as on Silo's own home, so what's hidden there is hidden here too. Ported from the home
@@ -145,7 +146,7 @@ namespace silo
         limit = silo.QueryInt(r.query, "Limit", 12)
         parentId = r.query.LookupCI("ParentId") ?? ""
         libraryId = siloMap.LibraryIdOf(parentId)
-        if parentId <> "" and libraryId = "" then return silo.Empty()
+        if parentId <> "" and libraryId = "" then return silo.RewatchOf(r, parentId)
         cards = silo.CardsOf(r, "continue_watching", libraryId)
         items = []
         if cards <> invalid
@@ -162,6 +163,27 @@ namespace silo
         end if
         silo.RememberHomeRow(items, libraryId)
         return silo.Slice(items, 0, limit)
+    end function
+
+    ' The episode being rewatched in a series or season watched all the way through. One still being
+    ' watched has its next episode instead
+    function RewatchOf(r as object, parentId as string) as object
+        kind = siloMap.TypeOfId(parentId)
+        if kind = "series"
+            json = silo.DetailJson(r, parentId)
+            if chainLookupReturn(json, "user_data.played", false) <> true then return silo.Empty()
+        else if kind <> "season"
+            return silo.Empty()
+        end if
+        found = silo.EpisodesOf(r, parentId)
+        ' The episode being rewatched could be in a season that didn't read
+        if found = invalid or not found.Complete then return silo.Empty()
+        for each episode in found.Items
+            if kind = "season" and episode.UserData.Played <> true then return silo.Empty()
+        end for
+        index = rewatch.LatestIndex(found.Items)
+        if index < 0 then return silo.Empty()
+        return silo.Slice([found.Items[index]], 0, 1)
     end function
 
     ' Next Up is the episodes Silo's Continue Watching lists as next up, then its Next Up section,

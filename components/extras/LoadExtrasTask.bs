@@ -155,6 +155,17 @@ sub loadAllExtras()
 
     ' A section the viewer switched off is never asked for, and reads as one with nothing in it
     hidden = detailSectionLayout.HiddenIds()
+    for each skipped in m.top.skips ?? []
+        hidden[skipped] = true
+    end for
+
+    if m.top.specialsOnly
+        specialsNode = resultsNode.createChild("ContentNode")
+        specialsNode.title = "specials"
+        if not hidden.DoesExist("extras") then specialsNode.appendChildren(parentalControls.WithoutBlockedItems(loadSpecials()))
+        m.top.content = resultsNode
+        return
+    end if
 
     ' Create child nodes for each data type
     seasonsNode = resultsNode.createChild("ContentNode")
@@ -300,7 +311,7 @@ function loadSeasons() as object
     params = {
         userId: getUserId(),
         ParentId: m.top.itemId,
-        Fields: "Overview,PrimaryImageAspectRatio,ChildCount,MediaSources",
+        Fields: "Overview,PrimaryImageAspectRatio,ChildCount,MediaSources,SpecialFeatureCount",
         enableTotalRecordCount: true
     }
 
@@ -727,9 +738,12 @@ end function
 ' filled it is kept so a card can be named for where the list came from.
 function loadSimilar() as object
     m.similarSource = "jellyfin"
+    itemType = LCase(m.top.itemType)
+    ' A season has no likeness of its own, so it takes its show's
+    m.similarId = m.top.itemId
+    if itemType = "season" and isValidAndNotEmpty(m.top.showID) then m.similarId = m.top.showID
 
     ' Music albums and artists take the plain similar list
-    itemType = LCase(m.top.itemType)
     if itemType = "musicalbum" or itemType = "musicartist" then return loadJellyfinSimilar(15, false)
 
     settings = m.global.session.user.settings
@@ -778,11 +792,11 @@ function loadOnlineSimilar() as object
     baseItem = invalid
     if isMultiServer()
         serverData = getServerData()
-        url = Substitute("Items/{0}", m.top.itemId)
+        url = Substitute("Items/{0}", m.similarId)
         req = APIRequestForServer(serverData.serverUrl, serverData.userId, serverData.authToken, url, { "userId": serverData.userId, "fields": "ProviderIds" })
         if isValid(req) then baseItem = getJson(req)
     else
-        baseItem = api.items.GetByID(m.top.itemId, { userId: getUserId(), fields: "ProviderIds" })
+        baseItem = api.items.GetByID(m.similarId, { userId: getUserId(), fields: "ProviderIds" })
     end if
 
     if not isChainValid(baseItem, "ProviderIds.Tmdb") then return []
@@ -846,7 +860,7 @@ end function
 
 ' The plugin's own scored list, for a server that can score
 function loadMoonfinScoredSimilar() as object
-    mfData = apiItemsGetMoonfinSimilar(m.top.itemId, { limit: SIMILAR_LIMIT, userId: getUserId() })
+    mfData = apiItemsGetMoonfinSimilar(m.similarId, { limit: SIMILAR_LIMIT, userId: getUserId() })
 
     results = []
     if isChainValid(mfData, "Items") and mfData.Items.Count() > 0
@@ -884,11 +898,11 @@ function loadClientScoredSimilar() as object
     baseItem = invalid
     if isMultiServer()
         serverData = getServerData()
-        url = Substitute("Items/{0}", m.top.itemId)
+        url = Substitute("Items/{0}", m.similarId)
         req = APIRequestForServer(serverData.serverUrl, serverData.userId, serverData.authToken, url, { "userId": serverData.userId, "fields": "Genres,Tags,People,Studios,OfficialRating,ProductionYear,CommunityRating" })
         if isValid(req) then baseItem = getJson(req)
     else
-        baseItem = api.items.GetByID(m.top.itemId, { userId: getUserId(), fields: "Genres,Tags,People,Studios,OfficialRating,ProductionYear,CommunityRating" })
+        baseItem = api.items.GetByID(m.similarId, { userId: getUserId(), fields: "Genres,Tags,People,Studios,OfficialRating,ProductionYear,CommunityRating" })
     end if
 
     if not isValid(baseItem) then return []
@@ -910,7 +924,7 @@ function loadClientScoredSimilar() as object
     candidates = {}
     if isChainValid(data, "Items")
         for each item in parentalControls.WithoutBlockedItems(data.Items)
-            if isValid(item.Id) and item.Id <> m.top.itemId then candidates[item.Id] = item
+            if isValid(item.Id) and item.Id <> m.similarId then candidates[item.Id] = item
         end for
     end if
 
@@ -965,7 +979,7 @@ function loadJellyfinSimilar(limit as integer, bypass as boolean) as object
     }
     if bypass then params.bypass = "moonfin"
 
-    data = apiItemsGetSimilar(m.top.itemId, params)
+    data = apiItemsGetSimilar(m.similarId, params)
 
     if not isChainValid(data, "Items") then return similar
 
@@ -1030,6 +1044,7 @@ function loadSpecials() as object
 
         tmp = cardNode(item)
         tmp.imageWidth = 180
+        tmp.labelText = item.Name ?? ""
         imgParams = { "maxHeight": 270, "maxWidth": 180 }
 
         if hasImageTagPrimary(item)

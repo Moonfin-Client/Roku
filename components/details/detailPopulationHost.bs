@@ -2,6 +2,7 @@ import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/TaskControl.bs"
+import "pkg:/source/utils/detailButtons.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
@@ -22,6 +23,18 @@ const META_LINE_GAP = 7
 '   function isSeries() as boolean
 '   function isSeason() as boolean
 '   function isMusic() as boolean
+'   sub layoutButtonRow(focusedIndex as integer)
+
+' The button host calls these as focus moves along the action row
+sub highlightButton(index as integer)
+    detailButtons.highlightModern(index, m.buttonGroups)
+    layoutButtonRow(index)
+end sub
+
+sub unhighlightAllButtons()
+    detailButtons.unhighlightAllModern(m.buttonGroups)
+    layoutButtonRow(-1)
+end sub
 
 ' What the file is, read off the first video and audio stream the way the other
 ' clients read it
@@ -156,80 +169,30 @@ sub layoutMetadataRow()
     runtimeNode = m.top.findNode("runtime")
     m.runtimeGroup.visible = isValid(runtimeNode) and runtimeNode.text <> ""
 
-    orderSetting = invalid
-    hiddenSetting = invalid
-    currentSession = sessionNow()
-    if isValid(currentSession) and isValid(currentSession.user) and isValid(currentSession.user.settings)
-        orderSetting = currentSession.user.settings[DETAIL_METADATA_ORDER_SETTING]
-        hiddenSetting = currentSession.user.settings[DETAIL_METADATA_HIDDEN_SETTING]
-    end if
-
-    hiddenLookup = detailMetadataLayout.HiddenLookup(hiddenSetting)
-
-    ' A screen that draws one of these somewhere else on its hero says so, and the
-    ' row leaves it alone rather than dragging it back into the line or hiding it
-    excluded = isValid(m.metaRowExcludes) ? m.metaRowExcludes : {}
-
-    ' Hide any items whose setting is explicitly hidden
-    if isValid(hiddenLookup["year"])
-        node = m.top.findNode("releaseYear")
+    facts = detailMetadataLayout.Pieces(chainLookupReturn(sessionNow(), "user.settings", invalid), {
+        year: ["releaseYear"],
+        parentalRating: ["officialRating"],
+        runtimeAndSeasons: ["seasonCount", "episodeNumber", "runtimeGroup", "endsAt"],
+        status: ["statusBadge"],
+        upcomingEpisodeDate: ["upcomingBadge"],
+        genres: ["metaGenres"],
+        seerrAvailability: ["seerrPills"]
+    })
+    for each id in facts.hidden
+        node = m.top.findNode(id)
         if isValid(node) then node.visible = false
-    end if
-    if isValid(hiddenLookup["parentalRating"])
-        node = m.top.findNode("officialRating")
-        if isValid(node) then node.visible = false
-    end if
-    if isValid(hiddenLookup["runtimeAndSeasons"])
-        for each id in ["seasonCount", "episodeNumber", "runtimeGroup", "endsAt"]
-            node = m.top.findNode(id)
-            if isValid(node) then node.visible = false
-        end for
-    end if
-    if isValid(hiddenLookup["status"]) and not isValid(excluded["statusBadge"])
-        if isValid(m.statusBadge) then m.statusBadge.visible = false
-    end if
-    if isValid(hiddenLookup["upcomingEpisodeDate"]) and not isValid(excluded["upcomingBadge"])
-        if isValid(m.upcomingBadge) then m.upcomingBadge.visible = false
-    end if
-    if isValid(hiddenLookup["genres"])
-        node = m.top.findNode("metaGenres")
-        if isValid(node) then node.visible = false
-    end if
-    if isValid(hiddenLookup["seerrAvailability"]) and not isValid(excluded["seerrPills"])
-        node = m.top.findNode("seerrPills")
-        if isValid(node) then node.visible = false
-    end if
-
-    arranged = detailMetadataLayout.Arrange(detailMetadataLayout.DetailMetadata(), orderSetting, hiddenSetting)
-
-    orderedNodeIds = []
-    for each item in arranged
-        if item.id = "year"
-            orderedNodeIds.push("releaseYear")
-        else if item.id = "parentalRating"
-            orderedNodeIds.push("officialRating")
-        else if item.id = "runtimeAndSeasons"
-            orderedNodeIds.push("seasonCount")
-            orderedNodeIds.push("episodeNumber")
-            orderedNodeIds.push("runtimeGroup")
-            orderedNodeIds.push("endsAt")
-        else if item.id = "status"
-            orderedNodeIds.push("statusBadge")
-        else if item.id = "upcomingEpisodeDate"
-            orderedNodeIds.push("upcomingBadge")
-        else if item.id = "genres"
-            orderedNodeIds.push("metaGenres")
-        else if item.id = "seerrAvailability"
-            orderedNodeIds.push("seerrPills")
-        end if
     end for
+
+    ' A screen that draws one of these somewhere else on its hero says so, and the row leaves it
+    ' where it is rather than dragging it back into the line
+    excluded = isValid(m.metaRowExcludes) ? m.metaRowExcludes : {}
 
     pieces = []
     widths = []
     heights = []
     rowHeight = 0
 
-    for each id in orderedNodeIds
+    for each id in facts.order
         if isValid(excluded[id]) then continue for
         node = m.top.findNode(id)
         if not isValid(node) or not node.visible then continue for

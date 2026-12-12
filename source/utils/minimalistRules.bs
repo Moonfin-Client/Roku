@@ -1,7 +1,9 @@
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/enums/ImageType.bs"
+import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/kidsMode.bs"
+import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
 
@@ -31,9 +33,9 @@ namespace minimalistRules
         return inArray(MINIMALIST_EPISODE_TYPES, LCase(itemType))
     end function
 
-    ' A title with no episode tabs offers its extras behind a button, which Kids Mode leaves out
+    ' Extras sit behind a button, which Kids Mode leaves out
     function ShowsExtrasButton(itemType as string, extraCount as integer, kids as boolean) as boolean
-        return not minimalistRules.ShowsEpisodes(itemType) and not kids and extraCount > 0
+        return not kids and extraCount > 0
     end function
 
     function ScrimOpacity(blurAmount as integer) as float
@@ -87,6 +89,48 @@ namespace minimalistRules
         if isValid(own) then return ImageUrlFor(episodeData, episodeData.id, ImageType.PRIMARY, own, cardWidth * 2)
 
         return SeriesUrl(episodeData, cardWidth)
+    end function
+
+    ' Whether Minimalist's episode cards carry the description, runtime and progress. Off, they're
+    ' just the number and the title.
+    function ShowsEpisodeDetails() as boolean
+        return moonfinPlugin.ParseBoolSetting(chainLookupReturn(m.global.session, "user.settings.`ui.itemdetail.minimalistEpisodeDetails`", false), false)
+    end function
+
+    ' The cards for a rail of MinimalistEpisodeCard, and the one the rail opens on. Minimalist, Stage
+    ' and the pages built on Stage all use it. With details, the runtime and description run together
+    ' under the title, and every card keeps room for two lines of that, or one for the runtime when
+    ' descriptions are hidden. Without, there's only the title.
+    function EpisodeCards(episodes as object, cardWidth as integer, currentId as string, seerrOnly as boolean, withDetails as boolean) as object
+        describe = withDetails and not mediaDescription.Hidden("Episode", seerrOnly)
+        separator = ` ${fontApply.ThemeSeparator()} `
+        lines = 0
+        if withDetails then lines = describe ? 2 : 1
+        startIndex = 0
+        cards = []
+        for each episode in episodes
+            json = episode.json
+            isCurrent = currentId <> "" and isStringEqual(chainLookupReturn(json, "Id", ""), currentId)
+            if isCurrent then startIndex = cards.count()
+            info = []
+            ticks = chainLookupReturn(json, "RunTimeTicks", 0)
+            if withDetails and ticks > 0 then info.push(getFormattedRuntime(ticks))
+            overview = describe ? chainLookupReturn(json, "Overview", "") : ""
+            if overview <> "" then info.push(overview)
+            cards.push({
+                imageUrl: minimalistRules.CardUrl(json, cardWidth),
+                title: chainLookupReturn(json, "Name", ""),
+                ' invalid doesn't survive the trip into a node's field, so a card with no number says so
+                number: chainLookupReturn(json, "IndexNumber", -1),
+                watched: chainLookupReturn(json, "UserData.Played", false),
+                progress: withDetails ? chainLookupReturn(json, "UserData.PlayedPercentage", 0) : 0,
+                info: info.Join(separator),
+                infoLines: lines,
+                current: isCurrent,
+                posterLabels: episode.LookupCI("posterLabels") ?? []
+            })
+        end for
+        return { cards: cards, startIndex: startIndex }
     end function
 
     function SeriesUrl(episodeData as object, cardWidth as integer) as string

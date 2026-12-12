@@ -7944,5 +7944,57 @@
         <source>Try Again</source>
         <translation>Riprova</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 secondi</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Data di Aggiunta (Prima i Più Recenti)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Data di Aggiunta (Prima i Meno Recenti)</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Segnalazioni</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notifiche</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <translation>Nuovi contenuti aggiunti</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Qualsiasi novità aggiunta alla libreria del server</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <translation>Notifiche nuove richieste</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Avvisami quando qualcuno invia una richiesta</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <translation>Aggiornamenti richieste</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Approvate, rifiutate e aggiunte alla tua libreria</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <translation>Aggiornamenti segnalazioni</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>Nuove segnalazioni, risposte e risoluzioni</translation>
+    </message>
 </context>
 </TS>

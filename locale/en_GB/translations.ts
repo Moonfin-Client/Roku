@@ -4983,5 +4983,41 @@
         <source>Try Again</source>
         <translation>Try Again</translation>
     </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 seconds</translation>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Date Added (Newest First)</translation>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Date Added (Oldest First)</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Issues</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <translation>Anything new added to the server library</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <translation>Alert me when someone submits a request</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <translation>Approved, declined, and added to your library</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <translation>New issues, replies, and resolutions</translation>
+    </message>
 </context>
 </TS>

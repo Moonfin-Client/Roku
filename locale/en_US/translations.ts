@@ -7720,6 +7720,14 @@
         <translation>Use Series Thumbnails</translation>
     </message>
     <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Minimalist Episode Details</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</translation>
+    </message>
+    <message>
         <source>Video Player</source>
         <translation>Video Player</translation>
     </message>
@@ -9200,34 +9208,74 @@
         <translation>Saved</translation>
     </message>
     <message>
-        <source>New Seasons &amp; Episodes</source>
-        <extracomment>Media bar source: series with episodes that aired recently</extracomment>
-        <translation>New Seasons &amp; Episodes</translation>
+        <source>New Releases</source>
+        <extracomment>Media bar source: new series, seasons and episodes that aired recently, and new movies</extracomment>
+        <translation>New Releases</translation>
     </message>
     <message>
-        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or series with new episodes.</source>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
         <extracomment>Description of the Media Bar Source setting</extracomment>
-        <translation>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or series with new episodes.</translation>
+        <translation>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</translation>
     </message>
     <message>
         <source>New Release Banner</source>
-        <extracomment>Setting that flags series in the media bar when new episodes aired recently</extracomment>
+        <extracomment>Setting that labels new series, seasons, episodes and movies in the media bar</extracomment>
         <translation>New Release Banner</translation>
     </message>
     <message>
-        <source>Flag series with a new season or new episodes that aired recently.</source>
+        <source>Flag new series, seasons, episodes and movies.</source>
         <extracomment>Description of the New Release Banner setting</extracomment>
-        <translation>Flag series with a new season or new episodes that aired recently.</translation>
+        <translation>Flag new series, seasons, episodes and movies.</translation>
     </message>
     <message>
-        <source>New Release Window</source>
+        <source>New Episode Window</source>
         <extracomment>Setting for how many days an episode counts as new in the media bar</extracomment>
-        <translation>New Release Window</translation>
+        <translation>New Episode Window</translation>
     </message>
     <message>
         <source>How long after an episode airs it still counts as new.</source>
-        <extracomment>Description of the New Release Window setting</extracomment>
+        <extracomment>Description of the New Episode Window setting</extracomment>
         <translation>How long after an episode airs it still counts as new.</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <extracomment>Setting that picks which new release labels the media bar shows</extracomment>
+        <translation>Labels</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <extracomment>Summary of a multi-select setting with nothing picked</extracomment>
+        <translation>None selected</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <extracomment>Setting for how many days a movie counts as new in the media bar</extracomment>
+        <translation>New Movie Window</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <extracomment>Description of the New Movie Window setting</extracomment>
+        <translation>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <extracomment>Setting that shows a new movie&apos;s tagline under its media bar label</extracomment>
+        <translation>Show Tagline</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <extracomment>Description of the Show Tagline setting</extracomment>
+        <translation>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <extracomment>Setting that puts series the user started or marked as favorite first on the media bar</extracomment>
+        <translation>Followed Series First</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <extracomment>Description of the Followed Series First setting</extracomment>
+        <translation>Series you&apos;ve started or marked as favorite come first.</translation>
     </message>
     <message>
         <source>New Series</source>
@@ -9240,9 +9288,24 @@
         <translation>New Season</translation>
     </message>
     <message>
+        <source>New Episode</source>
+        <extracomment>Media bar label on a series with a single episode that aired recently</extracomment>
+        <translation>New Episode</translation>
+    </message>
+    <message>
         <source>New Episodes</source>
-        <extracomment>Media bar label on a series with one or more episodes that aired recently</extracomment>
+        <extracomment>Media bar label on a series with several episodes that aired recently</extracomment>
         <translation>New Episodes</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <extracomment>Media bar label on a movie released recently</extracomment>
+        <translation>New Movie</translation>
+    </message>
+    <message>
+        <source>{0} Seasons</source>
+        <extracomment>Media bar season count detail for an unstarted multi-season series</extracomment>
+        <translation>{0} Seasons</translation>
     </message>
     <message>
         <source>7 days</source>
@@ -9268,6 +9331,21 @@
         <source>90 days</source>
         <extracomment>A number of days</extracomment>
         <translation>90 days</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <extracomment>A number of days</extracomment>
+        <translation>120 days</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <extracomment>A number of days</extracomment>
+        <translation>180 days</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <extracomment>A number of days</extracomment>
+        <translation>365 days</translation>
     </message>
     <message>
         <source>Watching on MDBList</source>
@@ -11485,6 +11563,11 @@
         <translation>Requests</translation>
     </message>
     <message>
+        <source>Issues</source>
+        <extracomment>Seerr's Issues tab and Discover tile, and the Seerr panel link and screen title when a Silo server only has issues on</extracomment>
+        <translation>Issues</translation>
+    </message>
+    <message>
         <source>Trending</source>
         <extracomment>Atlas top bar Seerr panel heading over the trending titles</extracomment>
         <translation>Trending</translation>
@@ -11532,6 +11615,26 @@
         <translation>Numeric score out of 10</translation>
     </message>
     <message>
+        <source>Rating Intervals</source>
+        <extracomment>Details screen setting for how fine a step the Rate button moves in</extracomment>
+        <translation>Rating Intervals</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <extracomment>Rating Intervals option</extracomment>
+        <translation>Whole (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <extracomment>Rating Intervals option</extracomment>
+        <translation>Half (0.5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <extracomment>Rating Intervals option</extracomment>
+        <translation>Quarter (0.25)</translation>
+    </message>
+    <message>
         <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
         <extracomment>Action Buttons on Screen, on the details styles that cap their button row</extracomment>
         <translation>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</translation>
@@ -11555,6 +11658,31 @@
         <source>Keep mine</source>
         <extracomment>Button in that prompt that keeps the current layout</extracomment>
         <translation>Keep mine</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <extracomment>Switch that draws a screen by the picked theme&apos;s own layout tree instead of the style picked above it</extracomment>
+        <translation>Use the Theme&apos;s Layout</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <extracomment>Description of the switch that draws a screen by the theme&apos;s layout tree</extracomment>
+        <translation>The theme lays out this page its own way, in place of the style above</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <extracomment>A change named in the prompt shown when picking a theme that lays out the details page itself</extracomment>
+        <translation>Details Page Layout</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <extracomment>A change named in the prompt shown when picking a theme that lays out the person page itself</extracomment>
+        <translation>Person Page Layout</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <extracomment>A change named in the prompt shown when picking a theme that lays out the media bar itself</extracomment>
+        <translation>Media Bar Layout</translation>
     </message>
     <message>
         <source>Restore my previous layout</source>
@@ -11596,6 +11724,10 @@
     <message>
         <source>Display the original title on detail pages when it differs from the localized title</source>
         <translation>Display the original title on detail pages when it differs from the localized title</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Display the original title on library items when it differs from the localized title</translation>
     </message>
     <message>
         <source>Show as Sub-Title</source>
@@ -11961,6 +12093,509 @@
         <source>Couldn&apos;t report this issue. Try again.</source>
         <extracomment>A report didn&apos;t go through</extracomment>
         <translation>Couldn&apos;t report this issue. Try again.</translation>
+    </message>
+    <message>
+        <source>15 seconds</source>
+        <translation>15 seconds</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Shuffle Backdrops</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Display backdrops in server or randomized order</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Backdrop Duration</translation>
+    </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Order in which selected media bar slides are displayed.</translation>
+        <extracomment>Settings Menu - Description for Media Bar Sort Order</extracomment>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Source Default</translation>
+        <extracomment>Media Bar Sort Order option - keep the order chosen by the selected source</extracomment>
+    </message>
+    <message>
+        <source>Date Added (Newest First)</source>
+        <translation>Date Added (Newest First)</translation>
+        <extracomment>Media Bar Sort Order option - newest added to library first</extracomment>
+    </message>
+    <message>
+        <source>Date Added (Oldest First)</source>
+        <translation>Date Added (Oldest First)</translation>
+        <extracomment>Media Bar Sort Order option - oldest added to library first</extracomment>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Release Date (Newest First)</translation>
+        <extracomment>Media Bar Sort Order option - newest release or air date first</extracomment>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Release Date (Oldest First)</translation>
+        <extracomment>Media Bar Sort Order option - oldest release or air date first</extracomment>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <extracomment>Setting title for one-press subtitle toggling during playback</extracomment>
+        <translation>Quick Subtitle Toggle</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <extracomment>Setting description for Quick Subtitle Toggle on Roku</extracomment>
+        <translation>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <extracomment>Setting title for showing a toast when quick-toggling subtitles</extracomment>
+        <translation>Subtitle Toggle Notification</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <extracomment>Setting description for Subtitle Toggle Notification</extracomment>
+        <translation>Show a brief notification when quick-toggling subtitles.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <extracomment>Player toast shown when quick subtitle toggle turns subtitles off</extracomment>
+        <translation>Subtitles: Off</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <extracomment>Player toast shown when quick subtitle toggle turns a subtitle track on</extracomment>
+        <translation>Subtitles: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <extracomment>Player toast shown when quick subtitle toggle is pressed on media with no subtitle tracks</extracomment>
+        <translation>No subtitles available</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <extracomment>A Silo issue closed without a fix</extracomment>
+        <translation>Dismissed</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <extracomment>How many accounts reported the same Silo issue, ^0 is the number</extracomment>
+        <translation>^0 reports</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <extracomment>Opens the keyboard to write in an issue&apos;s thread</extracomment>
+        <translation>Add Comment</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <extracomment>Takes back the viewer&apos;s own report of a Silo issue</extracomment>
+        <translation>Withdraw Report</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <extracomment>Keyboard title for a Silo admin&apos;s reply to an issue</extracomment>
+        <translation>Reply to everyone who reported this</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <extracomment>Keyboard title when Silo shares the comment with an issue tracker</extracomment>
+        <translation>Add a comment (also sent to the issue tracker)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <extracomment>A comment on an issue didn&apos;t go through</extracomment>
+        <translation>Couldn&apos;t send your comment.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <extracomment>Resolving, reopening or deleting an issue didn&apos;t go through</extracomment>
+        <translation>Couldn&apos;t update this issue. Try again.</translation>
+        <source>Sync to audio</source>
+        <extracomment>Title of the panel and picker row that lines the subtitles up with the audio</extracomment>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>Line the subtitles up with the speech</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>Waiting for the server</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <extracomment>A button that lines the subtitles up with the audio</extracomment>
+        <translation>Sync</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Reset timing</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Listening to the audio</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Matching the subtitles</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <extracomment>The subtitles were moved to match the audio, by an offset such as -0.3s</extracomment>
+        <translation>Synced ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>The subtitles already match the audio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don't match the audio. They're probably for another release.</source>
+        <translation>These subtitles don't match the audio. They're probably for another release.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Original timing restored.</translation>
+    </message>
+    <message>
+        <source>The server can't read this video's audio.</source>
+        <translation>The server can't read this video's audio.</translation>
+    </message>
+    <message>
+        <source>The server can't sync subtitles right now. Try again later.</source>
+        <translation>The server can't sync subtitles right now. Try again later.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>The subtitles changed while they were being synced. Try again.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn't be synced.</source>
+        <translation>The subtitles couldn't be synced.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>The server is still syncing. The new timing shows the next time the subtitles load.</translation>
+    </message>
+    <message>
+        <source>This account can't sync subtitles.</source>
+        <translation>This account can't sync subtitles.</translation>
+    </message>
+    <message>
+        <source>Couldn't reach the server's subtitle sync.</source>
+        <translation>Couldn't reach the server's subtitle sync.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <extracomment>The subtitles' timing before any sync</extracomment>
+        <translation>Original timing</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <extracomment>The timing is an offset such as +1.3s, or Original timing</extracomment>
+        <translation>Current timing: {timing}</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <extracomment>Settings entry and screen for the server plugin&apos;s notification choices and history</extracomment>
+        <translation>Notifications</translation>
+    </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <extracomment>Description of the Notifications settings entry</extracomment>
+        <translation>Alerts from your server and their history</translation>
+    </message>
+    <message>
+        <source>New Media Added</source>
+        <extracomment>Switch for a notification when anything new is added to the server library</extracomment>
+        <translation>New Media Added</translation>
+    </message>
+    <message>
+        <source>Anything new added to the server library</source>
+        <extracomment>Description of the New Media Added switch</extracomment>
+        <translation>Anything new added to the server library</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <extracomment>Switch that limits new episode notifications to shows the user watches</extracomment>
+        <translation>Only shows I watch</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <extracomment>Description of the Only shows I watch switch</extracomment>
+        <translation>Movies always notify. Shows you watch are ones you favorited or have started.</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <extracomment>Description of the Recordings notification switch</extracomment>
+        <translation>When a recording you scheduled finishes or fails</translation>
+    </message>
+    <message>
+        <source>New Request Notifications</source>
+        <extracomment>Switch for a notification when someone submits a Seerr request</extracomment>
+        <translation>New Request Notifications</translation>
+    </message>
+    <message>
+        <source>Alert me when someone submits a request</source>
+        <extracomment>Description of the New Request Notifications switch</extracomment>
+        <translation>Alert me when someone submits a request</translation>
+    </message>
+    <message>
+        <source>Request Updates</source>
+        <extracomment>Switch for notifications about the user&apos;s own Seerr requests</extracomment>
+        <translation>Request Updates</translation>
+    </message>
+    <message>
+        <source>Approved, declined, and added to your library</source>
+        <extracomment>Description of the Request Updates switch</extracomment>
+        <translation>Approved, declined, and added to your library</translation>
+    </message>
+    <message>
+        <source>Issue Updates</source>
+        <extracomment>Switch for notifications about Seerr issues</extracomment>
+        <translation>Issue Updates</translation>
+    </message>
+    <message>
+        <source>New issues, replies, and resolutions</source>
+        <extracomment>Description of the Issue Updates switch</extracomment>
+        <translation>New issues, replies, and resolutions</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <extracomment>Settings entry and screen listing the notifications the server sent</extracomment>
+        <translation>Notification History</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <extracomment>Settings entry that asks the server to send a test notification</extracomment>
+        <translation>Send Test Notification</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <extracomment>Description of the Send Test Notification entry</extracomment>
+        <translation>Sends a test alert to your phones</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <extracomment>Shown while a test notification is being sent</extracomment>
+        <translation>Sending</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <extracomment>Shown when a notification choice couldn&apos;t be saved on the server</extracomment>
+        <translation>Couldn&apos;t save that change. Check your connection and try again.</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <extracomment>Shown when the server couldn&apos;t be asked for notifications</extracomment>
+        <translation>Notifications couldn&apos;t be loaded</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <extracomment>Shown in Notification History when the list is empty</extracomment>
+        <translation>No notifications yet</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <extracomment>Entry that deletes every notification in the history</extracomment>
+        <translation>Clear History</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <extracomment>Bubble on a notification the user hasn&apos;t seen yet</extracomment>
+        <translation>New</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <extracomment>Under Notification History when every notification has been seen</extracomment>
+        <translation>Nothing unread</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <extracomment>Under Notification History when one notification is unseen</extracomment>
+        <translation>1 unread</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <extracomment>Under Notification History, count is the number of unseen notifications</extracomment>
+        <translation>{count} unread</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <extracomment>Result of a test notification that didn&apos;t go out</extracomment>
+        <translation>Failed to send test notification</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <extracomment>Result of a test notification when the server has push turned off</extracomment>
+        <translation>Server push is not enabled.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <extracomment>Result of a test notification when no phone is registered</extracomment>
+        <translation>No devices are registered for push.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <extracomment>Result of a test notification</extracomment>
+        <translation>Sent to 1 device.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <extracomment>Result of a test notification, count is a number of phones</extracomment>
+        <translation>Sent to {count} devices.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <extracomment>Result of a test notification</extracomment>
+        <translation>1 device is no longer registered and was removed.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <extracomment>Result of a test notification, count is a number of phones</extracomment>
+        <translation>{count} devices are no longer registered and were removed.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <extracomment>Result of a test notification</extracomment>
+        <translation>1 device couldn&apos;t be reached.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <extracomment>Result of a test notification, count is a number of phones</extracomment>
+        <translation>{count} devices couldn&apos;t be reached.</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <extracomment>Kids Mode&apos;s button and screen for a child&apos;s shows</extracomment>
+        <translation>My Shows</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <extracomment>Kids Mode&apos;s button and screen for a child&apos;s movies</extracomment>
+        <translation>My Movies</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <extracomment>Kids Mode&apos;s hello on Home, {0} is the child&apos;s name</extracomment>
+        <translation>Hi, {0}!</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <extracomment>Kids Mode button that opens a big A to Z letter pad</extracomment>
+        <translation>Spell it</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <extracomment>Shown in the Kids Mode letter pad before anything is spelled</extracomment>
+        <translation>Pick a letter</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <extracomment>Kids Mode letter pad, {0} is the letters spelled so far</extracomment>
+        <translation>Nothing called “{0}”</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <extracomment>Kids Mode letter pad, under a spelling that matched nothing</extracomment>
+        <translation>Try another letter, or pick one of these</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <extracomment>Kids Mode&apos;s My Shows with nothing in it</extracomment>
+        <translation>No shows here yet</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <extracomment>Kids Mode&apos;s My Movies with nothing in it</extracomment>
+        <translation>No movies here yet</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <extracomment>Shown when Exit Kids Mode is picked but no PIN was ever saved</extracomment>
+        <translation>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <extracomment>Kids Mode row that asks grown-ups to turn it off, {0} is their names like Mom or Dad</extracomment>
+        <translation>Ask {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <extracomment>Joins grown-up names, like Mom, Dad or Tio. {0} is the first ones and {1} the last</extracomment>
+        <translation>{0} or {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <extracomment>Under the Kids Mode ask row</extracomment>
+        <translation>Sends them a message to turn off Kids Mode</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <extracomment>Kids Mode ask, {0} is the grown-ups&apos; names</extracomment>
+        <translation>Waiting for {0} to answer</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <extracomment>Kids Mode ask, {0} is the grown-up who answered</extracomment>
+        <translation>{0} said yes</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <extracomment>Kids Mode ask, {0} is the grown-up who answered</extracomment>
+        <translation>{0} said not now</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <extracomment>Kids Mode ask that ended without an answer</extracomment>
+        <translation>Nobody answered. You can ask again later.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <extracomment>Kids Mode ask that couldn&apos;t be sent</extracomment>
+        <translation>The message didn&apos;t go through. Try again.</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <extracomment>Switch in the Kids Mode player that turns subtitles on and off. Written for a young child</extracomment>
+        <translation>Words on screen</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <extracomment>Shown next to the Kids Mode player&apos;s progress bar near the end of an episode or movie. Written for a young child</extracomment>
+        <translation>Almost done!</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <extracomment>Settings Menu - Title for the Home setting that puts a MOVIE or SERIES label on cards of titles from outside the library</extracomment>
+        <translation>Media type badges</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <extracomment>Settings Menu - Description for Media type badges</extracomment>
+        <translation>Show MOVIE / SERIES labels on external home-row cards</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <extracomment>Media type badges option - every row shows the labels</extracomment>
+        <translation>Always</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <extracomment>Media type badges option - only rows with both movies and series show the labels</extracomment>
+        <translation>Mixed rows only</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <extracomment>Media type badges option - no row shows the labels</extracomment>
+        <translation>Never</translation>
     </message>
 </context>
 </TS>
