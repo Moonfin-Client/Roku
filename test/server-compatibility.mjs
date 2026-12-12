@@ -1661,7 +1661,9 @@ process.stdout.write('PASS: library screen wiring (41 checks)\n');
 
 // Home rows and the media bar each have their own ratings settings, which sync under the profile's
 // names and start where the global ones do, except Home's labels, which start off, and the badges,
-// which start on because Home and the media bar always drew them before they had a setting
+// which start on because Home and the media bar always drew them before they had a setting. The media
+// bar's switch and sources start where the other apps' do.
+const mediaBarRatingsStart = { enabled: 'false', ratingSources: '["stars","imdb","tmdb","tomatoes","metacritic"]' };
 const ratingsGlobals = { enabled: 'plugin.mdblist.enabled', ratingSources: 'plugin.mdblist.ratingSources', episodeRatings: 'plugin.tmdb.episodeRatings', showRatingNames: 'plugin.mdblist.showRatingNames', showRatingBadges: 'plugin.mdblist.showRatingBadges' };
 const ratingsServerKeys = {
     home: { enabled: 'homeRowsMdblistEnabled', ratingSources: 'homeRowsMdblistRatingSources', episodeRatings: 'homeRowsTmdbEpisodeRatingsEnabled', showRatingNames: 'homeRowsMdblistShowRatingNames', showRatingBadges: 'homeRowsMdblistShowRatingBadges' },
@@ -1678,7 +1680,7 @@ for (const [scope, keys] of Object.entries(ratingsServerKeys)) {
         const global = findSetting(settingsTree, ratingsGlobals[name]);
         assert.ok(setting, `${rokuKey} has a row`);
         assert.equal(setting.type, global.type, `${rokuKey} is the same kind of row as the global one`);
-        const expected = name === 'showRatingBadges' ? 'true' : scope === 'home' && name === 'showRatingNames' ? 'false' : global.default;
+        const expected = name === 'showRatingBadges' ? 'true' : scope === 'home' && name === 'showRatingNames' ? 'false' : scope === 'mediaBar' && name in mediaBarRatingsStart ? mediaBarRatingsStart[name] : global.default;
         assert.equal(setting.default, expected, `${rokuKey} starts where it should`);
         // MakD draws its scores as plain facts, so labels and badges would do nothing there
         const gate = name === 'showRatingNames' || name === 'showRatingBadges' ? `${mediaBarRatingsGate}&&setting:ui.home.mediaBarMode!=makd` : mediaBarRatingsGate;
