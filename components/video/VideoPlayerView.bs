@@ -899,10 +899,11 @@ sub onOSDAction()
     end if
 
     ' The remote's seek keys skip by the set lengths, or scan, and put the controls on the bar,
-    ' after Fast Forward has had the chance to skip a pre-roll or a segment
-    if action = "rewindkey" or action = "fastforwardkey"
+    ' after Fast Forward has had the chance to skip a pre-roll or a segment. Instant Replay always
+    ' skips back.
+    if action = "rewindkey" or action = "fastforwardkey" or action = "replaykey"
         if action = "fastforwardkey" and (handleCinemaSkipKey(KeyCode.FASTFORWRD) or handleSkipPromptKey(KeyCode.FASTFORWRD)) then return
-        if not scanFromControls(action = "fastforwardkey") then skipFromControls(action = "fastforwardkey")
+        if action = "replaykey" or not scanFromControls(action = "fastforwardkey") then skipFromControls(action = "fastforwardkey")
         m.osd.callFunc("focusOnSeekbar")
         return
     end if
@@ -1071,11 +1072,15 @@ sub onOSDAction()
     end if
 end sub
 
-' A seek button skips by its length, and a live stream only inside its window
+' A seek button skips by its length, and a live stream only inside its window. A skip ends a scan
+' where it reached, and while a scrub holds the video it moves where the scrub aims, so Play lands
+' there.
 sub skipFromControls(forward as boolean)
+    endScan()
     direction = -1
     if forward then direction = 1
-    skipBy(direction * osdControls.SkipSeconds(m.global.session.user.settings, direction))
+    delta = direction * osdControls.SkipSeconds(m.global.session.user.settings, direction)
+    if m.scrubHold.active and isValid(m.scrubHold.target) then scrubBy(delta) else skipBy(delta)
 end sub
 
 ' With the seek keys set to scan, the remote's Fast Forward runs the seek bar at 2x and each press
@@ -1124,6 +1129,10 @@ sub endScan()
     if not isValid(m.scan) then return
     m.scan = invalid
     m.osd.scanSpeed = 0
+    ' The controls hide again as the video's state has them: after 5 seconds while it plays, and
+    ' while paused only when the paused description is there to take over
+    m.osd.inactiveTimeout = 0
+    if isStringEqual(m.top.state, MediaPlaybackState.PLAYING) or pauseDescriptionAvailable() then m.osd.inactiveTimeout = 5
 end sub
 
 sub handleShowsyncmenuAction(secondary = false as boolean)
@@ -3914,6 +3923,7 @@ end sub
 
 ' How far the next step goes, which the preview fetches its sheets by
 function nextSeekStepSeconds() as integer
+    if isValid(m.scan) then return scanSpeed.StepSeconds(m.scan.speed, SCAN_PERIOD_MS)
     if isValid(m.heldSeek) and m.heldSeek.onSeekBar then return heldSeek.SecondsFor(m.heldSeek.base, m.heldSeek.count + 1)
     return seekStepSeconds()
 end function
@@ -3972,7 +3982,9 @@ sub scrubBy(delta as integer)
     m.seekSettleTimer.control = "stop"
 
     if m.scrubHold.active
-        target = clampSeconds((m.scrubHold.target ?? mediaPosition()) + delta, bounds)
+        ' A skip still landing is where the scrub carries on from, and later skips build on the scrub
+        target = clampSeconds((m.scrubHold.target ?? m.pendingSeek ?? mediaPosition()) + delta, bounds)
+        m.pendingSeek = invalid
         m.scrubHold.target = target
         holdSkipPrompts()
     else
