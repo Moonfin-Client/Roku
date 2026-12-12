@@ -24,6 +24,7 @@ import "pkg:/source/utils/diagnostics.bs"
 import "pkg:/source/utils/embyFeatures.bs"
 import "pkg:/source/utils/episodeBrowser.bs"
 import "pkg:/source/utils/heldSeek.bs"
+import "pkg:/source/utils/scanSpeed.bs"
 import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/liveRecovery.bs"
 import "pkg:/source/utils/liveTvGuide.bs"
@@ -66,6 +67,8 @@ const SKIP_LANDING_LIMIT_MS = 10000
 const SKIP_BACK_HOLD_MS = 500
 ' The pre-roll Skip button stays up for this much of the pre-roll, so only a longer one gets it
 const CINEMA_SKIP_SECONDS = 10
+' A Fast Forward or Rewind scan steps the seek bar this often (the scanTimer's duration)
+const SCAN_PERIOD_MS = 500
 
 sub init()
     m.timelineOffset = 0
@@ -195,6 +198,9 @@ sub init()
     m.heldSeekStart.observeField("fire", "onHeldSeekStart")
     m.heldSeekRepeat = m.top.findNode("heldSeekRepeat")
     m.heldSeekRepeat.observeField("fire", "stepHeldSeek")
+    m.scan = invalid
+    m.scanTimer = m.top.findNode("scanTimer")
+    m.scanTimer.observeField("fire", "stepScan")
 
     ' The loading animation stands in for the bars the device would draw, and for the app's
     ' spinner that was up while this screen opened
@@ -869,6 +875,8 @@ end sub
 '
 sub onOSDAction()
     action = LCase(m.osd.action)
+    ' Anything the controls do but another seek key ends a scan where it reached
+    if action <> "rewindkey" and action <> "fastforwardkey" then endScan()
 
     ' The controls going away by themselves or with Back is when the paused description comes in.
     ' Everything else that hides them opens something over the video.
@@ -890,11 +898,11 @@ sub onOSDAction()
         return
     end if
 
-    ' The remote's seek keys skip by the set lengths and put the controls on the bar,
+    ' The remote's seek keys skip by the set lengths, or scan, and put the controls on the bar,
     ' after Fast Forward has had the chance to skip a pre-roll or a segment
     if action = "rewindkey" or action = "fastforwardkey"
         if action = "fastforwardkey" and (handleCinemaSkipKey(KeyCode.FASTFORWRD) or handleSkipPromptKey(KeyCode.FASTFORWRD)) then return
-        skipFromControls(action = "fastforwardkey")
+        if not scanFromControls(action = "fastforwardkey") then skipFromControls(action = "fastforwardkey")
         m.osd.callFunc("focusOnSeekbar")
         return
     end if
@@ -1068,6 +1076,54 @@ sub skipFromControls(forward as boolean)
     direction = -1
     if forward then direction = 1
     skipBy(direction * osdControls.SkipSeconds(m.global.session.user.settings, direction))
+end sub
+
+' With the seek keys set to scan, the remote's Fast Forward runs the seek bar at 2x and each press
+' the same way doubles it, up to 64x; Rewind runs it back the same way, and a press the other way
+' turns it round. The video holds still under the preview while the bar runs, as a scrub does: Play
+' or OK plays from where it reached, Down or Back stays paused there, and Left or Right carry on a
+' step at a time. A live stream, the kid controls, SyncPlay and a watch party keep the skips.
+function scanFromControls(forward as boolean) as boolean
+    if m.global.session.user.settings["playback.seekKeys"] <> "scan" then return false
+    if isValid(m.liveChannel) or m.kidsMode or syncPlayIntercepts() or wpActive() then return false
+    if not isValid(seekBounds()) then return false
+
+    endHeldSeek()
+    if not m.scrubHold.active
+        wasPlaying = isStringEqual(m.top.state, MediaPlaybackState.PLAYING)
+        m.scrubHold = { active: true, wasPlaying: wasPlaying, target: invalid }
+        if wasPlaying then m.top.control = VideoControl.PAUSE
+    end if
+    direction = -1
+    if forward then direction = 1
+    m.scan = scanSpeed.After(m.scan, direction)
+    m.osd.scanSpeed = m.scan.direction * m.scan.speed
+    m.scanTimer.control = "stop"
+    m.scanTimer.control = "start"
+    stepScan()
+    return true
+end function
+
+sub stepScan()
+    if not isValid(m.scan) then return
+    bounds = seekBounds()
+    if not m.scrubHold.active or not isValid(bounds)
+        endScan()
+        return
+    end if
+    ' The controls stay up for as long as the bar runs, with nothing pressed
+    m.osd.inactiveTimeout = 0
+    scrubBy(m.scan.direction * scanSpeed.StepSeconds(m.scan.speed, SCAN_PERIOD_MS))
+    ' At either end there is nowhere further to go, so the bar rests there
+    target = m.scrubHold.target
+    if isValid(target) and (target <= bounds[0] or target >= bounds[1]) then m.scanTimer.control = "stop"
+end sub
+
+sub endScan()
+    m.scanTimer.control = "stop"
+    if not isValid(m.scan) then return
+    m.scan = invalid
+    m.osd.scanSpeed = 0
 end sub
 
 sub handleShowsyncmenuAction(secondary = false as boolean)
@@ -3822,6 +3878,8 @@ end function
 ' A hold moves the way its first press did, on the seek bar or with the controls hidden, growing
 ' from that press's own step. Every press starts over, so separate presses move the set step.
 sub beginHeldSeek(direction as integer, onSeekBar as boolean)
+    ' Left or Right during a scan carry on from where it reached, a step at a time
+    endScan()
     baseSeconds = seekStepSeconds()
     if not onSeekBar then baseSeconds = osdControls.SkipSeconds(m.global.session.user.settings, direction)
     m.heldSeek = { direction: direction, onSeekBar: onSeekBar, base: baseSeconds, count: 0, since: CreateObject("roTimespan") }
@@ -4005,6 +4063,7 @@ end sub
 
 ' Lands a paused scrub and plays from there, even when playback was paused before it
 function resumeHeldScrub() as boolean
+    endScan()
     if not m.scrubHold.active then return false
     target = m.scrubHold.target
     m.scrubHold = { active: false, wasPlaying: false, target: invalid }
@@ -4018,6 +4077,7 @@ end function
 
 ' Seeks to where the scrub was aiming but stays paused, so play picks up from there
 sub settleHeldScrub()
+    endScan()
     if not m.scrubHold.active or not isValid(m.scrubHold.target) then return
     seekMedia(m.scrubHold.target)
     m.scrubHold.target = invalid
@@ -4026,6 +4086,7 @@ end sub
 
 ' Gives up on the scrub without seeking, and plays on when it was the scrub that paused
 sub dropScrub()
+    endScan()
     m.seekSettleTimer.control = "stop"
     m.pendingSeek = invalid
     wasPlaying = m.scrubHold.active and m.scrubHold.wasPlaying
@@ -5274,11 +5335,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
 
-    ' The remote's seek keys skip by the set lengths and bring the controls up on the bar. A live
-    ' stream only skips inside its window.
+    ' The remote's seek keys skip by the set lengths, or scan, and bring the controls up on the
+    ' bar. A live stream only skips inside its window, and Instant Replay always skips back.
     if key = KeyCode.REWIND or key = KeyCode.FASTFORWRD or key = KeyCode.REPLAY
         if not stateAllowsOSD() then return true
-        skipFromControls(key = KeyCode.FASTFORWRD)
+        if key = KeyCode.REPLAY or not scanFromControls(key = KeyCode.FASTFORWRD) then skipFromControls(key = KeyCode.FASTFORWRD)
         showOSD()
         return true
     end if
