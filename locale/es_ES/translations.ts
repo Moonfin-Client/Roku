@@ -2554,7 +2554,7 @@
     </message>
     <message>
         <source>Media Bar Style</source>
-        <translation>Estilo de la barra de medios</translation>
+        <translation>Estilo de la Barra Multimedia</translation>
     </message>
     <message>
         <source>Media Player Behavior</source>
@@ -3106,7 +3106,7 @@
     </message>
     <message>
         <source>Media Bar</source>
-        <translation>Barra de medios</translation>
+        <translation>Barra Multimedia</translation>
     </message>
     <message>
         <source>Details Page</source>
@@ -4394,7 +4394,7 @@
     </message>
     <message>
         <source>Auto-play trailers in the media bar after 3 seconds</source>
-        <translation>Reproducir tráilers automáticamente en la barra de medios después de 3 segundos</translation>
+        <translation>Reproducir tráilers automáticamente en la barra multimedia después de 3 segundos</translation>
     </message>
     <message>
         <source>Loading trailer...</source>
