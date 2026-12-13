@@ -10949,5 +10949,105 @@
         <source>Almost done!</source>
         <translation>Ja gairebé està!</translation>
     </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Detalls dels episodis a Minimalista</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Mostra la descripció, la durada i el progrés de cada episodi a les targetes d&apos;episodi de Minimalista.</translation>
+    </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Novetats</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Marca com a novetat les sèries, temporades, episodis i pel·lícules recents.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Període de novetat dels episodis</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiquetes</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Cap seleccionat</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Període de novetat de les pel·lícules</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Quant de temps es considera nova una pel·lícula després de l&apos;estrena. Les pel·lícules de cinema sovint arriben als servidors un temps després de l&apos;estrena, així que dona-li més temps que als episodis.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Mostra l&apos;eslogan</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Mostra l&apos;eslogan de la pel·lícula sota «Nova pel·lícula». Si no en té, l&apos;etiqueta es mostra sola.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Primer les sèries seguides</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Les sèries que has començat o que has marcat com a preferides apareixen primer.</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Nova pel·lícula</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 dies</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 dies</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>Utilitza la disposició del tema</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>El tema organitza aquesta pàgina a la seva manera, en lloc de l&apos;estil de dalt</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>Disposició de la pàgina de detalls</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>Disposició de la pàgina de la persona</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>Disposició de la barra multimèdia</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Sempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Només files mixtes</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Mai</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>No s&apos;ha pogut actualitzar la imatge de perfil</translation>
+    </message>
 </context>
 </TS>
