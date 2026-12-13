@@ -418,6 +418,15 @@ for (const [file, constants, space, names] of [
 }
 source += '\n' + await readFile('test/sign-in-pin.bs', 'utf8');
 source += '\n' + await readFile('test/file-facts.bs', 'utf8');
+// The reason sentences alone, since ResolveDetails has a loop the test runner can't read
+const directPlayReasonsFile = await readFile('source/utils/directPlayReasons.bs', 'utf8');
+source += '\nnamespace directPlayReasons\n';
+for (const name of ['BitrateKeys', 'Lower', 'Contains', 'Mbps', 'Format']) {
+    const match = directPlayReasonsFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'));
+    assert.ok(match, `Missing directPlayReasons.${name}`);
+    source += '\n' + match[0];
+}
+source += '\nend namespace\n';
 source += '\n' + await readFile('test/playback-facts.bs', 'utf8');
 source += '\n' + await readFile('test/favorite-tabs.bs', 'utf8');
 source += '\n' + await readFile('test/home-preview.bs', 'utf8');

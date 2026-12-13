@@ -12773,6 +12773,46 @@
         <translation>Recordings you schedule will show up here.</translation>
     </message>
     <message>
+        <source>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</source>
+        <extracomment>Playback Information - Why the file isn&apos;t played directly, when the server&apos;s own limit is under the file&apos;s bitrate. {fileBitrate} and {maxBitrate} are amounts like 20.0 Mbps</extracomment>
+        <translation>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</translation>
+    </message>
+    <message>
+        <source>File bitrate exceeds the streaming limit.</source>
+        <extracomment>Playback Information - Why the file isn&apos;t played directly, when a limit on the server is in the way but its amount isn&apos;t known</extracomment>
+        <translation>File bitrate exceeds the streaming limit.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video and audio to stay under the streaming limit.</source>
+        <extracomment>Playback Information - Note under the transcode facts when a bitrate limit is the only reason</extracomment>
+        <translation>The server is converting the video and audio to stay under the streaming limit.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video to stay under the streaming limit.</source>
+        <extracomment>Playback Information - Note under the transcode facts when a bitrate limit is the only reason</extracomment>
+        <translation>The server is converting the video to stay under the streaming limit.</translation>
+    </message>
+    <message>
+        <source>The server is converting the audio to stay under the streaming limit.</source>
+        <extracomment>Playback Information - Note under the transcode facts when a bitrate limit is the only reason</extracomment>
+        <translation>The server is converting the audio to stay under the streaming limit.</translation>
+    </message>
+    <message>
+        <source>The server is converting this file to stay under the streaming limit.</source>
+        <extracomment>Playback Information - Note under the transcode facts when a bitrate limit is the only reason</extracomment>
+        <translation>The server is converting this file to stay under the streaming limit.</translation>
+    </message>
+    <message>
+        <source>Subtitles on Short Rewind</source>
+        <extracomment>Settings - Subtitles - Name of the switch that shows subtitles for a moment after going back a little</extracomment>
+        <translation>Subtitles on Short Rewind</translation>
+    </message>
+    <message>
+        <source>With subtitles off, going back 30 seconds or less shows them until playback catches up.</source>
+        <extracomment>Settings - Subtitles - Description of the Subtitles on Short Rewind switch</extracomment>
+        <translation>With subtitles off, going back 30 seconds or less shows them until playback catches up.</translation>
+    </message>
+    <message>
         <source>Playback queue</source>
         <extracomment>Video player - Button and panel title listing everything queued from a playlist</extracomment>
         <translation>Playback queue</translation>
