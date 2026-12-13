@@ -10755,5 +10755,49 @@
         <source>Couldn&apos;t update the profile picture</source>
         <translation>No se pudo actualizar la foto de perfil</translation>
     </message>
+    <message>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
+        <translation>Elegí qué títulos toma la Media Bar de sus bibliotecas y colecciones de origen: aleatorios, los más recientes o estrenos.</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <translation>120 días</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <translation>Insignias de tipo de contenido</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>Mostrar etiquetas MOVIE / SERIES en las tarjetas externas de filas del inicio</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Elegí un avatar</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Foto de perfil</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Animales</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>Tu foto actual</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Usar este avatar</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Mantener tu foto actual</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Foto de perfil actualizada</translation>
+    </message>
 </context>
 </TS>
