@@ -96,6 +96,7 @@ const selections = {
     'source/utils/libraryGroupBy.bs': null,
     'source/utils/libraryCard.bs': null,
     'source/utils/libraryPreview.bs': null,
+    'source/utils/homeRowTypes.bs': null,
     'source/utils/homeCards.bs': null,
     'source/utils/calendarEntries.bs': null,
     'source/utils/incompleteRecordings.bs': null,
@@ -387,6 +388,7 @@ assert.equal(layoutItems.length, layoutRokuKeys.size, 'Every layout setting Roku
 source += `\nfunction layoutSettingsTree() as object\n    return ParseJson(${brsString(JSON.stringify(layoutItems))})\nend function\n`;
 source += '\n' + await readFile('test/theme-layout.bs', 'utf8');
 source += '\n' + await readFile('test/home-cards.bs', 'utf8');
+source += '\n' + await readFile('test/home-row-types.bs', 'utf8');
 // Home's rows in the settings preview, without Look, which reads the saved settings
 const homeRowsPreviewFile = await readFile('source/utils/homeRowsPreview.bs', 'utf8');
 source += '\nnamespace homeRowsPreview\n' + homeRowsPreviewFile.match(/^    const .+$/gm).join('\n') + '\n';
@@ -1621,8 +1623,8 @@ assert.doesNotMatch(miscSource, /"user\.settings\.ui\.home\.preferThumbnails"/, 
 assert.match(miscSource, /chainLookupReturn\(sessionNow\(\), "user\.settings\.`ui\.home\.preferThumbnails`", false\)/, 'Prefer Thumbnails has one reader');
 // Every row's cards take Core's sizes and the art for the row's image type in one place
 assert.doesNotMatch(homeRowsSource, /usePoster = not prefersThumbnails\(\)|imageWidth = row\.imageWidth/, 'No row picks its own card size or art');
-assert.match(homeRowsSource.match(/sub layOutRow\([^]*?end sub/)[0], /imageType = homeCards\.RowImageType\(rowId, musicRow\)/, 'A Classic row takes its image type');
-assert.match(homeRowsSource.match(/sub layOutRow\([^]*?end sub/)[0], /row\.modernCards = modern and not musicRow and useModernCardsForRow\(rowId\)/, 'Music rows keep square cards that never widen in Modern');
+assert.match(homeRowsSource.match(/sub layOutRow\([^]*?end sub/)[0], /imageType = homeCards\.RowImageType\(typeId, musicRow, m\.rowTypes\)/, 'A Classic row takes its image type');
+assert.match(homeRowsSource.match(/sub layOutRow\([^]*?end sub/)[0], /row\.modernCards = drawn\.kind <> "classic" and not musicRow and useModernCardsForRow\(rowId\)/, 'Music rows keep square cards that never widen in Modern');
 assert.match(homeRowsSource.match(/sub setRowItemSize\([^]*?end sub/)[0], /heights\.push\(ROW_TITLE_BAND \+ room \+ row\.cursorSize\[1\]\)[^]*?if FormatJson\(heights\) <> FormatJson\(m\.top\.rowHeights\) then m\.top\.rowHeights = heights/, 'and each row is as tall as its tallest card, written only when it changes');
 assert.match(await readFile('components/home/HomeItem.bs', 'utf8'), /isStringEqual\(itemData\.type, ItemType\.EPISODE\) and not prefersThumbnails\(\) then wide\.Reverse\(\)/, 'Prefer Thumbnails picks an episode\'s own image over its series\' art');
 assert.match((await readFile('components/home/HomeItem.bs', 'utf8')).match(/^function isBrowseTile\(\)[^]*?^end function/m)[0], /if itemType <> "seerrbrowse" then return false[^]*?return browseType = "studio" or browseType = "network"/, 'Only studio and network tiles sit as logos, and genre and shortcut tiles fill the card with their backdrop');
@@ -1843,15 +1845,41 @@ assert.match(classicStackSource, /m\.homeRows\.translation = \[homeRowsLeft\(\),
 // Growing classic cards keep a margin left of the focused card inside the list, so the list moves
 // left by it and the cards stay at 111
 assert.match(classicStackSource, /if m\.homeRows\.growsCards then return 111 - homeCards\.GROW_MARGIN\n    return 111/, 'The rows start left of the cards by the growth margin');
-assert.match(classicStackSource, /m\.detailsSection\.visible = m\.homeRowInfoOverlay/, 'The info area shows only while Home Row Info Overlay is on');
+assert.match(classicStackSource, /m\.detailsSection\.visible = m\.homeRowInfoOverlay/, 'The info area shows only while the focused row shows it');
 assert.match(await readFile('source/utils/misc.bs', 'utf8'), /function showsHomeRowInfoOverlay\(\) as boolean\s+if isModernHomeRows\(\) then return false\s+return get_user_setting_bool\("ui\.home\.rowInfoOverlay", true\)/, 'Only Classic rows show the info area, and it is on until turned off');
 assert.match(await readFile('settings/settings.json', 'utf8'), /"title": "Home Row Info Overlay",\s+"description": "Show title and metadata when browsing home rows",\s+"settingName": "ui\.home\.rowInfoOverlay",\s+"glyph": "info_outline",\s+"requires": "setting:ui\.home\.rowsStyle=v1",\s+"type": "bool",\s+"default": "true"/, 'Home Row Info Overlay is offered with Classic rows and starts on, as in Core');
 assert.match(await readFile('source/utils/settingsSync.bs', 'utf8'), /pluginKey: "homeRowInfoOverlay", rokuKey: "ui\.home\.rowInfoOverlay", type: "bool"/, 'Home Row Info Overlay syncs with the plugin under the key Core and Smart-TV use');
 for (const text of ['Home Row Info Overlay', 'Show title and metadata when browsing home rows']) assert.ok(previewStrings.includes(`<source>${text}</source>`), `${text} is translated`);
-assert.match(classicHomeSource.match(/sub reload\(\)[^]*?end sub/)[0], /if not m\.modernHomeRows and m\.homeRowInfoOverlay <> get_user_setting_bool\("ui\.home\.rowInfoOverlay", true\)\s+m\.homeRowInfoOverlay = not m\.homeRowInfoOverlay\s+if isValid\(m\.mediaBar\) and not m\.mediaBar\.visible then applyMediaBarLayout\(false\)/, 'Turning Home Row Info Overlay on or off in Settings lays the Classic rows out again when Settings closes');
+assert.match(classicHomeSource.match(/sub reload\(\)[^]*?end sub/)[0], /applyRowKinds\(\)\s+m\.homeRows\.callFunc\("reloadHomeRows"\)/, 'New row types set up the focus ring, the focus card and the Carousel panels again when Settings closes');
 assert.match(await readFile('components/home/HomeRows.bs', 'utf8'), /const CLASSIC_CAPTION_ROOM = 118\s+const MODERN_CAPTION_ROOM = 123\s+const MODERN_INFO_ROOM = 292/, 'Rows keep room under the cards for three caption lines, and Modern rows for the focused card\'s details');
 assert.match(classicDetailsXml, /<RatingsRow id="homeRatings"[^>]*singleLine="true"/, 'Home shows its ratings as single line chips');
 process.stdout.write('PASS: classic home info area wiring\n');
+
+// Each Home row draws by its own type, and the info area follows the focused row's Details
+const rowTypesLayOut = homeRowsSource.match(/sub layOutRow\([^]*?end sub/)[0];
+assert.match(rowTypesLayOut, /if m\.hosted = true and not isSeerrFilterRow\(rowId\) then typeId = ""\s+drawn = homeRowTypes\.DrawnAs\(m\.rowTypes, typeId\)/, 'A row draws by its own type, and a hosted row by All rows');
+assert.match(rowTypesLayOut, /row\.carousel = row\.modernCards and drawn\.kind = "carousel"/, 'Only a Carousel row with details draws its panel');
+assert.match(homeRowsSource.match(/sub startHomeRowsLoading\(\)[^]*?end sub/)[0], /m\.rowTypes = homeRowTypes\.Current\(\)/, 'Home reads the row types once per load');
+assert.match(homeRowsSource.match(/sub setRowItemSize\(\)[^]*?end sub/)[0], /if row\.modernCards and row\.details then room = m\.infoRoom/, 'Only a Modern row with Details on keeps room for them under its cards');
+assert.match(await readFile('source/utils/homeCards.bs', 'utf8'), /return settingsSync\.ImageTypeName\(homeRowTypes\.ImageTypeFor\(rt, rowId\), homeRowTypes\.DefaultImageType\(rowId\)\)/, 'A row\'s image type comes from its row type');
+assert.match(await readFile('components/home/HomeItem.bs', 'utf8'), /if isValid\(parentRow\) and parentRow\.hasField\("modern"\) then m\.modernEnabled = parentRow\.modern/, 'A card draws the captions of its own row\'s type');
+assert.match(classicStackSource.match(/^sub showRowFocus\(\)[^]*?^end sub/m)[0], /m\.modernFocusCard\.showDetails = focusedRow\.details <> false[^]*?followBand\(focusedRow\)/, 'The focus card and the info area follow the focused row\'s Details');
+assert.match(classicStackSource.match(/^sub followBand\([^]*?^end sub/m)[0], /band = row\.details = true and row\.modern <> true/, 'Only a Classic row with Details on shows the info area');
+assert.match(classicStackSource.match(/^sub applyRowKinds\(\)[^]*?^end sub/m)[0], /kinds = homeRowTypes\.DrawnKinds\(homeRowTypes\.Current\(\)\)/, 'The focus card and Carousel panels are set up while any row draws them');
+const rowTypesScreen = await readFile('components/settings/settings.bs', 'utf8');
+assert.match(rowTypesScreen.match(/sub applyRadioChoice\([^]*?^end sub/m)[0], /choice = homeRowTypes\.ChoiceOf\(selectedSetting\.settingName\)\s+if isValid\(choice\)\s+keepRowTypeChoice\(choice, selectedValue\)/, 'A row type or image type pick goes to the row types');
+assert.match(rowTypesScreen.match(/sub boolSettingChanged\([^]*?^end sub/m)[0], /keepRowTypeChoice\(choice, not selectedSetting\.default\)/, 'and so does a Details switch');
+assert.match(rowTypesScreen.match(/sub keepRowTypeChoice\([^]*?^end sub/m)[0], /homeRowTypes\.Keep\(rt, tmpSettings, m\.global\.session\.user\.id\)[^]*?syncSettingToServer\(homeRowTypes\.SETTING, homeRowTypes\.Encode\(rt\)\)[^]*?m\.homeRowsSwitched = true/, 'A pick saves the row types with the old fields, syncs them and has Home lay its rows out again');
+assert.match(rowTypesScreen, /if isValid\(selectedItem\.settingName\) and selectedItem\.settingName = "ui\.home\.rowImageTypes"\s+m\.rowTypesScreen = selectedItem\s+selectedItem\.children = rowTypeRows\(homeRowTypes\.Current\(\)\)/, 'Row Type opens All rows and a page for each row');
+assert.match(rowTypesScreen, /takeSettings\(configTree, \["ui\.home\.rowsStyle", "ui\.home\.modernCardsOnMyMediaRow", "ui\.home\.rowInfoOverlay"\]\)/, 'The old style, My Media and Info Overlay rows give way to Row Type');
+const rowTypesSync = await readFile('source/utils/settingsSync.bs', 'utf8');
+assert.match(rowTypesSync.match(/function PullFromServer\(\)[^]*?end function/)[0], /syncedRowTypes = homeRowTypes\.Decode\(profile\.homeRowTypes\)\s+if isValid\(syncedRowTypes\) then homeRowTypes\.Keep\(homeRowTypes\.WithServerFields\(syncedRowTypes, sentRowFields, homeRowTypes\.StoredValues\(syncUserId\), homeRowTypes\.CatalogueIds\(\)\), tmpSettings, syncUserId\)/, 'Synced row types land with what an older version changed in the old fields on top');
+assert.match(rowTypesSync.match(/function PreparePush\([^]*?end function/)[0], /if rokuKey = homeRowTypes\.SETTING then return settingsSync\.ProfilePush\(settingsSync\.RowTypesProfile\(\)\)/, 'Saved row types go out with the old fields they work out to');
+assert.match(rowTypesSync.match(/function FullProfile\(\)[^]*?end function/)[0], /profileData\["homeRowTypes"\] = rowTypesJson/, 'and with the whole profile');
+const rowTypesPreview = await readFile('components/settings/SettingsLivePreview.bs', 'utf8');
+assert.match(rowTypesPreview.match(/function homeRowsFields\([^]*?end function/)[0], /if isValid\(choice\) and values\.DoesExist\(focusKey\) then rt = homeRowTypes\.WithChoice\(rt, choice, values\[focusKey\]\)[^]*?look = homeRowsPreview\.Look\(rows\[i\], rt, sizeName, infoRoom\)/, 'The preview draws each row by its type, with the pick being tried');
+for (const text of ['All rows', 'Follow All rows', '{0} right now', 'Follow All rows ({0})', 'Details on', 'Details off', 'Card image for this row']) assert.ok(previewStrings.includes(`<source>${text}</source>`), `${text} is translated`);
+process.stdout.write('PASS: per-row Home types wiring\n');
 
 // Home and the media bar
 assert.match(await readFile('source/utils/misc.bs', 'utf8'), /defaultPadding = 360/, 'Modern rows default to the smallest padding');

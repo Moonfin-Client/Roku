@@ -8,6 +8,7 @@ import "pkg:/source/utils/detailSectionLayout.bs"
 import "pkg:/source/utils/homeCards.bs"
 import "pkg:/source/utils/homeRowLayout.bs"
 import "pkg:/source/utils/homeRowsPreview.bs"
+import "pkg:/source/utils/homeRowTypes.bs"
 import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/libraryOrder.bs"
 import "pkg:/source/utils/libraryPreview.bs"
@@ -371,7 +372,7 @@ function sceneConfig(state as object) as object
         fields = { modern: modern, carousel: carousel, hideOverview: values["ui.home.hideMediaDescription"] = "true", infoArea: values["ui.home.rowInfoOverlay"] <> "false", ratings: ratingsFields("home", onItem, episode), backdrop: getHomeBackdropStyle(values), cursor: values["colorCursor"] ?? "", focusCard: focusKey = "colorCursor" or ownRows, pageColor: values["colorBackground"] ?? "", blur: homeBlur(values) }
         ' Opened from anywhere but Home there are no rows to draw, so the sample rows stand in
         home = invalid
-        if ownRows then home = homeRowsFields(values, focusKey, modern, carousel)
+        if ownRows then home = homeRowsFields(values, focusKey)
         if isValid(home) then fields.home = home
         config = { component: "SetupHomeRowsPreview", fields: fields, items: items, variant: variant }
         ' The effect's followers land on the focused card while their own switch has focus
@@ -414,6 +415,7 @@ end function
 ' The settings Home draws on its own rows, which the sample rows can't show
 function drawsHomeRows(focusKey as string) as boolean
     if Left(focusKey, Len(settingsSync.ROW_IMAGE_TYPE_KEY)) = settingsSync.ROW_IMAGE_TYPE_KEY then return true
+    if isValid(homeRowTypes.ChoiceOf(focusKey)) then return true
     return inArray([
         "ui.home.rowLayout", "ui.home.rowImageTypes", "ui.home.displayRewatchRow", "ui.home.displayFavoritesRows",
         "ui.home.displayCollectionsRows", "ui.home.displayGenresRows", "ui.home.displayStudiosRows",
@@ -429,9 +431,9 @@ function drawsHomeRows(focusKey as string) as boolean
 end function
 
 ' Home's rows from the one the focused setting changes down to the foot of the screen, with what
-' the values hold put on them, tried or saved, and the Classic info area for the focused card.
-' Invalid when there's no Home behind Settings.
-function homeRowsFields(values as object, focusKey as string, modern as boolean, carousel as boolean) as dynamic
+' the values hold put on them, tried or saved, each drawn by its row type, and the Classic info area
+' for the focused card when its row shows it. Invalid when there's no Home behind Settings.
+function homeRowsFields(values as object, focusKey as string) as dynamic
     rows = arrangedHomeRows(values)
     if not isValid(rows) then return invalid
     if rows.Count() = 0 then return { rows: [], ink: homeCardInk(values) }
@@ -440,6 +442,10 @@ function homeRowsFields(values as object, focusKey as string, modern as boolean,
         rows = homeRowsPreview.WithGenresSort(rows, genresSort)
     end if
 
+    rt = homeRowTypes.Current()
+    choice = homeRowTypes.ChoiceOf(focusKey)
+    if isValid(choice) and values.DoesExist(focusKey) then rt = homeRowTypes.WithChoice(rt, choice, values[focusKey])
+    modern = rt.all["type"] <> "classic"
     paddingKey = "ui.home.classicRowsPadding"
     if modern then paddingKey = "ui.home.modernRowsPadding"
     spacing = homeRowsVerticalSpacing(modern, values[paddingKey])
@@ -448,14 +454,17 @@ function homeRowsFields(values as object, focusKey as string, modern as boolean,
     infoRoom = homeRowsPreview.MODERN_INFO_ROOM
     if moonfinPlugin.IsRatingsEnabled("home") then infoRoom += homeRowsPreview.MODERN_RATINGS_ROOM
 
-    ' Home's rows sit under the info area in Classic, and near the top in Modern or without it
-    y = 170
-    if not modern and values["ui.home.rowInfoOverlay"] <> "false" then y = 450
+    ' Home's rows sit under the info area while a Classic row with Details on has focus, and near the
+    ' top otherwise
     focusAt = homeRowsPreview.FocusIndex(rows, focusKey)
+    focusedLook = homeRowsPreview.Look(rows[focusAt], rt, sizeName, infoRoom)
+    band = focusedLook.details and not focusedLook.modern
+    y = 170
+    if band then y = 450
     shown = []
     for i = focusAt to rows.Count() - 1
         if y >= 1080 then exit for
-        look = homeRowsPreview.Look(rows[i], modern, values[settingsSync.ROW_IMAGE_TYPE_KEY + rows[i].id], sizeName, infoRoom, values["ui.home.modernCardsOnMyMediaRow"] = "true", carousel)
+        look = homeRowsPreview.Look(rows[i], rt, sizeName, infoRoom)
         laid = homeRowsPreview.Laid(rows[i], look, i = focusAt, marks, y)
         shown.push(laid)
         y += laid.height + spacing
@@ -463,8 +472,9 @@ function homeRowsFields(values as object, focusKey as string, modern as boolean,
 
     focused = rows[focusAt].items[0]
     text = homeRowsPreview.CardText(focused, false)
-    info = { title: text[0], year: focused.year, officialRating: focused.officialRating, genres: focused.genres, overview: focused.overview }
-    return { rows: shown, ink: homeCardInk(values), info: info, backdropUrl: focused.backdrop }
+    fields = { rows: shown, ink: homeCardInk(values), backdropUrl: focused.backdrop }
+    if band then fields.info = { title: text[0], year: focused.year, officialRating: focused.officialRating, genres: focused.genres, overview: focused.overview }
+    return fields
 end function
 
 ' Home's first row where Peek Home Rows puts it under the bar, or invalid when there's no Home
@@ -472,7 +482,7 @@ end function
 function homePeekFields(values as object) as dynamic
     rows = arrangedHomeRows(values)
     if not isValid(rows) or rows.Count() = 0 then return invalid
-    look = homeRowsPreview.Look(rows[0], values["ui.home.rowsStyle"] <> "v1", invalid, homeCards.CardSizeName(values["ui.posterSize"]), homeRowsPreview.MODERN_INFO_ROOM, values["ui.home.modernCardsOnMyMediaRow"] = "true", values["ui.home.rowsStyle"] = "carousel")
+    look = homeRowsPreview.Look(rows[0], homeRowTypes.Current(), homeCards.CardSizeName(values["ui.posterSize"]), homeRowsPreview.MODERN_INFO_ROOM)
     ' The bar keeps focus, so no card in the row is focused
     return { rows: [homeRowsPreview.Laid(rows[0], look, false, homeCardMarks(values), 890)], ink: homeCardInk(values) }
 end function

@@ -9398,19 +9398,79 @@
         <translation>Grandparents</translation>
     </message>
     <message>
-        <source>Image Type per Row</source>
-        <extracomment>Home Screen setting that opens a list of the home rows, each with a choice of poster, thumbnail or banner art</extracomment>
-        <translation>Image Type per Row</translation>
+        <source>Carousel, Modern or Classic for all rows or each row, with its details and image type</source>
+        <extracomment>Description of the Home Screen Row Type setting, which opens the look of all rows and of each row</extracomment>
+        <translation>Carousel, Modern or Classic for all rows or each row, with its details and image type</translation>
     </message>
     <message>
-        <source>Configure image type for each enabled home row</source>
-        <extracomment>Description of the Image Type per Row setting</extracomment>
-        <translation>Configure image type for each enabled home row</translation>
+        <source>All rows</source>
+        <extracomment>Header over the Row Type, Details and Image Type every Home row follows unless it has a type of its own</extracomment>
+        <translation>All rows</translation>
     </message>
     <message>
-        <source>Images</source>
-        <extracomment>Header over the list of home rows on the Image Type per Row screen</extracomment>
-        <translation>Images</translation>
+        <source>Rows set to Follow All rows use this</source>
+        <extracomment>Description of the Row Type under All rows on the Home Screen Row Type screen</extracomment>
+        <translation>Rows set to Follow All rows use this</translation>
+    </message>
+    <message>
+        <source>Follow All rows</source>
+        <extracomment>Row Type choice for one Home row, which takes the type, details and image type set under All rows</extracomment>
+        <translation>Follow All rows</translation>
+    </message>
+    <message>
+        <source>{0} right now</source>
+        <extracomment>Description of a Home row&apos;s Row Type while it follows All rows. {0} is Carousel, Modern or Classic</extracomment>
+        <translation>{0} right now</translation>
+    </message>
+    <message>
+        <source>Follow All rows ({0})</source>
+        <extracomment>Line under a Home row on the Row Type screen while it follows All rows. {0} is Carousel, Modern or Classic</extracomment>
+        <translation>Follow All rows ({0})</translation>
+    </message>
+    <message>
+        <source>Details on</source>
+        <extracomment>Part of the line under a Home row on the Row Type screen, after its type, when the row shows the focused item&apos;s details</extracomment>
+        <translation>Details on</translation>
+    </message>
+    <message>
+        <source>Details off</source>
+        <extracomment>Part of the line under a Home row on the Row Type screen, after its type, when the row doesn&apos;t show the focused item&apos;s details</extracomment>
+        <translation>Details off</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details in the panel under the row</source>
+        <extracomment>Description of the Details switch for a Carousel Home row</extracomment>
+        <translation>Show the focused item&apos;s details in the panel under the row</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s ratings and overview under its card</source>
+        <extracomment>Description of the Details switch for a Modern Home row</extracomment>
+        <translation>Show the focused item&apos;s ratings and overview under its card</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details at the top of Home</source>
+        <extracomment>Description of the Details switch for a Classic Home row</extracomment>
+        <translation>Show the focused item&apos;s details at the top of Home</translation>
+    </message>
+    <message>
+        <source>Card image for rows set to Follow All rows</source>
+        <extracomment>Description of the Image Type under All rows on the Home Screen Row Type screen</extracomment>
+        <translation>Card image for rows set to Follow All rows</translation>
+    </message>
+    <message>
+        <source>Card image for this row</source>
+        <extracomment>Description of the Image Type on one Home row&apos;s Row Type screen</extracomment>
+        <translation>Card image for this row</translation>
+    </message>
+    <message>
+        <source>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <extracomment>Note on a music row&apos;s Row Type screen</extracomment>
+        <translation>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</translation>
+    </message>
+    <message>
+        <source>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <extracomment>Note on the My Media row&apos;s Row Type screen</extracomment>
+        <translation>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</translation>
     </message>
     <message>
         <source>Calendar</source>

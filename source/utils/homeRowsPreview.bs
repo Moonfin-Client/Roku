@@ -1,4 +1,5 @@
 import "pkg:/source/utils/homeCards.bs"
+import "pkg:/source/utils/homeRowTypes.bs"
 import "pkg:/source/utils/misc.bs"
 
 ' Home's own rows as the settings preview draws them, made from what Home loaded before Settings
@@ -164,6 +165,8 @@ namespace homeRowsPreview
         rowId = LCase(row.id)
         prefix = LCase(settingsSync.ROW_IMAGE_TYPE_KEY)
         if Left(key, Len(prefix)) = prefix then return rowId = Mid(key, Len(prefix) + 1)
+        choice = homeRowTypes.ChoiceOf(focusKey)
+        if isValid(choice) then return rowId = LCase(choice.rowId)
         if key = "ui.home.mergecontinuewatchingnextup" then return rowId = "resume" or rowId = "nextup"
         if key = "ui.home.mergerecentrowsbytype" then return rowId = "latestmedia"
         if key = "ui.home.hidewatchedinrecentrows" then return rowId = "latestmedia" or rowId = "recentlyreleased"
@@ -198,28 +201,26 @@ namespace homeRowsPreview
         return invalid
     end function
 
-    ' How HomeRows lays a row out: its image type, whether its cards widen in Modern, the box every
-    ' card takes when they're all one size, and the room under them. The image type a picker is
-    ' trying for the row stands in for the saved one, and so does the My Media switch.
-    function Look(row as object, modern as boolean, tried as dynamic, sizeName as string, infoRoom as integer, myMediaModern as boolean, carousel = false as boolean) as object
+    ' How HomeRows lays a row out by its type in [rt]: its image type, whether its cards widen in
+    ' Modern, the box every card takes when they're all one size, and the room under them
+    function Look(row as object, rt as object, sizeName as string, infoRoom as integer) as object
         rowId = row.id
         audioRow = rowId = "audio" or rowId = "resumeaudio"
         musicRow = audioRow or homeRowsPreview.MusicOnly(row)
-        widens = useModernCardsForRow(rowId)
-        if rowId = "smalllibrarytiles" then widens = myMediaModern
-        layout = { modern: modern, sizeName: sizeName, audioRow: audioRow, modernCards: modern and not musicRow and widens, fixedBox: invalid, room: homeRowsPreview.CLASSIC_ROOM }
-        if modern then layout.room = homeRowsPreview.MODERN_ROOM
-        layout.carousel = carousel and layout.modernCards and rowId <> "smalllibrarytiles"
+        drawn = homeRowTypes.DrawnAs(rt, rowId)
+        layout = { modern: drawn.modern, details: drawn.details, sizeName: sizeName, audioRow: audioRow, modernCards: drawn.kind <> "classic" and not musicRow and useModernCardsForRow(rowId), fixedBox: invalid, room: homeRowsPreview.CLASSIC_ROOM }
+        if drawn.modern then layout.room = homeRowsPreview.MODERN_ROOM
+        layout.carousel = layout.modernCards and drawn.kind = "carousel"
         if layout.modernCards
             layout.imageType = "poster"
             layout.fixedBox = homeCards.CardBox(sizeName, 2 / 3)
-            layout.room = infoRoom
+            if drawn.details then layout.room = infoRoom
             if layout.carousel then layout.room = homeRowsPreview.CAROUSEL_ROOM
-        else if modern and rowId = "smalllibrarytiles"
+        else if drawn.modern and rowId = "smalllibrarytiles"
             layout.imageType = "thumb"
             layout.fixedBox = homeCards.CardBox(sizeName, 16 / 9, true)
         else
-            layout.imageType = homeCards.RowImageType(rowId, musicRow, tried)
+            layout.imageType = homeCards.RowImageType(rowId, musicRow, rt)
         end if
         return layout
     end function
@@ -251,10 +252,13 @@ namespace homeRowsPreview
                 cardBox = homeCards.CardBox(layout.sizeName, 16 / 9, true)
                 card.w = cardBox[0]
                 uri = homeRowsPreview.FirstOf([item.thumb, item.wide, item.backdrop, item.poster])
-                card.details = homeRowsPreview.FirstOf([item.year, item.officialRating])
-                if item.year <> "" and item.officialRating <> "" then card.details = item.year + " • " + item.officialRating
-                ' A Carousel row's panel shows the details in place of the card
-                if layout.carousel <> true then card.overview = item.overview
+                ' A row with Details off shows only the title under the card
+                if layout.details <> false
+                    card.details = homeRowsPreview.FirstOf([item.year, item.officialRating])
+                    if item.year <> "" and item.officialRating <> "" then card.details = item.year + " • " + item.officialRating
+                    ' A Carousel row's panel shows the details in place of the card
+                    if layout.carousel <> true then card.overview = item.overview
+                end if
             end if
             card.uri = homeCards.SizedImageUrl(uri, cardBox[0], cardBox[1])
             if item.percent > 0 and inArray(["movie", "musicvideo", "video", "episode", "recording", "audiobook"], item.type) then card.percent = item.percent

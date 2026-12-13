@@ -6,6 +6,7 @@ import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/homeCards.bs"
 import "pkg:/source/utils/homePreview.bs"
+import "pkg:/source/utils/homeRowTypes.bs"
 import "pkg:/source/utils/mediaBadges.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
@@ -50,20 +51,8 @@ sub rowStackInit()
 
     m.homeRows = m.top.findNode("homeRows")
 
-    m.modernHomeRows = isModernHomeRows()
     ' Classic rows can leave out the focused item's title and details above them
     m.homeRowInfoOverlay = showsHomeRowInfoOverlay()
-
-    m.homeRows.focusBitmapUri = themeChrome.CardLook().ring
-
-    ' The overlay card is the focus indicator in Modern rows, so the row list doesn't draw its own
-    ' ring under it. A row still on landscape tiles wants it back, so the ring is kept for those.
-    if m.modernHomeRows
-        m.classicFocusBitmapUri = m.homeRows.focusBitmapUri
-        m.homeRows.focusBitmapUri = ""
-    end if
-    ' A growing classic card rings itself, so its ring grows with it
-    if m.homeRows.growsCards then m.homeRows.focusBitmapUri = ""
 
     m.detailsSection = m.top.findNode("detailsSection")
     m.itemTitle = m.top.findNode("itemTitle")
@@ -76,21 +65,13 @@ sub rowStackInit()
     m.infoFonts = { text: systemFont("font:SystemFontFile", 24), lead: systemFont("font:BoldSystemFontFile", 24), pill: systemFont("font:SystemFontFile", 20) }
 
     m.modernFocusCard = m.top.findNode("modernFocusCard")
-    layOutModernFocusCard()
 
     ' The card each row was last left on, where focus lands when it moves back to that row and where
     ' its Carousel panel stays
     m.rowColumns = {}
     m.landingArt = []
-    m.carouselHomeRows = isCarouselHomeRows()
-    if m.carouselHomeRows
-        m.carouselPanels = m.top.findNode("carouselPanels")
-        m.carouselPanelsFadeIn = m.top.findNode("carouselPanelsFadeIn")
-        m.focusedCarouselPanel = invalid
-        m.homeRows.observeField("translation", "layOutCarouselPanels")
-        m.homeRows.observeField("visible", "layOutCarouselPanels")
-        m.homeRows.observeField("rowHeights", "layOutCarouselPanels")
-    end if
+    m.carouselHomeRows = false
+    applyRowKinds()
 
     previewInit()
     ' TMDB details of outside titles from the plugin, shared by the details above the rows and the preview
@@ -119,6 +100,40 @@ sub rowStackInit()
     m.keyPressedNotifier = false
     m.homeRows.observeField("keyPressedNotifier", "onHomeRowsKeyPressed")
     m.homeRows.observeField("moveTarget", "onHomeRowsMoveTarget")
+end sub
+
+' The kinds of row Home draws set up the focus ring, the Modern focus card and the Carousel panels.
+' Home applies them again when the row types change.
+sub applyRowKinds()
+    kinds = homeRowTypes.DrawnKinds(homeRowTypes.Current())
+    if m.modernHomeRows = true and not kinds.modern then hideModernFocusCard()
+    m.modernHomeRows = kinds.modern
+    ' A growing classic card rings itself, so its ring grows with it
+    m.classicFocusBitmapUri = themeChrome.CardLook().ring
+    if m.homeRows.growsCards then m.classicFocusBitmapUri = ""
+    ' The overlay card is the focus indicator in Modern rows, so the row list doesn't draw its own
+    ' ring under it. A row still on landscape tiles wants it back, so the ring is kept for those.
+    m.homeRows.focusBitmapUri = m.modernHomeRows ? "" : m.classicFocusBitmapUri
+    layOutModernFocusCard()
+
+    ' The panels stay set up once they are, and hide while no row is Carousel
+    if kinds.carousel and not m.carouselHomeRows
+        m.carouselHomeRows = true
+        m.carouselPanels = m.top.findNode("carouselPanels")
+        m.carouselPanelsFadeIn = m.top.findNode("carouselPanelsFadeIn")
+        m.focusedCarouselPanel = invalid
+        m.homeRows.observeField("translation", "layOutCarouselPanels")
+        m.homeRows.observeField("visible", "layOutCarouselPanels")
+        m.homeRows.observeField("rowHeights", "layOutCarouselPanels")
+    end if
+end sub
+
+' The details above the rows show while a Classic row with Details on has focus
+sub followBand(row as object)
+    band = row.details = true and row.modern <> true
+    if band = m.homeRowInfoOverlay then return
+    m.homeRowInfoOverlay = band
+    if not (isValid(m.mediaBar) and m.mediaBar.visible) then layOutRowsOnly()
 end sub
 
 ' The rows with no media bar over them, under the Classic details when those show
@@ -431,6 +446,7 @@ sub showRowFocus()
         if focusedRow.modernCards = true
             if m.homeRows.focusBitmapUri <> "" then m.homeRows.focusBitmapUri = ""
             m.modernFocusCard.showInfo = focusedRow.carousel <> true
+            m.modernFocusCard.showDetails = focusedRow.details <> false
             applyModernReflow(focused[0], focused[1])
             showModernFocusCard(focusedItem)
             previewOnFocus(focusedItem)
@@ -440,6 +456,8 @@ sub showRowFocus()
         end if
     end if
     m.focusedCarousel = focusedRow.carousel = true
+    m.focusedCardInfo = focusedRow.modernCards = true and focusedRow.details <> false and not m.focusedCarousel
+    followBand(focusedRow)
     if m.carouselHomeRows
         pickCarouselItem(focusedRow, focused[1])
         if m.carouselPanels.opacity < 1 and m.carouselPanelsFadeIn.state <> "running" then m.carouselPanelsFadeIn.control = "start"
@@ -916,9 +934,9 @@ sub showItemInfo(json as object, item as object)
         buildInfoRow(json, item)
         m.serverRatings = ratingsRow.ServerEntries(json, "home")
         showHomeRatings([])
-    else if not m.modernHomeRows or m.focusedCarousel = true
-        ' Classic rows without the info area have nowhere to show ratings, and a Carousel panel
-        ' fetches its own
+    else if m.focusedCardInfo <> true
+        ' Classic rows without the info area and Modern rows without details have nowhere to show
+        ' ratings, and a Carousel panel fetches its own
         return
     end if
 
@@ -1070,15 +1088,12 @@ sub onHomeRatingsLoaded(event as object)
     displayRatings = result.data
     if not isValidAndNotEmpty(displayRatings) then return
 
-    if m.modernHomeRows
-        if isValid(m.modernFocusCard)
-            moonfinPlugin.StyleRatingsRow(m.modernFocusCard.findNode("mfRatings"), "home")
-            m.modernFocusCard.callFunc("setRatings", result)
-        end if
-        return
+    if m.homeRowInfoOverlay
+        showHomeRatings(displayRatings)
+    else if m.modernHomeRows and isValid(m.modernFocusCard)
+        moonfinPlugin.StyleRatingsRow(m.modernFocusCard.findNode("mfRatings"), "home")
+        m.modernFocusCard.callFunc("setRatings", result)
     end if
-
-    showHomeRatings(displayRatings)
 end sub
 
 function getBlurredImageURL(itemId as string, imageType as string, imageTag as string) as string

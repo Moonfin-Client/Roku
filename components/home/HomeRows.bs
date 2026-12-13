@@ -5,6 +5,7 @@ import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/homeCache.bs"
 import "pkg:/source/utils/homeCards.bs"
 import "pkg:/source/utils/homeRowLayout.bs"
+import "pkg:/source/utils/homeRowTypes.bs"
 import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
@@ -634,11 +635,11 @@ sub startHomeRowsLoading()
     if not m.hosted then refreshCacheScope()
     ' Read once per load, since every row that lands lays the list out again
     m.cardSizeName = homeCards.CardSizeName()
+    m.rowTypes = homeRowTypes.Current()
     m.modernRows = isModernHomeRows()
     m.typeBadgeBehavior = get_user_setting("ui.home.mediaTypeBadgeBehavior")
     ' Row Padding can change between loads
     m.top.itemSpacing = [0, homeRowsVerticalSpacing(m.modernRows)]
-    m.carouselRows = isCarouselHomeRows()
     m.infoRoom = MODERN_INFO_ROOM
     if moonfinPlugin.IsRatingsEnabled("home") then m.infoRoom += MODERN_RATINGS_ROOM
     m.pendingProbeCount = 0
@@ -972,7 +973,7 @@ sub paintCachedRows(rows as object)
             continue for
         end if
 
-        if isValid(m.cardSizeName) then layOutRow(row, m.modernRows, m.cardSizeName)
+        if isValid(m.cardSizeName) then layOutRow(row, m.cardSizeName)
         if isValid(existing)
             m.top.content.replaceChild(row, index)
         else
@@ -1095,7 +1096,7 @@ sub flushPendingRows()
         end if
         if not kept
             ' Sized before it goes in, since a write to a row in the list makes the list draw its cards again
-            if isValid(m.cardSizeName) then layOutRow(entry.row, m.modernRows, m.cardSizeName)
+            if isValid(m.cardSizeName) then layOutRow(entry.row, m.cardSizeName)
             if exists
                 m.top.content.replaceChild(entry.row, index)
             else
@@ -1394,10 +1395,7 @@ sub setRowItemSize()
     if not isValid(m.top.content) then return
 
     if not isValid(m.cardSizeName) then return
-    modern = m.modernRows
     sizeName = m.cardSizeName
-    captionRoom = CLASSIC_CAPTION_ROOM
-    if modern then captionRoom = MODERN_CAPTION_ROOM
     sizes = []
     heights = []
     variable = []
@@ -1408,17 +1406,23 @@ sub setRowItemSize()
     anyVariable = false
     for each row in m.top.content.getChildren(-1, 0)
         if row.getChildCount() > 0 then m.emptySections.Delete(LCase(row.title).Replace(" ", ""))
-        layOutRow(row, modern, sizeName)
-        room = captionRoom
-        if row.modernCards then room = m.infoRoom
+        layOutRow(row, sizeName)
+        room = CLASSIC_CAPTION_ROOM
+        if row.modern then room = MODERN_CAPTION_ROOM
+        if row.modernCards and row.details then room = m.infoRoom
         if row.carousel then room = CAROUSEL_ROOM
         sizes.push(row.cursorSize)
         if grows
-            room += homeCards.GrowRoom(row.cursorSize[1])
-            ' A wide card grows further right, so a row of mixed cards keeps room for its widest
-            widest = row.cursorSize[0]
-            if row.variableWidth and row.hasField("widestCard") then widest = row.widestCard
-            spacings.push([HOME_CARD_GAP + homeCards.GrowRight(widest), 0])
+            gap = HOME_CARD_GAP
+            ' A Modern row's focus card stands in for growing its cards
+            if not row.modern
+                room += homeCards.GrowRoom(row.cursorSize[1])
+                ' A wide card grows further right, so a row of mixed cards keeps room for its widest
+                widest = row.cursorSize[0]
+                if row.variableWidth and row.hasField("widestCard") then widest = row.widestCard
+                gap += homeCards.GrowRight(widest)
+            end if
+            spacings.push([gap, 0])
             focusOffsets.push(homeCards.GROW_MARGIN)
         end if
         heights.push(ROW_TITLE_BAND + room + row.cursorSize[1])
@@ -1465,32 +1469,34 @@ sub fitRowCount()
     if m.top.numRows <> shown then m.top.numRows = shown
 end sub
 
-' Gives a row's cards their size and the art to show. Modern cards are posters at the portrait height,
-' and My Media's static cards are 16:9 at that height.
-sub layOutRow(row as object, modern as boolean, sizeName as string)
-    laidOutFor = `${sizeName}|${modern}|${m.carouselRows}|${row.getChildCount()}`
+' Gives a row's cards their size and the art to show, by the row's type. Modern cards are posters
+' at the portrait height, and My Media's static cards are 16:9 at that height.
+sub layOutRow(row as object, sizeName as string)
+    rowId = row.id
+    typeId = rowId
+    if m.hosted = true and not isSeerrFilterRow(rowId) then typeId = ""
+    drawn = homeRowTypes.DrawnAs(m.rowTypes, typeId)
+    laidOutFor = `${sizeName}|${drawn.kind}|${drawn.details}|${drawn.modern}|${row.getChildCount()}`
     if row.laidOutFor = laidOutFor then return
 
     items = row.getChildren(-1, 0)
-    rowId = row.id
     audioRow = rowId = "audio" or rowId = "resumeaudio"
     musicRow = audioRow or isMusicOnlyRow(rowId, items)
+    row.modern = drawn.modern
+    row.details = drawn.details
     ' Core keeps music rows square in Modern, and their focused card doesn't widen
-    row.modernCards = modern and not musicRow and useModernCardsForRow(rowId)
-    ' My Media keeps plain Modern cards
-    row.carousel = row.modernCards and m.carouselRows = true and rowId <> "smalllibrarytiles"
+    row.modernCards = drawn.kind <> "classic" and not musicRow and useModernCardsForRow(rowId)
+    row.carousel = row.modernCards and drawn.kind = "carousel"
     row.typeBadges = showsMediaTypeBadges(m.typeBadgeBehavior, items)
     fixedBox = invalid
     if row.modernCards
         imageType = "poster"
         fixedBox = homeCards.CardBox(sizeName, 2 / 3)
-    else if modern and rowId = "smalllibrarytiles"
+    else if drawn.modern and rowId = "smalllibrarytiles"
         imageType = "thumb"
         fixedBox = homeCards.CardBox(sizeName, 16 / 9, true)
-    else if m.hosted = true and not isSeerrFilterRow(rowId)
-        imageType = homeCards.RowImageType("", musicRow)
     else
-        imageType = homeCards.RowImageType(rowId, musicRow)
+        imageType = homeCards.RowImageType(typeId, musicRow, m.rowTypes)
     end if
 
     ' A row of same sized cards keeps their size, and only a row of mixed ones sizes each card, since
@@ -2969,7 +2975,7 @@ sub appendSeerrPage(msg)
     end for
     if added.count() = 0 then return
     row.appendChildren(added)
-    if isValid(m.cardSizeName) then layOutRow(row, m.modernRows, m.cardSizeName)
+    if isValid(m.cardSizeName) then layOutRow(row, m.cardSizeName)
 end sub
 
 ' A movie and a show can share a TMDB id, so a Seerr card is told apart by both, and a request card
@@ -3017,7 +3023,7 @@ sub appendMoreLatestItems(msg)
     end if
     row.appendChildren(added)
     ' Cards are laid out for the row's item count, so the new ones get their size too
-    if isValid(m.cardSizeName) then layOutRow(row, m.modernRows, m.cardSizeName)
+    if isValid(m.cardSizeName) then layOutRow(row, m.cardSizeName)
 end sub
 
 ' updateRecentlyReleasedItems: Processes LoadItemsTask content for recently released items
@@ -3772,7 +3778,7 @@ sub showWatchParties(rooms as object)
     row.appendChild(start)
     ' Cards draw at the size their row has when they first bind, so the row is sized before it goes in
     row.id = "watch_parties"
-    if isValid(m.cardSizeName) then layOutRow(row, m.modernRows, m.cardSizeName)
+    if isValid(m.cardSizeName) then layOutRow(row, m.cardSizeName)
     addOrUpdateHomeRow(row, row.title, "watch_parties")
     ' keepRowFocus and showWatchPartiesFromStart read the row's index, so it goes in now
     flushPendingRows()
