@@ -111,14 +111,19 @@ namespace plexPlayback
         return directives.Join("+")
     end function
 
-    ' Plex's call on a play, as { ok, directPlay, why, error }
+    ' Plex's call on a play, as { ok, directPlay, why, error, reason }
     function Decide(ctx as object, transcoder as string, query as object) as object
         decision = plexHttp.Container(ctx, transcoder + "/decision", query, PLEX_PLAYBACK_TIMEOUT_MS)
         part = plexItems.First(chainLookup(plexItems.First(chainLookup(plexItems.First(decision.LookupCI("Metadata")) ?? {}, "Media")) ?? {}, "Part"))
         decided = ""
         if part <> invalid then decided = plexUrls.Str(part.LookupCI("decision") ?? "")
         if decided <> "directplay" and decided <> "transcode"
-            return { ok: false, error: plexUrls.Str(decision.LookupCI("generalDecisionText") ?? "") }
+            ' The general text only says it can't play, and the transcode one says why the conversion was turned down
+            general = plexUrls.Str(decision.LookupCI("generalDecisionText") ?? "")
+            why = plexUrls.Str(decision.LookupCI("transcodeDecisionText") ?? "")
+            reason = why
+            if reason = "" then reason = general
+            return { ok: false, error: (general + " " + why).Trim(), reason: reason }
         end if
         return { ok: true, directPlay: decided = "directplay", why: decision.LookupCI("directPlayDecisionText") }
     end function
@@ -246,7 +251,20 @@ namespace plexPlayback
         start["session"] = playSession
         start["X-Plex-Session-Identifier"] = playSession
         ' Plex can refuse a start whose session has no decision of its own
-        if isPlayback and not decision.directPlay then plexPlayback.Decide(ctx, transcoder, start)
+        if isPlayback and not decision.directPlay
+            burnDecision = plexPlayback.Decide(ctx, transcoder, start)
+            if burnSubtitle and not burnDecision.ok
+                ' Plex keeps the subtitle stored on the part, so a burn it turned down would leave the title
+                ' refused until the subtitle is changed in another app. The one Plex had goes back.
+                if subtitleIndex <> invalid
+                    stored = plexPlayback.Selected(streams, 3)
+                    storedId = 0
+                    if stored <> invalid then storedId = stored.LookupCI("id")
+                    plexHttp.Send(ctx, "/library/parts/" + plexUrls.Str(part.LookupCI("id")).Trim(), { "allParts": 1, "subtitleStreamID": storedId }, "PUT")
+                end if
+                return { status: 500, data: { "ErrorCode": "PlexBurnRefused", "Message": burnDecision.reason } }
+            end if
+        end if
 
         if isPlayback
             plexPlayback.EndReplacedSessions(ctx, key)

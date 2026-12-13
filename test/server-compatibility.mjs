@@ -119,7 +119,7 @@ const selections = {
     'components/setup/SetupNavbarPreview.bs': ['previewMarkedButton'],
     'components/details/stage/StageChipRow.bs': ['columnShares'],
     'components/details/QuickLookItemDetails.bs': ['buttonCap'],
-    'source/utils/detailActions.bs': ['snapRating', 'starLabel', 'markedRatingIndex'],
+    'source/utils/detailActions.bs': ['snapRating', 'starLabel', 'markedRatingIndex', 'ratingRequest'],
     'source/utils/playbackOverlay.bs': null,
     'source/utils/subtitleStyle.bs': null,
     'components/music/musicCategoryHost.bs': ['landingCell', 'enteredCell'],
@@ -259,11 +259,12 @@ assert.match(await readFile('source/utils/seerrDetailItem.bs', 'utf8'), /functio
 source += '\n' + await readFile('test/episode-cast.bs', 'utf8');
 // The rest of the Plex playback rules reach for the server
 const plexPlaybackFile = await readFile('source/api/plex/PlexPlayback.bs', 'utf8');
-source += '\n' + plexPlaybackFile.match(/^const PLEX_HLS_AUDIO_CODECS = .+$/m)[0] + '\nnamespace plexPlayback\n';
-for (const name of ['Names', 'HlsAudio']) {
+source += '\n' + plexPlaybackFile.match(/^const PLEX_\w+ = .+$/gm).join('\n') + '\nnamespace plexPlayback\n';
+// PlaybackInfo is here for a play Plex turns down, which ends before any session is kept
+for (const name of ['Names', 'HlsAudio', 'Limitation', 'HlsProfile', 'ClientProfile', 'Decide', 'ReadsFromFile', 'NewSession', 'PlaybackInfo', 'StreamAt', 'Selected', 'IndexOf']) {
     const match = plexPlaybackFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'));
     assert.ok(match, `Missing plexPlayback.${name}`);
-    source += '\n' + match[0];
+    source += '\n' + match[0].replaceAll('plexHttp.Container(', 'testPlexContainer(').replaceAll('plexHttp.Send(', 'testPlexSend(').replaceAll('plexHttp.Identity()', '{}').replaceAll('PLEX_PLAYBACK_TIMEOUT_MS', '0');
 }
 source += '\nend namespace\n';
 source += '\n' + await readFile('test/plex-mapper.bs', 'utf8');
@@ -283,6 +284,18 @@ for (const name of ['Find', 'HasAddress', 'MachineIdAt']) {
 }
 source += '\nend namespace\n';
 source += '\n' + await readFile('test/plex-tv.bs', 'utf8');
+// The Plex bridge's library answers, with Plex itself scripted
+const plexItemsFile = (await readFile('source/api/plex/PlexItems.bs', 'utf8')).replace(/^import .*$/gm, '');
+assert.ok(plexItemsFile.includes('plexHttp.Container('), 'The Plex library reads go where the tests expect');
+source += '\n' + plexItemsFile.replaceAll('plexHttp.Container(', 'testPlexContainer(').replaceAll('plexHttp.Send(', 'testPlexSend(');
+const plexBridgeFile = await readFile('source/api/plex/PlexBridge.bs', 'utf8');
+source += '\nnamespace plexBridge\n';
+for (const name of ['Ok', 'NoContent', 'Unsupported', 'Missing', 'Users', 'SaveConfiguration']) {
+    const match = plexBridgeFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'));
+    assert.ok(match, `Missing plexBridge.${name}`);
+    source += '\n' + match[0].replaceAll('plexHttp.Send(', 'testPlexSend(');
+}
+source += '\nend namespace\n' + await readFile('test/plex-bridge.bs', 'utf8');
 source += '\n' + (await readFile('source/utils/liveTvGuide.bs', 'utf8')).replace(/^import .*$/gm, '');
 source += '\n' + await readFile('test/live-tv-guide.bs', 'utf8');
 source += '\n' + (await readFile('source/utils/recordAiring.bs', 'utf8')).replace(/^import .*$/gm, '');
@@ -486,9 +499,9 @@ for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMappe
         assert.ok(text.includes(posterRead), 'The issue poster read is where the tests expect it');
         text = text.replace(posterRead, 'item = testSiloGetItem(r, id)');
     }
-    if (file.endsWith('SiloSubtitleSync.bs')) {
-        // The sync routes go to the scripted fake, so the tests can check each route and the If-Match retry
-        assert.ok(text.includes('silo.Call('), 'The sync routes call Silo where the tests expect it');
+    if (file.endsWith('SiloSubtitleSync.bs') || file.endsWith('SiloCatalog.bs')) {
+        // The sync and catalog routes go to the scripted fake, so the tests can check each route and answer
+        assert.ok(text.includes('silo.Call('), `${file} calls Silo where the tests expect it`);
         text = text.replaceAll('silo.Call(', 'testSiloCall(');
     }
     source += '\n' + text;

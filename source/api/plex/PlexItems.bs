@@ -10,6 +10,9 @@ const PLEX_LIBRARY_IDENTIFIER = "com.plexapp.plugins.library"
 const PLEX_CINEMA_TRAILER_COUNT = 2
 const PLEX_TRICKPLAY_WIDTH = 320
 const PLEX_TRICKPLAY_INTERVAL_MS = 10000
+' Plex keeps no app settings for its users, so the library order and hidden libraries stay on this
+' device, per server and user
+const PLEX_LIBRARY_SETTINGS_SECTION = "PlexLibrarySettings"
 
 namespace plexItems
 
@@ -169,6 +172,24 @@ namespace plexItems
         parent = invalid
         if artistIds.Count() > 0 then parent = artistIds[0]
         if parent = invalid and isValidAndNotEmpty(q.LookupCI("ParentId")) then parent = plexUrls.Str(q.LookupCI("ParentId"))
+        if parent = PLEX_PLAYLISTS_VIEW_ID and includeItemTypes.Count() > 0 and not inArray(includeItemTypes, "Playlist") then return plexMapper.ItemsResult([])
+
+        ' A library browsed one level at a time goes through its folders on disk
+        folder = plexMapper.FolderOf(parent)
+        if folder = invalid and plexItems.Flag(q.LookupCI("Recursive")) = false
+            folderSection = plexMapper.KeyOf(parent, PLEX_SECTION_PREFIX)
+            if folderSection <> invalid then folder = { section: folderSection, dir: invalid }
+        end if
+        if folder <> invalid
+            ' Plex's folder list takes no filters, so a filtered one answers with nothing
+            filtered = filters.Count() > 0 or isFavorite or isHd <> invalid or is4K <> invalid or personIds.Count() > 0 or genreIds.Count() > 0
+            for each name in ["Genres", "Studios", "Tags", "Years", "OfficialRatings", "AudioLanguages", "SubtitleLanguages"]
+                if plexItems.Split(q.LookupCI(name)).Count() > 0 then filtered = true
+            end for
+            if filtered then return plexMapper.ItemsResult([])
+            entries = plexItems.Done(plexItems.OfTypes(plexItems.FolderEntries(ctx, folder, startIndex), includeItemTypes), excludeItemTypes, invalid, 0).Items
+            return plexItems.Page(entries, startIndex, limit)
+        end if
 
         ' A search across every library goes through Plex's hub search, which also lists titles it
         ' matched through their cast, artist or genre. Those carry a reason and are left out.
@@ -204,7 +225,7 @@ namespace plexItems
         sectionKey = plexMapper.KeyOf(parent, PLEX_SECTION_PREFIX)
         path = ""
         ' Playlists sit outside the libraries, filed by where their items live
-        if includeItemTypes.Count() = 1 and includeItemTypes[0] = "Playlist"
+        if parent = PLEX_PLAYLISTS_VIEW_ID or (includeItemTypes.Count() = 1 and includeItemTypes[0] = "Playlist")
             path = "/playlists"
         else if parent = invalid
             if types.Count() = 0 then return plexMapper.ItemsResult([])
@@ -280,7 +301,58 @@ namespace plexItems
         result = plexHttp.Container(ctx, path, query)
         ' Children and leaves come back unfiltered, so the type check happens here
         found = plexItems.OfTypes(plexMapper.Items(result.LookupCI("Metadata")), includeItemTypes)
-        return plexItems.Done(found, excludeItemTypes, result.LookupCI("totalSize"), startIndex)
+        total = result.LookupCI("totalSize")
+        ' The My List lookup finds its playlist by name, which Plex may not filter its playlists by
+        if path = "/playlists" and startsWith <> ""
+            named = []
+            for each item in found
+                if LCase(plexUrls.Str(item.Name)).Left(startsWith.Len()) = LCase(startsWith) then named.push(item)
+            end for
+            found = named
+            total = invalid
+        end if
+        return plexItems.Done(found, excludeItemTypes, total, startIndex)
+    end function
+
+    ' One level of a library's folders on disk, subfolders ahead of files as Plex lists them. Plex
+    ' can't look a folder up by its id, so the folders listed are kept for GetItem. Plex pages nothing
+    ' here, so a later page of the same folder reuses the last read.
+    function FolderEntries(ctx as object, folder as object, startIndex as dynamic) as object
+        parentId = PLEX_SECTION_PREFIX + folder.section
+        query = {}
+        if folder.dir <> invalid
+            parentId = PLEX_FOLDER_PREFIX + folder.section + "-" + folder.dir
+            query["parent"] = folder.dir
+        end if
+        listKey = ctx.base + "|" + ctx.token + "|" + parentId
+        if startIndex <> invalid and startIndex > 0
+            last = m.global.plexFolderList
+            if type(last) = "roAssociativeArray" and last.key = listKey then return last.entries
+        end if
+        state = plexItems.ServerState(ctx)
+        known = state.folders
+        if type(known) <> "roAssociativeArray" or known.Count() > 500 then known = {}
+        entries = []
+        childOf = CreateObject("roRegex", "[?&]parent=(\d+)", "")
+        for each meta in plexMapper.List(plexHttp.Container(ctx, "/library/sections/" + folder.section + "/folder", query).LookupCI("Metadata"))
+            if plexMapper.IsObject(meta)
+                child = childOf.Match(plexUrls.Str(meta.LookupCI("key") ?? ""))
+                if meta.LookupCI("ratingKey") <> invalid
+                    entries.push(plexMapper.ItemToJellyfin(meta))
+                else if child.Count() > 1
+                    id = PLEX_FOLDER_PREFIX + folder.section + "-" + child[1]
+                    known[id] = plexMapper.FolderToJellyfin(id, plexUrls.Str(meta.LookupCI("title") ?? ""), parentId)
+                    entries.push(known[id])
+                end if
+            end if
+        end for
+        plexItems.SaveServerState(ctx, { folders: known })
+        m.global.plexFolderList = { key: listKey, entries: entries }
+        return entries
+    end function
+
+    function PlaylistsView() as object
+        return { "Id": PLEX_PLAYLISTS_VIEW_ID, "Name": tr("Playlists"), "Type": "CollectionFolder", "CollectionType": "playlists", "IsFolder": true, "ImageTags": {} }
     end function
 
     ' Later fields only break ties, so the sort stops at the first one Plex can't do. With nothing left,
@@ -337,10 +409,64 @@ namespace plexItems
         for each section in plexItems.LibrarySections(ctx)
             if includeHidden or section.LookupCI("hidden") <> true then views.push(plexMapper.SectionToView(section))
         end for
-        return plexMapper.ItemsResult(views)
+        views.push(plexItems.PlaylistsView())
+        kept = plexItems.LibrarySettings(ctx, ctx.userId)
+        if not includeHidden
+            shown = []
+            for each view in views
+                if not inArray(kept.MyMediaExcludes, view.Id) then shown.push(view)
+            end for
+            views = shown
+        end if
+        return plexMapper.ItemsResult(arrangeByStoredOrder(views, kept.OrderedViews))
+    end function
+
+    function MachineIdOf(ctx as object) as string
+        state = plexItems.ServerState(ctx)
+        machineId = plexUrls.Str(state.machineId ?? "")
+        if machineId = ""
+            machineId = plexUrls.Str(plexHttp.Container(ctx, "/identity").LookupCI("machineIdentifier") ?? "")
+            if machineId <> "" then plexItems.SaveServerState(ctx, { machineId: machineId })
+        end if
+        return machineId
+    end function
+
+    ' The library order and hidden libraries kept for a user of this server, as Jellyfin's fields
+    function LibrarySettings(ctx as object, userId as string) as object
+        out = { "OrderedViews": [], "MyMediaExcludes": [] }
+        machineId = plexItems.MachineIdOf(ctx)
+        if machineId = "" then return out
+        text = registry_read(machineId + "|" + userId, PLEX_LIBRARY_SETTINGS_SECTION)
+        if not isValidAndNotEmpty(text) then return out
+        saved = ParseJson(text)
+        if type(saved) <> "roAssociativeArray" then return out
+        for each field in ["OrderedViews", "MyMediaExcludes"]
+            if type(saved.LookupCI(field)) = "roArray" then out[field] = saved.LookupCI(field)
+        end for
+        return out
+    end function
+
+    ' Only the fields the request carries change, and a server whose id can't be read keeps nothing
+    function SaveLibrarySettings(ctx as object, userId as string, body as object) as boolean
+        machineId = plexItems.MachineIdOf(ctx)
+        if machineId = "" then return false
+        kept = plexItems.LibrarySettings(ctx, userId)
+        for each field in ["OrderedViews", "MyMediaExcludes"]
+            if type(body.LookupCI(field)) = "roArray" then kept[field] = body.LookupCI(field)
+        end for
+        registry_write(machineId + "|" + userId, FormatJson(kept), PLEX_LIBRARY_SETTINGS_SECTION)
+        return true
     end function
 
     function GetItem(ctx as object, itemId as string) as dynamic
+        if itemId = PLEX_PLAYLISTS_VIEW_ID then return plexItems.PlaylistsView()
+        folder = plexMapper.FolderOf(itemId)
+        if folder <> invalid
+            known = plexItems.ServerState(ctx).folders
+            if type(known) = "roAssociativeArray" and known.DoesExist(itemId) then return known[itemId]
+            ' A folder not listed yet only knows its library
+            return plexMapper.FolderToJellyfin(itemId, "", PLEX_SECTION_PREFIX + folder.section)
+        end if
         sectionKey = plexMapper.KeyOf(itemId, PLEX_SECTION_PREFIX)
         if sectionKey <> invalid
             for each section in plexItems.LibrarySections(ctx)
@@ -571,13 +697,7 @@ namespace plexItems
 
     ' Plex takes the items to add as one URI naming them on this server
     function ItemsUri(ctx as object, itemIds as object) as string
-        state = plexItems.ServerState(ctx)
-        machineId = plexUrls.Str(state.machineId ?? "")
-        if machineId = ""
-            machineId = plexUrls.Str(plexHttp.Container(ctx, "/identity").LookupCI("machineIdentifier") ?? "")
-            if machineId <> "" then plexItems.SaveServerState(ctx, { machineId: machineId })
-        end if
-        return "server://" + machineId + "/" + PLEX_LIBRARY_IDENTIFIER + "/library/metadata/" + itemIds.Join(",")
+        return "server://" + plexItems.MachineIdOf(ctx) + "/" + PLEX_LIBRARY_IDENTIFIER + "/library/metadata/" + itemIds.Join(",")
     end function
 
     ' Plex hands out its cinema trailers and the server's pre-roll only in a play queue that asks for
@@ -731,9 +851,17 @@ namespace plexItems
         account = plexHttp.Send(ctx, "/myplex/account")
         owner = account.status >= 200 and account.status < 300
         mayDeleteMedia = owner and root.LookupCI("allowMediaDeletion") = true
-        plexItems.SaveServerState(ctx, { owner: owner, mayDeleteMedia: mayDeleteMedia })
+        state = { owner: owner, mayDeleteMedia: mayDeleteMedia }
+        ' Kept so the library settings below don't ask for the server's identity again
+        machineId = plexUrls.Str(root.LookupCI("machineIdentifier") ?? "")
+        if machineId <> "" then state.machineId = machineId
+        plexItems.SaveServerState(ctx, state)
         name = ""
         if userId <> "" then name = plexUrls.Str(registry_read("username", userId) ?? "")
+        ' Plex keeps no such switch per user, so this stays on like Jellyfin's default and the
+        ' app's own Autoplay Next Episode setting decides
+        configuration = plexItems.LibrarySettings(ctx, userId)
+        configuration["EnableNextEpisodeAutoPlay"] = true
         return {
             "Id": userId,
             "Name": name,
@@ -751,9 +879,7 @@ namespace plexItems
                 "EnabledFolders": [],
                 "BlockedMediaFolders": []
             },
-            ' Plex keeps no such switch per user, so this stays on like Jellyfin's default and the
-            ' app's own Autoplay Next Episode setting decides
-            "Configuration": { "EnableNextEpisodeAutoPlay": true }
+            "Configuration": configuration
         }
     end function
 

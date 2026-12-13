@@ -464,7 +464,7 @@ namespace silo
             raw = silo.ItemsOf(answer.data)
             silo.KeepAnswer("siloEpisodeLists", seasonId, raw, 32)
         end if
-        return silo.MapEpisodes(r, raw, series)
+        return silo.MapEpisodes(r, raw, series, seasonId)
     end function
 
     ' Every season's episodes in season order. Silo lists them a season at a time, so the seasons
@@ -492,9 +492,9 @@ namespace silo
         end for
         episodes = []
         complete = true
-        for each raw in lists
-            if raw <> invalid
-                episodes.Append(silo.MapEpisodes(r, raw, series))
+        for i = 0 to lists.Count() - 1
+            if lists[i] <> invalid
+                episodes.Append(silo.MapEpisodes(r, lists[i], series, seasons[i].Id))
             else
                 complete = false
             end if
@@ -502,11 +502,18 @@ namespace silo
         return { episodes: episodes, complete: complete }
     end function
 
-    function MapEpisodes(r as object, raw as object, series as object) as object
+    function MapEpisodes(r as object, raw as object, series as object, seasonId as string) as object
         episodes = []
         for each episode in raw
             item = silo.MapRaw(r, episode, { type: "episode", series: series })
-            if item <> invalid then episodes.Push(item)
+            if item <> invalid
+                ' An unmatched series' episodes can't name their season, so they take the one they're listed under
+                if item.SeasonId = invalid
+                    item["SeasonId"] = seasonId
+                    item["ParentId"] = seasonId
+                end if
+                episodes.Push(item)
+            end if
         end for
         return episodes
     end function
@@ -723,10 +730,12 @@ namespace silo
         if owner <> "" then return silo.GetItem(r, owner, siloMap.FileIdOf(itemId))
         libraryId = siloMap.LibraryIdOf(itemId)
         if libraryId <> ""
-            ' A number is a library, or else a person: Silo's person ids are numbers too
+            ' Libraries, people, and the seasons and episodes of an unmatched series all have number ids
             view = silo.LibraryView(r, libraryId)
             if view <> invalid then return view
-            return silo.PersonById(r, libraryId)
+            answer = silo.ApiGet(r, silo.CATALOG + "/people/" + libraryId.EncodeUriComponent())
+            if answer.ok then return siloMap.PersonToItem(answer.data, r.server)
+            if answer.status <> 404 then return invalid
         end if
         if siloMap.TypeOfId(itemId) = "season" then return silo.SeasonById(r, itemId)
         genre = siloMap.GenreNameOf(itemId)
@@ -739,10 +748,26 @@ namespace silo
         item = silo.MapRaw(r, json)
         if item = invalid then return invalid
         silo.RememberSeries(item)
+        if item.Type = "Episode" and item.SeasonId = invalid then silo.AddSeasonOf(r, item)
         library = silo.LibraryOfItem(item.Id)
         if library <> "" and item.ParentId = invalid then item["ParentId"] = library
         return item
     end function
+
+    ' An unmatched series' seasons have number ids that can't be built from the series id, so an
+    ' episode finds its season by number in its series' season list
+    sub AddSeasonOf(r as object, item as object)
+        if not isValidAndNotEmpty(item.SeriesId) or item.ParentIndexNumber = invalid then return
+        seasons = silo.SeasonsOf(r, item.SeriesId)
+        if seasons = invalid then return
+        for each season in seasons.Items
+            if season.IndexNumber = item.ParentIndexNumber
+                item["SeasonId"] = season.Id
+                item["ParentId"] = season.Id
+                return
+            end if
+        end for
+    end sub
 
     ' Silo's season and episode details leave out the series logo, so a season or episode read alone
     ' takes it from what another thread mapped, else from the series' detail. A series without a logo

@@ -220,6 +220,43 @@ sub testSiloCatalog()
     assertEqual(all.Items[0].Name + "," + all.Items[1].Name, "2026-11-09,2020-01-01", "A show's episodes come in airing order, specials first")
     recent = silo.SeriesEpisodes(r, "series-tmdb-9", [], 0, 2, { MinPremiereDate: "2026-11-01T00:00:00Z", SortBy: "PremiereDate", SortOrder: "Descending" })
     assertEqual(recent.Items[0].Name + "," + recent.Items[1].Name + " " + recent.TotalRecordCount.ToStr(), "2026-11-10,2026-11-09 3", "A date floor and newest first by date come before the limit")
+
+    ' A series Silo hasn't matched gets number ids for its seasons and episodes, like libraries and people
+    unmatched = "local-5c537c165649"
+    seasonNumberId = "148682296394827267"
+    episodeNumberId = "148682296394892803"
+    r = { server: "http://silo.test", serverId: "", account: "a1", profileId: "p1" }
+    silo.KeepAnswer("siloViews", "p1|true", [{ Id: "1", Name: "Shows" }])
+    answers = {}
+    answers["GET /api/v2/catalog/items/" + seasonNumberId] = testOk({ content_id: seasonNumberId, type: "season", title: "Season 1", series_id: unmatched, series_title: "Veggie Tales", season_number: 1 })
+    answers["GET /api/v2/catalog/items/" + episodeNumberId] = testOk({ content_id: episodeNumberId, type: "episode", title: "Episode 1", series_id: unmatched, season_number: 1, episode_number: 1, versions: [] })
+    answers["GET /api/v2/catalog/series/" + unmatched + "/seasons"] = { ok: false, status: 503, data: invalid, problem: invalid, retryAfter: "" }
+    answers["GET /api/v2/catalog/items/" + seasonNumberId + "/episodes"] = testOk({ items: [{ content_id: episodeNumberId, season_number: 1, episode_number: 1, title: "Episode 1" }] })
+    answers["GET /api/v2/catalog/people/77"] = testOk({ id: 77, name: "Phil Vischer" })
+    answers["GET /api/v2/catalog/people/78"] = { ok: false, status: 500, data: invalid, problem: invalid, retryAfter: "" }
+    answers["GET /api/v2/catalog/items/78"] = testOk({ content_id: "78", type: "movie", title: "Not a person" })
+    m.testSiloAnswers = answers
+    m.testSiloCalls = []
+    unmatchedSeason = silo.GetItem(r, seasonNumberId)
+    assertEqual(unmatchedSeason.Type + " " + unmatchedSeason.SeriesId + " " + unmatchedSeason.IndexNumber.ToStr(), "Season " + unmatched + " 1", "A season's number id that's no library or person opens as the season")
+    listless = silo.GetItem(r, episodeNumberId)
+    assertEqual(listless.Type + " " + (listless.SeasonId = invalid).ToStr(), "Episode true", "Without its series' season list an episode still opens, only without its season")
+    m.siloDetails = invalid
+    answers["GET /api/v2/catalog/series/" + unmatched + "/seasons"] = testOk({ items: [{ content_id: "148682296394827299", season_number: 0 }, { content_id: seasonNumberId, season_number: 1 }] })
+    unmatchedEpisode = silo.GetItem(r, episodeNumberId)
+    assertEqual(unmatchedEpisode.SeasonId + " " + unmatchedEpisode.ParentId, seasonNumberId + " " + seasonNumberId, "An episode finds its season by number in its series' season list")
+    listed = silo.SeasonEpisodes(r, seasonNumberId, silo.SeriesRef(unmatched))
+    assertEqual(listed[0].Id + " " + listed[0].SeasonId + " " + listed[0].ParentId, episodeNumberId + " " + seasonNumberId + " " + seasonNumberId, "A season's episode list names the season it was read from")
+    assertEqual(silo.GetItem(r, "77").Type, "Person", "A person still opens as one")
+    m.testSiloCalls = []
+    assertEqual(silo.GetItem(r, "78"), invalid, "A person read that fails for another reason than a 404 doesn't open a title")
+    assertEqual(m.testSiloCalls.Count(), 1, "and reads no title")
+    m.testSiloAnswers = invalid
+    m.testSiloCalls = invalid
+    m.siloDetails = invalid
+    m.siloSeasonLists = invalid
+    m.siloEpisodeLists = invalid
+    m.siloViews = invalid
 end sub
 
 sub testSiloPlayback()
@@ -285,6 +322,18 @@ sub testSiloPlayback()
     end for
     assertEqual(depths.Join(" "), "h264[8] hevc[8] vp9[8]", "A Roku without Main 10 or Profile 2 gets 8-bit HEVC and VP9; a moved-off codec gets no limit")
     assertEqual(FormatJson(caps.clientCapabilities.hdr_details.dolby_vision_profiles), "[5,8]", "Dolby Vision profiles follow the allowed ranges")
+    baseLayer = "client_dv8_base_layer_fallback_v1"
+    assertEqual(siloContains(caps.deliveries.original_http.validated_claims, baseLayer), false, "A Roku with Dolby Vision keeps it, so it doesn't claim the base layer")
+    hdrOnly = {}
+    hdrOnly.Append(profile)
+    hdrOnly.CodecProfiles = [{ Type: "Video", Codec: "hevc", Conditions: [{ Condition: "EqualsAny", Property: "VideoProfile", Value: "main|main 10" }, { Condition: "EqualsAny", Property: "VideoRangeType", Value: "SDR|HDR10|DOVIWithHDR10|DOVIWithEL" }] }]
+    hdrOnlyCaps = silo.CapabilitiesOf(hdrOnly)
+    assertEqual(siloContains(hdrOnlyCaps.deliveries.original_http.validated_claims, baseLayer), true, "An HDR10 Roku without Dolby Vision that decodes HEVC Main 10 plays a profile 8 file's base layer")
+    assertEqual(siloContains(hdrOnlyCaps.deliveries.hls.validated_claims, baseLayer), false, "The claim is the original file's only")
+    hdrOnly.CodecProfiles[0].Conditions[0].Value = "main"
+    assertEqual(siloContains(silo.CapabilitiesOf(hdrOnly).deliveries.original_http.validated_claims, baseLayer), false, "A Roku without HEVC Main 10 doesn't claim it")
+    hdrOnly.CodecProfiles[0].Conditions = [{ Condition: "EqualsAny", Property: "VideoProfile", Value: "main|main 10" }, { Condition: "EqualsAny", Property: "VideoRangeType", Value: "SDR|DOVIWithSDR" }]
+    assertEqual(siloContains(silo.CapabilitiesOf(hdrOnly).deliveries.original_http.validated_claims, baseLayer), false, "nor does one without HDR10")
     assertEqual(caps.clientCapabilities.hdr_details.hlg, false, "A range the profile doesn't list isn't played")
     assertEqual(caps.deliveries.progressive.supported_on_device, false, "Roku asks for HLS, not a progressive remux")
     assertEqual(caps.deliveries.hls.max_channels_by_codec, invalid, "A Roku with multichannel AAC gets no AAC ceiling")
@@ -313,7 +362,8 @@ sub testSiloPlayback()
         { Type: "VideoAudio", Codec: "aac", Conditions: [{ Condition: "LessThanEqual", Property: "AudioChannels", Value: 2 }] },
         { Type: "VideoAudio", Codec: "eac3", Conditions: [{ Condition: "LessThanEqual", Property: "AudioChannels", Value: 6 }] }
     ]
-    assertEqual(silo.CapabilitiesOf(mixed).deliveries.original_http.max_channels, invalid, "A stereo-only codec doesn't hold 5.1 E-AC-3 to stereo")
+    assertEqual(silo.CapabilitiesOf(mixed).deliveries.original_http.max_channels, 6, "A stereo-only codec doesn't hold 5.1 E-AC-3 to stereo, and 5.1 reaches Silo as a cap")
+    assertEqual(silo.CapabilitiesOf(mixed).deliveries.hls.max_channels, 6, "HLS is held to 5.1 too")
     mixed.CodecProfiles = [mixed.CodecProfiles[0]]
     assertEqual(silo.CapabilitiesOf(mixed).deliveries.original_http.max_channels, 2, "A Roku that plays only stereo is held to stereo")
     stereo = silo.CapabilitiesOf(profile, ["codec_channel_ceilings_v1"], false)
@@ -338,7 +388,7 @@ sub testSiloPlayback()
     assertEqual(silo.AuthorizeUrl("http://other.test/api/v2/stream/abc", "http://silo.test", "tok"), "http://other.test/api/v2/stream/abc", "Other hosts don't get the token")
 
     plan = { delivery: "server_transcode_hls", effective_media_file_id: 94, stream: { url: "/api/v2/playback/transcode/s1/master.m3u8?st=x", protocol: "hls", container: "hls" }, timeline: { timeline_offset_seconds: 0, can_seek_anywhere: true }, selected_tracks: { audio: { index: 0 }, subtitle: { index: 0, id: "file:94:subtitle:0" } }, subtitle: { mode: "sidecar", track_id: "file:94:subtitle:0", inventory: [{ combined_index: 0, delivery: "sidecar", source: "embedded", url: "/api/v2/stream/s1/subtitles/0.vtt?file_id=94" }, { combined_index: 2, delivery: "sidecar", source: "downloaded", codec: "srt", language: "de", url: "/api/v2/stream/s1/subtitles/2.vtt", sync_key: "stored-7" }] } }
-    out = silo.PlanToMediaSource(plan, source, "http://silo.test", "tok", invalid)
+    out = silo.PlanToMediaSource(plan, source, "http://silo.test", "tok")
     assertEqual(out.SupportsDirectPlay, false, "A transcode isn't direct play")
     assertEqual(out.Id + " " + out.SiloFileId, "movie-1~94 94", "The plan's file keeps the version id")
     assertEqual(out.TranscodingUrl, "http://silo.test/api/v2/playback/transcode/s1/master.m3u8?st=x&token=tok", "The transcode address is the plan's, with the token")
@@ -362,6 +412,12 @@ sub testSiloPlayback()
     end for
     assertEqual(waiting.SiloReplan, true, "A remux's subtitle without an address waits for a new plan")
     assertEqual(sidecar.SiloReplan, invalid, "A sidecar plays as is")
+    remuxed = silo.PlanToMediaSource({ delivery: "server_remux_hls", stream: { url: "/api/v2/stream/s3/master.m3u8", protocol: "hls" }, timeline: {}, subtitle: { mode: "off", inventory: [{ combined_index: 0, delivery: "sidecar", source: "embedded", url: "/api/v2/stream/s3/subtitles/0.vtt" }] } }, source, "http://silo.test", "tok")
+    unpicked = invalid
+    for each stream in remuxed.MediaStreams
+        if stream.Index = 5 then unpicked = stream
+    end for
+    assertEqual(unpicked.DeliveryUrl + " " + (unpicked.SiloReplan = invalid).ToStr(), "http://silo.test/api/v2/stream/s3/subtitles/0.vtt?token=tok true", "A remux keeps the sidecar of a file track it wasn't made with, so picking it needs no new plan")
     subtitleCount = 0
     for each stream in out.MediaStreams
         if stream.Type = "Subtitle" then subtitleCount++
@@ -372,8 +428,26 @@ sub testSiloPlayback()
     assertEqual(siloContains(["movie"], "movie"), true, "Text is found by text")
     assertEqual(FormatJson(caps.clientCapabilities.hdr_details.dolby_vision_profiles), "[5,8]", "Dolby Vision profiles are listed once each")
     assertEqual(out.SiloTracks, invalid, "Silo's track list stays out of the player's source")
-    original = silo.PlanToMediaSource({ delivery: "original_http", stream: { url: "/api/v2/stream/s2/file" }, timeline: { timeline_offset_seconds: 30 }, subtitle: { mode: "off" } }, source, "http://silo.test", "tok", invalid)
-    assertEqual(original.SupportsDirectPlay and original.Path = "http://silo.test/api/v2/stream/s2/file?token=tok", true, "The original file is direct play of the plan's address")
+    original = silo.PlanToMediaSource({ delivery: "original_http", stream: { url: "/api/v2/stream/s2/file" }, timeline: { timeline_offset_seconds: 30 }, subtitle: { mode: "off" } }, source, "http://silo.test", "tok")
+    assertEqual(original.SupportsDirectPlay and original.SiloStreamUrl = "http://silo.test/api/v2/stream/s2/file?token=tok", true, "The original file is direct play of the plan's address")
+    named = siloMap.VersionToMediaSource({ file_id: 5, container: "mkv", file_name: "Movie (2020).mkv", file_path: "/media/movies/Movie (2020)/Movie (2020).mkv", video_tracks: [{ codec: "h264", width: 1920, height: 1080 }] }, "movie-2")
+    for each delivery in ["original_http", "server_remux_hls", "server_transcode_hls"]
+        planned = silo.PlanToMediaSource({ delivery: delivery, stream: { url: "/api/v2/stream/0b1c?st=secret" }, timeline: {}, subtitle: { mode: "off" } }, named, "http://silo.test", "tok")
+        assertEqual(planned.Path, "/media/movies/Movie (2020)/Movie (2020).mkv", "Playback Information keeps the file's path on " + delivery)
+        assertEqual(playbackFacts.FileNameText(planned) + " " + playbackFacts.ContainerText(planned), "Movie (2020).mkv MKV", "and names the file, not the stream address and its token, on " + delivery)
+        assertEqual(planned.SiloStreamUrl, "http://silo.test/api/v2/stream/0b1c?st=secret&token=tok", "The player still gets the stream address on " + delivery)
+    end for
+    unnamed = silo.PlanToMediaSource({ delivery: "original_http", stream: { url: "/api/v2/stream/s2/file" }, timeline: {} }, source, "http://silo.test", "tok")
+    assertEqual(playbackFacts.FileNameText(unnamed), "The.Drama.2026", "Without a file path the Name row falls back to the version name")
+    previousInfo = m.playbackInfo
+    previousTop = m.top
+    m.playbackInfo = { MediaSources: [unnamed] }
+    m.top = { serverUrl: "http://silo.test" }
+    playerVideo = { id: "movie-1", content: {} }
+    addVideoContentURL(playerVideo, "", 1)
+    assertEqual(playerVideo.content.url, "http://silo.test/api/v2/stream/s2/file?token=tok", "Direct play plays the stream address")
+    m.playbackInfo = previousInfo
+    m.top = previousTop
     assertEqual(original.DefaultSubtitleStreamIndex, -1, "Subtitles off is -1")
     assertEqual(original.SiloTimelineOffsetTicks, 300000000&, "The stream's start in the title rides along")
     assertEqual(silo.TimedSidecarUrl("/api/v2/stream/s1/subtitles/2.srt?file_id=94", "srt", 754.5), "/api/v2/stream/s1/subtitles/2.vtt?file_id=94&timestamp_offset=-754.5", "A resumed stream's sidecar comes as WebVTT moved onto the player's clock")

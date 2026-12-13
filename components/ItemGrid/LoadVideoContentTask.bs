@@ -26,6 +26,13 @@ end sub
 function getPlaybackInfo(id as string, mediaSourceId = "" as string, audioTrackIndex = -1 as integer, subtitleTrackIndex = SubtitleSelection.NOTSET as integer, startTimeTicks = 0 as longinteger, options = {} as object) as object
     m.siloEndedByServer = invalid
     result = requestPlaybackInfo(id, mediaSourceId, audioTrackIndex, subtitleTrackIndex, startTimeTicks, options)
+    ' Plex can turn down a subtitle burned into the picture, and then the video plays without subtitles
+    if subtitleTrackIndex <> SubtitleSelection.NONE and type(result) = "roAssociativeArray" and isStringEqual(result.LookupCI("ErrorCode") ?? "", "PlexBurnRefused")
+        m.subtitleRefused = toString(result.LookupCI("Message") ?? "")
+        if m.subtitleRefused = "" then m.subtitleRefused = tr("Subtitles: Off")
+        m.top.selectedSubtitleIndex = SubtitleSelection.NONE
+        result = requestPlaybackInfo(id, mediaSourceId, audioTrackIndex, SubtitleSelection.NONE, startTimeTicks, options)
+    end if
     ' Set by the Silo router, on this thread, when an administrator ended the playing. The player
     ' may not know the session yet (a replan during the first load), so it's handed over
     m.top.endedOnServer = m.siloEndedByServer ?? ""
@@ -303,7 +310,9 @@ function LoadItems_VideoPlayer(id as string, mediaSourceId = invalid as dynamic,
     video.id = id
     video.content = createObject("RoSGNode", "ContentNode")
 
+    m.subtitleRefused = invalid
     LoadItems_AddVideoContent(video, mediaSourceId, audio_stream_idx)
+    video.subtitleRefused = m.subtitleRefused
 
     if video.content = invalid
         return invalid
@@ -901,13 +910,14 @@ sub addVideoContentURL(video, mediaSourceId, audio_stream_idx)
 
     protocol = LCase(m.playbackInfo.MediaSources[0].Protocol ?? "file")
     if protocol <> "file"
-        uri = ParsedUrl(m.playbackInfo.MediaSources[0].Path)
+        streamPath = m.playbackInfo.MediaSources[0].LookupCI("SiloStreamUrl") ?? m.playbackInfo.MediaSources[0].Path
+        uri = ParsedUrl(streamPath)
         if uri <> invalid and isLocalhost(uri.host)
             resource = uri.path
             if uri.query <> "" then resource += "?" + uri.query
             video.content.url = playbackResourceURL(resource)
         else
-            video.content.url = m.playbackInfo.MediaSources[0].Path
+            video.content.url = streamPath
         end if
     else if isPlexServer(serverUrl)
         ' A Plex file plays from its own part address
