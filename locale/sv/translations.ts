@@ -10393,5 +10393,77 @@
         <source>Failed to send test notification</source>
         <translation>Det gick inte att skicka testmeddelandet</translation>
     </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Nya utgåvor</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Markera nya serier, säsonger, avsnitt och filmer.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Hur länge avsnitt räknas som nya</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiketter</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Ingen vald</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Hur länge filmer räknas som nya</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Hur länge en film förblir ny efter premiären. Biofilmer läggs ofta upp på servrarna en tid efter premiären, så räkna med en längre tid än för tv-avsnitt.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Visa slogan</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Under ”Ny film” visas filmens slogan. Om det inte finns någon slogan visas endast rubriken.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Följda serier först</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Serier som du har börjat titta på eller markerat som favoriter visas först.</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Ny film</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 dygn</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 dygn</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Alltid</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Endast blandade rader</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Aldrig</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>Det gick inte att uppdatera profilbilden</translation>
+    </message>
 </context>
 </TS>
