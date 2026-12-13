@@ -632,6 +632,20 @@ assert.match(showScenes, /if not group\.hasField\("detailExtrasTask"\) then grou
 assert.match(showScenes.match(/sub fillDetailsPage\([^]*?end sub/)[0], /if load\.task\.blocked\s+ShowBlockedTitle\(\)\s+if isValid\(group\) then m\.global\.sceneManager\.callFunc\("removeScene", group\)/, 'A title that turns out blocked takes its page and the card\'s backdrop down behind the lock');
 assert.match(showScenes.match(/sub fillDetailsPage\([^]*?end sub/)[0], /parentalControls\.WithoutBlockedItems\(load\.task\.seasons, chainLookupReturn\(metaData\.json, "OfficialRating", ""\)\)/, 'A series page drops blocked seasons, judging unrated ones by the series');
 assert.match(showScenes.match(/function CreateSeriesDetailsGroupInternal\([^]*?end function/)[0], /openDetailsPage\(card, seriesID, seriesServerData, "series", true\)/, 'A series page goes up from its card and reads the show and its seasons in a task');
+assert.match(showScenes.match(/function CreateSeasonDetailsGroupByID\([^]*?end function/)[0], /openDetailsPage\(card, seasonID, serverData, "season", true, seriesID\)/, 'A season page goes up from its card and reads the season and its episodes in a task, on the server the card came from');
+assert.match(showScenes.match(/function CreatePersonView\([^]*?end function/)[0], /openDetailsPage\(personData, personData\.id, getServerInfoFromItem\(personData\), "person", true\)/, 'and so does a person page');
+for (const [view, kind] of [['CreateArtistView', 'musicartist'], ['CreateAlbumView', 'musicalbum'], ['CreatePlaylistView', 'playlist']]) {
+    assert.match(showScenes.match(new RegExp(`(?:function|sub) ${view}\\([^]*?end (?:function|sub)`))[0], new RegExp(`openDetailsPage\\(\\w+, \\w+\\.id, invalid, "${kind}", true\\)`), `${view} reads the item and its list in a task`);
+}
+assert.doesNotMatch(showScenes, /\b(?:ItemMetaData|ItemMetaDataForServer|TVEpisodes|MusicAlbumList|AppearsOnList|GetSongsByArtist|MusicSongList|PlaylistItemList)\(/, 'No details page reads its item or its lists on the main thread');
+assert.match(showScenes.match(/sub fillDetailsPage\([^]*?end sub/)[0], /if load\.task\.blocked[^]*?if load\.ownPage\s+fillOwnPage\(load, metaData\)/, 'A season, person or music page that turns out blocked goes behind the lock like a title');
+const ownPageFill = showScenes.match(/sub fillOwnPage\([^]*?end sub/)[0];
+assert.match(ownPageFill, /group\.seasonEpisodesData = lists\.episodes[^]*?group\.resumeSeriesId = load\.task\.seriesId/, 'A season page gets its episodes and asks for the show\'s Resume');
+assert.match(ownPageFill, /if lists\.DoesExist\("songsOnly"\)\s+[^]*?popScene"\)\s+message_dialog\(tr\("Unable to find any albums or songs belonging to this artist"\)\)[^]*?newOwnScreen\("musicalbum", "AlbumDetails"\)/, 'An artist with only songs opens on the album screen, and one with none says so');
+const detailItemTask = await readFile('components/details/DetailItemTask/DetailItemTask.bs', 'utf8');
+assert.match(detailItemTask, /m\.top\.blocked = blockedContent\.IsBlocked\(found\.json\)\s+if not m\.top\.blocked then m\.top\.lists = readLists\(pageKind\)/, 'A blocked item\'s episodes and tracks aren\'t read');
+assert.match(detailItemTask, /ItemMetaData\(m\.top\.itemId, pageKind = ""\)/, 'Only a title asks Silo for its stored subtitles');
+assert.match(detailItemTask.match(/function readLists\([^]*?end function/)[0], /TVEpisodes\(m\.top\.seriesId, id\)[^]*?GetSongsByArtist\(id\)\s+if not isValid\(songs\) then songs = MusicSongList\(id\)/, 'The task reads a season\'s episodes and a songs-only artist\'s songs');
 assert.match(screenHost.match(/sub itemContentChanged\(\)[^]*?end sub/)[0], /^\s+if isValid\(m\.cardHeld\) then m\.cardHeld\.opacity = 1/m, 'A page held for its item shows once the item lands');
 assert.match(await readFile('source/Main.bs', 'utf8'), /isNodeEvent\(msg, "detailItemRead"\)\s+onDetailItemRead\(msg\)/, 'The main loop fills in a details page when its item lands');
 
@@ -2028,13 +2042,14 @@ assert.match(seasonWiring, /buttonLayout\.Arrange\(offered, m\.global\.session\.
 assert.match(seasonWiring, /buttonLayout\.CountSplit\(configs\.count\(\)/, 'and the button count');
 assert.match(seasonWiring, /action: "goToSeries"/, 'and offers Go to Series');
 const seasonOpen = await readFile('source/ShowScenes.bs', 'utf8');
-assert.equal(seasonOpen.match(/return openSeason\(seasonMetaData, /g)?.length, 2, 'Both season paths open the season the same way');
-assert.match(seasonOpen, /group\.itemContent = seasonMetaData\n    group\.objects/, 'and the Classic one hands the season over before its episodes');
+assert.match(seasonOpen.match(/function CreateSeasonDetailsGroup\([^]*?end function/)[0], /return CreateSeasonDetailsGroupByID\(series\.id, season\.id, invalid, season\)/, 'Both season paths open the season the same way');
+assert.match(seasonOpen.match(/sub fillOwnPage\([^]*?end sub/)[0], /group\.itemContent = metaData\s+if group\.isSubtype\("SeasonDetails"\)\s+group\.objects = lists\.episodes/, 'and the Classic one hands the season over before its episodes');
 assert.match(await readFile('components/details/detailButtonHost.bs', 'utf8'), /button\.id <> "extrasButton" then exit for/, 'Extras never folds behind More');
 assert.match(syncWiring, /\{ pluginKey: "personPageSortOption", rokuKey: "ui\.itemdetail\.personSortOption", type: "direct" \}/, 'The person page sort follows the account');
 assert.match(syncWiring, /\{ pluginKey: "personPageGroupItems", rokuKey: "ui\.itemdetail\.personGroupItems", type: "bool" \}/, 'and so does grouping repeated roles');
 const personShowScenes = await readFile('source/ShowScenes.bs', 'utf8');
-assert.match(personShowScenes, /screen = screenPicker\.ScreenFor\("person"\)\s+if screen = "PersonDetails"/, 'A person opens in the person tree or the chosen detail style, with Classic keeping its own screen');
+assert.match(personShowScenes.match(/function newOwnScreen\([^]*?end function/)[0], /if not inArray\(\["SeasonDetails", "PersonDetails", "ArtistDetails", "AlbumDetails", "PlaylistDetails"\], screen\)/, 'A person opens in the person tree or the chosen detail style, with Classic keeping its own screen');
+assert.match(personShowScenes.match(/function pushDetailsPage\([^]*?end function/)[0], /else if fixedKind\s+group = newOwnScreen\(kind, screenPicker\.ScreenFor\(kind\)\)/, 'and the screen is picked for its kind');
 assert.match(personShowScenes, /function CreateSeerrPersonView\([^]*?ShowSeerrDetails\(\{ tmdbId: tmdbId, mediaType: "person" \}\)/, 'and a Seerr person goes through the same pick');
 const personButtonHost = await readFile('components/details/detailButtonHost.bs', 'utf8');
 assert.match(personButtonHost, /= "person" and \(personDisplayForKids or not kidsMode\.Enabled\(\)\)\s+arranged = withPersonDisplay\(arranged\)/, 'A person page puts Display beside Favorite, outside Kids Mode except on Nouveau');
