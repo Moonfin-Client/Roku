@@ -109,26 +109,74 @@ function getLoggedInServerUsers() as object
     return sessionsArray
 end function
 
+' One account for each other server, so a server with a parent and a kid account is read once
 function getLoggedInServerUsersExcludingCurrent() as object
-    allSessions = getLoggedInServerUsers()
     currentServerId = ""
-
     if isChainValid(m.global, "session.server.id")
         currentServerId = m.global.session.server.id
     end if
 
-    if currentServerId = ""
-        return allSessions
-    end if
-
     filteredSessions = []
-    for each userSession in allSessions
+    accountCounts = {}
+    for each userSession in getLoggedInServerUsers()
         if userSession.serverId <> currentServerId
             filteredSessions.push(userSession)
+            accountCounts[userSession.serverId] = (accountCounts[userSession.serverId] ?? 0) + 1
+        end if
+    end for
+    ' Only a server with several accounts has one to pick, so the rest skip these registry reads
+    for each userSession in filteredSessions
+        if accountCounts[userSession.serverId] > 1
+            userSession.serverType = serverTypeOf(userSession.serverUrl)
+            if userSession.serverType = "silo"
+                userSession.needsPin = silo.ProfileNeedsPin(userSession.userId)
+                userSession.signedInAt = registry_read("signedInAt", userSession.userId)
+            end if
         end if
     end for
 
-    return filteredSessions
+    activeName = ""
+    if isChainValid(m.global, "session.user.name") then activeName = m.global.session.user.name
+    return oneAccountPerServer(filteredSessions, activeName)
+end function
+
+function oneAccountPerServer(sessions as object, activeName as string) as object
+    serverOrder = []
+    byServer = {}
+    for each userSession in sessions
+        if not byServer.DoesExist(userSession.serverId)
+            byServer[userSession.serverId] = []
+            serverOrder.push(userSession.serverId)
+        end if
+        byServer[userSession.serverId].push(userSession)
+    end for
+
+    picked = []
+    for each serverId in serverOrder
+        picked.push(accountForServer(byServer[serverId], activeName))
+    end for
+    return picked
+end function
+
+' Plex reads with the first account, Silo with the profile signed in last that needs no PIN, and
+' Jellyfin or Emby with the account that has the viewer's own username
+function accountForServer(accounts as object, activeName as string) as object
+    serverType = toString(accounts[0].serverType)
+    if serverType = "plex" then return accounts[0]
+
+    if serverType = "silo"
+        latest = invalid
+        for each account in accounts
+            if toString(account.needsPin) <> "true" and (latest = invalid or toString(account.signedInAt) > toString(latest.signedInAt)) then latest = account
+        end for
+        if isValid(latest) then return latest
+        return accounts[0]
+    end if
+
+    for each account in accounts
+        if activeName <> "" and LCase(toString(account.userName)) = LCase(activeName) then return account
+    end for
+    return accounts[0]
 end function
 
 function getCurrentServerSession() as object

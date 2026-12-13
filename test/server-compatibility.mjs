@@ -144,7 +144,7 @@ const selections = {
     'source/utils/config.bs': ['current_user_id', 'get_user_setting', 'settingOr', 'getSavedUsers', 'savedUserFirst', 'findConfigTreeKey'],
     'source/utils/misc.bs': ['normalizeDetailScreenStyleToken', 'coreFocusColor', 'focusColorIn', 'formatSceneGraphColor', 'normalizeSceneGraphColorString', 'sessionNow', 'storeSession', 'serverIdentityNow', 'reusableOnTask', 'onTaskThread', 'startupPrefetchAnswer', 'isLocalhost', 'isSupportedMediaServer', 'isSiloSystemInfo', 'urlCandidates', 'isValid', 'isAllValid', 'isStringEqual', 'isChainValid', 'chainLookupReturn', 'chainLookup', 'isValidAndNotEmpty', 'serverVersionMeetsMinimumRequirements', 'playlistRenumbersAfterDelete', 'toString', 'isSeerrFilterRow', 'getHomeBackdropBlurAmount', 'getHomeBackdropStyle', 'inArray', 'guidKey', 'isString', 'toBoolean', 'leftPad', 'secondsToHuman', 'isServerDate', 'releaseDay', 'ratingIntervalsFor', 'stableSorted', 'arrangeByStoredOrder', 'collectionPlaylist', 'collectionGroups', 'collectionLabel', 'nearsCollectionEnd', 'collectionPeople', 'shuffleArray', 'mediaTypeBadgeKind', 'showsMediaTypeBadges'],
     'source/ShowScenes.bs': ['ServerVersionCheck', 'startDetailExtras', 'isSeerrCastMember'],
-    'source/utils/multiserver.bs': ['buildURLForSession', 'buildImageURLForServer', 'librariesByServer'],
+    'source/utils/multiserver.bs': ['buildURLForSession', 'buildImageURLForServer', 'librariesByServer', 'oneAccountPerServer', 'accountForServer'],
     'source/utils/detailsBackdropCycle.bs': ['backdropCycleUrls', 'backdropCycleOrder'],
     'source/api/Items.bs': ['ItemMetaData', 'playbackDeviceProfile', 'asksForServerStream', 'asksToEncodeVideo', 'audioQualityLabel'],
     'components/video/VideoPlayerView.bs': ['startEmbyPreview', 'nextTranscodeStep', 'retryAction', 'retryFrom', 'streamSummary', 'liveFallbackMethod', 'liveReResolveRequest', 'rewindStartupStall', 'liveHoldback', 'noteLivePoint', 'liveReconnectingLabel', 'rokuAudioTrack'],
@@ -1726,6 +1726,13 @@ for (const name of ['Group By', 'Decade (Year)', 'Jump to letter', 'Scroll Direc
     assert.match(styleStrings, new RegExp(`<source>${name.replace(/[()]/g, '\\$&')}</source>`), `${name} is translated`);
 }
 process.stdout.write('PASS: library screen wiring (41 checks)\n');
+
+// A sort or filter change keeps the old cards up until the first new page lands, and grouping walks page by page
+assert.match(libraryScene.match(/sub onSortApplied\([^]*?end sub/)[0], /holdGrid = m\.grouping = ""[^]*?resetLoadedItems\(holdGrid\)\s+loadInitialItems\(\)/, 'Only an ungrouped grid is held through a sort or filter change');
+assert.match(libraryScene.match(/sub ItemDataLoaded\([^]*?end sub/)[0], /if m\.holdingGrid\s+m\.holdingGrid = false\s+m\.grid\.content = m\.data/, 'The first new page takes the old cards\' place');
+assert.match(libraryScene.match(/sub loadMoreData\([^]*?end sub/)[0], /if m\.Loading = true or m\.holdingGrid then return[^]*?m\.loadItemsTask\.walk = m\.grouping <> ""/, 'The held cards load no page of their own, and a grouped library tells the task it\'s walking');
+assert.match(await readFile('components/ItemGrid/LoadItemsTask2.bs', 'utf8'), /paging = librarySorts\.Paging\(serverTypeOf\(m\.top\.serverUrl\), m\.top\.allServers or myRating or not isItemsRequest, m\.top\.collapseBoxSetItems, m\.top\.walk, m\.top\.startIndex\)/, 'The task pages by the library\'s server, list and walk');
+process.stdout.write('PASS: library held grid and paging wiring (4 checks)\n');
 
 // Home rows and the media bar each have their own ratings settings, which sync under the profile's
 // names and start where the global ones do, except Home's labels, which start off, and the badges,

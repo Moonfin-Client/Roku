@@ -198,6 +198,7 @@ sub init()
     m.barFocusIndex = 0
 
     m.data = createSGNode("ContentNode")
+    m.holdingGrid = false
     for each grid in [m.itemGrid, m.horizontalGrid]
         grid.observeField("itemFocused", "onItemFocused")
         grid.observeFieldScoped("itemSelected", "onItemSelected")
@@ -764,6 +765,7 @@ sub loadInitialItems()
 
     applyGridMetrics()
 
+    m.loadItemsTask.walk = m.grouping <> ""
     m.loadItemsTask.observeField("content", "ItemDataLoaded")
     m.loadItemsTask.control = TaskControl.RUN
 
@@ -1187,6 +1189,7 @@ sub onSortApplied(msg as object)
     if not isValid(applied) then return
 
     itemId = settingsKey()
+    holdGrid = m.grouping = "" and not isStringEqual(m.view, "Genres") and not isStringEqual(applied.view, "Genres")
 
     if not isStringEqual(applied.view, m.view)
         m.view = applied.view
@@ -1215,7 +1218,7 @@ sub onSortApplied(msg as object)
     set_user_setting("display." + itemId + ".sortAscending", m.sortAscending ? "true" : "false")
     set_user_setting("display." + itemId + ".filterState", FormatJson(m.filterState))
 
-    resetLoadedItems()
+    resetLoadedItems(holdGrid)
     loadInitialItems()
 end sub
 
@@ -1282,6 +1285,11 @@ sub ItemDataLoaded(msg)
     itemCount = itemData.count()
 
     firstPage = m.loadedItems = 0
+
+    if m.holdingGrid
+        m.holdingGrid = false
+        m.grid.content = m.data
+    end if
 
     if isStringEqual(m.view, "Genres")
         ' Reset genre grid data
@@ -1619,11 +1627,13 @@ end sub
 
 ' Load next batch of items for pagination
 sub loadMoreData()
-    if m.Loading = true then return
+    ' The cards still up during a sort or filter change are the old ones, so scrolling them loads nothing
+    if m.Loading = true or m.holdingGrid then return
     if m.serverPosition >= m.loadItemsTask.totalRecordCount then return
 
     startLoadingSpinner(false)
     m.Loading = true
+    m.loadItemsTask.walk = m.grouping <> ""
     m.loadItemsTask.startIndex = m.serverPosition
     m.loadItemsTask.observeField("content", "ItemDataLoaded")
     m.loadItemsTask.control = TaskControl.RUN
@@ -1901,15 +1911,17 @@ sub onGenreItemSelected()
     }
 end sub
 
-' Everything the grid was showing goes, so a fresh page does not land beside the old one
-sub resetLoadedItems()
+' Everything the grid was showing goes, so a fresh page doesn't land beside the old one. A sort
+' or filter change keeps the old cards up until the first new page lands, even through another change.
+sub resetLoadedItems(keepShown = false as boolean)
     m.loadedRows = 0
     m.loadedItems = 0
     m.serverPosition = 0
     m.blockedCount = 0
     m.allItems = []
     m.data = createSGNode("ContentNode")
-    m.grid.content = m.data
+    m.holdingGrid = keepShown
+    if not keepShown then m.grid.content = m.data
     resetCategoryGroups()
     m.groupRows.content = createSGNode("ContentNode")
 end sub
