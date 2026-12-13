@@ -259,24 +259,30 @@ sub testSiloCatalog()
     m.siloViews = invalid
 end sub
 
-' Hide from Continue Watching and Next Up use Silo's home dismissals, which keep the resume point
 sub testSiloHideFromHome()
-    r = { query: {}, method: "POST", route: ["useritems", "movie-tmdb-1", "hidefromresume"], segments: ["UserItems", "movie-tmdb-1", "HideFromResume"], server: "http://silo.test", profileId: "p1" }
+    identity = m.global.serverIdentity
+    m.global.serverIdentity = { url: "http://silo.test", serverType: "silo" }
+    r = silo.ParseRequest("POST", "http://silo.test/UserItems/movie-tmdb-1/HideFromResume?Hide=true", invalid)
+    m.global.serverIdentity = identity
+    r.profileId = "p1"
+    r.account = "test"
     silo.KeepAnswer("siloLayouts", "p1|home", [{ id: "cw", sectionType: "continue_watching", title: "" }])
     card = { content_id: "movie-tmdb-1", type: "movie", title: "Film", progress_updated_at: "2026-12-07T20:15:42.123456Z" }
     silo.KeepAnswer("siloSectionCards", "p1|home#cw#0", [card])
     m.testSiloCalls = []
     m.testSiloAnswer = { ok: false, status: 409 }
-    assertEqual(silo.HideFromHome(r, "movie-tmdb-2").status, 404, "Missing progress is not dismissed")
+    assertEqual(silo.HideFromHome(r, "movie-tmdb-2").status, 404, "A missing resume point can't be dismissed")
+    r.query = { Surface: "NextUp" }
+    assertEqual(silo.HideFromHome(r, card.content_id).status, 404, "Next Up needs a show")
     r.segments[1] = "silo-collection:4"
-    assertEqual(silo.WriteRoute(r, "useritems", 3).status, 400, "Only titles can be hidden")
+    assertEqual(silo.Dispatch(r).status, 400, "Only titles can be hidden")
     r.segments[1] = card.content_id
     r.query = { Hide: "false" }
     assertEqual(silo.HideFromHome(r, card.content_id).status, 400, "Showing a card again isn't a hide")
     assertEqual(m.testSiloCalls.Count(), 0, "Invalid hides send nothing")
 
     r.query = {}
-    answer = silo.WriteRoute(r, "useritems", 3)
+    answer = silo.Dispatch(r)
     assertEqual(answer.status, 409, "A refusal reaches the menu")
     call = m.testSiloCalls[0]
     assertEqual(call.method + " " + call.path, "PUT /api/v2/home/dismissals/continue_watching/movie-tmdb-1", "Hide from Continue Watching is Silo's dismissal")
@@ -285,17 +291,17 @@ sub testSiloHideFromHome()
     m.testSiloAnswer = { ok: true, status: 204 }
     movie = siloMap.ItemToBaseItem({ content_id: card.content_id, type: "movie", title: "Film", progress_updated_at: "2026-12-08T20:15:42.987654Z" }, r.server)
     r.query = { ProgressUpdatedAt: movie.SiloProgressUpdatedAt }
-    answer = silo.WriteRoute(r, "useritems", 3)
-    assertEqual(answer.status, 204, "A hidden card answers like Emby's route")
+    answer = silo.Dispatch(r)
+    assertEqual(answer.status, 204, "A successful dismissal returns no content")
     assertEqual(m.testSiloCalls[1].body.progress_updated_at, "2026-12-08T20:15:42.987654Z", "A card keeps its exact timestamp")
 
-    r.query = { Surface: "NextUp", SeriesId: "series-tmdb-5" }
+    r.query = { Surface: "NextUp", SeriesId: "series-explicit" }
     silo.HideFromHome(r, "episode-tmdb-5-1-2")
     call = m.testSiloCalls[2]
-    assertEqual(call.method + " " + call.path + " " + call.body.series_id, "PUT /api/v2/home/dismissals/next_up/episode-tmdb-5-1-2 series-tmdb-5", "Next Up dismisses the show")
+    assertEqual(call.method + " " + call.path + " " + call.body.series_id, "PUT /api/v2/home/dismissals/next_up/episode-tmdb-5-1-2 series-explicit", "Next Up uses the supplied show ID")
     r.query = { Surface: "NextUp" }
     silo.HideFromHome(r, "episode-tmdb-6-1-2")
-    assertEqual(m.testSiloCalls[3].body.series_id, "series-tmdb-6", "An episode without its show's id names it from its own id")
+    assertEqual(m.testSiloCalls[3].body.series_id, "series-tmdb-6", "The episode ID supplies a missing show ID")
     m.testSiloCalls = invalid
     m.testSiloAnswer = invalid
     silo.ForgetThreadCatalog()
@@ -719,7 +725,6 @@ function RegistryReadAll(section as string) as dynamic
     return {}
 end function
 
-' Stands in for silo.Call on scripted routes (server-compatibility.mjs swaps it in)
 function testSiloCall(server as string, path as string, options = {} as object) as object
     if m.testSiloCalls = invalid then m.testSiloCalls = []
     if m.testSiloAnswer = invalid and m.testSiloAnswers = invalid then return silo.Call(server, path, options)

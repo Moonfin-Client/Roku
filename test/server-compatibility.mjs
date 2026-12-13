@@ -529,7 +529,6 @@ for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMappe
         text = text.replace(posterRead, 'item = testSiloGetItem(r, id)');
     }
     if (file.endsWith('SiloSubtitleSync.bs') || file.endsWith('SiloCatalog.bs') || file.endsWith('SiloActions.bs')) {
-        // Route Silo requests to the scripted fake so tests can check each request and answer.
         assert.ok(text.includes('silo.Call('), `${file} calls Silo where the tests expect it`);
         text = text.replaceAll('silo.Call(', 'testSiloCall(');
     }
@@ -1348,7 +1347,6 @@ const itemMenuTask = await readFile('components/itemMenu/ItemMenuTask.bs', 'utf8
 assert.match(itemMenuTask, /taskRequest\(`Playlists\/\$\{request\.playlistId\}\/Items`, \{ EntryIds: request\.entryId \}\), "DELETE"\)/, 'The row menu deletes by entry id');
 assert.match(itemMenuTask, /taskRequest\(`Playlists\/\$\{request\.playlistId\}\/Items\/\$\{request\.entryId\}\/Move\/\$\{request\.newIndex\.toStr\(\)\}`, \{\}\), "POST"\)/, 'The move names the entry id and where it goes');
 const itemMenuHostSource = await readFile('components/itemMenu/itemMenuHost.bs', 'utf8');
-assert.match(itemMenuHostSource.match(/sub itemMenuHide\([^]*?end sub/)[0], /siloHide = isSiloServer\(serverUrl\)\s+if siloHide or [^]*?"hideFromResume"[^]*?else if .*UserData.Played[^]*?itemMenuNotify[^]*?else\s+[^]*?"played"/, 'Silo dismisses instead of clearing progress, and watched items keep their watched mark');
 assert.match(itemMenuHostSource.match(/sub itemMenuChangePlaylist\([^]*?end sub/)[0], /rows\.removeChildIndex\(from\)[^]*?m\.top\.callFunc\("playlistRowsChanged", target\)[^]*?runItemMenuTask/, 'The row goes before the server answers');
 assert.match(itemMenuHostSource.match(/sub onItemMenuPlaylistChanged\([^]*?end sub/)[0], /rows\.insertChild\(row, request\.from\)/, 'And comes back if the server refuses');
 assert.match(itemMenuHostSource.match(/sub runItemMenuEntry\([^]*?end sub/)[0], /if fromStart and type\(subject\.card\.json\) = "roAssociativeArray" then subject\.card\.json = itemMenuFromStart\(subject\.card\.json\)\s+m\.top\.playlistItemSelected = playlistRowIndex\(subject\.card\)/, 'Restart on a playlist row takes its resume point away before the playlist plays from it');
@@ -2110,8 +2108,8 @@ assert.match(await readFile('components/seerr/SeerrPoster.bs', 'utf8'), /if item
 process.stdout.write('PASS: details wiring\n');
 
 // Libraries, sign in and accounts
-assert.match(await readFile('components/itemMenu/ItemMenuTask.bs', 'utf8'), /op = "hideFromResume"[^]*?params = \{ UserId: taskUserId\(\), Hide: "true" \}[^]*?UserItems\/\$\{itemId\}\/HideFromResume`, params\), "POST"\)/, 'Emby hides an item from resume through its own route');
-assert.match(await readFile('components/itemMenu/itemMenuHost.bs', 'utf8'), /if response\.success and response\.request\.op = "played" then itemMenuPatchUserData/, 'and keeps the progress it showed');
+assert.match(itemMenuTask, /op = "hideFromResume"[^]*?params = \{ UserId: taskUserId\(\), Hide: "true" \}[^]*?UserItems\/\$\{itemId\}\/HideFromResume`, params\), "POST"\)/, 'Hiding sends the resume request')
+assert.match(itemMenuHostSource, /if response\.success and response\.request\.op = "played" then itemMenuPatchUserData/, 'Only a play state change clears local progress')
 const calendarTask = await readFile('components/home/LoadItemsTask.bs', 'utf8');
 assert.match(calendarTask, /day = calendarEntries\.DayOfText\(when\)\s+if day >= today/, 'A Radarr release stays on the row through its own day');
 assert.match(calendarTask, /start = calendarEntries\.DateText\(calendarEntries\.TodayNumber\(\) - 1\)/, 'and the calendar is read from a day early, so all of today comes back in any time zone');

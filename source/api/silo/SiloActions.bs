@@ -101,29 +101,31 @@ namespace silo
         return invalid
     end function
 
-    ' Unlike deleting watched state, a dismissal preserves progress until playback resumes.
     function HideFromHome(r as object, itemId as string) as object
-        ' Only hiding is supported; Emby's Hide=false (show again) has no Silo route here
         if LCase(r.query.LookupCI("Hide") ?? "true") = "false" then return silo.StatusOnly(400)
-        path = "/api/v2/home/dismissals/"
         if LCase(r.query.LookupCI("Surface") ?? "") = "nextup"
             seriesId = r.query.LookupCI("SeriesId") ?? ""
-            parsed = siloMap.ParseEpisodeId(itemId)
-            if not isValidAndNotEmpty(seriesId) and parsed <> invalid then seriesId = parsed.seriesId
-            if not isValidAndNotEmpty(seriesId) then return silo.StatusOnly(404)
-            answer = silo.Write(r, "PUT", path + "next_up/" + itemId.EncodeUriComponent(), { "series_id": seriesId })
+            if seriesId = ""
+                episode = siloMap.ParseEpisodeId(itemId)
+                if episode = invalid then return silo.StatusOnly(404)
+                seriesId = episode.seriesId
+            end if
+            surface = "next_up"
+            body = { "series_id": seriesId }
         else
-            stamp = r.query.LookupCI("ProgressUpdatedAt") ?? ""
-            if stamp = "" then stamp = silo.ProgressUpdatedAt(r, itemId)
+            stamp = silo.ProgressUpdatedAt(r, itemId)
             if stamp = "" then return silo.StatusOnly(404)
-            answer = silo.Write(r, "PUT", path + "continue_watching/" + itemId.EncodeUriComponent(), { "progress_updated_at": stamp })
+            surface = "continue_watching"
+            body = { "progress_updated_at": stamp }
         end if
+        answer = silo.Write(r, "PUT", "/api/v2/home/dismissals/" + surface + "/" + itemId.EncodeUriComponent(), body)
         if not answer.ok then return silo.StatusOnly(answer.status)
         return silo.NoContent()
     end function
 
-    ' The resume time Silo's Continue Watching holds for the title, or "" when it has none
     function ProgressUpdatedAt(r as object, itemId as string) as string
+        stamp = r.query.LookupCI("ProgressUpdatedAt") ?? ""
+        if stamp <> "" then return stamp
         for each card in silo.CardsOf(r, "continue_watching") ?? []
             if card.content_id = itemId and isValidAndNotEmpty(card.progress_updated_at) then return card.progress_updated_at
         end for
