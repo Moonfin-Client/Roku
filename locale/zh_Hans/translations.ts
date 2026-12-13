@@ -7889,5 +7889,57 @@
         <source>Failed to send test notification</source>
         <translation>发送测试通知失败</translation>
     </message>
+    <message>
+        <source>New Releases</source>
+        <translation>新发布</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>标记新剧集、新一季、新单集和新电影。</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>新单集时间窗口</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>标签</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>未选择</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>新电影时间窗口</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>电影上映后多长时间内仍算作新内容。院线电影往往在上映一段时间后才进入服务器，因此这个时间应比单集更长。</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>显示标语</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>在“新电影”下方显示电影标语。没有标语时，标签仍单独显示。</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>新电影</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>总是</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>仅混合行</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>从不</translation>
+    </message>
 </context>
 </TS>
