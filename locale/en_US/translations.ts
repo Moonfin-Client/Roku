@@ -12847,5 +12847,20 @@
         <extracomment>Video player - Playback stats - How many times playback stopped to load more</extracomment>
         <translation>Rebuffers</translation>
     </message>
+    <message>
+        <source>Go to Album</source>
+        <extracomment>Now Playing - Opens the playing song&apos;s album</extracomment>
+        <translation>Go to Album</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <extracomment>Now Playing - Opens one of the playing song&apos;s artists</extracomment>
+        <translation>Go to Artist</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <extracomment>Now Playing - Title of the list of the playing song&apos;s album and artists to open</extracomment>
+        <translation>Go to Album or Artist</translation>
+    </message>
 </context>
 </TS>
