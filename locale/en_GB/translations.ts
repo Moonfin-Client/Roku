@@ -5019,5 +5019,29 @@
         <source>New issues, replies, and resolutions</source>
         <translation>New issues, replies, and resolutions</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>None selected</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 days</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 days</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Always</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Mixed rows only</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Never</translation>
+    </message>
 </context>
 </TS>
