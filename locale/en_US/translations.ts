@@ -333,6 +333,16 @@
         <translation>How should a movie or show look when you open it?</translation>
     </message>
     <message>
+        <source>How should the sidebar look?</source>
+        <extracomment>Setup wizard question for the sidebar style</extracomment>
+        <translation>How should the sidebar look?</translation>
+    </message>
+    <message>
+        <source>How should the top bar look?</source>
+        <extracomment>Setup wizard question for the top bar style</extracomment>
+        <translation>How should the top bar look?</translation>
+    </message>
+    <message>
         <source>How should the top of your Home screen look?</source>
         <translation>How should the top of your Home screen look?</translation>
     </message>
@@ -11531,6 +11541,36 @@
         <source>Mosaic</source>
         <extracomment>Name of a sidebar style</extracomment>
         <translation>Mosaic</translation>
+    </message>
+    <message>
+        <source>The standard bar</source>
+        <extracomment>Setup wizard description of the Classic top bar style</extracomment>
+        <translation>The standard bar</translation>
+    </message>
+    <message>
+        <source>Text tabs with an underline, no pill</source>
+        <extracomment>Setup wizard description of the Tabline top bar style</extracomment>
+        <translation>Text tabs with an underline, no pill</translation>
+    </message>
+    <message>
+        <source>Tabs open a panel with shortcuts and artwork</source>
+        <extracomment>Setup wizard description of the Atlas top bar style</extracomment>
+        <translation>Tabs open a panel with shortcuts and artwork</translation>
+    </message>
+    <message>
+        <source>The standard sidebar</source>
+        <extracomment>Setup wizard description of the Classic sidebar style</extracomment>
+        <translation>The standard sidebar</translation>
+    </message>
+    <message>
+        <source>A wheel that turns through the destinations</source>
+        <extracomment>Setup wizard description of the Reel sidebar style</extracomment>
+        <translation>A wheel that turns through the destinations</translation>
+    </message>
+    <message>
+        <source>A panel of tiles with library artwork</source>
+        <extracomment>Setup wizard description of the Mosaic sidebar style</extracomment>
+        <translation>A panel of tiles with library artwork</translation>
     </message>
     <message>
         <source>Browse all</source>
