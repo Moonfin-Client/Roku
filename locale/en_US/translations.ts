@@ -12638,6 +12638,11 @@
         <translation>Couldn&apos;t update the profile picture</translation>
     </message>
     <message>
+        <source>Still searching {sources}</source>
+        <extracomment>Search - Shown while a source like Seerr hasn&apos;t answered yet. {sources} is the source&apos;s name</extracomment>
+        <translation>Still searching {sources}</translation>
+    </message>
+    <message>
         <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
         <extracomment>Library Order panel - Explains the panel on a Plex server, which keeps no library order</extracomment>
         <translation>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</translation>

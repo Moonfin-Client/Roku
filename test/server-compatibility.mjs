@@ -1069,8 +1069,15 @@ process.stdout.write('PASS: caption download wiring (3 checks)\n');
 const itemsSearch = (await readFile('source/api/Items.bs', 'utf8')).match(/function searchViaItems\([^]*?end function/)[0];
 assert.doesNotMatch(itemsSearch, /persons/i, 'The items search no longer waits on people');
 const searchTask = await readFile('components/search/SearchTask.bs', 'utf8');
-assert.match(searchTask, /people = startPeopleSearch\(query\)[^]*?searchMedia\(query, m\.top\.liveTv\)[^]*?publishSearchResults\(results, query, requestToken, false\)[^]*?peopleSearchResults\(people, PEOPLE_TIMEOUT_MS - clock\.TotalMilliseconds\(\)\)/, 'People start before the media search, media is published first and the late wait is bounded');
+assert.match(searchTask, /people = startPeopleSearch\(query\)[^]*?searchMedia\(query, m\.top\.liveTv\)[^]*?publishSearchResults\(results, query, requestToken, false, seerrOut\)[^]*?peopleSearchResults\(people, PEOPLE_TIMEOUT_MS - clock\.TotalMilliseconds\(\)\)/, 'People start before the media search, media is published first and the late wait is bounded');
 process.stdout.write('PASS: search people wiring (2 checks)\n');
+
+// Search keeps its spinner up while Seerr is still out, and says so
+const searchResultsSource = await readFile('components/search/SearchResults.bs', 'utf8');
+assert.match(searchResultsSource, /if results\.isComplete or isValidAndNotEmpty\(chainLookup\(results, "items"\)\) then stopLoadingSpinner\(\)/, 'An empty library answer leaves the spinner up until the search is done');
+assert.match(searchResultsSource, /showStillSearching\(results\.seerrPending = true\)/, 'The Still searching line follows the pending Seerr search');
+assert.equal((searchTask.match(/publishSearchResults\(results, query, requestToken, false, seerrOut\)/g) || []).length, 2, 'Both the single and the merged search say whether Seerr is still out');
+process.stdout.write('PASS: search still searching wiring (3 checks)\n');
 
 // Modern and Classic list every collection a film is in
 const parentCollection = extrasTask.match(/sub loadParentCollection\([^]*?end sub/)[0];
