@@ -1,0 +1,116 @@
+import "pkg:/source/api/userauth.bs"
+import "pkg:/source/utils/avatarPack.bs"
+import "pkg:/source/utils/diagnostics.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/session.bs"
+
+sub init()
+    m.top.functionName = "work"
+end sub
+
+sub work()
+    if m.top.mode = "apply"
+        m.top.ok = applyAvatar()
+    else
+        m.top.ok = loadPack()
+    end if
+end sub
+
+function loadPack() as boolean
+    manifest = getJson(APIRequest("/Moonfin/Avatars"))
+    if type(manifest) <> "roAssociativeArray" or type(manifest.avatars) <> "roArray" then return false
+    packVersion = toString(manifest.version).Trim()
+    thumbs = packAddress("/Thumb", packVersion)
+    if thumbs = "" then return false
+
+    groups = CreateObject("roSGNode", "ContentNode")
+    people = groups.createChild("ContentNode")
+    animals = groups.createChild("ContentNode")
+    for each avatar in manifest.avatars
+        if type(avatar) = "roAssociativeArray" and isString(avatar.id) and avatar.id <> ""
+            target = invalid
+            if avatar.group = "people" then target = people
+            if avatar.group = "animals" then target = animals
+            if isValid(target)
+                node = target.createChild("ContentNode")
+                node.id = avatar.id
+                node.title = toString(avatar.label)
+                node.HDPosterUrl = thumbs.Replace("AVATAR_ID", avatar.id.EncodeUriComponent())
+            end if
+        end if
+    end for
+    if people.getChildCount() + animals.getChildCount() = 0 then return false
+
+    m.top.version = packVersion
+    m.top.groups = groups
+    return true
+end function
+
+function applyAvatar() as boolean
+    userId = currentSessionUserId()
+    avatarId = m.top.avatarId
+    if userId = "" or avatarId = "" then return false
+
+    url = packAddress("/Base64", m.top.version).Replace("AVATAR_ID", avatarId.EncodeUriComponent())
+    text = fetchText(url).Trim()
+    picture = avatarPack.WebpFromBase64(text)
+    if picture = invalid
+        diagnostics.Network("Moonbase sent no usable picture for " + avatarId, diagnostics.LEVEL_WARN)
+        return false
+    end if
+
+    if isSiloServer()
+        if not silo.UploadAvatar(silo.ServerKey(get_url()), silo.ProfileAccount(userId), userId, picture) then return false
+    else
+        ' Always the signed in user's own id: Emby quietly changes the caller's picture instead when
+        ' someone who isn't an admin names another user
+        req = APIRequest("Users/" + userId + "/Images/Primary")
+        if not isValid(req) then return false
+        req.AddHeader("Content-Type", "image/webp")
+        status = requestResponse(req, "POST", text).status
+        if status < 200 or status >= 300
+            diagnostics.Network("The server refused the avatar: " + status.ToStr(), diagnostics.LEVEL_WARN)
+            return false
+        end if
+    end if
+
+    ' No server says when a picture changes, so the user is read again for its new tag. On Silo the
+    ' read also keeps the profile's new avatar address
+    user = AboutMe(userId)
+    if type(user) = "roAssociativeArray" then session.user.Update("PrimaryImageTag", user.PrimaryImageTag ?? "")
+    return true
+end function
+
+' A pack picture's address with AVATAR_ID in place of its id. Building one reads the registry several
+' times, so it's built once and filled in per avatar. Posters load it without headers
+function packAddress(tail as string, packVersion as string) as string
+    path = "/Moonfin/Avatars/AVATAR_ID" + tail
+    if not isSiloServer() then return buildURL(path, { v: packVersion }) ?? ""
+
+    ' Silo serves Moonbase under its plugin's own path and takes the login's token in the query
+    profileId = currentSessionUserId()
+    context = { server: silo.ServerKey(get_url()), account: silo.ProfileAccount(profileId), profileId: profileId }
+    ' Asked before the tokens are read, since its call refreshes a token that's about to run out
+    base = silo.MoonbaseBase(context)
+    tokens = silo.LoadTokens(context.server, context.account)
+    if base = "" or not isValid(tokens) then return ""
+    return base + path + "?v=" + packVersion.EncodeUriComponent() + "&token=" + tokens.access.EncodeUriComponent()
+end function
+
+' The body as text, or "" when the request fails
+function fetchText(url as string) as string
+    if url = "" then return ""
+    req = CreateObject("roUrlTransfer")
+    req.SetUrl(url)
+    if LCase(url).Left(8) = "https://" then setCertificateAuthority(req)
+    port = CreateObject("roMessagePort")
+    req.SetMessagePort(port)
+    if not req.AsyncGetToString() then return ""
+    event = wait(30000, port)
+    if type(event) <> "roUrlEvent"
+        req.AsyncCancel()
+        return ""
+    end if
+    if event.GetResponseCode() <> 200 then return ""
+    return event.GetString()
+end function

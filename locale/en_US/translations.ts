@@ -12597,5 +12597,45 @@
         <extracomment>Media type badges option - no row shows the labels</extracomment>
         <translation>Never</translation>
     </message>
+    <message>
+        <source>Choose an avatar</source>
+        <extracomment>Button on the user switcher, and the title of the screen it opens, for picking a profile picture from the server&apos;s avatar pack</extracomment>
+        <translation>Choose an avatar</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <extracomment>Small heading over the title of the avatar picker</extracomment>
+        <translation>Profile picture</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <extracomment>Avatar picker tab with the animal pictures, next to People</extracomment>
+        <translation>Animals</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <extracomment>Avatar picker - Label beside the user&apos;s current profile picture</extracomment>
+        <translation>Your picture now</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <extracomment>Avatar picker - What the OK button does, shown beside it</extracomment>
+        <translation>Use this avatar</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <extracomment>Avatar picker - What the Back button does, shown beside it</extracomment>
+        <translation>Keep your current picture</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <extracomment>Avatar picker - Shown once the server has the new profile picture</extracomment>
+        <translation>Profile picture updated</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <extracomment>Avatar picker - Shown when the server didn&apos;t take the picture</extracomment>
+        <translation>Couldn&apos;t update the profile picture</translation>
+    </message>
 </context>
 </TS>
