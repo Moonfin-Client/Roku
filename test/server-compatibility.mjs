@@ -528,16 +528,10 @@ for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMappe
         assert.ok(text.includes(posterRead), 'The issue poster read is where the tests expect it');
         text = text.replace(posterRead, 'item = testSiloGetItem(r, id)');
     }
-    if (file.endsWith('SiloSubtitleSync.bs') || file.endsWith('SiloCatalog.bs')) {
-        // The sync and catalog routes go to the scripted fake, so the tests can check each route and answer
+    if (file.endsWith('SiloSubtitleSync.bs') || file.endsWith('SiloCatalog.bs') || file.endsWith('SiloActions.bs')) {
+        // Route Silo requests to the scripted fake so tests can check each request and answer.
         assert.ok(text.includes('silo.Call('), `${file} calls Silo where the tests expect it`);
         text = text.replaceAll('silo.Call(', 'testSiloCall(');
-    }
-    if (file.endsWith('SiloActions.bs')) {
-        // The home dismissals go to a recorded fake, so the tests can check what is sent
-        const hideWrite = 'answer = silo.Write(r, "PUT", path + ';
-        assert.equal(text.split(hideWrite).length, 3, 'The two Silo dismissal writes are where the tests expect them');
-        text = text.replaceAll(hideWrite, 'answer = testSiloWrite(r, "PUT", path + ');
     }
     source += '\n' + text;
 }
@@ -1354,6 +1348,7 @@ const itemMenuTask = await readFile('components/itemMenu/ItemMenuTask.bs', 'utf8
 assert.match(itemMenuTask, /taskRequest\(`Playlists\/\$\{request\.playlistId\}\/Items`, \{ EntryIds: request\.entryId \}\), "DELETE"\)/, 'The row menu deletes by entry id');
 assert.match(itemMenuTask, /taskRequest\(`Playlists\/\$\{request\.playlistId\}\/Items\/\$\{request\.entryId\}\/Move\/\$\{request\.newIndex\.toStr\(\)\}`, \{\}\), "POST"\)/, 'The move names the entry id and where it goes');
 const itemMenuHostSource = await readFile('components/itemMenu/itemMenuHost.bs', 'utf8');
+assert.match(itemMenuHostSource.match(/sub itemMenuHide\([^]*?end sub/)[0], /siloHide = isSiloServer\(serverUrl\)\s+if siloHide or [^]*?"hideFromResume"[^]*?else if .*UserData.Played[^]*?itemMenuNotify[^]*?else\s+[^]*?"played"/, 'Silo dismisses instead of clearing progress, and watched items keep their watched mark');
 assert.match(itemMenuHostSource.match(/sub itemMenuChangePlaylist\([^]*?end sub/)[0], /rows\.removeChildIndex\(from\)[^]*?m\.top\.callFunc\("playlistRowsChanged", target\)[^]*?runItemMenuTask/, 'The row goes before the server answers');
 assert.match(itemMenuHostSource.match(/sub onItemMenuPlaylistChanged\([^]*?end sub/)[0], /rows\.insertChild\(row, request\.from\)/, 'And comes back if the server refuses');
 assert.match(itemMenuHostSource.match(/sub runItemMenuEntry\([^]*?end sub/)[0], /if fromStart and type\(subject\.card\.json\) = "roAssociativeArray" then subject\.card\.json = itemMenuFromStart\(subject\.card\.json\)\s+m\.top\.playlistItemSelected = playlistRowIndex\(subject\.card\)/, 'Restart on a playlist row takes its resume point away before the playlist plays from it');
