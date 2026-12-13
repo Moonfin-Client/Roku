@@ -1,4 +1,6 @@
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/playbackOverlay.bs"
+import "pkg:/source/utils/themeChrome.bs"
 import "pkg:/source/utils/watchPartyModel.bs"
 
 ' The lobby and the party panel draw their rows by hand like the friends panel, each row an AA with
@@ -9,17 +11,49 @@ const WP_ROW_HEIGHT = 66
 const WP_VOTE_HEIGHT = 104
 const WP_FILL = "pkg:/images/livetv/fill12.9.png"
 const WP_DOT = "pkg:/images/playback/dot84.webp"
-const WP_REST = "#1E1E1EFF"
-const WP_BUTTON_REST = "#2A2A2AFF"
-const WP_FOCUS = "#FFFFFFFF"
 const WP_INK = "#FFFFFFFF"
-const WP_FOCUS_INK = "#101010FF"
-const WP_MUTED = "#A8A8A8FF"
 const WP_DANGER = "#FF8A8AFF"
 
 sub wpRowsInit(group as object, width as integer, viewHeight as integer)
     m.wpRows = { group: group, width: width, viewHeight: viewHeight, rows: [], focus: -1, button: 0, scroll: 0 }
+    m.wpLook = wpPalette()
 end sub
+
+' The colors the lobby, the party panel and the party overlay draw in. A theme swaps them for the
+' player overlay's palette and its focused button colors, and rings take the Focus Color. Status
+' colors, the red of Leave and errors and the avatar colors stay as they are.
+function wpPalette() as object
+    themeSettings = themeChrome.UserSettings()
+    look = {
+        page: "#101010FF", panel: "#1A1A1AFF", overlay: "#101010FF", rest: "#1E1E1EFF", control: "#222222FF", held: "#262626FF",
+        button: "#2A2A2AFF", chip: "#2E2E2EFF", rule: "#333333FF", faint: "#3D3D3DFF", knob: "#B8B8B8FF",
+        ink: "#FFFFFFFF", soft: "#E6E6E6FF", meta: "#BDBDBDFF", muted: "#A8A8A8FF", sender: "#9FD0FFFF", accent: "#00A4DCFF",
+        lit: "#FFFFFFFF", litInk: "#101010FF", ring: coreFocusColor(themeSettings)
+    }
+    if not themeChrome.IsActive(themeSettings) then return look
+
+    base = playbackOverlay.Palette()
+    ink = base.onSurface
+    look.page = themeChrome.Background(themeSettings)
+    look.panel = base.surface
+    look.overlay = base.surface
+    for each role in ["rest", "control", "button", "chip"]
+        look[role] = base.surfaceVariant
+    end for
+    look.held = themeChrome.WithAlpha(ink, "1F")
+    look.rule = themeChrome.WithAlpha(ink, "33")
+    look.faint = themeChrome.WithAlpha(ink, "40")
+    look.knob = themeChrome.WithAlpha(ink, "B8")
+    look.ink = ink
+    look.soft = themeChrome.WithAlpha(ink, "E6")
+    look.meta = themeChrome.WithAlpha(ink, "BD")
+    look.muted = themeChrome.WithAlpha(ink, "A8")
+    look.sender = base.accent
+    look.accent = base.accent
+    look.lit = themeChrome.Token("buttonFocused", look.lit, themeSettings)
+    look.litInk = themeChrome.Token("onButtonFocused", look.litInk, themeSettings)
+    return look
+end function
 
 ' Draws the rows, keeping focus on the row with the same key when there still is one
 sub wpRowsShow(rows as object)
@@ -115,21 +149,21 @@ sub wpRowsPaint()
         lit = focused and not hasButtons
         if isValid(row.fill)
             row.fill.blendColor = row.rest
-            if lit then row.fill.blendColor = WP_FOCUS
-            if focused and hasButtons then row.fill.blendColor = "#262626FF"
+            if lit then row.fill.blendColor = m.wpLook.lit
+            if focused and hasButtons then row.fill.blendColor = m.wpLook.held
         end if
         for each ink in row.inks
             ink.label.color = ink.color
-            if lit then ink.label.color = WP_FOCUS_INK
+            if lit then ink.label.color = m.wpLook.litInk
         end for
         if hasButtons
             for b = 0 to row.buttons.Count() - 1
                 button = row.buttons[b]
-                button.fill.blendColor = WP_BUTTON_REST
+                button.fill.blendColor = m.wpLook.button
                 button.label.color = button.ink
                 if focused and b = state.button
-                    button.fill.blendColor = WP_FOCUS
-                    button.label.color = WP_FOCUS_INK
+                    button.fill.blendColor = m.wpLook.lit
+                    button.label.color = m.wpLook.litInk
                 end if
             end for
         end if
@@ -159,7 +193,7 @@ function wpMemberRow(member as object, withButtons as boolean) as object
         row.tagColor = "#F5B942FF"
         row.ring = "#F5B942FF"
     end if
-    if member.connected = false then row.nameColor = "#A8A8A8FF"
+    if member.connected = false then row.nameColor = m.wpLook.muted
     if withButtons and not isSelf
         row.buttons = [
             { label: tr("Make host"), action: "promote", arg: member.profile_id },
@@ -267,7 +301,8 @@ end function
 function wpDrawRow(row as object, width as integer) as object
     node = CreateObject("roSGNode", "Group")
     row.inks = []
-    row.rest = row.rest ?? WP_REST
+    look = m.wpLook
+    row.rest = row.rest ?? look.rest
     kind = row.kind
 
     if kind = "heading"
@@ -276,7 +311,7 @@ function wpDrawRow(row as object, width as integer) as object
         row.fill = wpFill(node, width, row.height, "#00000000")
         row.rest = "#00000000"
         ' Headings take the theme's text colour, as the app's other text does
-        color = row.color ?? chainLookupReturn(m.global.session, "user.settings.colorText", WP_INK)
+        color = row.color ?? chainLookupReturn(m.global.session, "user.settings.colorText", look.ink)
         heading = wpLabel(node, row.text, 22, true, color)
         heading.translation = [4, 6]
         row.inks.push({ label: heading, color: color })
@@ -286,7 +321,7 @@ function wpDrawRow(row as object, width as integer) as object
     ' The art of what the party plays, filled while it loads
     if kind = "poster"
         row.height = row.artHeight
-        wpFill(node, row.artWidth, row.artHeight, "#2A2A2AFF")
+        wpFill(node, row.artWidth, row.artHeight, look.button)
         art = CreateObject("roSGNode", "Poster")
         art.width = row.artWidth
         art.height = row.artHeight
@@ -300,7 +335,7 @@ function wpDrawRow(row as object, width as integer) as object
         lines = row.lines ?? 1
         size = row.size ?? 22
         row.height = lines * (size + 10) + 4
-        label = wpLabel(node, row.text, size, false, row.color ?? WP_MUTED)
+        label = wpLabel(node, row.text, size, false, row.color ?? look.muted)
         label.width = width - 8
         label.height = row.height
         label.wrap = true
@@ -319,8 +354,8 @@ function wpDrawRow(row as object, width as integer) as object
             button = row.buttons[b]
             group = CreateObject("roSGNode", "Group")
             group.translation = [b * (buttonWidth + gap), 0]
-            button.fill = wpFill(group, buttonWidth, row.height, WP_BUTTON_REST)
-            button.ink = WP_INK
+            button.fill = wpFill(group, buttonWidth, row.height, look.button)
+            button.ink = look.ink
             if button.danger = true then button.ink = WP_DANGER
             button.label = wpLabel(group, button.label, 24, true, button.ink)
             button.label.width = buttonWidth
@@ -335,31 +370,31 @@ function wpDrawRow(row as object, width as integer) as object
     if kind = "toggle" or kind = "value"
         row.height = WP_ROW_HEIGHT
         row.focusable = row.action <> invalid
-        row.fill = wpFill(node, width, row.height, "#222222FF")
-        row.rest = "#222222FF"
-        title = wpLabel(node, row.label, 24, true, WP_INK)
+        row.fill = wpFill(node, width, row.height, look.control)
+        row.rest = look.control
+        title = wpLabel(node, row.label, 24, true, look.ink)
         title.translation = [20, 0]
         title.height = row.height
         title.width = width - 160
         title.vertAlign = "center"
-        row.inks.push({ label: title, color: WP_INK })
+        row.inks.push({ label: title, color: look.ink })
         if kind = "value"
-            shown = wpLabel(node, row.value ?? "", 22, false, WP_MUTED)
+            shown = wpLabel(node, row.value ?? "", 22, false, look.muted)
             shown.width = 200
             shown.height = row.height
             shown.horizAlign = "right"
             shown.vertAlign = "center"
             shown.translation = [width - 220, 0]
-            row.inks.push({ label: shown, color: WP_MUTED })
+            row.inks.push({ label: shown, color: look.muted })
         else
-            track = wpFill(node, 78, 44, "#3D3D3DFF")
+            track = wpFill(node, 78, 44, look.faint)
             track.uri = "pkg:/images/livetv/fill22.9.png"
             track.translation = [width - 98, (row.height - 44) / 2]
-            knob = wpDot(node, 34, "#B8B8B8FF")
+            knob = wpDot(node, 34, look.knob)
             knob.translation = [width - 93, (row.height - 34) / 2]
             if row.on = true
-                track.blendColor = "#00A4DCFF"
-                knob.blendColor = WP_INK
+                track.blendColor = look.accent
+                knob.blendColor = look.ink
                 knob.translation = [width - 59, (row.height - 34) / 2]
             end if
         end if
@@ -372,15 +407,15 @@ function wpDrawRow(row as object, width as integer) as object
         row.fill = wpFill(node, width, row.height, "#00000000")
         row.rest = "#00000000"
         wpAvatar(node, row.name, 48, row.ring ?? "", row.photo ?? "").translation = [12, (row.height - 48) / 2]
-        name = wpLabel(node, row.title ?? row.name, 23, true, row.nameColor ?? WP_INK)
+        name = wpLabel(node, row.title ?? row.name, 23, true, row.nameColor ?? look.ink)
         name.translation = [76, 8]
         if isValid(row.caption)
-            wpDot(node, 12, row.captionColor ?? WP_MUTED).translation = [77, 48]
-            caption = wpLabel(node, row.caption, 19, false, WP_MUTED)
+            wpDot(node, 12, row.captionColor ?? look.muted).translation = [77, 48]
+            caption = wpLabel(node, row.caption, 19, false, look.muted)
             caption.translation = [96, 39]
         end if
         if isValid(row.tag)
-            tag = wpLabel(node, row.tag, 20, true, row.tagColor ?? WP_MUTED)
+            tag = wpLabel(node, row.tag, 20, true, row.tagColor ?? look.muted)
             tag.width = 160
             tag.horizAlign = "right"
             tag.translation = [width - 176, 22]
@@ -394,8 +429,8 @@ function wpDrawRow(row as object, width as integer) as object
                 edge -= buttonWidth
                 group.translation = [edge, (row.height - 48) / 2]
                 edge -= 10
-                button.fill = wpFill(group, buttonWidth, 48, WP_BUTTON_REST)
-                button.ink = WP_INK
+                button.fill = wpFill(group, buttonWidth, 48, look.button)
+                button.ink = look.ink
                 if button.danger = true then button.ink = WP_DANGER
                 button.label = wpLabel(group, button.label, 20, true, button.ink)
                 button.label.width = buttonWidth
@@ -411,22 +446,22 @@ function wpDrawRow(row as object, width as integer) as object
     if kind = "vote"
         row.height = WP_VOTE_HEIGHT
         row.focusable = true
-        row.fill = wpFill(node, width, row.height, WP_REST)
-        title = wpLabel(node, row.title, 25, true, WP_INK)
+        row.fill = wpFill(node, width, row.height, look.rest)
+        title = wpLabel(node, row.title, 25, true, look.ink)
         title.translation = [22, 12]
         title.width = width - 220
-        row.inks.push({ label: title, color: WP_INK })
-        count = wpLabel(node, row.votes ?? "", 20, true, WP_MUTED)
+        row.inks.push({ label: title, color: look.ink })
+        count = wpLabel(node, row.votes ?? "", 20, true, look.muted)
         count.width = 180
         count.horizAlign = "right"
         count.translation = [width - 202, 16]
-        row.inks.push({ label: count, color: WP_MUTED })
-        caption = wpLabel(node, row.caption ?? "", 20, false, WP_MUTED)
+        row.inks.push({ label: count, color: look.muted })
+        caption = wpLabel(node, row.caption ?? "", 20, false, look.muted)
         caption.translation = [22, 50]
         caption.width = width - 44
-        row.inks.push({ label: caption, color: WP_MUTED })
+        row.inks.push({ label: caption, color: look.muted })
         if isValid(row.hintText)
-            row.hint = wpLabel(node, row.hintText, 18, false, "#3D3D3DFF")
+            row.hint = wpLabel(node, row.hintText, 18, false, look.faint)
             row.hint.translation = [22, 76]
             row.hint.visible = false
         end if

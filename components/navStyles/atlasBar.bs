@@ -26,6 +26,7 @@ const ATLAS_POSTER_HEIGHT = 207
 const ATLAS_POSTER_GAP = 18
 const ATLAS_CARDS = 2
 const ATLAS_POSTERS = 4
+const ATLAS_COVERS = 4
 
 sub atlasBuild()
     back = m.styleBack
@@ -167,10 +168,8 @@ sub atlasLoad(spec as object)
 
     if spec.load = "covers"
         for each link in spec.links
-            if cached.cards.count() < 4
-                cover = getImageURL(link.lib.id, "Primary", { "maxWidth": 600, "maxHeight": 336 }, link.lib)
-                cached.cards.push({ art: cover ?? "", title: link.label, subtitle: "", progress: 0, lib: link.lib })
-            end if
+            cover = getImageURL(link.lib.id, "Primary", { "maxWidth": 600, "maxHeight": 336 }, link.lib)
+            cached.cards.push({ art: cover ?? "", title: link.label, subtitle: "", progress: 0, lib: link.lib })
         end for
     else if spec.load = "seerr"
         atlasRunTask(spec.key, "both", "seerr_trending", invalid, 0)
@@ -270,6 +269,10 @@ sub atlasDrawPanel()
     spec = m.atlasTabs[m.atlasOpen].panel
     cached = m.atlasCache[spec.key] ?? { cards: [], posters: [] }
     m.atlasCardData = cached.cards
+    if spec.load = "covers"
+        m.atlasCoverStart = atlasCoverStart(cached.cards.count())
+        m.atlasCardData = atlasSlice(cached.cards, m.atlasCoverStart, ATLAS_COVERS)
+    end if
     m.atlasPosterData = cached.posters
 
     panel = m.atlasPanel
@@ -323,11 +326,14 @@ sub atlasDrawPanel()
     end if
 
     m.atlasCardRings = []
+    m.atlasCardViews = []
     if m.atlasCardData.count() > 0
         cardsHeading = navLabel(panel, spec.cardsTitle, ATLAS_TEXT, true)
         cardsHeading.translation = [x, 42]
         for i = 0 to m.atlasCardData.count() - 1
-            m.atlasCardRings.push(atlasArt(panel, x + i * (ATLAS_CARD_WIDTH + ATLAS_CARD_GAP), 94, m.atlasCardData[i], true, false))
+            cardView = atlasArt(panel, x + i * (ATLAS_CARD_WIDTH + ATLAS_CARD_GAP), 94, m.atlasCardData[i], true, false)
+            m.atlasCardRings.push(cardView.ring)
+            m.atlasCardViews.push(cardView)
         end for
         x += m.atlasCardData.count() * (ATLAS_CARD_WIDTH + ATLAS_CARD_GAP) - ATLAS_CARD_GAP + ATLAS_COLUMN_GAP
     end if
@@ -337,14 +343,15 @@ sub atlasDrawPanel()
         postersHeading = navLabel(panel, spec.postersTitle, ATLAS_TEXT, true)
         postersHeading.translation = [x, 42]
         for i = 0 to m.atlasPosterData.count() - 1
-            m.atlasPosterRings.push(atlasArt(panel, x + i * (ATLAS_POSTER_WIDTH + ATLAS_POSTER_GAP), 94, m.atlasPosterData[i], false, spec.square = true))
+            m.atlasPosterRings.push(atlasArt(panel, x + i * (ATLAS_POSTER_WIDTH + ATLAS_POSTER_GAP), 94, m.atlasPosterData[i], false, spec.square = true).ring)
         end for
     end if
 
     atlasPaintPanel()
 end sub
 
-' Draws a 16:9 card with its progress, title and subtitle, or a poster, and returns its focus ring
+' Draws a 16:9 card with its progress, title and subtitle, or a poster, and returns its focus ring,
+' art and title
 function atlasArt(parent as object, x as integer, y as integer, data as object, wide as boolean, square as boolean) as object
     width = ATLAS_POSTER_WIDTH
     height = square ? ATLAS_POSTER_WIDTH : ATLAS_POSTER_HEIGHT
@@ -372,6 +379,7 @@ function atlasArt(parent as object, x as integer, y as integer, data as object, 
         navPoster(clip, "pkg:/images/white.webp", 0, height - 6, width * data.progress / 100, 6, themeChrome.Accent())
     end if
 
+    title = invalid
     if wide
         title = navLabel(group, data.title, 21, true)
         title.width = width
@@ -386,10 +394,34 @@ function atlasArt(parent as object, x as integer, y as integer, data as object, 
 
     ring = navPoster(group, "pkg:/images/details/cardborderfocus.9.png", -8, -8, width + 16, height + 16)
     ring.visible = false
-    return ring
+    return { ring: ring, art: art, title: title }
 end function
 
+' The libraries panel shows four covers starting at the focused link
+function atlasCoverStart(total as integer) as integer
+    first = m.atlasItem
+    if m.atlasZone <> "links" then first = m.atlasLinkItem
+    if first > total - ATLAS_COVERS then first = total - ATLAS_COVERS
+    if first < 0 then first = 0
+    return first
+end function
+
+sub atlasSlideCovers()
+    spec = m.atlasTabs[m.atlasOpen].panel
+    if spec.load <> "covers" then return
+    covers = m.atlasCache[spec.key].cards
+    first = atlasCoverStart(covers.count())
+    if first = m.atlasCoverStart then return
+    m.atlasCoverStart = first
+    m.atlasCardData = atlasSlice(covers, first, ATLAS_COVERS)
+    for i = 0 to m.atlasCardViews.count() - 1
+        m.atlasCardViews[i].art.uri = m.atlasCardData[i].art
+        m.atlasCardViews[i].title.text = m.atlasCardData[i].title
+    end for
+end sub
+
 sub atlasPaintPanel()
+    atlasSlideCovers()
     inks = atlasInks()
     for i = 0 to m.atlasLinkNodes.count() - 1
         node = m.atlasLinkNodes[i]
