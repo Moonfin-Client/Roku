@@ -63,6 +63,8 @@ const selections = {
     'source/utils/liveRecovery.bs': null,
     'source/utils/deviceCapabilities.bs': ['getSubtitleProfiles', 'transcodableAudioCodecOf', 'transcodeAudioCodecPicks', 'canTranscodeAudioCodecAway', 'keptAudioCodecs', 'applyTranscodeAudioCodecs'],
     'source/utils/seerrMissingCollection.bs': null,
+    'source/utils/watchPartyPick.bs': null,
+    'source/utils/cinemaIntros.bs': null,
     'source/utils/settingsIcons.bs': null,
     'source/utils/episodeBrowser.bs': null,
     'source/utils/rewatch.bs': null,
@@ -142,7 +144,7 @@ const selections = {
     'components/ItemGrid/LoadItemsTask2.bs': ['getTargetImageURL', 'getTargetServerUrl', 'isUsingRemoteServer'],
     'source/api/userauth.bs': ['passwordLoginRequest', 'validPasswordLogin', 'passwordLoginError', 'signInRefusedMessage', 'AuthenticateViaQuickConnect', 'sessionLoginOf'],
     'source/utils/config.bs': ['current_user_id', 'get_user_setting', 'settingOr', 'getSavedUsers', 'savedUserFirst', 'findConfigTreeKey'],
-    'source/utils/misc.bs': ['normalizeDetailScreenStyleToken', 'coreFocusColor', 'focusColorIn', 'formatSceneGraphColor', 'normalizeSceneGraphColorString', 'sessionNow', 'storeSession', 'serverIdentityNow', 'reusableOnTask', 'onTaskThread', 'startupPrefetchAnswer', 'isLocalhost', 'isSupportedMediaServer', 'isSiloSystemInfo', 'urlCandidates', 'isValid', 'isAllValid', 'isStringEqual', 'isChainValid', 'chainLookupReturn', 'chainLookup', 'isValidAndNotEmpty', 'serverVersionMeetsMinimumRequirements', 'playlistRenumbersAfterDelete', 'toString', 'isSeerrFilterRow', 'getHomeBackdropBlurAmount', 'getHomeBackdropStyle', 'inArray', 'guidKey', 'isString', 'toBoolean', 'leftPad', 'secondsToHuman', 'isServerDate', 'releaseDay', 'ratingIntervalsFor', 'stableSorted', 'arrangeByStoredOrder', 'collectionPlaylist', 'collectionGroups', 'collectionLabel', 'nearsCollectionEnd', 'collectionPeople', 'shuffleArray', 'mediaTypeBadgeKind', 'showsMediaTypeBadges'],
+    'source/utils/misc.bs': ['normalizeDetailScreenStyleToken', 'coreFocusColor', 'focusColorIn', 'formatSceneGraphColor', 'normalizeSceneGraphColorString', 'sessionNow', 'storeSession', 'serverIdentityNow', 'reusableOnTask', 'onTaskThread', 'startupPrefetchAnswer', 'isLocalhost', 'isSupportedMediaServer', 'isSiloSystemInfo', 'urlCandidates', 'isValid', 'isAllValid', 'isStringEqual', 'isChainValid', 'chainLookupReturn', 'chainLookup', 'isValidAndNotEmpty', 'serverVersionMeetsMinimumRequirements', 'playlistRenumbersAfterDelete', 'toString', 'isSeerrFilterRow', 'getHomeBackdropBlurAmount', 'getHomeBackdropStyle', 'inArray', 'guidKey', 'isString', 'toBoolean', 'leftPad', 'secondsToHuman', 'isServerDate', 'releaseDay', 'ratingIntervalsFor', 'stableSorted', 'arrangeByStoredOrder', 'collectionPlaylist', 'collectionGroups', 'collectionLabel', 'nearsCollectionEnd', 'collectionPeople', 'shuffleArray', 'mediaTypeBadgeKind', 'showsMediaTypeBadges', 'getFormattedRuntime', 'roundNumber'],
     'source/ShowScenes.bs': ['ServerVersionCheck', 'startDetailExtras', 'isSeerrCastMember'],
     'source/utils/multiserver.bs': ['buildURLForSession', 'buildImageURLForServer', 'librariesByServer', 'oneAccountPerServer', 'accountForServer'],
     'source/utils/detailsBackdropCycle.bs': ['backdropCycleUrls', 'backdropCycleOrder'],
@@ -248,6 +250,7 @@ source += '\n' + await readFile('test/person-role.bs', 'utf8');
 source += '\n' + await readFile('test/seerr-person.bs', 'utf8');
 source += '\n' + (await readFile('source/utils/seerrDetailItem.bs', 'utf8')).replace(/^import .*$/gm, '');
 source += '\n' + await readFile('test/seerr-detail-item.bs', 'utf8');
+source += '\n' + await readFile('test/early-intros.bs', 'utf8');
 // The rest of the picker reads the session and the scene
 const screenPickerFile = await readFile('source/utils/screenPicker.bs', 'utf8');
 source += '\nnamespace screenPicker\n' + screenPickerFile.match(/^    const TITLE_KINDS = .+$/m)[0] + '\n';
