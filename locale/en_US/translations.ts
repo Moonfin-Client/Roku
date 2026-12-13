@@ -12643,6 +12643,21 @@
         <translation>Still searching {sources}</translation>
     </message>
     <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <extracomment>Time&apos;s up screen - {name} is the signed in user</extracomment>
+        <translation>{name}&apos;s account isn&apos;t available right now.</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <extracomment>Time&apos;s up screen - When the account opens again in under a minute</extracomment>
+        <translation>Back in 1 minute</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <extracomment>Time&apos;s up screen - When the account opens again within the hour</extracomment>
+        <translation>Back in {minutes} minutes</translation>
+    </message>
+    <message>
         <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
         <extracomment>Library Order panel - Explains the panel on a Plex server, which keeps no library order</extracomment>
         <translation>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</translation>

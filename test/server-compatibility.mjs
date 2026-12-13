@@ -1692,7 +1692,13 @@ assert.match(scheduleWatcher, /status = accessSchedule\.Status\(m\.entries, refu
 assert.match(scheduleWatcher, /sub onRefused\(\)(?:\s+'[^\n]*)*\s+if m\.top\.userId = "" or m\.top\.blocked then return/, 'A refused request starts no look while blocked, and asks for another while one is under way');
 assert.match(scheduleWatcher, /if result\.ok[^]*?else(?:\s+'[^\n]*)*\s+startTimer\(RETRY_SECONDS\)/, 'A failed read keeps the last answer and asks again');
 assert.match(scheduleWatcher, /if m\.exempt then return\s+delay = POLL_SECONDS\s+if m\.entries\.Count\(\) = 0 then delay = IDLE_SECONDS/, 'An administrator isnt polled and a user without a schedule is polled every 15 minutes');
-process.stdout.write('PASS: access schedule wiring (5 checks)\n');
+assert.match(scheduleWatcher, /else(?:\s+'[^\n]*)*\s+setBlocked\(true, invalid\)/, 'Without the plugin no time to come back is named');
+assert.match(await readFile('components/data/SceneManager.bs', 'utf8'), /return group\.isSubType\("QuickLookItemDetails"\) or group\.isSubType\("TimesUp"\)/, 'Time\'s up draws over the screen it closed');
+assert.doesNotMatch(showScenes.match(/function RunTimesUp\([^]*?end function/)[0], /clearScenes/, 'and leaves that screen up under it');
+const pinGateRun = showScenes.match(/function RunPinGate\([^]*?end function/)[0];
+assert.match(pinGateRun, /isNodeEvent\(msg, "switchUser"\)\s+return "switch"\s+else if isNodeEvent\(msg, "cancelled"\)\s+return "back"/, 'The PIN screen offers Switch User and Back leaves it');
+assert.match(await readFile('source/Main.bs', 'utf8'), /if pinGate = "back" and isValid\(switchedFrom\) then SwitchToSavedUser\(switchedFrom\) else SignOut\(false\)/, 'Back signs in the account switched away from, or shows the users');
+process.stdout.write('PASS: access schedule wiring (10 checks)\n');
 
 // The library header, its dialogs and its settings: Home goes home, the display choices sync, and
 // a removed card leaves every view of it
