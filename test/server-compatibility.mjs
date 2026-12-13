@@ -1203,8 +1203,9 @@ assert.match(await readFile('source/Main.bs', 'utf8'), /homeNeedsReload: false,/
 const homeShown = (await readFile('components/home/Home.bs', 'utf8')).match(/sub OnScreenShown\([^]*?^end sub/m)[0];
 assert.match(homeShown, /needsRowReload = chainLookupReturn\(m\.global, "homeNeedsReload", false\)\s+if needsRowReload then m\.global\.homeNeedsReload = false\s+if not m\.isFirstRun/, 'Home clears the pending reload when it shows, first run included');
 assert.match(homeShown, /if needsRowReload[^]*?reload\(\)\s+else if needsPlaybackRefresh[^]*?refresh\(\)/, 'Home builds its rows from scratch for the pending reload instead of refreshing them');
-assert.match(homeShown, /else if not _isReturning[^]*?applyRowChrome\(\)\s+end if/, 'The launch push leaves the rows to the build loadLibraries started, so they are built once');
-process.stdout.write(`PASS: Home reload settings wiring (${homeRowSettingNames.length + reloadList.length + 12} checks)\n`);
+assert.match(homeShown, /else if not _isReturning[^]*?applyRowChrome\(\)\s+else\s/, 'The launch push leaves the rows to the build loadLibraries started, so they are built once');
+assert.match(homeShown, /applyRowChrome\(\)\s+else\s[^]*?m\.homeRows\.focusBitmapBlendColor = coreFocusColor\(\)\s+end if/, 'A plain return to Home gives the cursor the focus color back after a theme recolored it');
+process.stdout.write(`PASS: Home reload settings wiring (${homeRowSettingNames.length + reloadList.length + 13} checks)\n`);
 
 // A picked collection row asks for its members alone, follows a stored Playlist Order and opens
 // a series into its episodes in order when asked
