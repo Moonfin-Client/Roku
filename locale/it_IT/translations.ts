@@ -7996,5 +7996,29 @@
         <source>New issues, replies, and resolutions</source>
         <translation>Nuove segnalazioni, risposte e risoluzioni</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>Nessuno selezionato</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 giorni</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 giorni</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Sempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Solo righe miste</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Mai</translation>
+    </message>
 </context>
 </TS>
