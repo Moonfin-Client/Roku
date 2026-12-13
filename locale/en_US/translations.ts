@@ -1326,6 +1326,16 @@
         <translation>The title in a glass window over its blurred art, with tabs under the buttons.</translation>
     </message>
     <message>
+        <source>Marquee</source>
+        <extracomment>The details screen style with tabs over the title, each holding one part of the page</extracomment>
+        <translation>Marquee</translation>
+    </message>
+    <message>
+        <source>Tabs over the title, with each part of the page behind its own tab.</source>
+        <extracomment>Setup wizard description of the Marquee details screen</extracomment>
+        <translation>Tabs over the title, with each part of the page behind its own tab.</translation>
+    </message>
+    <message>
         <source>Open full page</source>
         <extracomment>Button at the foot of the Quick Look drawer that opens the title&apos;s full details page</extracomment>
         <translation>Open full page</translation>
@@ -11640,6 +11650,11 @@
         <translation>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</translation>
     </message>
     <message>
+        <source>Marquee shows at most 6 buttons. The rest are under More.</source>
+        <extracomment>Action Buttons on Screen, when the details style is Marquee</extracomment>
+        <translation>Marquee shows at most 6 buttons. The rest are under More.</translation>
+    </message>
+    <message>
         <source>^0 has its own layout</source>
         <extracomment>Title of the prompt after picking a theme that brings a layout. ^0 is the theme&apos;s name</extracomment>
         <translation>^0 has its own layout</translation>
@@ -12866,6 +12881,51 @@
         <source>Unreleased</source>
         <extracomment>Details screen - Status pill on a series that hasn&apos;t aired yet</extracomment>
         <translation>Unreleased</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <extracomment>Details screen - Marquee&apos;s first tab on a person&apos;s page</extracomment>
+        <translation>Person</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <extracomment>Details screen - The word over the title of an album, an artist, a playlist or an audiobook in Marquee</extracomment>
+        <translation>Now Playing</translation>
+    </message>
+    <message>
+        <source>Now reading</source>
+        <extracomment>Details screen - The word over the title of a book in Marquee</extracomment>
+        <translation>Now reading</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <extracomment>Details screen - The word over the title of something not out yet in Marquee</extracomment>
+        <translation>Coming soon</translation>
+    </message>
+    <message>
+        <source>Now showing</source>
+        <extracomment>Details screen - The word over the title of something already out in Marquee</extracomment>
+        <translation>Now showing</translation>
+    </message>
+    <message>
+        <source>In 1 title</source>
+        <extracomment>Details screen - How many titles a person is in, after the word over their name in Marquee</extracomment>
+        <translation>In 1 title</translation>
+    </message>
+    <message>
+        <source>In {count} titles</source>
+        <extracomment>Details screen - How many titles a person is in, after the word over their name in Marquee</extracomment>
+        <translation>In {count} titles</translation>
+    </message>
+    <message>
+        <source>1 film</source>
+        <extracomment>Details screen - How many films a collection or a playlist holds in Marquee</extracomment>
+        <translation>1 film</translation>
+    </message>
+    <message>
+        <source>{count} films</source>
+        <extracomment>Details screen - How many films a collection or a playlist holds in Marquee</extracomment>
+        <translation>{count} films</translation>
     </message>
 </context>
 </TS>

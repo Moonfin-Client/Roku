@@ -1,0 +1,435 @@
+import "pkg:/source/utils/misc.bs"
+
+' What Marquee shows on each of its tabs, kept apart from the screen so the tests can reach it
+namespace marqueeRules
+    ' The row holds at most six buttons, counting Play and More. The viewer's own count can lower
+    ' that but never lift it.
+    const BUTTON_CAP = 6
+
+    ' The cast sits on the first tab, except on a collection, whose first tab holds its films. A
+    ' show's seasons are tabs of their own after these. A person's titles split across tabs by kind.
+    function TabsFor(itemType as string, seerrOnly as boolean) as object
+        kind = LCase(itemType)
+        if kind = "person" then return ["main", "movies", "shows", "crew", "musicVideos", "details"]
+        if seerrOnly then return ["main", "similar", "details"]
+        if inArray(["movie", "video", "musicvideo"], kind) then return ["main", "extras", "similar", "details"]
+        if kind = "boxset" then return ["main", "people", "details"]
+        ' A book's series sits on its first tab, and so do an artist's albums
+        if inArray(["book", "audiobook", "musicartist"], kind) then return ["main", "similar", "details"]
+        if kind = "musicalbum" then return ["main", "artist", "details"]
+        if kind = "playlist" then return ["main", "details"]
+        return ["main"]
+    end function
+
+    ' The first tab always shows. Another shows once a part of it that's on has something, and stays
+    ' after that even if it empties, so the tabs don't jump about. It goes only when every part is
+    ' off. parts maps a tab to [{ on, has }], and seen remembers the tabs that had something.
+    function VisibleTabs(tabs as object, parts as object, seen as object) as object
+        shown = []
+        for i = 0 to tabs.count() - 1
+            tabId = tabs[i]
+            if i = 0
+                shown.push(tabId)
+            else
+                anyOn = false
+                for each part in parts[tabId] ?? []
+                    if part.on = true and part.has = true then seen[tabId] = true
+                    if part.on = true then anyOn = true
+                end for
+                if anyOn and seen.DoesExist(tabId) then shown.push(tabId)
+            end if
+        end for
+        return shown
+    end function
+
+    function TabLabel(tabId as string, itemType as string) as string
+        if tabId = "main"
+            kind = LCase(itemType)
+            if kind = "movie" then return tr("Movie")
+            if kind = "video" or kind = "musicvideo" then return tr("Video")
+            if kind = "series" then return tr("Series")
+            if kind = "boxset" then return tr("Collection")
+            names = { "book": tr("Book"), "audiobook": tr("Audiobook"), "musicalbum": tr("Album"), "musicartist": tr("Artist"), "playlist": tr("Playlist"), "person": tr("Person") }
+            return names[kind] ?? tr("Overview")
+        end if
+        labels = { people: tr("Cast & Crew"), extras: tr("Extras"), similar: tr("Similar"), details: tr("Details"), artist: tr("Artist"), movies: tr("Movies"), shows: tr("Series"), crew: tr("Crew"), musicVideos: tr("Music Videos") }
+        return labels[tabId] ?? ""
+    end function
+
+    ' Books, music, playlists and people put their cover beside the title
+    function HasCover(itemType as string) as boolean
+        return inArray(["book", "audiobook", "musicalbum", "musicartist", "playlist", "person"], LCase(itemType))
+    end function
+
+    ' What a tab holds, top to bottom. A season's tab is its episodes and its own extras, and a first
+    ' tab with nothing else of its own borrows from the fallback.
+    function SectionsFor(tabId as string, itemType as string, seerrOnly as boolean) as object
+        if IsSeasonTab(tabId) then return ["seasonEpisodes", "seasonExtras"]
+        kind = LCase(itemType)
+        if kind = "person"
+            ' The library's titles lead each tab and Seerr's follow
+            byTab = { main: ["filmography"], movies: ["movies", "seerrMovies"], shows: ["series", "guestAppearances", "seerrShows"], crew: ["seerrPersonCrew"], musicVideos: ["musicVideos"], details: ["biography"] }
+            return byTab[tabId] ?? []
+        end if
+        if tabId = "main"
+            if kind = "musicalbum" then return ["tracks"]
+            if kind = "musicartist" then return ["albums"]
+            if kind = "playlist" then return ["entries"]
+            if kind = "book" or kind = "audiobook" then return ["seriesBooks", "fallback"]
+            if seerrOnly then return ["seerrSeasons", "cast"]
+            if kind = "boxset" then return ["collection"]
+            if kind = "series" then return ["seasons", "cast", "crew", "extras", "similar", "facts", "seerr"]
+            ' A season or an episode has no Extras tab, so its extras sit here
+            if kind = "season" or kind = "episode" then return ["chapters", "episodes", "cast", "crew", "extras", "fallback"]
+            return ["chapters", "cast", "crew", "fallback"]
+        end if
+        if tabId = "artist" then return ["albumArtist"]
+        if tabId = "extras" then return ["extras"]
+        if tabId = "similar" then return ["similar"]
+        if tabId = "people" then return ["cast", "crew"]
+        if tabId = "details" then return ["facts", "seerr", "reviews"]
+        return []
+    end function
+
+    ' Every tab after the first draws the title small, so its rows sit higher up the screen. A
+    ' season's tab keeps the full header for the episode picked on it.
+    function IsCompact(fixedTabs as object, tabId as string) as boolean
+        for i = 0 to fixedTabs.count() - 1
+            if fixedTabs[i] = tabId then return i > 0
+        end for
+        return false
+    end function
+
+    function IsSeasonTab(tabId as string) as boolean
+        return Left(tabId, 7) = "season:"
+    end function
+
+    function SeasonTabId(season as object) as string
+        return "season:" + chainLookupReturn(season, "json.Id", "")
+    end function
+
+    ' Every season the server lists gets a tab, except those it says hold no episodes
+    function SeasonTabs(seasons as object) as object
+        kept = []
+        for each season in seasons
+            if chainLookupReturn(season, "json.ChildCount", -1) <> 0 then kept.push(season)
+        end for
+        return kept
+    end function
+
+    ' A season's episodes out of the whole show's, matched by season id, or by season number for an
+    ' episode filed without one. An episode with neither goes in no season.
+    function SeasonEpisodes(episodes as object, season as object) as object
+        seasonId = chainLookupReturn(season, "json.Id", "")
+        number = chainLookupReturn(season, "json.IndexNumber", invalid)
+        picked = []
+        for each episode in episodes
+            ownSeason = chainLookupReturn(episode, "json.SeasonId", "")
+            parent = chainLookupReturn(episode, "json.ParentIndexNumber", invalid)
+            if ownSeason <> ""
+                if ownSeason = seasonId then picked.push(episode)
+            else if isValid(parent) and isValid(number)
+                if parent = number then picked.push(episode)
+            end if
+        end for
+        return picked
+    end function
+
+    ' A season opens on the episode stopped part way, else the first one not watched, else the first.
+    ' -1 when there are none.
+    function DefaultPick(episodes as object) as integer
+        if episodes.count() = 0 then return -1
+        for i = 0 to episodes.count() - 1
+            if not IsPlayed(episodes[i]) and IsStarted(episodes[i]) then return i
+        end for
+        for i = 0 to episodes.count() - 1
+            if not IsPlayed(episodes[i]) then return i
+        end for
+        return 0
+    end function
+
+    function IsPlayed(episode as object) as boolean
+        return chainLookupReturn(episode, "json.UserData.Played", false) = true
+    end function
+
+    function IsStarted(episode as object) as boolean
+        return chainLookupReturn(episode, "json.UserData.PlaybackPositionTicks", 0) > 0
+    end function
+
+    ' The line under the show's name for the episode picked, like "S1:E3 · Pilot"
+    function EpisodeLine(episode as object, separator as string) as string
+        name = chainLookupReturn(episode, "json.Name", "")
+        season = chainLookupReturn(episode, "json.ParentIndexNumber", invalid)
+        number = chainLookupReturn(episode, "json.IndexNumber", invalid)
+        if not isValid(season) or not isValid(number) then return name
+        code = `S${season}:E${number}`
+        if name = "" then return code
+        return `${code} ${separator} ${name}`
+    end function
+
+    ' The word over the title. nowIso is the time now as an ISO 8601 string. A person has none.
+    function Kicker(item as object, nowIso as string) as string
+        kind = LCase(toString(chainLookupReturn(item, "Type", "")))
+        if kind = "person" then return ""
+        if kind = "book" then return tr("Now reading")
+        if inArray(["audiobook", "musicalbum", "musicartist", "playlist"], kind) then return tr("Now Playing")
+        if ComingSoon(item, nowIso) then return tr("Coming soon")
+        return tr("Now showing")
+    end function
+
+    ' Whether a title isn't out yet. The server's dates and nowIso are both ISO 8601, which sort as
+    ' text.
+    function ComingSoon(item as object, nowIso as string) as boolean
+        premiere = toString(chainLookupReturn(item, "PremiereDate", ""))
+        if Len(premiere) < 10 or Len(nowIso) < 10 then return false
+        return Left(premiere, 19) > Left(nowIso, 19)
+    end function
+
+    ' The count after the kicker: a collection's films, an artist's albums, a playlist's items or the
+    ' titles a person is in. Nothing else has one.
+    function KickerNote(itemType as string, total as integer) as string
+        if total <= 0 then return ""
+        kind = LCase(itemType)
+        if kind = "boxset" then return Counted(total, tr("1 film"), tr("{count} films"))
+        if kind = "musicartist" then return Counted(total, tr("1 album"), tr("{count} albums"))
+        if kind = "playlist" then return Counted(total, tr("1 item"), tr("{count} items"))
+        if kind = "person" then return Counted(total, tr("In 1 title"), tr("In {count} titles"))
+        return ""
+    end function
+
+    function Counted(total as integer, one as string, many as string) as string
+        if total = 1 then return one
+        return many.Replace("{count}", total.toStr())
+    end function
+
+    ' The line under a cover's title: an album's artist, an artist's home and years, or a book's
+    ' author and series
+    function Byline(item as object) as string
+        kind = LCase(toString(chainLookupReturn(item, "Type", "")))
+        if kind = "musicalbum"
+            artist = AlbumArtist(item)
+            if isValid(artist) then return artist.name
+            return ""
+        end if
+        if kind = "musicartist" then return ArtistLine(item)
+        if kind = "playlist" then return tr("Playlist")
+        if kind = "book" then return JoinParts([Author(item), SeriesLine(item)])
+        if kind = "audiobook" then return Author(item)
+        return ""
+    end function
+
+    function JoinParts(parts as object) as string
+        kept = []
+        for each part in parts
+            if part <> "" then kept.push(part)
+        end for
+        return kept.Join(" · ")
+    end function
+
+    ' An album's or a track's artist is its first named album artist, else its first named artist.
+    ' invalid when it names none.
+    function AlbumArtist(item as object) as dynamic
+        for each listKey in ["AlbumArtists", "ArtistItems"]
+            for each entry in chainLookupReturn(item, listKey, [])
+                name = toString(chainLookupReturn(entry, "Name", "")).Trim()
+                if name <> "" then return { id: toString(chainLookupReturn(entry, "Id", "")), name: name }
+            end for
+        end for
+        name = toString(chainLookupReturn(item, "AlbumArtist", "")).Trim()
+        if name = ""
+            named = chainLookupReturn(item, "Artists", [])
+            if named.count() > 0 then name = toString(named[0]).Trim()
+        end if
+        if name = "" then return invalid
+        return { id: "", name: name }
+    end function
+
+    ' Where an artist is from and the years they were active
+    function ArtistLine(artist as object) as string
+        start = YearOf(chainLookupReturn(artist, "PremiereDate", ""))
+        if start = 0 then start = chainLookupReturn(artist, "ProductionYear", 0)
+        finish = YearOf(chainLookupReturn(artist, "EndDate", ""))
+        years = ""
+        if start > 0
+            years = start.toStr()
+            if finish > 0 and finish <> start then years = `${start}-${finish}`
+        end if
+        place = ""
+        places = chainLookupReturn(artist, "ProductionLocations", [])
+        if places.count() > 0 then place = toString(places[0])
+        return JoinParts([place, years])
+    end function
+
+    function YearOf(date as dynamic) as integer
+        text = toString(date)
+        if Len(text) < 4 then return 0
+        return Left(text, 4).toInt()
+    end function
+
+    ' Who wrote a book: the person credited as its author, else its album artist or first artist
+    function Author(item as object) as string
+        for each person in chainLookupReturn(item, "People", [])
+            if chainLookupReturn(person, "Type", "") = "Author" or chainLookupReturn(person, "Role", "") = "Author" then return toString(chainLookupReturn(person, "Name", ""))
+        end for
+        name = toString(chainLookupReturn(item, "AlbumArtist", ""))
+        if name <> "" then return name
+        named = chainLookupReturn(item, "Artists", [])
+        if named.count() > 0 then return toString(named[0])
+        return ""
+    end function
+
+    ' A book's series and its place in it, like "Dune #2"
+    function SeriesLine(item as object) as string
+        name = toString(chainLookupReturn(item, "SeriesName", ""))
+        if name = "" then return ""
+        number = chainLookupReturn(item, "IndexNumber", invalid)
+        if isValid(number) then return `${name} #${number}`
+        return name
+    end function
+
+    ' The track an album's Play resumes on: the first one started and not finished, else -1. Tracks
+    ' are the server's item json.
+    function AlbumResumeIndex(tracks as object) as integer
+        for i = 0 to tracks.count() - 1
+            track = tracks[i]
+            started = chainLookupReturn(track, "UserData.PlaybackPositionTicks", 0) > 0 or chainLookupReturn(track, "UserData.PlayedPercentage", 0) > 0
+            if chainLookupReturn(track, "UserData.Played", false) <> true and started then return i
+        end for
+        return -1
+    end function
+
+    ' The track an album that's been started is marked on in its list, else -1
+    function AlbumCurrent(album as object, tracks as object) as integer
+        if chainLookupReturn(album, "UserData.PlaybackPositionTicks", 0) > 0 or chainLookupReturn(album, "UserData.PlayedPercentage", 0) > 0 then return AlbumResumeIndex(tracks)
+        return -1
+    end function
+
+    ' What a playlist holds by kind, films then episodes then tracks
+    function PlaylistKinds(entries as object) as object
+        totals = { "Movie": 0, "Episode": 0, "Audio": 0 }
+        for each entry in entries
+            kind = toString(chainLookupReturn(entry, "Type", ""))
+            if totals.DoesExist(kind) then totals[kind] = totals[kind] + 1
+        end for
+        kinds = []
+        if totals["Movie"] > 0 then kinds.push(Counted(totals["Movie"], tr("1 film"), tr("{count} films")))
+        if totals["Episode"] > 0 then kinds.push(Counted(totals["Episode"], tr("1 episode"), tr("{count} episodes")))
+        if totals["Audio"] > 0 then kinds.push(Counted(totals["Audio"], tr("1 track"), tr("{count} tracks")))
+        return kinds
+    end function
+
+    ' The line under a playlist entry's title: a film's year, an episode's show and number, a track's
+    ' artist and album
+    function EntryLine(entry as object) as string
+        kind = toString(chainLookupReturn(entry, "Type", ""))
+        year = chainLookupReturn(entry, "ProductionYear", invalid)
+        yearText = ""
+        if isValid(year) then yearText = year.toStr()
+        if kind = "Movie" then return JoinParts([tr("Movie"), yearText])
+        if kind = "Episode"
+            season = chainLookupReturn(entry, "ParentIndexNumber", invalid)
+            number = chainLookupReturn(entry, "IndexNumber", invalid)
+            code = ""
+            if isValid(season) and isValid(number)
+                code = `S${season}:E${number}`
+            else if isValid(number)
+                code = `E${number}`
+            end if
+            return JoinParts([toString(chainLookupReturn(entry, "SeriesName", "")), code])
+        end if
+        if kind = "Audio"
+            artist = AlbumArtist(entry)
+            name = ""
+            if isValid(artist) then name = artist.name
+            return JoinParts([name, toString(chainLookupReturn(entry, "Album", ""))])
+        end if
+        return yearText
+    end function
+
+    ' The art a playlist entry shows: its own, else its album's cover. invalid when it has neither.
+    function EntryThumb(entry as object) as dynamic
+        tag = toString(chainLookupReturn(entry, "ImageTags.Primary", ""))
+        if tag <> "" then return { id: toString(chainLookupReturn(entry, "Id", "")), tag: tag }
+        albumId = toString(chainLookupReturn(entry, "AlbumId", ""))
+        albumTag = toString(chainLookupReturn(entry, "AlbumPrimaryImageTag", ""))
+        if albumId <> "" and albumTag <> "" then return { id: albumId, tag: albumTag }
+        return invalid
+    end function
+
+    ' The width over the height of a playlist entry's art
+    function EntryAspect(entry as object) as float
+        kind = toString(chainLookupReturn(entry, "Type", ""))
+        if inArray(["Movie", "Series", "BoxSet"], kind) then return 2 / 3
+        if inArray(["Episode", "Video", "MusicVideo", "TvChannel"], kind) then return 16 / 9
+        return 1.0
+    end function
+
+    ' An album's tracks in two columns that read down, as the order a grid filled row by row shows
+    ' them in
+    function ColumnOrder(total as integer) as object
+        rows = (total + 1) \ 2
+        order = []
+        for row = 0 to rows - 1
+            order.push(row)
+            if rows + row < total then order.push(rows + row)
+        end for
+        return order
+    end function
+
+    ' A person's first tab holds their titles except guest episodes, and music videos only when
+    ' that section is on
+    function PersonTitles(entries as object, withMusic as boolean) as object
+        kept = []
+        for each entry in entries
+            kind = chainLookupReturn(entry, "json.Type", "")
+            if kind <> "Episode" and (kind <> "MusicVideo" or withMusic) then kept.push(entry)
+        end for
+        return kept
+    end function
+
+    ' The titles a person is in: their first tab's, plus each show they only guest on, once
+    function PersonTitleCount(entries as object, guests as object, withMusic as boolean) as integer
+        shows = {}
+        for each episode in guests
+            showId = chainLookupReturn(episode, "json.SeriesId", "")
+            if showId = "" then showId = chainLookupReturn(episode, "json.Id", "")
+            shows[showId] = true
+        end for
+        return PersonTitles(entries, withMusic).count() + shows.count()
+    end function
+
+    ' A person's Seerr credits of one kind, "movie" or "tv", that the library doesn't have yet
+    function SeerrCredits(cards as object, mediaType as string) as object
+        kept = []
+        for each card in cards
+            ' Seerr marks a title the library has as available, which is 5
+            if chainLookupReturn(card, "json.SeerrMediaType", "") = mediaType and chainLookupReturn(card, "json.SeerrStatus", 0) <> 5 then kept.push(card)
+        end for
+        return kept
+    end function
+
+    ' The books of a series out of the items a server lists, keeping only books and audiobooks.
+    ' seriesName, when given, keeps only those carrying that series name.
+    function SeriesBooks(items as object, seriesName as string) as object
+        books = []
+        for each item in items
+            kind = chainLookupReturn(item, "Type", "")
+            named = toString(chainLookupReturn(item, "SeriesName", "")).Trim()
+            if (kind = "Book" or kind = "AudioBook") and (seriesName = "" or named = seriesName) then books.push(item)
+        end for
+        return books
+    end function
+
+    ' A series' books by their number, then by name for any without one
+    function ReadingOrder(books as object) as object
+        return stableSorted(books, marqueeRules.ReadsBefore)
+    end function
+
+    function ReadsBefore(book as object, other as object, _context as dynamic) as boolean
+        mine = chainLookupReturn(book, "IndexNumber", invalid)
+        theirs = chainLookupReturn(other, "IndexNumber", invalid)
+        if isValid(mine) <> isValid(theirs) then return isValid(mine)
+        if isValid(mine) and mine <> theirs then return mine < theirs
+        return LCase(toString(chainLookupReturn(book, "SortName", chainLookupReturn(book, "Name", "")))) < LCase(toString(chainLookupReturn(other, "SortName", chainLookupReturn(other, "Name", ""))))
+    end function
+end namespace
