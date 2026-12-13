@@ -155,8 +155,8 @@ const selections = {
     'components/home/CarouselPanel.bs': ['outsideCard', 'panelKey'],
     'components/tasks/FetchRatingsTask.bs': ['ratingsCacheKey'],
     'components/tasks/MultiServerTask.bs': ['withSortFields', 'withField'],
-    'components/home/LoadItemsTask.bs': ['isPlaylistOrder', 'playableMembers', 'normalizeLatestItems', 'oneCardPerSeries', 'seriesCardForLatestItem', 'firstItems', 'providerKeys', 'indexByProviderIds', 'getBoolSetting', 'getStringSetting', 'appendRadarrCalendar', 'radarrRowRelease', 'appendSonarrCalendar', 'sonarrRowPicks', 'sonarrEpisodeCode', 'calendarSubtitle', 'sortByCalendarDate', 'rowSortByParam', 'rowSortOrderParam', 'seerrPageCount'],
-    'components/home/MediaBarTask.bs': ['pickSlides', 'appendCopy', 'followedFirst', 'isFollowedSeries', 'seriesIdOf', 'seriesIdsOf', 'keepSlide', 'filterAndDedupeItems', 'dedupeKeys', 'externalSlideItem', 'addExternalDetails', 'applyExternalDetails', 'filterItemsByExcludedGenres'],
+    'components/home/LoadItemsTask.bs': ['isPlaylistOrder', 'playableMembers', 'normalizeLatestItems', 'oneCardPerSeries', 'seriesCardForLatestItem', 'mergedLatest', 'addedLater', 'latestAddedKey', 'attachSeriesUserData', 'firstItems', 'providerKeys', 'indexByProviderIds', 'getBoolSetting', 'getStringSetting', 'appendRadarrCalendar', 'radarrRowRelease', 'appendSonarrCalendar', 'sonarrRowPicks', 'sonarrEpisodeCode', 'calendarSubtitle', 'sortByCalendarDate', 'rowSortByParam', 'rowSortOrderParam', 'seerrPageCount'],
+    'components/home/MediaBarTask.bs': ['pickSlides', 'appendCopy', 'followedFirst', 'isFollowedSeries', 'seriesIdOf', 'seriesIdsOf', 'swapInSeries', 'keepSlide', 'filterAndDedupeItems', 'dedupeKeys', 'externalSlideItem', 'addExternalDetails', 'applyExternalDetails', 'filterItemsByExcludedGenres'],
     'source/api/Image.bs': ['ImageURL', 'metadataPosterURL', 'chapterImageURL'],
     'components/account/AccountDialog.bs': ['accountImageURL'],
     'components/config/SigninScene.bs': ['showsQuickConnect'],
@@ -235,7 +235,7 @@ source += '\n' + await readFile('test/anime-markers.bs', 'utf8');
 // The rest of the poster labels reach for the server and the session
 const posterLabelsFile = await readFile('source/utils/posterLabels.bs', 'utf8');
 source += '\nnamespace posterLabels\n' + posterLabelsFile.match(/^    const .+$/gm).join('\n') + '\n';
-for (const name of ['Context', 'WordSet', 'ItemIdOf', 'Shown', 'Entry', 'SizeFactor', 'Colors', 'ParseHex', 'Luminance', 'Tint']) {
+for (const name of ['Context', 'WordSet', 'ItemIdOf', 'Shown', 'Entry', 'Look', 'WithAnimePill', 'SizeFactor', 'Colors', 'ParseHex', 'Luminance', 'Tint']) {
     const match = posterLabelsFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'));
     assert.ok(match, `Missing posterLabels.${name}`);
     source += '\n' + match[0];

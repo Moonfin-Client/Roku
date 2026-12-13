@@ -186,6 +186,8 @@ function loadLibraries() as object
             ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
             ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
             SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+            ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+            ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
             BackdropImageTags: item.LookupCI("BackdropImageTags")
         }
         results.push(tmp)
@@ -220,7 +222,7 @@ function loadLatestMedia() as object
             if widened > LATEST_MEDIA_MAX then widened = LATEST_MEDIA_MAX
             if widened > fetchLimit then fetchLimit = widened
         end if
-        seenIds = {}
+        batches = []
         userId = chainLookup(sessionNow(), "user.id")
         for each pId in targetParentIds
             params = {
@@ -231,7 +233,7 @@ function loadLatestMedia() as object
                 enableImageTypes: `${ImageType.PRIMARY}, ${ImageType.BACKDROP}, ${ImageType.THUMB}`,
                 imageTypeLimit: 1,
                 enableTotalRecordCount: false,
-                fields: "Genres,DateCreated"
+                fields: "Genres,DateCreated,DateLastMediaAdded"
             }
             latest = api.items.GetLatest(params)
             libData = normalizeLatestItems(latest, isTv, collectionType = "", rowLimit, hideWatched)
@@ -239,21 +241,10 @@ function loadLatestMedia() as object
                 params.limit = LATEST_FULL_PAGE
                 libData = normalizeLatestItems(api.items.GetLatest(params), isTv, collectionType = "", rowLimit, hideWatched)
             end if
-            if isValidAndNotEmpty(libData)
-                for each rawItem in libData
-                    itemIdStr = LCase(toNormalizedString(rawItem.LookupCI("Id")))
-                    if isValidAndNotEmpty(itemIdStr) and not seenIds.DoesExist(itemIdStr)
-                        seenIds[itemIdStr] = true
-                        data.push(rawItem)
-                    end if
-                end for
-            end if
+            batches.push(libData)
         end for
-
-        ' Each library returns its own newest-first page, so a merged row arrives grouped by
-        ' library. Without this an old item from the first library outranks a new one from the
-        ' second, and the row ends up holding a page per library instead of a single page.
-        if targetParentIds.Count() > 1 then data = firstItems(sortByDateCreatedDescending(data), rowLimit)
+        data = mergedLatest(batches, rowLimit)
+        addFoldedSeriesUserData(data, userId)
     end if
 
     if not isValidAndNotEmpty(data) then return results
@@ -292,6 +283,8 @@ function loadLatestMedia() as object
                 ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
                 ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
                 SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+                ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+                ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
                 BackdropImageTags: item.LookupCI("BackdropImageTags"),
                 LibraryId: libraryId
             }
@@ -339,6 +332,71 @@ function oneCardPerSeries(items as object) as object
     end for
     return cards
 end function
+
+' Each library's newest first page merged into one row, newest first by when something was last
+' added. A season card only carries the date its show first arrived, so a card counts as no older
+' than the cards after it in its own library, which keeps each library in its server's order.
+' Undated cards go last, ties keep their place, and a title in two libraries shows once.
+function mergedLatest(batches as object, limit as integer) as object
+    entries = []
+    for each batch in batches
+        newest = ""
+        dated = []
+        for i = batch.Count() - 1 to 0 step -1
+            added = latestAddedKey(batch[i])
+            if added > newest then newest = added
+            dated.Unshift({ key: newest, item: batch[i] })
+        end for
+        entries.Append(dated)
+    end for
+    merged = []
+    seen = {}
+    for each entry in stableSorted(entries, addedLater)
+        itemId = LCase(toNormalizedString(entry.item.LookupCI("Id")))
+        if itemId <> "" and not seen.DoesExist(itemId) and merged.Count() < limit
+            seen[itemId] = true
+            merged.push(entry.item)
+        end if
+    end for
+    return merged
+end function
+
+function addedLater(a as object, b as object, _context as dynamic) as boolean
+    return a.key > b.key
+end function
+
+' A show's DateCreated is when it first arrived and a new season only moves its DateLastMediaAdded,
+' so the later of the two is when something was last added
+function latestAddedKey(item as object) as string
+    key = ""
+    for each value in [item.LookupCI("DateCreated"), item.LookupCI("DateLastMediaAdded")]
+        if isServerDate(value) and Left(value, 19) > key then key = Left(value, 19)
+    end for
+    return key
+end function
+
+' A series card folded from an episode or season lost that entry's UserData, so the series' own
+' are read for all of them in one call. A failed read leaves the cards as they were.
+sub addFoldedSeriesUserData(cards as object, userId as dynamic)
+    ids = []
+    for each card in cards
+        if isStringEqual(card.LookupCI("Type"), "Series") and not isValid(card.LookupCI("UserData")) then ids.push(toNormalizedString(card.LookupCI("Id")))
+    end for
+    if ids.Count() = 0 then return
+    attachSeriesUserData(cards, api.items.Get({ UserId: userId, Ids: ids.Join(","), Fields: "UserData", EnableTotalRecordCount: false }))
+end sub
+
+sub attachSeriesUserData(cards as object, data as dynamic)
+    if not isChainValid(data, "Items") then return
+    byId = {}
+    for each series in data.Items
+        if isValid(series.LookupCI("UserData")) then byId[LCase(toNormalizedString(series.LookupCI("Id")))] = series.LookupCI("UserData")
+    end for
+    for each card in cards
+        userData = byId[LCase(toNormalizedString(card.LookupCI("Id")))]
+        if isValid(userData) and not isValid(card.LookupCI("UserData")) then card.UserData = userData
+    end for
+end sub
 
 function firstItems(items as object, limit as integer) as object
     if items.Count() <= limit then return items
@@ -454,6 +512,8 @@ function loadRecentlyReleased() as object
             ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
             ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
             SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+            ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+            ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
             BackdropImageTags: item.LookupCI("BackdropImageTags")
         }
         results.push(tmp)
@@ -487,6 +547,8 @@ function makeHomeItem(item as object, serverData = invalid as dynamic) as object
         ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
         ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
         SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+        ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+        ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
         BackdropImageTags: item.LookupCI("BackdropImageTags")
     }
     if isValid(serverData)
@@ -1322,6 +1384,8 @@ function loadContinueWatching() as object
             ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
             ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
             SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+            ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+            ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
             BackdropImageTags: item.LookupCI("BackdropImageTags")
         }
         results.push(tmp)
@@ -1406,6 +1470,8 @@ function loadMergedContinueWatching() as object
                 ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
                 ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
                 SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+                ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+                ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
                 BackdropImageTags: item.LookupCI("BackdropImageTags")
             }
             results.push(tmp)
@@ -1484,6 +1550,8 @@ function loadMergedContinueWatching() as object
                     ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
                     ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
                     SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+                    ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+                    ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
                     BackdropImageTags: item.LookupCI("BackdropImageTags")
                 }
                 results.push(tmp)
@@ -1618,6 +1686,8 @@ function loadContinueListening() as object
             ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
             ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
             SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+            ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+            ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
             BackdropImageTags: item.LookupCI("BackdropImageTags")
         }
         results.push(tmp)
@@ -1809,6 +1879,7 @@ function loadLiveTVOnNow() as object
             name: item.LookupCI("name"),
             ImageURL: ImageURL(item.LookupCI("Id")),
             Type: item.LookupCI("Type"),
+            PrimaryImageAspectRatio: item.LookupCI("PrimaryImageAspectRatio"),
             mediatype: item.LookupCI("mediatype"),
             CollectionType: item.LookupCI("CollectionType"),
             ChannelName: item.LookupCI("ChannelName"),
@@ -1831,6 +1902,8 @@ function loadLiveTVOnNow() as object
             ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
             ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
             SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+            ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+            ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
             BackdropImageTags: item.LookupCI("BackdropImageTags")
         }
         results.push(tmp)
@@ -1993,6 +2066,8 @@ function loadFavorites() as object
             ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
             ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
             SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+            ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+            ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
             BackdropImageTags: item.LookupCI("BackdropImageTags")
         }
         results.push(tmp)
@@ -2090,6 +2165,8 @@ function loadMyList(views = invalid as dynamic) as object
             ParentBackdropImageTags: item.LookupCI("ParentBackdropImageTags"),
             ParentBackdropItemId: item.LookupCI("ParentBackdropItemId"),
             SeriesPrimaryImageTag: item.LookupCI("SeriesPrimaryImageTag"),
+            ParentPrimaryImageItemId: item.LookupCI("ParentPrimaryImageItemId"),
+            ParentPrimaryImageTag: item.LookupCI("ParentPrimaryImageTag"),
             BackdropImageTags: item.LookupCI("BackdropImageTags")
         }
         results.push(tmp)
@@ -2600,26 +2677,6 @@ function toNormalizedString(val as dynamic) as string
         return val.toStr()
     end if
     return ""
-end function
-
-' Orders raw API items newest first. DateCreated is ISO 8601, so comparing the strings gives
-' chronological order, and items missing the field settle at the end instead of the front.
-' SortBy matches the field name case-sensitively and the server's casing varies, so items
-' are paired with a key spelled here rather than sorted on their own field.
-function sortByDateCreatedDescending(items as object) as object
-    paired = []
-    for each item in items
-        paired.push({ key: toNormalizedString(item.LookupCI("DateCreated")), item: item })
-    end for
-
-    paired.SortBy("key", "r")
-
-    sorted = []
-    for each entry in paired
-        sorted.push(entry.item)
-    end for
-
-    return sorted
 end function
 
 function loadCustomDynamicList(listName as string, additionalData as dynamic) as object

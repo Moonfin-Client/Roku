@@ -38,6 +38,7 @@ const STUDIO_LOGO_TILE_BACKGROUND = "0xFFFFFF1A"
 sub init()
     m.seeAllCard = false
     m.libraryTileShown = false
+    m.pillIsLabel = false
     findNodes()
     m.itemPoster.observeField("loadStatus", "onPosterLoadStatusChanged")
     m.posterRetryUri = ""
@@ -315,10 +316,11 @@ sub itemContentChanged()
     showWatchingNow(chainLookupReturn(json, "WatchingNow", invalid), width)
     if m.carouselCard then m.itemText.visible = false
 
-    m.animeAboveProgress = (itemData.LookupCI("PlayedPercentage") ?? 0) > 0
+    m.animeAboveProgress = playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage"))
+    m.labelEntries = itemData.LookupCI("posterLabels")
     watchAnimeMarker(itemData, json, true)
     watchIncompleteRecording(chainLookupReturn(json, "Id", ""))
-    showPosterLabels(itemData.LookupCI("posterLabels"))
+    showPosterLabels(m.labelEntries)
 
     if isAllValid([m.itemIcon, itemData.iconUrl])
         m.itemIcon.uri = itemData.iconUrl
@@ -819,9 +821,7 @@ sub displayAudioInfo(itemData as object)
 end sub
 
 sub displayAudioBookInfo(itemData as object)
-    if itemData.PlayedPercentage > 0
-        drawProgressBar(itemData)
-    end if
+    if playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage")) then drawProgressBar(itemData)
 
     m.itemText.text = itemData.name
     setCardArt(ImageURL(itemData.LookupCI("id")))
@@ -885,9 +885,7 @@ end sub
 sub displayVideoInfo(itemData as object)
     m.itemText.text = itemData.name
 
-    if itemData.PlayedPercentage > 0
-        drawProgressBar(itemData)
-    end if
+    if playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage")) then drawProgressBar(itemData)
 
     ' For videos, prioritize thumbnail first, then fall back to primary
     if isValidAndNotEmpty(itemData.thumbnailURL)
@@ -901,17 +899,19 @@ sub displayMovieInfo(itemData as object)
     m.itemText.text = itemData.name
     m.itemSubtext.text = cardSubline(itemData)
 
-    if itemData.PlayedPercentage > 0
-        drawProgressBar(itemData)
-    end if
+    if playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage")) then drawProgressBar(itemData)
 
     showCardArt(itemData)
 end sub
 
 sub displayProgramInfo(itemData as object)
     m.itemText.Text = itemData.json.name
+    ' A wide picture on a poster card is drawn whole rather than stretched. The mode goes on before
+    ' the uri, since the load takes the mode it has at the time.
+    displayMode = "scaleToFill"
+    if itemData.usePoster and m.itemPoster.width < m.itemPoster.height and homeCards.CardKind(itemData) = "WideProgram" then displayMode = "scaleToFit"
+    m.itemPoster.loadDisplayMode = displayMode
     if itemData.usePoster then setCardArt(itemData.thumbnailURL) else setCardArt(ImageURL(itemData.json.ChannelId))
-    m.itemPoster.loadDisplayMode = "scaleToFill"
 end sub
 
 sub displayEpisodeInfo(_localGlobal as object, itemData as object)
@@ -921,11 +921,7 @@ sub displayEpisodeInfo(_localGlobal as object, itemData as object)
         showClassicEpisodeText(itemData)
     end if
 
-    if isValid(itemData.LookupCI("PlayedPercentage"))
-        if itemData.LookupCI("PlayedPercentage") > 0
-            drawProgressBar(itemData)
-        end if
-    end if
+    if playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage")) then drawProgressBar(itemData)
 
     showCardArt(itemData)
 end sub
@@ -1004,8 +1000,8 @@ end sub
 ' An anime episode or movie carries one marker pill over its artwork. It rides on the
 ' poster so it fades with it when a modern row hands the cell over to the focused card.
 sub showAnimeMarker(marker as dynamic)
-    m.animeCardPill = drawAnimeCardPill(m.animeCardPill, m.itemPoster, marker, m.itemPoster.width, m.itemPoster.height, m.animeAboveProgress)
-    if isValid(m.posterLabels) and m.posterLabels.visible then m.posterLabels.frame = posterLabelSpots()
+    m.animeMarker = marker
+    showCardLabels(true)
 end sub
 
 sub showIncompleteRecording(entry as dynamic)
@@ -1015,6 +1011,21 @@ end sub
 
 ' The admin's labels ride on the poster with the anime pill, so they fade with it too
 sub showPosterLabels(entries as dynamic)
+    m.labelEntries = entries
+    showCardLabels(false)
+end sub
+
+' The anime pill sits among the labels or over them as its own outlined pill, so both draw together
+sub showCardLabels(markerChanged as boolean)
+    entries = animeLabels(m.animeMarker, m.labelEntries, m.top.itemContent)
+    pillIsLabel = isValid(entries)
+    if not pillIsLabel then entries = m.labelEntries
+    if markerChanged or pillIsLabel <> m.pillIsLabel
+        marker = m.animeMarker
+        if pillIsLabel then marker = {}
+        m.animeCardPill = drawAnimeCardPill(m.animeCardPill, m.itemPoster, marker, m.itemPoster.width, m.itemPoster.height, m.animeAboveProgress)
+        m.pillIsLabel = pillIsLabel
+    end if
     if not isValid(entries) and not isValid(m.posterLabels) then return
     m.posterLabels = drawPosterLabels(m.posterLabels, m.itemPoster, entries, posterLabelSpots(), POSTER_LABEL_CARD_SCALE)
 end sub

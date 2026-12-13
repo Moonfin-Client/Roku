@@ -78,12 +78,14 @@ sub rowStackInit()
     m.modernFocusCard = m.top.findNode("modernFocusCard")
     layOutModernFocusCard()
 
+    ' The card each row was last left on, where focus lands when it moves back to that row and where
+    ' its Carousel panel stays
+    m.rowColumns = {}
+    m.landingArt = []
     m.carouselHomeRows = isCarouselHomeRows()
     if m.carouselHomeRows
         m.carouselPanels = m.top.findNode("carouselPanels")
         m.carouselPanelsFadeIn = m.top.findNode("carouselPanelsFadeIn")
-        ' Each row's panel stays on the card last focused in it, by row
-        m.carouselPicks = {}
         m.focusedCarouselPanel = invalid
         m.homeRows.observeField("translation", "layOutCarouselPanels")
         m.homeRows.observeField("visible", "layOutCarouselPanels")
@@ -442,6 +444,7 @@ sub showRowFocus()
         pickCarouselItem(focusedRow, focused[1])
         if m.carouselPanels.opacity < 1 and m.carouselPanelsFadeIn.state <> "running" then m.carouselPanelsFadeIn.control = "start"
     end if
+    warmLandingArt(focused[0], focused[1])
 
     showItemTitle(focusedItem.json, focusedItem.title ?? "")
 
@@ -706,6 +709,48 @@ function homeLandscapeUris(node as object) as object
     return uris
 end function
 
+' Loads the art focus would land on in the rows above and below into hidden posters the size the
+' focus card and the Carousel panel load theirs, so a move there finds it in the texture cache. A
+' Carousel row below already draws its panel, so only the one above needs it.
+sub warmLandingArt(rowIndex as integer, col as integer)
+    if not m.modernHomeRows and not m.carouselHomeRows then return
+    content = m.homeRows.content
+    focusedRow = content.getChild(rowIndex)
+    m.rowColumns[`${focusedRow.id}|${focusedRow.title}`] = col
+    if m.modernHomeRows and m.landingArt.count() = 0
+        for slot = 0 to 1
+            art = m.top.createChild("Poster")
+            art.opacity = 0
+            art.loadDisplayMode = "scaleToZoom"
+            m.landingArt.push(art)
+        end for
+    end if
+    for slot = 0 to 1
+        row = invalid
+        if rowIndex + slot * 2 - 1 >= 0 then row = content.getChild(rowIndex + slot * 2 - 1)
+        card = invalid
+        if isValid(row) then card = row.getChild(m.rowColumns[`${row.id}|${row.title}`] ?? 0)
+        if m.modernHomeRows then warmModernArt(m.landingArt[slot], card, isValid(card) and row.modernCards = true)
+        if slot = 0 and m.carouselHomeRows and isValid(card) and row.carousel = true and m.carouselPanels.getChildCount() > 0
+            m.carouselPanels.getChild(0).callFunc("warmBackdrop", card)
+        end if
+    end for
+end sub
+
+sub warmModernArt(art as object, card as object, wanted as boolean)
+    uri = ""
+    if wanted
+        uris = homeLandscapeUris(card)
+        if uris.count() > 0 then uri = homeCards.SizedImageUrl(uris[0], m.modernCardBox[0], m.modernCardBox[1])
+    end if
+    if art.uri = uri then return
+    art.width = m.modernCardBox[0]
+    art.height = m.modernCardBox[1]
+    art.loadWidth = m.modernCardBox[0]
+    art.loadHeight = m.modernCardBox[1]
+    art.uri = uri
+end sub
+
 sub hideModernFocusCard()
     stopPreview()
     if isValid(m.modernFocusCard) then m.modernFocusCard.callFunc("hideCard")
@@ -714,7 +759,7 @@ end sub
 ' The panel under a Carousel row shows the card last focused in it
 sub pickCarouselItem(row as object, col as integer)
     if not m.carouselHomeRows then return
-    if row.carousel = true then m.carouselPicks[`${row.id}|${row.title}`] = col
+    if row.carousel = true then m.rowColumns[`${row.id}|${row.title}`] = col
     layOutCarouselPanels()
 end sub
 
@@ -742,7 +787,7 @@ sub layOutCarouselPanels()
                 if used >= m.carouselPanels.getChildCount() then m.carouselPanels.createChild("CarouselPanel")
                 panel = m.carouselPanels.getChild(used)
                 used++
-                pick = m.carouselPicks[`${row.id}|${row.title}`] ?? 0
+                pick = m.rowColumns[`${row.id}|${row.title}`] ?? 0
                 if pick >= count then pick = count - 1
                 panel.translation = [0, panelTop]
                 panel.visible = true
