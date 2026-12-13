@@ -10655,5 +10655,105 @@
         <source>Almost done!</source>
         <translation>¡Casi terminamos!</translation>
     </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Detalles de episodios en Minimalist</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Muestra la descripción, duración y progreso de cada episodio en las tarjetas de episodios de Minimalist.</translation>
+    </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Estrenos recientes</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Destaca series, temporadas, episodios y películas nuevas.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Ventana de episodios nuevos</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiquetas</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Ninguno seleccionado</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Ventana de películas nuevas</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Cuánto tiempo figura una película como nueva tras su estreno. Las películas de cine suelen llegar a los servidores un tiempo después de estrenarse, así que conviene darles un plazo mayor que a los episodios.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Mostrar lema</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Debajo de Película nueva, muestra el lema de la película. Si no tiene, la etiqueta aparece sola.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Series seguidas primero</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Las series que empezaste o marcaste como favoritas aparecen primero.</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Película nueva</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 días</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 días</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>Usar el diseño del tema</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>El tema diseña esta página a su manera, en lugar del estilo de arriba</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>Diseño de página de detalles</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>Diseño de página de persona</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>Diseño de barra multimedia</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Siempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Solo en filas mixtas</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nunca</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>No se pudo actualizar la foto de perfil</translation>
+    </message>
 </context>
 </TS>
