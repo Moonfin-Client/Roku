@@ -106,6 +106,8 @@ sub init()
     m.marqueeTabs.barPad = MARQUEE_TAB_PAD
     m.marqueeTabs.observeField("activated", "onMarqueeTabActivated")
     m.marqueeTabs.observeField("escape", "onMarqueeTabEscape")
+    m.pickSettle = m.top.findNode("pickSettle")
+    m.pickSettle.observeField("fire", "onPickSettled")
 
     m.tabs = []
     m.tabId = "main"
@@ -113,6 +115,7 @@ sub init()
     m.tabIndex = 0
     m.tabSignature = ""
     m.pickedEpisode = invalid
+    m.pickHeight = 0
 
     m.hasCover = false
     m.marqueeLoadedFor = ""
@@ -228,11 +231,13 @@ function marqueeStatusLine() as string
 
     target = chainLookupReturn(m.top.itemContent, "json", invalid)
     number = ""
-    if isSeries()
+    pick = seasonPick()
+    if isValid(pick)
+        target = pick.json
+    else if isSeries()
         target = nextUpJson()
-        season = chainLookupReturn(target, "ParentIndexNumber", invalid)
-        episode = chainLookupReturn(target, "IndexNumber", invalid)
-        if isValid(season) and isValid(episode) then number = `S${season}:E${episode} ${fontApply.ThemeSeparator()} `
+        code = marqueeRules.EpisodeCode(target)
+        if code <> "" then number = `${code} ${fontApply.ThemeSeparator()} `
     end if
 
     runtime = chainLookupReturn(target, "RunTimeTicks", 0)
@@ -297,7 +302,7 @@ function marqueeSectionHas(section as string) as boolean
     if section = "cast" then return m.sectionData.cast.count() > 0
     if section = "crew" then return m.sectionData.crew.count() > 0
     if section = "extras" then return shownExtras(m.activeSeason).count() > 0
-    if section = "similar" then return m.sectionData.similar.count() > 0
+    if section = "similar" then return m.sectionData.similar.count() + m.sectionData.seerrRecommendations.count() + m.sectionData.seerrSimilar.count() > 0
     if section = "facts" then return showsFacts() and factChoices(chainLookupReturn(m.top.itemContent, "json", {})).count() > 0
     if section = "seerr" then return m.seerrBlock.hasContent
     if section = "reviews" then return m.sectionData.reviews.count() > 0
@@ -381,6 +386,7 @@ sub showMarqueeTab(tabId as string)
     if tabId = m.tabId then return
     m.tabId = tabId
     m.pickedEpisode = invalid
+    m.pickHeight = 0
     rebuildSections()
 end sub
 
@@ -434,6 +440,41 @@ sub layoutPickHeader()
     m.pickHeader.visible = true
 end sub
 
+' The episode picked on a season's tab, which the header shows and Play plays, or invalid elsewhere
+function seasonPick() as dynamic
+    if not marqueeRules.IsSeasonTab(m.tabId) then return invalid
+    return m.pickedEpisode
+end function
+
+' An episode that keeps focus for a moment becomes the pick, so the header doesn't flicker past each one
+sub onPickSettled()
+    if m.focusZone <> "rail" or not marqueeRules.IsSeasonTab(m.tabId) then return
+    if m.focusRail < 0 or m.focusRail >= m.rails.count() then return
+    rail = m.rails[m.focusRail]
+    if rail.kind <> "episode" then return
+    index = rail.node.callFunc("cardIndexForStop", rail.node.focusedStop)
+    if index < 0 or index >= rail.items.count() then return
+    if chainLookupReturn(rail.items[index], "id", "") = chainLookupReturn(m.pickedEpisode, "id", "") then return
+    m.pickedEpisode = rail.items[index]
+
+    ' Focus coming back to the row lands on the pick, and the pick keeps its ring once focus leaves
+    rail.node.entryStop = rail.node.focusedStop
+    for each card in rail.node.findNode("track").getChildren(-1, 0)
+        data = card.cardData
+        isPick = card.cardIndex = index
+        if data.current <> isPick
+            data.current = isPick
+            card.cardData = data
+        end if
+    end for
+
+    layoutPickHeader()
+    layoutStatus()
+    showTicket()
+    layoutContainer()
+    revealPiece(pieceIndex({ zone: "rail", rail: m.focusRail }))
+end sub
+
 ' ===== Sections =====
 
 ' Every loader that lands draws the tabs again, keeping the one on screen and where the remote is
@@ -450,10 +491,12 @@ sub rebuildSections()
     layoutKicker()
     buildMarqueeTabBar()
     if not inArray(m.tabs, m.tabId) then m.tabId = "main"
-    layoutStatus()
 
     buildMarqueeSections()
     dropUnusedRails()
+    ' A season's tab picks its episode as its rows are built, and the status line and Play follow it
+    layoutStatus()
+    showTicket()
     ' The kicker, the tabs, the cover and the status line can all change with what landed
     layoutContainer()
     buildChain()
@@ -513,9 +556,10 @@ sub addMarqueeSection(section as string)
         addExtrasRail()
     else if section = "similar"
         addPosterRail(tr("More Like This"), m.sectionData.similar)
+        addSeerrRails()
     else if section = "seerr"
         m.seerrBlock.visible = m.seerrBlock.hasContent
-        addSeerrSections()
+        addSeerrBlock()
     else if section = "reviews"
         addReviewsRail()
     else if section = "collection"
@@ -728,7 +772,10 @@ sub layoutHero()
         y += MARQUEE_HERO_GAP
         m.pickHeader.translation = [m.inset, y]
         m.pickOverview.translation = [0, m.pickLine.boundingRect().height + 6]
-        y += m.pickLine.boundingRect().height + 6 + m.pickOverview.boundingRect().height
+        ' The rows under it only ever move down as the pick changes, so they mostly hold still
+        pickHeight = m.pickLine.boundingRect().height + 6 + m.pickOverview.boundingRect().height
+        if pickHeight > m.pickHeight then m.pickHeight = pickHeight
+        y += m.pickHeight
     end if
 
     if m.statusLine.visible
@@ -760,7 +807,7 @@ end sub
 
 ' ===== Buttons =====
 
-' Play leads as a pill and the rest are icon tiles. The row holds at most six buttons counting Play
+' Play leads as a ticket and the rest are icon tiles. The row holds at most six buttons counting Play
 ' and More.
 sub appendButtonNode(config as object)
     if config.id = "audioTrackButton" or config.id = "subtitleButton" or config.id = "versionButton" then return
@@ -772,12 +819,62 @@ sub appendButtonNode(config as object)
 
     buttonGroup = detailButtons.createModernButton(config, m.buttonGroups.count())
     buttonGroup.frosted = true
-    if m.buttonGroups.count() = 0 and (buttonGroup.primary or m.top.seerrOnly)
-        buttonGroup.leading = true
-    end if
+    lead = m.buttonGroups.count() = 0 and (buttonGroup.primary or m.top.seerrOnly)
+    if lead then buttonGroup.leading = true
+    buttonGroup.ticket = lead
     m.buttonRow.appendChild(buttonGroup)
     m.buttonGroups.push(buttonGroup)
+    if lead
+        m.ticketBase = { label: config.label, action: config.action }
+        showTicket()
+    end if
 end sub
+
+' The ticket is for the episode picked on a season's tab and for the page's own title elsewhere. Its
+' stub can land after the buttons do, so this runs again as the page fills in.
+sub showTicket()
+    if m.buttonGroups.count() = 0 or not m.buttonGroups[0].ticket then return
+    ticket = m.buttonGroups[0]
+    label = m.ticketBase.label
+    action = m.ticketBase.action
+    pick = seasonPick()
+    if isValid(pick)
+        action = "playPicked"
+        label = tr("Play")
+        position = chainLookupReturn(pick, "json.UserData.PlaybackPositionTicks", 0)
+        if position > 0 then label = tr("Resume from ") + getFormattedRuntime(position)
+    end if
+    ticket.buttonAction = action
+    stubText = ticketStub(pick)
+    if ticket.labelText = label and ticket.stubText = stubText then return
+    ticket.labelText = label
+    ticket.stubText = stubText
+    layoutButtonRow(m.currentButtonIndex)
+end sub
+
+' What the ticket's stub says, from what the page has loaded so far
+function ticketStub(pick as dynamic) as string
+    if isValid(pick) then return marqueeRules.Stub(pick.json, {})
+    itemData = chainLookupReturn(m.top.itemContent, "json", {})
+    facts = {}
+    if m.top.seerrOnly
+        facts.requests = chainLookupReturn(m.seerrDetails, "mediaInfo.requests", [])
+    else if isSeries()
+        facts.next = nextUpJson()
+    else if isSeason()
+        at = marqueeRules.DefaultPick(m.sectionData.episodes)
+        if at >= 0 then facts.next = m.sectionData.episodes[at].json
+    else if isCollection()
+        facts.films = []
+        for each film in collectionQueue()
+            facts.films.push(film.json)
+        end for
+    else
+        facts.tracks = m.marqueeLists.tracks
+        facts.count = marqueeKickerCount()
+    end if
+    return marqueeRules.Stub(itemData, facts)
+end function
 
 ' Play, five more buttons and More are what fit, or fewer when the viewer set a lower limit. The row
 ' holds at most six counting Play and More, and the limit can only lower that.
@@ -833,7 +930,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if buttonKey(key) then return true
     else if m.focusZone = "rail"
         if key = KeyCode.OK and openSeasonTab() then return true
-        if railKey(key) then return true
+        if railKey(key)
+            m.pickSettle.control = "start"
+            return true
+        end if
     else if m.focusZone = "chips" or m.focusZone = "facts"
         if chipKey(key) then return true
     else if m.focusZone = "section" or m.focusZone = "seerr"
@@ -1187,6 +1287,9 @@ sub handleScreenButtonAction(action as string)
         m.global.queueManager.callFunc("clear")
         m.global.queueManager.callFunc("push", m.top.itemContent)
         m.global.queueManager.callFunc("playQueue")
+    else if action = "playPicked"
+        pick = seasonPick()
+        if isValid(pick) then m.top.quickPlayNode = pick
     else if action = "favorite"
         toggleFavorite()
     else if action = "personDisplay"

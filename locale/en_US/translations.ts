@@ -12967,5 +12967,10 @@
         <extracomment>Details screen - How many films a collection or a playlist holds in Marquee</extracomment>
         <translation>{count} films</translation>
     </message>
+    <message>
+        <source>Track {number}</source>
+        <extracomment>Details screen - The track a started album picks up on, beside Play in Marquee. Keep {number}</extracomment>
+        <translation>Track {number}</translation>
+    </message>
 </context>
 </TS>

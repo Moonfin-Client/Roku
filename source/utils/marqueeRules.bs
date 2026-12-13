@@ -1,4 +1,5 @@
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/rewatch.bs"
 
 ' What Marquee shows on each of its tabs, kept apart from the screen so the tests can reach it
 namespace marqueeRules
@@ -159,12 +160,78 @@ namespace marqueeRules
     ' The line under the show's name for the episode picked, like "S1:E3 · Pilot"
     function EpisodeLine(episode as object, separator as string) as string
         name = chainLookupReturn(episode, "json.Name", "")
-        season = chainLookupReturn(episode, "json.ParentIndexNumber", invalid)
-        number = chainLookupReturn(episode, "json.IndexNumber", invalid)
-        if not isValid(season) or not isValid(number) then return name
-        code = `S${season}:E${number}`
+        code = EpisodeCode(chainLookupReturn(episode, "json", invalid))
+        if code = "" then return name
         if name = "" then return code
         return `${code} ${separator} ${name}`
+    end function
+
+    ' An episode's number, like "S1:E3", from its json. Empty when it has none.
+    function EpisodeCode(episode as dynamic) as string
+        season = chainLookupReturn(episode, "ParentIndexNumber", invalid)
+        number = chainLookupReturn(episode, "IndexNumber", invalid)
+        if not isValid(season) or not isValid(number) then return ""
+        return `S${season}:E${number}`
+    end function
+
+    ' What the stub on Play's ticket says: a film's runtime, an episode's number, the episode a show or
+    ' a season starts on, how far through a collection Play carries on, what an album, an artist or a
+    ' playlist holds, or the quality a title only Seerr has was asked for in. item is the json of what
+    ' Play plays. facts is what the page has loaded for it: next, the json of the episode a show or a
+    ' season starts on, films, a collection's titles in the order they play, tracks, an album's
+    ' tracks, count, an artist's albums or a playlist's items, and requests, a Seerr title's requests.
+    ' Empty when there's nothing to say.
+    function Stub(item as object, facts as object) as string
+        runtime = ""
+        ticks = chainLookupReturn(item, "RunTimeTicks", 0)
+        if ticks > 0 then runtime = getFormattedRuntime(ticks)
+        if isValid(facts.requests)
+            for each request in facts.requests
+                ' Seerr's pending and approved requests are 1 and 2
+                asked = chainLookupReturn(request, "status", 0)
+                if asked = 1 or asked = 2
+                    if chainLookupReturn(request, "is4k", false) = true then return tr("4K")
+                    return tr("HD")
+                end if
+            end for
+            return runtime
+        end if
+
+        kind = LCase(toString(chainLookupReturn(item, "Type", "")))
+        if kind = "episode"
+            code = EpisodeCode(item)
+            if code <> "" then return code
+            return runtime
+        end if
+        if inArray(["movie", "video", "musicvideo", "audiobook"], kind) then return runtime
+        if kind = "series" or kind = "season" then return EpisodeCode(facts.next)
+        if kind = "boxset" then return FilmStub(facts.films ?? [])
+        if kind = "musicalbum"
+            tracks = facts.tracks ?? []
+            if tracks.count() = 0 then return ""
+            current = AlbumCurrent(item, tracks)
+            if current >= 0 then return tr("Track {number}").Replace("{number}", (current + 1).toStr())
+            return Counted(tracks.count(), tr("1 track"), tr("{count} tracks"))
+        end if
+        if kind = "musicartist" or kind = "playlist" then return KickerNote(kind, facts.count ?? 0)
+        return ""
+    end function
+
+    ' A collection reads "2 of 5" while part way through it, else how many films it holds. films are
+    ' its titles' json in the order they play.
+    function FilmStub(films as object) as string
+        if films.count() = 0 then return ""
+        anyPlayed = false
+        anyUnplayed = false
+        anyStarted = false
+        for each film in films
+            if chainLookupReturn(film, "UserData.Played", false) = true then anyPlayed = true else anyUnplayed = true
+            if chainLookupReturn(film, "UserData.PlaybackPositionTicks", 0) > 0 then anyStarted = true
+        end for
+        position = rewatch.ResumeIndex(films)
+        partWay = (anyUnplayed or anyStarted) and (anyPlayed or anyStarted)
+        if partWay and position >= 0 then return tr("%1 of %2").Replace("%1", (position + 1).toStr()).Replace("%2", films.count().toStr())
+        return KickerNote("boxset", films.count())
     end function
 
     ' The word over the title. nowIso is the time now as an ISO 8601 string. A person has none.
@@ -327,14 +394,9 @@ namespace marqueeRules
         if isValid(year) then yearText = year.toStr()
         if kind = "Movie" then return JoinParts([tr("Movie"), yearText])
         if kind = "Episode"
-            season = chainLookupReturn(entry, "ParentIndexNumber", invalid)
+            code = EpisodeCode(entry)
             number = chainLookupReturn(entry, "IndexNumber", invalid)
-            code = ""
-            if isValid(season) and isValid(number)
-                code = `S${season}:E${number}`
-            else if isValid(number)
-                code = `E${number}`
-            end if
+            if code = "" and isValid(number) then code = `E${number}`
             return JoinParts([toString(chainLookupReturn(entry, "SeriesName", "")), code])
         end if
         if kind = "Audio"
