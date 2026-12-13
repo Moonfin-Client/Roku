@@ -12772,5 +12772,40 @@
         <extracomment>Recordings - Shown when the user has no recordings of their own</extracomment>
         <translation>Recordings you schedule will show up here.</translation>
     </message>
+    <message>
+        <source>Playback queue</source>
+        <extracomment>Video player - Button and panel title listing everything queued from a playlist</extracomment>
+        <translation>Playback queue</translation>
+    </message>
+    <message>
+        <source>Show Playback Stats</source>
+        <extracomment>Playback Information - Button that shows network and buffer figures in the corner of the video</extracomment>
+        <translation>Show Playback Stats</translation>
+    </message>
+    <message>
+        <source>Hide Playback Stats</source>
+        <extracomment>Playback Information - Button that takes the network and buffer figures away again</extracomment>
+        <translation>Hide Playback Stats</translation>
+    </message>
+    <message>
+        <source>Network Activity</source>
+        <extracomment>Video player - Playback stats - How fast the stream is downloading</extracomment>
+        <translation>Network Activity</translation>
+    </message>
+    <message>
+        <source>Buffer Health</source>
+        <extracomment>Video player - Playback stats - How much video is loaded ahead</extracomment>
+        <translation>Buffer Health</translation>
+    </message>
+    <message>
+        <source>Not reported by this device&apos;s player</source>
+        <extracomment>Video player - Playback stats - Shown when the TV&apos;s own player doesn&apos;t give this figure</extracomment>
+        <translation>Not reported by this device&apos;s player</translation>
+    </message>
+    <message>
+        <source>Rebuffers</source>
+        <extracomment>Video player - Playback stats - How many times playback stopped to load more</extracomment>
+        <translation>Rebuffers</translation>
+    </message>
 </context>
 </TS>

@@ -1,0 +1,135 @@
+import "pkg:/source/enums/MediaPlaybackState.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/playbackFacts.bs"
+import "pkg:/source/utils/playbackOverlay.bs"
+
+const INSET = 48
+const RAISED_TOP = 216
+const PAD = 16
+const ROW_HEIGHT = 34
+const LABEL_GAP = 20
+const VALUE_WIDTH = 420
+' A seek buffers on its way to the new spot, which isn't the stream falling behind
+const SEEK_GRACE_MS = 3000
+
+sub init()
+    m.back = m.top.findNode("back")
+    m.rows = m.top.findNode("rows")
+    m.ticker = m.top.findNode("ticker")
+    m.ticker.observeField("fire", "sampleStats")
+    m.clock = CreateObject("roTimespan")
+    m.notReported = tr("Not reported by this device's player")
+
+    ' The network figure stays unreported until the first segment comes in, since a file played
+    ' whole never reports one
+    m.segmentBytes = invalid
+    m.lastSample = 0
+    m.lastState = ""
+    m.seekAt = -SEEK_GRACE_MS
+    m.rebuffers = 0
+
+    m.figures = []
+    labelWidth = 0
+    for each title in [tr("Network Activity"), tr("Buffer Health"), tr("Bitrate"), tr("Rebuffers")]
+        label = m.rows.createChild("Label")
+        playbackOverlay.SetFont(label, 20, false)
+        label.color = "#FFFFFFB3"
+        label.text = title
+        if label.boundingRect().width > labelWidth then labelWidth = label.boundingRect().width
+        value = m.rows.createChild("Label")
+        playbackOverlay.SetFont(value, 20, false)
+        value.width = VALUE_WIDTH
+        m.figures.push({ label: label, value: value })
+    end for
+    m.valueLeft = PAD + labelWidth + LABEL_GAP
+    m.back.width = m.valueLeft + VALUE_WIDTH + PAD
+    m.back.color = playbackOverlay.WithAlpha(playbackOverlay.Palette().surface, 204)
+end sub
+
+' The player is read through the parent each time, so this node never holds on to it
+sub startStats()
+    video = m.top.getParent()
+    video.observeFieldScoped("state", "onVideoState")
+    video.observeFieldScoped("seek", "onVideoSeek")
+    video.observeFieldScoped("downloadedSegment", "onSegment")
+    m.lastState = video.state
+    ' The figures move down out of the way while the controls are up
+    video.findNode("osd").observeFieldScoped("visible", "placeStats")
+    placeStats()
+    m.lastSample = m.clock.TotalMilliseconds()
+    sampleStats()
+    m.ticker.control = "start"
+end sub
+
+sub stopStats()
+    m.ticker.control = "stop"
+    video = m.top.getParent()
+    if not isValid(video) then return
+    video.unobserveFieldScoped("state")
+    video.unobserveFieldScoped("seek")
+    video.unobserveFieldScoped("downloadedSegment")
+    video.findNode("osd").unobserveFieldScoped("visible")
+end sub
+
+sub placeStats()
+    video = m.top.getParent()
+    if isValid(video) and video.findNode("osd").visible then m.top.translation = [INSET, RAISED_TOP] else m.top.translation = [INSET, INSET]
+end sub
+
+sub onSegment()
+    video = m.top.getParent()
+    if not isValid(video) then return
+    size = chainLookupReturn(video.downloadedSegment, "SegSize", invalid)
+    if not isValid(size) then return
+    if not isValid(m.segmentBytes) then m.segmentBytes = 0
+    m.segmentBytes += size
+end sub
+
+sub onVideoState()
+    video = m.top.getParent()
+    if not isValid(video) then return
+    state = video.state
+    if state = MediaPlaybackState.BUFFERING and m.lastState = MediaPlaybackState.PLAYING and m.clock.TotalMilliseconds() - m.seekAt > SEEK_GRACE_MS then m.rebuffers++
+    m.lastState = state
+end sub
+
+sub onVideoSeek()
+    m.seekAt = m.clock.TotalMilliseconds()
+end sub
+
+' Measured on this clock, so a late tick doesn't inflate the rate
+sub sampleStats()
+    video = m.top.getParent()
+    if not isValid(video) then return
+    now = m.clock.TotalMilliseconds()
+    network = m.notReported
+    if isValid(m.segmentBytes)
+        elapsed = now - m.lastSample
+        if elapsed < 1 then elapsed = 1
+        network = playbackFacts.BitrateText(m.segmentBytes * 8000.0 / elapsed)
+        if network = "" then network = "0 Kbps"
+        m.segmentBytes = 0
+    end if
+    m.lastSample = now
+
+    bitrate = chainLookupReturn(video.streamingSegment, "segBitrateBps", 0)
+    if not isValid(bitrate) or bitrate <= 0 then bitrate = chainLookupReturn(video.streamInfo, "streamBitrate", 0)
+    texts = [network, m.notReported, playbackFacts.BitrateText(bitrate), m.rebuffers.toStr()]
+
+    ' A stream that hasn't said its bitrate leaves that row out
+    y = PAD / 2
+    for i = 0 to m.figures.count() - 1
+        figure = m.figures[i]
+        shown = texts[i] <> ""
+        figure.label.visible = shown
+        figure.value.visible = shown
+        if shown
+            figure.value.text = texts[i]
+            if texts[i] = m.notReported then figure.value.color = "#FFFFFF8A" else figure.value.color = "#FFFFFF"
+            figure.label.translation = [PAD, y + 5]
+            figure.value.translation = [m.valueLeft, y + 5]
+            y += ROW_HEIGHT
+        end if
+    end for
+    m.back.height = y + PAD / 2
+end sub

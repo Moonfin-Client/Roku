@@ -729,6 +729,7 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
 
     video.isHdr = isHdrSource(m.playbackInfo.MediaSources[0])
     addSourceCodecs(video, m.playbackInfo.MediaSources[0])
+    video.streamDetails = streamDetails(m.playbackInfo.MediaSources[0])
 
     ' Direct play video
     if video.directPlaySupported
@@ -1014,6 +1015,51 @@ sub addSourceCodecs(video as object, source as dynamic)
     end for
     video.streamCodecs = lines.Join(", ")
 end sub
+
+' Every stream the source holds, for the playback log. Each value is copied by name, so nothing
+' like a subtitle's DeliveryUrl can reach the log.
+function streamDetails(source as dynamic) as string
+    videoText = ""
+    audio = []
+    subtitles = []
+    for each stream in chainLookupReturn(source, "MediaStreams", [])
+        streamType = LCase(stream.LookupCI("Type") ?? "")
+        if streamType = "video" and videoText = ""
+            parts = [stream.LookupCI("Codec"), stream.LookupCI("Profile"), stream.LookupCI("Level")]
+            if isValid(stream.LookupCI("BitDepth")) then parts.push(toString(stream.LookupCI("BitDepth")).Trim() + "bit")
+            parts.push(stream.LookupCI("VideoRangeType") ?? stream.LookupCI("VideoRange"))
+            if isValid(stream.LookupCI("DvProfile")) then parts.push("dv" + toString(stream.LookupCI("DvProfile")).Trim())
+            if isValid(stream.LookupCI("Width")) and isValid(stream.LookupCI("Height")) then parts.push(toString(stream.LookupCI("Width")).Trim() + "x" + toString(stream.LookupCI("Height")).Trim())
+            if isValid(stream.LookupCI("BitRate")) then parts.push(toString(Int(stream.LookupCI("BitRate") / 1000)).Trim() + " kbps")
+            videoText = "video " + joinedDetails(parts)
+        else if streamType = "audio"
+            channels = invalid
+            if isValid(stream.LookupCI("Channels")) then channels = toString(stream.LookupCI("Channels")).Trim() + "ch"
+            audio.push(joinedDetails([stream.LookupCI("Index"), stream.LookupCI("Language"), stream.LookupCI("Codec"), channels]))
+        else if streamType = "subtitle"
+            external = invalid
+            if stream.LookupCI("IsExternal") = true then external = "external"
+            forced = invalid
+            if stream.LookupCI("IsForced") = true then forced = "forced"
+            subtitles.push(joinedDetails([stream.LookupCI("Index"), stream.LookupCI("Language"), stream.LookupCI("Codec"), external, forced]))
+        end if
+    end for
+
+    sections = []
+    if videoText <> "" then sections.push(videoText)
+    if audio.count() > 0 then sections.push("audio " + audio.Join(", "))
+    if subtitles.count() > 0 then sections.push("subtitles " + subtitles.Join(", "))
+    return sections.Join(" | ")
+end function
+
+function joinedDetails(values as object) as string
+    shown = []
+    for each value in values
+        text = toString(value).Trim()
+        if text <> "" then shown.push(text)
+    end for
+    return shown.Join(" ")
+end function
 
 ' addAudioStreamsToVideo: Add audio stream data to video
 '
