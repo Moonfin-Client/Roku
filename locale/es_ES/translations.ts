@@ -7388,5 +7388,149 @@
         <source>New issues, replies, and resolutions</source>
         <translation>Nuevos problemas, respuestas y resoluciones</translation>
     </message>
+    <message>
+        <source>Enter your PIN to restore the full app</source>
+        <translation>Introduce tu PIN para restaurar la aplicación completa</translation>
+    </message>
+    <message>
+        <source>Equipped</source>
+        <translation>Equipado</translation>
+    </message>
+    <message>
+        <source>Gallery</source>
+        <translation>Galeria</translation>
+    </message>
+    <message>
+        <source>Everything centred in one stack.</source>
+        <translation>Todo centrado en una sola pila.</translation>
+    </message>
+    <message>
+        <source>Genres and Tags</source>
+        <translation>Géneros y Etiquetas</translation>
+    </message>
+    <message>
+        <source>Enter a 4-digit PIN used to unlock the app when PIN protection is enabled.</source>
+        <translation>Introduce un PIN de 4 dígitos que se usara para desbloquear la aplicación cuando la protección con PIN este activada.</translation>
+    </message>
+    <message>
+        <source>Favorites First</source>
+        <translation>Primero los Favoritos</translation>
+    </message>
+    <message>
+        <source>Dark Gray</source>
+        <translation>Gris Oscuro</translation>
+    </message>
+    <message>
+        <source>Fast</source>
+        <translation>Rápido</translation>
+    </message>
+    <message>
+        <source>Genres and Studios</source>
+        <translation>Géneros y Estudios</translation>
+    </message>
+    <message>
+        <source>Recently Released Manga</source>
+        <translation>Manga Lanzado Recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Movies</source>
+        <translation>Peliculas Lanzadas Recientemente</translation>
+    </message>
+    <message>
+        <source>Recommended for You</source>
+        <translation>Recomendado para Ti</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Quédate con el mío</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Fecha de Lanzamiento (Más reciente primero)</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Reiniciar sincronización</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Escuchando el audio</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Coincidencia de los subtítulos</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Sincronización original restablecida.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Momento original</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>¡Casi terminado!</translation>
+    </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Detalles del episodio minimalista</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Muestra la descripción, la duración y el progreso de cada episodio en tarjetas minimalistas.</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Ninguno seleccionado</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Primer seguido de la serie</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Las series que has empezado o marcado como favoritas aparecen primero.</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 dias</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 dias</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>Use el Diseño del Tema</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>El tema presenta esta página a su manera, en lugar del estilo anterior</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>Diseño de la Página de Detalles</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>Diseño de Página de Persona</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>Diseño de la Barra Multimedia</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Siempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Solo filas mixtas</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nunca</translation>
+    </message>
 </context>
 </TS>
