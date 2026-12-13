@@ -5438,7 +5438,7 @@
     </message>
     <message>
         <source>Grandparents</source>
-        <translation>Abuelos</translation>
+        <translation>Extragrande</translation>
     </message>
     <message>
         <source>Configure image type for each enabled home row</source>
@@ -7531,6 +7531,14 @@
     <message>
         <source>Never</source>
         <translation>Nunca</translation>
+    </message>
+    <message>
+        <source>+{0}</source>
+        <translation>+{0}</translation>
+    </message>
+    <message>
+        <source>Best: {0} days</source>
+        <translation>Mejor: {0} días</translation>
     </message>
 </context>
 </TS>
