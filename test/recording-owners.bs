@@ -1,0 +1,154 @@
+sub testRecordingOwners()
+    savedGlobal = m.global
+    m.global = {
+        session: {
+            server: { url: "https://jellyfin.test", serverType: "jellyfin" },
+            user: { id: "jf-user", settings: { "plugin.enabled": "true" } },
+            pluginInfo: moonfinPlugin.InfoFromPing({ recordingOwnersSupported: true })
+        }
+    }
+    gone = "{" + chr(34) + "error" + chr(34) + ":" + chr(34) + "Recording owners are not available" + chr(34) + "}"
+    missing = "{" + chr(34) + "error" + chr(34) + ":" + chr(34) + "No guide program with that id" + chr(34) + "}"
+
+    ' The gate
+    assertEqual(moonfinPlugin.RecordingOwnersSupported(), true, "A plugin that keeps owners turns them on")
+    assertEqual(moonfinPlugin.InfoFromPing({}).recordingOwnersSupported, false, "An older plugin keeps no owners")
+    m.global.session.user.settings["plugin.enabled"] = "false"
+    assertEqual(moonfinPlugin.RecordingOwnersSupported(), false, "Turning the plugin off turns owners off")
+    m.global.session.user.settings["plugin.enabled"] = "true"
+
+    ' Which refusals mean the owner endpoints are gone
+    assertEqual(recordingOwners.Gone(404, gone), true, "The plugin's own not available answer turns owners off")
+    assertEqual(recordingOwners.Gone(404, invalid), true, "A bare 404 means the endpoints aren't there")
+    assertEqual(recordingOwners.Gone(404, "<html>Not Found</html>"), true, "A 404 page that isn't the plugin's means the endpoints aren't there")
+    assertEqual(recordingOwners.Gone(404, missing), false, "A 404 naming a missing program leaves owners on")
+    assertEqual(recordingOwners.Gone(405, invalid), true, "A refused method means the endpoints are switched off")
+    assertEqual(recordingOwners.Gone(503, invalid), true, "A server still starting turns owners off until the next ping")
+    assertEqual(recordingOwners.Gone(409, invalid), false, "A conflict is an answer, not a missing endpoint")
+    assertEqual(recordingOwners.Gone(200, invalid), false, "A success leaves owners on")
+
+    ' Recording through the plugin
+    m.playbackRequests = []
+    m.playbackResponses = [{ status: 200, data: { id: "t1", owners: [], joined: false } }]
+    answer = recordingOwners.Record("Record", { "programId": "p1" })
+    assertEqual(answer.ok, true, "The plugin recorded it")
+    sent = m.playbackRequests[0]
+    assertEqual(sent.request.url, "https://jellyfin.test/Moonfin/LiveTv/Owners/Record", "A one-off recording goes to the owner endpoint")
+    assertEqual(sent.method, "POST", "Recording is a post")
+    assertEqual(sent.payload.programId, "p1", "It names the program")
+    assertEqual(sent.request.headers["Content-Type"], "application/json", "It sends JSON")
+    assertEqual(sent.request.retainsBody, true, "A refusal keeps its body so the reason can be read")
+
+    m.playbackResponses = [{ status: 409, data: invalid, text: "{}" }]
+    assertEqual(recordingOwners.Record("RecordSeries", { "programId": "p1", "settings": {} }).ok, false, "A conflict is the answer, with no second try")
+    assertEqual(m.playbackRequests[1].request.url, "https://jellyfin.test/Moonfin/LiveTv/Owners/RecordSeries", "A series goes to its own owner endpoint")
+
+    m.playbackResponses = [{ status: 404, data: invalid, text: missing }]
+    assertEqual(recordingOwners.Record("Record", { "programId": "p2" }), invalid, "A program the plugin can't find falls back to the plain call")
+    assertEqual(moonfinPlugin.RecordingOwnersSupported(), true, "and leaves owners on")
+
+    m.playbackResponses = [{ status: 404, data: invalid, text: gone }]
+    assertEqual(recordingOwners.Record("Record", { "programId": "p3" }), invalid, "Owner endpoints that went away fall back to the plain call")
+    assertEqual(moonfinPlugin.RecordingOwnersSupported(), false, "and turn owners off until the next ping")
+    sentBefore = m.playbackRequests.count()
+    assertEqual(recordingOwners.Record("Record", { "programId": "p4" }), invalid, "Once off, recording goes straight to the plain call")
+    assertEqual(recordingOwners.Lookup(["t1"], [], []), invalid, "and owners aren't read")
+    assertEqual(recordingOwners.ReadMine(), invalid, "nor My Recordings")
+    assertEqual(m.playbackRequests.count(), sentBefore, "without asking the plugin")
+
+    m.global.session.pluginInfo = moonfinPlugin.InfoFromPing({ recordingOwnersSupported: true })
+    m.playbackResponses = [{ status: 503, data: invalid }]
+    assertEqual(recordingOwners.Claim("timer", "t1"), invalid, "A claim the plugin couldn't take gives no owners")
+    assertEqual(moonfinPlugin.RecordingOwnersSupported(), false, "A server still starting turns owners off")
+
+    ' Reading owners
+    m.global.session.pluginInfo = moonfinPlugin.InfoFromPing({ recordingOwnersSupported: true })
+    m.playbackRequests = []
+    m.playbackResponses = [{ status: 200, data: { timers: { "t1": [{ userId: "u2", name: "Sam", imageTag: "tag" }, { name: "No id" }] }, seriesTimers: {}, items: { "abcd": [{ userId: "jf-user", name: "Me" }] } } }]
+    found = recordingOwners.Lookup(["t1", "t1", ""], ["s1"], ["AB-CD"], 2000)
+    assertEqual(m.playbackRequests[0].request.url, "https://jellyfin.test/Moonfin/LiveTv/Owners/Lookup", "Owners are looked up in one call")
+    assertEqual(m.playbackRequests[0].payload.timerIds.count(), 1, "Each id is asked for once, without the empty ones")
+    assertEqual(m.playbackRequests[0].payload.itemIds[0], "abcd", "Recording ids are sent without dashes")
+    assertEqual(found.timer.t1.count(), 1, "An owner without an id is dropped")
+    assertEqual(found.timer.t1[0].name, "Sam", "Owners come back by id")
+    assertEqual(found.series.s1.count(), 0, "An id the answer leaves out is owned by nobody")
+    assertEqual(found.item[guidKey("AB-CD")][0].name, "Me", "Recordings are keyed without dashes")
+    m.playbackResponses = [{ status: 500, data: invalid }]
+    assertEqual(recordingOwners.Lookup(["t1"], [], []), invalid, "A failed read gives no owners")
+    assertEqual(moonfinPlugin.RecordingOwnersSupported(), true, "and leaves owners on")
+    sentBefore = m.playbackRequests.count()
+    assertEqual(recordingOwners.Lookup([], [], []).timer.count(), 0, "Nothing to look up asks nothing")
+    assertEqual(m.playbackRequests.count(), sentBefore, "and sends nothing")
+
+    cache = { timer: {}, series: {}, item: {} }
+    recordingOwners.Merge(cache, found)
+    recordingOwners.Merge(cache, invalid)
+    assertEqual(cache.timer.t1[0].userId, "u2", "A lookup fills the screen's cache")
+
+    m.playbackResponses = [{ status: 200, data: { timerIds: ["T-1"], seriesTimerIds: [], itemIds: ["AB-CD", "ab-cd", "EF"] } }]
+    mine = recordingOwners.ReadMine()
+    assertEqual(m.playbackRequests[m.playbackRequests.count() - 1].request.url, "https://jellyfin.test/Moonfin/LiveTv/Owners/Mine", "My Recordings comes from Mine")
+    assertEqual(mine.timer.DoesExist("t1"), true, "Owned timers are matched without dashes")
+    assertEqual(mine.itemIds.count(), 2, "Each recording is listed once")
+    assertEqual(mine.itemIds[1], "ef", "in the plugin's order, without dashes or case")
+
+    m.playbackResponses = [{ status: 200, data: { owners: [{ userId: "jf-user", name: "Me" }, { userId: "u2", name: "Sam" }] } }]
+    claimed = recordingOwners.Claim("item", "AB-CD")
+    assertEqual(m.playbackRequests[m.playbackRequests.count() - 1].payload.id, "abcd", "A recording is claimed by its id without dashes")
+    assertEqual(m.playbackRequests[m.playbackRequests.count() - 1].payload.kind, "item", "A claim says what it's claiming")
+    assertEqual(claimed.count(), 2, "A claim gives back the owners now")
+
+    ' What the screens show
+    me = "jf-user"
+    sam = { userId: "u2", name: "Sam" }
+    alex = { userId: "u3", name: "Alex" }
+    kim = { userId: "u4", name: "Kim" }
+    myself = { userId: "JF-USER", name: "Me" }
+    assertEqual(recordingOwners.Others([myself, sam], me).count(), 1, "The user is left out of the others, case ignored")
+    assertEqual(recordingOwners.Includes([myself, sam], me), true, "The user owns it")
+    assertEqual(recordingOwners.Includes([sam], me), false, "Someone else owns it")
+    assertEqual(recordingOwners.Includes(invalid, me), invalid, "Unknown owners are neither")
+
+    assertEqual(recordingOwners.OwnerLine([]), "", "Nobody else means no line")
+    assertEqual(recordingOwners.OwnerLine([sam]), "Sam is recording this", "One other user is named")
+    assertEqual(recordingOwners.OwnerLine([sam, alex]), "Sam and Alex are recording this", "Two other users are both named")
+    assertEqual(recordingOwners.OwnerLine([sam, alex, kim]), "3 other users are recording this", "Three or more are counted")
+    warning = recordingOwners.SharedWarning("delete", [sam])
+    assertEqual(warning.text, "Sam also has this in My Recordings. Deleting removes it for everyone.", "Deleting names who else has it")
+    assertEqual(warning.buttons[0].isDefault, true, "with Keep focused")
+    assertEqual(warning.buttons[1].label, "Delete for Everyone", "and the delete marked for everyone")
+    assertEqual(recordingOwners.SharedWarning("cancel", [sam, alex]).text, "Sam and Alex also have this in My Recordings. Canceling stops it for everyone.", "Canceling names who else has it")
+    assertEqual(recordingOwners.SharedWarning("change", [sam]).buttons[0].label, "Keep As Is", "A change to a shared series can be kept as is")
+
+    badge = recordingOwners.Badge([sam, myself, alex, kim], me, true)
+    assertEqual(badge.shown[0].owner.name, "Me", "Everyone's view puts the user first")
+    assertEqual(badge.shown[0].ring, true, "and rings them")
+    assertEqual(badge.shown[1].ring, false, "Other users aren't ringed")
+    assertEqual(badge.extra, 2, "Past two the rest are counted")
+    badge = recordingOwners.Badge([sam], me, false)
+    assertEqual(badge.shown.count(), 1, "One other owner is shown alone")
+    assertEqual(badge.extra, 0, "with nothing counted")
+    assertEqual(recordingOwners.Badge(invalid, me, true).shown.count(), 0, "Unknown owners show no badge")
+
+    cache = { timer: { "t1": [sam] }, series: { "s1": [myself, alex] }, item: {} }
+    program = recordingOwners.ProgramOwners({ TimerId: "t1" }, cache, me)
+    assertEqual(program.others.count(), 1, "A program names who else records it")
+    assertEqual(program.joinProgram, true, "Someone else's one-off can be joined")
+    assertEqual(program.joinSeries, false, "There's no series to join")
+    program = recordingOwners.ProgramOwners({ TimerId: "t1", SeriesTimerId: "s1" }, cache, me)
+    assertEqual(program.others.count(), 2, "A series episode names the timer's and the series' other owners")
+    assertEqual(program.joinProgram, false, "A series episode is joined through its series")
+    assertEqual(program.joinSeries, false, "The user already records the series")
+    program = recordingOwners.ProgramOwners({ TimerId: "t9" }, cache, me)
+    assertEqual(program.joinProgram, false, "Owners that weren't read offer nothing to join")
+
+    rows = recordingOwners.MineRows([{ Id: "a", Type: "Episode", Genres: ["Sports"] }, { Id: "b", IsMovie: true, IsKids: true }, { Id: "c" }])
+    assertEqual(rows.recent.count(), 3, "Every recording of the user's is recent")
+    assertEqual(rows.series.count(), 1, "Episodes go under TV Series")
+    assertEqual(rows.sports.count(), 1, "A sports genre goes under Sports")
+    assertEqual(rows.movies.count(), 1, "Movies go under Movies")
+    assertEqual(rows.kids.count(), 1, "Kids recordings go under Kids")
+    assertEqual(recordingOwners.Owned([{ Id: "T-1" }, { Id: "t2" }], { "t1": true }).count(), 1, "Only the user's own timers are kept")
+
+    m.global = savedGlobal
+end sub

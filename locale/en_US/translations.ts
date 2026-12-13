@@ -12642,5 +12642,115 @@
         <extracomment>Library Order panel - Explains the panel on a Plex server, which keeps no library order</extracomment>
         <translation>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</translation>
     </message>
+    <message>
+        <source>Watch from the start</source>
+        <extracomment>Live TV guide - Plays a program that&apos;s being recorded from its beginning</extracomment>
+        <translation>Watch from the start</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <extracomment>Live TV guide - Shown when picking a channel whose current program is being recorded</extracomment>
+        <translation>This program is being recorded, so you can watch it from the beginning.</translation>
+    </message>
+    <message>
+        <source>Add to My Recordings</source>
+        <extracomment>Live TV guide and Recordings - Adds a program or recording someone else scheduled to the user&apos;s own list</extracomment>
+        <translation>Add to My Recordings</translation>
+    </message>
+    <message>
+        <source>Add Series to My Recordings</source>
+        <extracomment>Live TV guide and Recordings - Adds a series rule someone else made to the user&apos;s own list</extracomment>
+        <translation>Add Series to My Recordings</translation>
+    </message>
+    <message>
+        <source>{name} is recording this</source>
+        <extracomment>Live TV guide and Recordings - The other user recording a program or series</extracomment>
+        <translation>{name} is recording this</translation>
+    </message>
+    <message>
+        <source>{first} and {second} are recording this</source>
+        <extracomment>Live TV guide and Recordings - The two other users recording a program or series</extracomment>
+        <translation>{first} and {second} are recording this</translation>
+    </message>
+    <message>
+        <source>{count} other users are recording this</source>
+        <extracomment>Live TV guide and Recordings - How many other users are recording a program or series</extracomment>
+        <translation>{count} other users are recording this</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Canceling stops it for everyone.</source>
+        <extracomment>Live TV guide and Recordings - Warning before canceling a recording one other user also has</extracomment>
+        <translation>{name} also has this in My Recordings. Canceling stops it for everyone.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</source>
+        <extracomment>Live TV guide and Recordings - Warning before canceling a recording two other users also have</extracomment>
+        <translation>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Canceling stops it for everyone.</source>
+        <extracomment>Live TV guide and Recordings - Warning before canceling a recording several other users also have</extracomment>
+        <translation>{count} other users also have this in My Recordings. Canceling stops it for everyone.</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Deleting removes it for everyone.</source>
+        <extracomment>Recordings - Warning before deleting a recording one other user also has</extracomment>
+        <translation>{name} also has this in My Recordings. Deleting removes it for everyone.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</source>
+        <extracomment>Recordings - Warning before deleting a recording two other users also have</extracomment>
+        <translation>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Deleting removes it for everyone.</source>
+        <extracomment>Recordings - Warning before deleting a recording several other users also have</extracomment>
+        <translation>{count} other users also have this in My Recordings. Deleting removes it for everyone.</translation>
+    </message>
+    <message>
+        <source>Other users also record this series. Changes apply to everyone.</source>
+        <extracomment>Live TV guide and Recordings - Warning before changing a series rule other users also have</extracomment>
+        <translation>Other users also record this series. Changes apply to everyone.</translation>
+    </message>
+    <message>
+        <source>Cancel for Everyone</source>
+        <extracomment>Live TV guide and Recordings - Cancels a recording other users also have</extracomment>
+        <translation>Cancel for Everyone</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <extracomment>Recordings - Deletes a recording other users also have</extracomment>
+        <translation>Delete for Everyone</translation>
+    </message>
+    <message>
+        <source>Change for Everyone</source>
+        <extracomment>Live TV guide and Recordings - Changes a series rule other users also have</extracomment>
+        <translation>Change for Everyone</translation>
+    </message>
+    <message>
+        <source>Keep As Is</source>
+        <extracomment>Live TV guide and Recordings - Leaves a shared series rule unchanged</extracomment>
+        <translation>Keep As Is</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <extracomment>Recordings - Shows only the user&apos;s own recordings</extracomment>
+        <translation>Mine</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <extracomment>Recordings - Shows every user&apos;s recordings</extracomment>
+        <translation>Everyone</translation>
+    </message>
+    <message>
+        <source>My Recordings</source>
+        <extracomment>Recordings - The row of the user&apos;s own recordings</extracomment>
+        <translation>My Recordings</translation>
+    </message>
+    <message>
+        <source>Recordings you schedule will show up here.</source>
+        <extracomment>Recordings - Shown when the user has no recordings of their own</extracomment>
+        <translation>Recordings you schedule will show up here.</translation>
+    </message>
 </context>
 </TS>

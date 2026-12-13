@@ -70,6 +70,7 @@ const CINEMA_SKIP_SECONDS = 10
 sub init()
     m.timelineOffset = 0
     m.mediaRuntime = 0
+    m.growingLength = 0
     m.top.observeField("availableAudioTracks", "applyChosenAudioTrack")
 
     ' An administrator ending this playback on Silo closes the player
@@ -2182,6 +2183,11 @@ sub onVideoContentLoaded(event as object)
     end if
 
     m.top.content = videoContent[0].content
+    ' A recording still being written runs to its program's end, and goes back to where it was asked
+    ' to open once it plays, since the player can open it at its newest part
+    m.growingLength = videoContent[0].growingLength ?? 0
+    m.growingStart = invalid
+    if m.growingLength > 0 then m.growingStart = m.top.content.PlayStart
     m.top.PlaySessionId = videoContent[0].PlaySessionId
     ' The session and server the control lane follows. Only a stream handed over with a session changes
     ' them, so a load without one keeps the one it had
@@ -3139,6 +3145,12 @@ sub onState()
         ' Enable auto-hide timer when playing (5 seconds)
         m.osd.inactiveTimeout = 5
 
+        if isValid(m.growingStart)
+            openAt = m.growingStart
+            m.growingStart = invalid
+            if abs(m.top.position - openAt) > 3 then m.top.seek = openAt
+        end if
+
         if m.wasPaused ?? false
             m.wasPaused = false
             unpauseRewindSec = val(m.global.session.user.settings["playback.unpauseRewind"] ?? "0")
@@ -3332,6 +3344,7 @@ end function
 ' How long the title is. A Silo remux only reaches as far as the server has made it, so its
 ' runtime comes from the file rather than the player
 function mediaDuration() as float
+    if m.growingLength > 0 then return m.growingLength
     if m.mediaRuntime > 0 then return m.mediaRuntime
     return m.top.duration
 end function
@@ -3950,6 +3963,12 @@ function seekBounds() as dynamic
         if isValid(m.liveWindow) then return [m.liveWindow.start, m.liveWindow.edge]
         return invalid
     end if
+    ' A recording still being written reaches only 10 s short of what's recorded so far
+    if m.growingLength > 0
+        edge = m.top.duration - 10
+        if edge < 0 then edge = 0
+        return [0, edge]
+    end if
     ' A Silo remux reaches only as far as the server has made it, so the title's runtime bounds it
     duration = mediaDuration()
     if duration <= 0 then return invalid
@@ -4410,7 +4429,7 @@ end function
 
 sub updateRecordButton()
     state = recordingNow()
-    m.osd.recordable = isValid(state)
+    m.osd.recordable = isValid(state) and liveTvGuide.CanManageRecordings()
     if isValid(state) then m.osd.recordMark = liveTvGuide.LiveRecording(state.program, state.timers, liveTvGuide.NowSeconds()).mark
 end sub
 

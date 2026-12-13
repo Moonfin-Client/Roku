@@ -1,5 +1,7 @@
 import "pkg:/components/liveTv/guide/guideStore.bs"
 import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/MoonfinPlugin.bs"
+import "pkg:/source/api/recordingOwners.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/keyRepeat.bs"
@@ -22,6 +24,10 @@ const PROGRAM_PREFETCH_ROWS = 12
 const MAX_GUIDE_HISTORY = 86400
 ' A re-anchor waits this long after the last press, so the window never moves under the viewer
 const REANCHOR_INPUT_QUIET_MS = 1000
+' A held Up or Down moves a row at a time this long, then a page at a time, but no faster than one
+' page per HELD_PAGE_EVERY_MS however quickly the key repeats
+const HOLD_BEFORE_PAGING_MS = 1500
+const HELD_PAGE_EVERY_MS = 350
 const WINDOW_BAR_PREVIOUS = 0
 const WINDOW_BAR_LAST = 5
 const CHIP_RAIL_WIDTH = 1820
@@ -65,7 +71,13 @@ sub init()
     m.clockNow = liveTvGuide.NowSeconds()
     m.inputClock = CreateObject("roTimespan")
     m.lastDpadMs = -1
+    m.heldPageMs = -HELD_PAGE_EVERY_MS
     m.disposed = false
+    ' Who owns each timer and series rule, as far as the plugin has said
+    m.owners = { timer: {}, series: {}, item: {} }
+    m.guideTasks = []
+    m.ownersOpening = false
+    m.tuning = false
 
     m.version = 0
     m.rowNodes = {}
@@ -957,7 +969,7 @@ end sub
 ' ------------------------------------------------------------------------------------------------
 
 ' The guide hands its lineup over, in its own order, for the player's channel carousel
-sub watchChannel(channelId as string)
+sub tuneChannel(channelId as string)
     channel = storeChannelForId(channelId)
     if not isValid(channel) then return
     queue = m.global.queueManager
@@ -966,6 +978,66 @@ sub watchChannel(channelId as string)
     queue.callFunc("push", { id: channelId, type: "video" })
     queue.callFunc("playQueue")
 end sub
+
+' A channel whose airing program is being recorded first asks whether to watch it live or the
+' recording from its start. Back on that question stays in the guide.
+sub watchChannel(channelId as string)
+    if m.tuning then return
+    airing = liveTvGuide.ProgramAiringAt(storeUnfilteredFor(channelId), liveTvGuide.NowSeconds())
+    if not liveTvGuide.HasTimer(airing)
+        tuneChannel(channelId)
+        return
+    end if
+    m.tuning = true
+    sendGuideRequest({ kind: "inProgressRecording", timerId: toString(airing.LookupCI("TimerId")), tag: { channelId: channelId } }, "onInProgressRecording")
+end sub
+
+sub onInProgressRecording(event as object)
+    response = takeGuideResponse(event)
+    m.tuning = false
+    if m.disposed or isValid(m.dialog) then return
+    channelId = response.tag.channelId
+    if not response.ok or not isValid(response.recording)
+        tuneChannel(channelId)
+        return
+    end if
+    openDialog("fromStart", {
+        type: "confirm",
+        width: 700,
+        title: response.recording.LookupCI("Name") ?? "",
+        text: tr("This program is being recorded, so you can watch it from the beginning."),
+        buttons: [{ id: "live", label: tr("Watch channel live"), isDefault: true }, { id: "start", label: tr("Watch from the start") }]
+    })
+    m.fromStart = { channelId: channelId, recordingId: response.recording.LookupCI("Id") }
+end sub
+
+sub playRecording(recordingId as string)
+    queue = m.global.queueManager
+    queue.callFunc("clear")
+    queue.callFunc("push", { id: recordingId, type: "video" })
+    queue.callFunc("playQueue")
+end sub
+
+' A call the screen makes itself rather than through the store
+sub sendGuideRequest(request as object, handler as string)
+    task = CreateObject("roSGNode", "LiveTvRequestTask")
+    task.observeField("response", handler)
+    task.request = request
+    task.control = "RUN"
+    ' Held until it answers, or a task nothing references can be collected mid flight
+    m.guideTasks.push(task)
+end sub
+
+function takeGuideResponse(event as object) as object
+    task = event.getRoSGNode()
+    task.unobserveField("response")
+    kept = []
+    for each running in m.guideTasks
+        if not running.isSameNode(task) then kept.push(running)
+    end for
+    m.guideTasks = kept
+    return event.getData()
+end function
 
 sub openRecordings()
     m.global.sceneManager.callFunc("pushScene", CreateObject("roSGNode", "LiveTvRecordings"))
@@ -998,16 +1070,45 @@ sub closeDialog()
     restoreGridFocus()
 end sub
 
+' Who owns the recording decides the buttons, so it's read first, but a slow or failed read doesn't
+' hold the dialog up for long
 sub openProgramDialog(program as object)
+    timer = liveTvGuide.HasTimer(program)
+    seriesTimer = liveTvGuide.HasSeriesTimer(program)
+    if not moonfinPlugin.RecordingOwnersSupported() or not (timer or seriesTimer)
+        showProgramDialog(program)
+        return
+    end if
+    if m.ownersOpening then return
+    m.ownersOpening = true
+    request = { kind: "ownersLookup", timerIds: [], seriesTimerIds: [], timeoutMs: 2000, tag: { program: program } }
+    if timer then request.timerIds.push(toString(program.LookupCI("TimerId")))
+    if seriesTimer then request.seriesTimerIds.push(toString(program.LookupCI("SeriesTimerId")))
+    sendGuideRequest(request, "onProgramOwners")
+end sub
+
+sub onProgramOwners(event as object)
+    response = takeGuideResponse(event)
+    m.ownersOpening = false
+    if response.ok then recordingOwners.Merge(m.owners, response.owners)
+    if m.disposed or isValid(m.dialog) then return
+    showProgramDialog(response.tag.program)
+end sub
+
+sub showProgramDialog(program as object)
     now = liveTvGuide.NowSeconds()
     ended = now > program.endSec
     future = now < program.startSec
     timer = liveTvGuide.HasTimer(program)
     seriesTimer = liveTvGuide.HasSeriesTimer(program)
+    ' Recording actions are only offered to a user who may manage recordings
+    canManage = liveTvGuide.CanManageRecordings()
     ' On air with a timer set, the recording is running, so cancelling it is almost certainly why
     ' the dialog was opened
-    recordingNow = timer and not ended and not future
+    recordingNow = canManage and timer and not ended and not future
     channel = storeChannelForId(program.LookupCI("ChannelId"))
+    owners = { others: [], joinProgram: false, joinSeries: false }
+    if moonfinPlugin.RecordingOwnersSupported() then owners = recordingOwners.ProgramOwners(program, m.owners, chainLookupReturn(m.global, "session.user.id", ""))
 
     chips = []
     for each flag in [["IsMovie", "Movie"], ["IsSeries", "Series"], ["IsSports", "Sports"], ["IsNews", "News"], ["IsKids", "Kids"], ["IsPremiere", "Premiere"]]
@@ -1018,16 +1119,24 @@ sub openProgramDialog(program as object)
     if seriesTimer and not timer and not ended then note = tr("The series recording will skip this showing")
 
     buttons = []
-    if not ended
-        label = tr("Record")
-        if timer then label = tr("Cancel Recording")
-        buttons.push({ id: "record", label: label, danger: timer, isDefault: recordingNow })
-    end if
-    if seriesTimer then buttons.push({ id: "seriesSettings", label: tr("Series Settings") })
-    if program.LookupCI("IsSeries") = true or seriesTimer
-        label = tr("Record Series")
-        if seriesTimer then label = tr("Cancel Series Recording")
-        buttons.push({ id: "recordSeries", label: label, danger: seriesTimer })
+    if canManage
+        ' Joining a one-off recording comes before Cancel, the only other thing an owner could do with it
+        if not ended and owners.joinProgram then buttons.push({ id: "join", label: tr("Add to My Recordings") })
+        if not ended
+            label = tr("Record")
+            if timer then label = tr("Cancel Recording")
+            buttons.push({ id: "record", label: label, danger: timer, isDefault: recordingNow })
+        end if
+        if seriesTimer and owners.joinSeries
+            buttons.push({ id: "joinSeries", label: tr("Add Series to My Recordings") })
+        else if seriesTimer
+            buttons.push({ id: "seriesSettings", label: tr("Series Settings") })
+        end if
+        if program.LookupCI("IsSeries") = true or seriesTimer
+            label = tr("Record Series")
+            if seriesTimer then label = tr("Cancel Series Recording")
+            buttons.push({ id: "recordSeries", label: label, danger: seriesTimer })
+        end if
     end if
     if isValid(channel)
         label = tr("Favorite Channel")
@@ -1042,6 +1151,7 @@ sub openProgramDialog(program as object)
     openDialog("program", {
         type: "program",
         title: program.LookupCI("Name") ?? "",
+        owners: recordingOwners.OwnerLine(owners.others),
         time: liveTvGuide.ClockTime(program.startSec) + " – " + liveTvGuide.ClockTime(program.endSec),
         episode: liveTvGuide.EpisodeLine(program),
         note: note,
@@ -1150,7 +1260,9 @@ sub openDate()
 end sub
 
 sub onDialogDismissed()
-    if m.dialogType = "program" or m.dialogType = "series"
+    if m.dialogType = "shared"
+        showProgramDialog(m.dialogProgram)
+    else if m.dialogType = "program" or m.dialogType = "series" or m.dialogType = "fromStart"
         closeDialog()
     else
         closeDialogNode()
@@ -1178,10 +1290,24 @@ sub onDialogAction(event as object)
         return
     end if
 
+    if m.dialogType = "fromStart"
+        pick = m.fromStart
+        closeDialogNode()
+        if action.id = "start" then playRecording(pick.recordingId) else tuneChannel(pick.channelId)
+        return
+    end if
+
     program = m.dialogProgram
     if not isValid(program) then return
     if m.dialogType = "series"
         handleSeriesChoice(liveTvGuide.SeriesChoices()[action.option].key)
+        return
+    end if
+    if m.dialogType = "shared"
+        ' The program dialog comes back either way, and goes ahead from there
+        actionId = m.sharedAction
+        showProgramDialog(program)
+        if action.id = "go" then runProgramAction(actionId, program)
         return
     end if
     if action.id = "close"
@@ -1195,18 +1321,19 @@ sub onDialogAction(event as object)
             recordProgram(program)
             return
         end if
-        m.dialog.busy = true
-        storeToggleProgramRecording(program, { then: "dialogDone", success: tr("Recording cancelled"), failure: tr("Failed to cancel recording") })
+        confirmShared("timer", toString(program.LookupCI("TimerId")), "cancel", "record")
     else if action.id = "seriesSettings"
-        m.dialog.busy = true
-        storeLoadSeriesRule(program.LookupCI("SeriesTimerId"), { then: "seriesRuleLoaded" })
+        confirmShared("series", toString(program.LookupCI("SeriesTimerId")), "change", "seriesSettings")
     else if action.id = "recordSeries"
         if not liveTvGuide.HasSeriesTimer(program)
             openSeriesChoice(program, invalid)
             return
         end if
-        m.dialog.busy = true
-        storeToggleSeriesRecording(program, { then: "dialogDone", success: tr("Series recording cancelled"), failure: tr("Failed to cancel series recording") })
+        confirmShared("series", toString(program.LookupCI("SeriesTimerId")), "cancel", "recordSeries")
+    else if action.id = "join"
+        claimRecording("timer", toString(program.LookupCI("TimerId")), tr("Program set to record"), tr("Unable to create recording"))
+    else if action.id = "joinSeries"
+        claimRecording("series", toString(program.LookupCI("SeriesTimerId")), tr("Series set to record"), tr("Unable to create series recording"))
     else if action.id = "favorite"
         m.dialog.busy = true
         channel = storeChannelForId(program.LookupCI("ChannelId"))
@@ -1214,6 +1341,60 @@ sub onDialogAction(event as object)
         if liveTvGuide.IsFavoriteChannel(channel) then success = tr("Removed from favorite channels")
         storeToggleChannelFavorite(program.LookupCI("ChannelId"), { then: "dialogDone", success: success, failure: tr("Failed to update favorite channel") })
     end if
+end sub
+
+sub runProgramAction(actionId as string, program as object)
+    m.dialog.busy = true
+    if actionId = "record"
+        storeToggleProgramRecording(program, { then: "dialogDone", success: tr("Recording cancelled"), failure: tr("Failed to cancel recording") })
+    else if actionId = "seriesSettings"
+        storeLoadSeriesRule(program.LookupCI("SeriesTimerId"), { then: "seriesRuleLoaded" })
+    else
+        storeToggleSeriesRecording(program, { then: "dialogDone", success: tr("Series recording cancelled"), failure: tr("Failed to cancel series recording") })
+    end if
+end sub
+
+' Other users who own the recording are named before it's canceled or changed, with Keep focused
+sub confirmShared(ownedKind as string, id as string, warning as string, actionId as string)
+    if not moonfinPlugin.RecordingOwnersSupported()
+        runProgramAction(actionId, m.dialogProgram)
+        return
+    end if
+    m.dialog.busy = true
+    request = { kind: "ownersLookup", timerIds: [], seriesTimerIds: [], timeoutMs: 5000, tag: { ownedKind: ownedKind, id: id, warning: warning, actionId: actionId } }
+    if ownedKind = "timer" then request.timerIds.push(id) else request.seriesTimerIds.push(id)
+    sendGuideRequest(request, "onSharedOwners")
+end sub
+
+' Backing out of the program dialog while the owners are read drops the change
+sub onSharedOwners(event as object)
+    response = takeGuideResponse(event)
+    if m.disposed or not isValid(m.dialog) or m.dialogType <> "program" then return
+    m.dialog.busy = false
+    tag = response.tag
+    if response.ok then recordingOwners.Merge(m.owners, response.owners)
+    people = recordingOwners.Others(m.owners[tag.ownedKind][tag.id], chainLookupReturn(m.global, "session.user.id", ""))
+    if people.count() = 0
+        runProgramAction(tag.actionId, m.dialogProgram)
+        return
+    end if
+    program = m.dialogProgram
+    openDialog("shared", recordingOwners.SharedWarning(tag.warning, people))
+    m.dialogProgram = program
+    m.sharedAction = tag.actionId
+end sub
+
+' Adds the user to the owners of the recording or series rule someone else set up
+sub claimRecording(ownedKind as string, id as string, success as string, failure as string)
+    m.dialog.busy = true
+    sendGuideRequest({ kind: "ownersClaim", ownedKind: ownedKind, id: id, tag: { ownedKind: ownedKind, id: id, success: success, failure: failure } }, "onClaimed")
+end sub
+
+sub onClaimed(event as object)
+    response = takeGuideResponse(event)
+    if m.disposed then return
+    if response.ok then m.owners[response.tag.ownedKind][response.tag.id] = response.owners
+    onDialogActionDone(response.tag, response.ok)
 end sub
 
 sub onDialogActionDone(ctx as object, ok as boolean)
@@ -1353,6 +1534,16 @@ sub onKeyRepeatFire()
         ' Like a built-in list, a held Up stops on the top row instead of running into the window bar
         if key = KeyCode.UP and m.gridRow = 0
             keyRepeat.Stop()
+            return
+        end if
+        ' Held long enough, Up and Down page the way RW and FF do
+        if (key = KeyCode.UP or key = KeyCode.DOWN) and m.keyRepeat.since.TotalMilliseconds() >= HOLD_BEFORE_PAGING_MS
+            heldAt = m.inputClock.TotalMilliseconds()
+            if heldAt - m.heldPageMs < HELD_PAGE_EVERY_MS or m.store.state <> "ready" or m.lineup.count() = 0 then return
+            m.heldPageMs = heldAt
+            pageKey = KeyCode.FASTFORWRD
+            if key = KeyCode.UP then pageKey = KeyCode.REWIND
+            if m.gridOnChannel then handleChannelKey(pageKey, m.gridRow) else handleCellKey(pageKey, m.gridRow)
             return
         end if
     end if
