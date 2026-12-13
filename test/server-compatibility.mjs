@@ -528,8 +528,7 @@ for (const file of ['source/api/silo/SiloSession.bs', 'source/api/silo/SiloMappe
         assert.ok(text.includes(posterRead), 'The issue poster read is where the tests expect it');
         text = text.replace(posterRead, 'item = testSiloGetItem(r, id)');
     }
-    if (file.endsWith('SiloSubtitleSync.bs') || file.endsWith('SiloCatalog.bs')) {
-        // The sync and catalog routes go to the scripted fake, so the tests can check each route and answer
+    if (file.endsWith('SiloSubtitleSync.bs') || file.endsWith('SiloCatalog.bs') || file.endsWith('SiloActions.bs')) {
         assert.ok(text.includes('silo.Call('), `${file} calls Silo where the tests expect it`);
         text = text.replaceAll('silo.Call(', 'testSiloCall(');
     }
@@ -2109,8 +2108,8 @@ assert.match(await readFile('components/seerr/SeerrPoster.bs', 'utf8'), /if item
 process.stdout.write('PASS: details wiring\n');
 
 // Libraries, sign in and accounts
-assert.match(await readFile('components/itemMenu/ItemMenuTask.bs', 'utf8'), /op = "hideFromResume"[^]*?UserItems\/\$\{itemId\}\/HideFromResume`, \{ UserId: taskUserId\(\), Hide: "true" \}\), "POST"\)/, 'Emby hides an item from resume through its own route');
-assert.match(await readFile('components/itemMenu/itemMenuHost.bs', 'utf8'), /if response\.success and response\.request\.op = "played" then itemMenuPatchUserData/, 'and keeps the progress it showed');
+assert.match(itemMenuTask, /op = "hideFromResume"[^]*?params = \{ UserId: taskUserId\(\), Hide: "true" \}[^]*?UserItems\/\$\{itemId\}\/HideFromResume`, params\), "POST"\)/, 'Hiding sends the resume request')
+assert.match(itemMenuHostSource, /if response\.success and response\.request\.op = "played" then itemMenuPatchUserData/, 'Only a play state change clears local progress')
 const calendarTask = await readFile('components/home/LoadItemsTask.bs', 'utf8');
 assert.match(calendarTask, /day = calendarEntries\.DayOfText\(when\)\s+if day >= today/, 'A Radarr release stays on the row through its own day');
 assert.match(calendarTask, /start = calendarEntries\.DateText\(calendarEntries\.TodayNumber\(\) - 1\)/, 'and the calendar is read from a day early, so all of today comes back in any time zone');
