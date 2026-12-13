@@ -823,9 +823,11 @@ end sub
 function CreateMovieDetailsGroup(movie as object) as dynamic
     try
         result = CreateMovieDetailsGroupInternal(movie)
-        stopLoadingSpinner()
+        ' The spinner holds the remote until the item lands, so a page can't be used half drawn
+        if not isValid(m.detailLoad) then stopLoadingSpinner()
         return result
     catch error
+        m.detailLoad = invalid
         stopLoadingSpinner()
         print "[Details] CreateMovieDetailsGroup failed: "; error.number; " "; error.message
         show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
@@ -834,62 +836,123 @@ function CreateMovieDetailsGroup(movie as object) as dynamic
 end function
 
 function CreateMovieDetailsGroupInternal(movie as object) as dynamic
-    ' validate movie node
+    ' A newer pick lets go of a page still waiting for its item
+    m.detailLoad = invalid
     if not isValid(movie) or not isValid(movie.id) then return invalid
 
+    ' The card says which page to draw, and the full item builds another if it turns out a different kind
+    kind = chainLookupReturn(movie, "json.Type", invalid)
+    if not isString(kind) then kind = movie.type
+    if isString(kind) then kind = LCase(kind) else kind = ""
+    return openDetailsPage(movie, movie.id, getServerInfoFromItem(movie), kind, false)
+end function
+
+' The page goes up at once with only the card's backdrop, when the card may show, and the full item
+' is read in a task. onDetailItemRead fills in the rest once it lands. A kind of "" waits for the item.
+function openDetailsPage(card as dynamic, id as string, server as dynamic, kind as string, series as boolean) as dynamic
     startLoadingSpinner()
 
-    movieServerData = getServerInfoFromItem(movie)
+    task = CreateObject("roSGNode", "DetailItemTask")
+    task.itemId = id
+    task.series = series
+    if isValid(server) then task.server = server
+    task.observeField("detailItemRead", m.port)
 
-    if isValid(movieServerData)
-        movieMetaData = ItemMetaDataForServer(movieServerData, movie.id, true)
+    shown = blockedContent.CardToShow(card, id)
+    group = invalid
+    if kind <> "" then group = pushDetailsPage(kind, series)
+    if isValid(group) and group.hasField("card") then group.card = shown ?? {}
+
+    m.detailLoad = { task: task, page: group, kind: kind, server: server, series: series }
+    task.control = "RUN"
+    return group
+end function
+
+' Movies and episodes share one details screen, and Kids Mode has a show and movie page of its own
+function pushDetailsPage(kind as string, series as boolean) as object
+    if kidsMode.Enabled() and (series or kind = "movie")
+        group = CreateObject("roSGNode", "KidsDetails")
+        group.observeField("quickPlayNode", m.port)
+        group.observeFieldScoped("selectedItem", m.port)
+    else if series
+        group = newDetailScreen(screenPicker.ScreenFor("series"), "series", ["quickPlayNode", "selectedItem", "playSeriesFromStart", "refreshSeriesDetailsData"])
     else
-        movieMetaData = ItemMetaData(movie.id, true)
+        group = newDetailScreen(screenPicker.ScreenFor(kind), kind, ["quickPlayNode", "selectedItem", "refreshEpisodeDetailsData", "refreshMovieDetailsData"])
     end if
+    m.global.sceneManager.callFunc("pushScene", group)
+    return group
+end function
 
-    ' validate movie meta data
-    if not isValid(movieMetaData)
+' The full item for the page openDetailsPage put up. A page left while it loaded is let go.
+sub onDetailItemRead(msg as object)
+    load = m.detailLoad
+    if not isValid(load) or not load.task.isSameNode(msg.getRoSGNode()) then return
+    m.detailLoad = invalid
+    held = load.page
+    if isValid(held) and not held.isSameNode(m.global.sceneManager.callFunc("getActiveScene"))
         stopLoadingSpinner()
-        show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
-        return invalid
+        return
     end if
 
-    ' Checked before the screen is built, so nothing reads the title or fetches rows for a page
-    ' that wont be shown
-    if blockedContent.IsBlocked(movieMetaData.json) then return ShowBlockedTitle()
-
-    ' Unified detail screen for both movies and episodes
-    itemType = LCase(movieMetaData.json.type)
-    if kidsMode.Enabled() and itemType = "movie" then return CreateKidsDetailsGroup(movieMetaData)
-    group = newDetailScreen(screenPicker.ScreenFor(itemType), itemType, ["quickPlayNode", "selectedItem", "refreshEpisodeDetailsData", "refreshMovieDetailsData"])
-    ' push scene asap (to prevent extra button presses when retrieving series/movie info)
-    m.global.sceneManager.callFunc("pushScene", group)
-    group.itemContent = movieMetaData
-
-    startDetailExtras(group, movieMetaData.json, movieServerData, true)
-    loadExtrasRows(group, movieMetaData.json)
-
-    stopLoadingSpinner()
-    return group
-end function
-
-' Kids Mode has a show and movie page of its own, which reads the episodes or the other movies itself
-function CreateKidsDetailsGroup(metaData as object) as object
-    group = CreateObject("roSGNode", "KidsDetails")
-    group.observeField("quickPlayNode", m.port)
-    group.observeFieldScoped("selectedItem", m.port)
-    m.global.sceneManager.callFunc("pushScene", group)
-    group.itemContent = metaData
-    stopLoadingSpinner()
-    return group
-end function
-
-function CreateSeriesDetailsGroup(seriesID as string, seriesServerData = invalid as object) as dynamic
     try
-        result = CreateSeriesDetailsGroupInternal(seriesID, seriesServerData)
-        stopLoadingSpinner()
+        fillDetailsPage(load)
+    catch error
+        print "[Details] details page failed: "; error.number; " "; error.message
+        if isValid(held) and held.isSameNode(m.global.sceneManager.callFunc("getActiveScene")) and not isValid(held.itemContent) then m.global.sceneManager.callFunc("popScene")
+        show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
+    end try
+    stopLoadingSpinner()
+end sub
+
+sub fillDetailsPage(load as object)
+    group = load.page
+    metaData = load.task.loadedItem
+    if not isValid(metaData)
+        if isValid(group) then m.global.sceneManager.callFunc("popScene")
+        show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
+        return
+    end if
+
+    ' Checked before anything reads the title or fetches rows for a page that won't be shown. The
+    ' card's backdrop goes with its page, under the lock.
+    if load.task.blocked
+        ShowBlockedTitle()
+        if isValid(group) then m.global.sceneManager.callFunc("removeScene", group)
+        return
+    end if
+
+    itemType = load.kind
+    if not load.series then itemType = LCase(metaData.json.type)
+    if itemType <> load.kind or not isValid(group)
+        held = group
+        group = pushDetailsPage(itemType, load.series)
+        if isValid(held) then m.global.sceneManager.callFunc("removeScene", held)
+    end if
+    group.itemContent = metaData
+    if group.isSubtype("KidsDetails") then return
+
+    if load.series
+        seasonData = CreateObject("roSGNode", "ContentNode")
+        for each item in parentalControls.WithoutBlockedItems(load.task.seasons, chainLookupReturn(metaData.json, "OfficialRating", ""))
+            tmp = seasonData.createChild("TVSeasonData")
+            tmp.json = item
+            tmp.posterURL = api.items.GetImageURL(item.id, ImageType.PRIMARY, 0, { "maxHeight": 320, "maxWidth": 180, "quality": "90" })
+        end for
+        group.seasonData = seasonData
+        group.resumeSeriesId = load.task.itemId
+    end if
+
+    startDetailExtras(group, metaData.json, load.server, not load.series)
+    loadExtrasRows(group, metaData.json)
+end sub
+
+function CreateSeriesDetailsGroup(seriesID as string, seriesServerData = invalid as object, card = invalid as dynamic) as dynamic
+    try
+        result = CreateSeriesDetailsGroupInternal(seriesID, seriesServerData, card)
+        if not isValid(m.detailLoad) then stopLoadingSpinner()
         return result
     catch error
+        m.detailLoad = invalid
         stopLoadingSpinner()
         print "[Details] CreateSeriesDetailsGroup failed: "; error.number; " "; error.message
         show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
@@ -897,64 +960,11 @@ function CreateSeriesDetailsGroup(seriesID as string, seriesServerData = invalid
     end try
 end function
 
-function CreateSeriesDetailsGroupInternal(seriesID as string, seriesServerData = invalid as object) as dynamic
-    ' validate series node
+' card is the series' own card when the caller has one
+function CreateSeriesDetailsGroupInternal(seriesID as string, seriesServerData = invalid as object, card = invalid as dynamic) as dynamic
+    m.detailLoad = invalid
     if not isValidAndNotEmpty(seriesID) then return invalid
-
-    startLoadingSpinner()
-
-    ' Get season data early in the function so we can check number of seasons.
-    apiSeasonData = api.shows.GetSeasons(seriesID, {
-        userId: m.global.session.user.id,
-        enableImageTypes: `${ImageType.PRIMARY}, ${ImageType.BACKDROP}, ${ImageType.THUMB}`,
-        imageTypeLimit: 1,
-        enableTotalRecordCount: false
-    })
-
-    if not isChainValid(apiSeasonData, "Items")
-        stopLoadingSpinner()
-        return invalid
-    end if
-
-    if isValid(seriesServerData)
-        seriesMetaData = ItemMetaDataForServer(seriesServerData, seriesID)
-    else
-        seriesMetaData = ItemMetaData(seriesID)
-    end if
-
-    ' validate series meta data
-    if not isValid(seriesMetaData)
-        stopLoadingSpinner()
-        return invalid
-    end if
-
-    blockedContent.ObserveItem(seriesMetaData.json)
-    if blockedContent.IsBlocked(seriesMetaData.json) then return ShowBlockedTitle()
-
-    if kidsMode.Enabled() then return CreateKidsDetailsGroup(seriesMetaData)
-
-    seasonData = CreateObject("roSGNode", "ContentNode")
-    for each item in parentalControls.WithoutBlockedItems(apiSeasonData.Items, chainLookupReturn(seriesMetaData.json, "OfficialRating", ""))
-        tmp = seasonData.createChild("TVSeasonData")
-        tmp.json = item
-        tmp.posterURL = api.items.GetImageURL(item.id, ImageType.PRIMARY, 0, { "maxHeight": 320, "maxWidth": 180, "quality": "90" })
-    end for
-
-    group = newDetailScreen(screenPicker.ScreenFor("series"), "series", ["quickPlayNode", "selectedItem", "playSeriesFromStart", "refreshSeriesDetailsData"])
-    ' push scene asap (to prevent extra button presses when retrieving series info)
-    m.global.sceneManager.callFunc("pushScene", group)
-
-    group.itemContent = seriesMetaData
-    group.seasonData = seasonData
-    group.resumeSeriesId = seriesID
-
-    startDetailExtras(group, seriesMetaData.json, seriesServerData, false)
-    loadExtrasRows(group, seriesMetaData.json)
-
-    ' done building SeriesDetails view
-    stopLoadingSpinner()
-
-    return group
+    return openDetailsPage(card, seriesID, seriesServerData, "series", true)
 end function
 
 ' Shows details on selected artist. Bio, image, and list of available albums

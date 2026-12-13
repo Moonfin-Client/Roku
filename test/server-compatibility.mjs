@@ -251,6 +251,19 @@ source += '\n' + await readFile('test/seerr-person.bs', 'utf8');
 source += '\n' + (await readFile('source/utils/seerrDetailItem.bs', 'utf8')).replace(/^import .*$/gm, '');
 source += '\n' + await readFile('test/seerr-detail-item.bs', 'utf8');
 source += '\n' + await readFile('test/early-intros.bs', 'utf8');
+// The card rule, without the series lookup and the registry writes, which reach for the server
+const parentalControlsFile = await readFile('source/utils/parentalControls.bs', 'utf8');
+const blockedContentFile = await readFile('source/utils/blockedContent.bs', 'utf8');
+for (const [file, space, names] of [[parentalControlsFile, 'parentalControls', ['readEntry', 'activeScope', 'BlockedRatings', 'ActiveFilter', 'IsRatingBlocked', 'BlockedSeriesIds']], [blockedContentFile, 'blockedContent', ['jsonOf', 'ownRating', 'seriesRatings', 'IsBlockedNow', 'CardToShow']]]) {
+    source += `\n${file.match(/^const \w+ = .+$/gm).join('\n')}\nnamespace ${space}\n`;
+    for (const name of names) {
+        const match = file.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'));
+        assert.ok(match, `Missing ${space}.${name}`);
+        source += '\n' + match[0];
+    }
+    source += '\nend namespace\n';
+}
+source += '\n' + await readFile('test/detail-card.bs', 'utf8');
 // The rest of the picker reads the session and the scene
 const screenPickerFile = await readFile('source/utils/screenPicker.bs', 'utf8');
 source += '\nnamespace screenPicker\n' + screenPickerFile.match(/^    const (?:TITLE|MARQUEE)_KINDS = .+$/gm).join('\n') + '\n';
@@ -616,6 +629,11 @@ const screenHost = await readFile('components/details/detailScreenHost.bs', 'utf
 assert.match(screenHost, /selectedPartId = chainLookupReturn\(m\.top, "selectedPart\.id", ""\)[^]*?if not isValidAndNotEmpty\(selectedPartId\) then return/, 'Clearing multipart selection is safe');
 const showScenes = await readFile('source/ShowScenes.bs', 'utf8');
 assert.match(showScenes, /if not group\.hasField\("detailExtrasTask"\) then group\.addField/, 'Detail extras task can be restarted on one screen');
+assert.match(showScenes.match(/sub fillDetailsPage\([^]*?end sub/)[0], /if load\.task\.blocked\s+ShowBlockedTitle\(\)\s+if isValid\(group\) then m\.global\.sceneManager\.callFunc\("removeScene", group\)/, 'A title that turns out blocked takes its page and the card\'s backdrop down behind the lock');
+assert.match(showScenes.match(/sub fillDetailsPage\([^]*?end sub/)[0], /parentalControls\.WithoutBlockedItems\(load\.task\.seasons, chainLookupReturn\(metaData\.json, "OfficialRating", ""\)\)/, 'A series page drops blocked seasons, judging unrated ones by the series');
+assert.match(showScenes.match(/function CreateSeriesDetailsGroupInternal\([^]*?end function/)[0], /openDetailsPage\(card, seriesID, seriesServerData, "series", true\)/, 'A series page goes up from its card and reads the show and its seasons in a task');
+assert.match(screenHost.match(/sub itemContentChanged\(\)[^]*?end sub/)[0], /^\s+if isValid\(m\.cardHeld\) then m\.cardHeld\.opacity = 1/m, 'A page held for its item shows once the item lands');
+assert.match(await readFile('source/Main.bs', 'utf8'), /isNodeEvent\(msg, "detailItemRead"\)\s+onDetailItemRead\(msg\)/, 'The main loop fills in a details page when its item lands');
 
 const buttonHost = await readFile('components/details/detailButtonHost.bs', 'utf8');
 assert.match(buttonHost.match(/sub onDetailExtrasChanged\(\)[^]*?end sub/)[0], /rebuildButtonRow\(\)/, 'A late extras answer rebuilds the button row');
