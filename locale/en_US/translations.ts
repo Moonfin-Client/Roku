@@ -12862,5 +12862,10 @@
         <extracomment>Now Playing - Title of the list of the playing song&apos;s album and artists to open</extracomment>
         <translation>Go to Album or Artist</translation>
     </message>
+    <message>
+        <source>Unreleased</source>
+        <extracomment>Details screen - Status pill on a series that hasn&apos;t aired yet</extracomment>
+        <translation>Unreleased</translation>
+    </message>
 </context>
 </TS>
