@@ -11202,5 +11202,129 @@
         <source>Words on screen</source>
         <translation>Wörter auf dem Bildschirm</translation>
     </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Episodendetails für „Minimalistisch“</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Zeigt Beschreibung, Laufzeit und Fortschritt jeder Episode auf den Episodenkarten von „Minimalistisch“ an.</translation>
+    </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Neuerscheinungen</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Neue Serien, Staffeln, Episoden und Filme markieren.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Zeitraum für neue Episoden</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Labels</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Keine ausgewählt</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Zeitraum für neue Filme</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Wie lange ein Film nach dem Erscheinen als neu gilt. Kinofilme landen oft erst eine Weile nach dem Start auf Servern, daher sollte der Zeitraum länger sein als bei Episoden.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Tagline anzeigen</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Unter „Neuer Film“ die Tagline des Films anzeigen. Gibt es keine, steht das Label allein.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Verfolgte Serien zuerst</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Serien, die du begonnen oder als Favorit markiert hast, stehen an erster Stelle.</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Neuer Film</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 Tage</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 Tage</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>Layout des Themes verwenden</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>Das Theme gestaltet diese Seite auf eigene Weise, anstelle des oben gewählten Stils</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>Layout der Detailseite</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>Layout der Personenseite</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>Layout der Medienleiste</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Immer</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Nur bei gemischten Film- und Serienzeilen anzeigen</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nie</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Avatar auswählen</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Tiere</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>Dein aktuelles Bild</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Diesen Avatar verwenden</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Aktuelles Bild behalten</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Profilbild aktualisiert</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>Profilbild konnte nicht aktualisiert werden</translation>
+    </message>
 </context>
 </TS>
