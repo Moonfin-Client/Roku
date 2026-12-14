@@ -8709,5 +8709,33 @@
         <source>Couldn&apos;t update the profile picture</source>
         <translation>Impossible de changer l&apos;image de profil</translation>
     </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>Le compte de {name} n&apos;est pas disponible pour le moment.</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Aller à l&apos;album</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Aller à l&apos;artiste</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Non sorti</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Personne</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Lecture en cours</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Suivre {number}</translation>
+    </message>
 </context>
 </TS>
