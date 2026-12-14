@@ -11049,5 +11049,49 @@
         <source>Couldn&apos;t update the profile picture</source>
         <translation>No s&apos;ha pogut actualitzar la imatge de perfil</translation>
     </message>
+    <message>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
+        <translation>Tria quins títols agafa la barra multimèdia de les biblioteques i col·leccions d&apos;origen: aleatoris, els més nous o estrenes.</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <translation>120 dies</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <translation>Insígnies de tipus de mitjà</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>Mostra les etiquetes PEL·LÍCULA / SÈRIE a les targetes externes de les files d&apos;inici</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Tria un avatar</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Imatge de perfil</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Animals</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>La teva imatge actual</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Fes servir aquest avatar</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Conserva la teva imatge actual</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Imatge de perfil actualitzada</translation>
+    </message>
 </context>
 </TS>
