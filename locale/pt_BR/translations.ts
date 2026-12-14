@@ -6903,5 +6903,29 @@
         <source>Never</source>
         <translation>Nunca</translation>
     </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Ir para o álbum</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Ir para o Artista</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Não lançados</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Pessoa</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Reproduzindo agora</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Faixa {number}</translation>
+    </message>
 </context>
 </TS>
