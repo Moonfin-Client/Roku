@@ -375,6 +375,7 @@ function previewSceneTable() as object
         "ui.mediaBar.ratings.showRatingBadges": "home",
         "ui.itemdetail.style": "details",
         "ui.theme.screenLayouts": "details",
+        "ui.theme.mediaBarLayout": "home",
         "ui.itemdetail.hideMediaDescriptionMovie": "details",
         "ui.itemdetail.hideMediaDescriptionShow": "details",
         "ui.itemdetail.hideMediaDescriptionSeason": "details",
@@ -534,9 +535,7 @@ end function
 
 ' The music style draws the music library and every other library row the video one, so each
 ' needs that kind of library to show
-function previewSceneFor(settingName as string, item = invalid as dynamic) as string
-    ' A row that sits on more than one screen can name its own preview
-    if isValid(item) and isString(item.previewScene) then return item.previewScene
+function previewSceneFor(settingName as string) as string
     ' Each Home row has a type of its own
     if isValid(homeRowTypes.ChoiceOf(settingName)) then return "home"
     sceneId = m.previewScenes[settingName] ?? ""
@@ -611,7 +610,7 @@ function previewEntryFor(item as object) as object
         screens.push(tr(m.userLocation[i].pathTitle ?? m.userLocation[i].title ?? ""))
     end for
     entry.path = settingPath(screens, m.rowBands ?? [], m.settingsMenu.itemFocused, entry.title)
-    sceneId = previewSceneFor(settingName, item)
+    sceneId = previewSceneFor(settingName)
     ' Rows the preview draws say so, editors included, and the rest only when they hold a value
     if settingName = "" or (sceneId = "" and not inArray([SettingType.BOOL, SettingType.RADIO, SettingType.integer, SettingType.string, SettingType.COLORGRID], rowType)) then return entry
 
@@ -662,7 +661,6 @@ sub updatePreview()
     if not isValid(m.categoryEntry) then return
     entry = m.categoryEntry
     focusKey = ""
-    item = invalid
     if not m.pillFocused
         item = getFocusedSetting()
         if isValid(item)
@@ -671,7 +669,7 @@ sub updatePreview()
         end if
     end if
     ' A row the preview doesn't draw, like one inside an editor, leaves it on the last one that did
-    sceneId = previewSceneFor(focusKey, item)
+    sceneId = previewSceneFor(focusKey)
     if sceneId <> ""
         m.previewScene = sceneId
         m.previewKey = focusKey
@@ -1122,17 +1120,19 @@ sub offerThemeLayout(theme as object)
     for each change in changes
         labels.push(tr(change.label))
     end for
-    ' The theme's own screen layouts are offered until they're taken, and the answer stays here
-    if not get_user_setting_bool(screenLayout.SWITCH_SETTING, false)
-        screens = []
-        for each screen in screenLayout.ScreenNames()
-            if screenLayout.TreeJson(theme.screens, screen) <> "" then screens.push(tr(screenLayout.CatalogOf(screen).label))
-        end for
-        if screens.Count() > 0
-            changes.push({ key: screenLayout.SWITCH_SETTING, value: "true", label: "" })
-            labels.Append(screens)
+    ' The theme's own screen layouts are offered until each switch is on, and the answer stays here
+    for each key in [screenLayout.SWITCH_SETTING, screenLayout.MEDIA_BAR_SWITCH_SETTING]
+        if not get_user_setting_bool(key, false)
+            screens = []
+            for each screen in screenLayout.ScreenNames()
+                if screenLayout.SwitchOf(screen) = key and screenLayout.TreeJson(theme.screens, screen) <> "" then screens.push(tr(screenLayout.CatalogOf(screen).label))
+            end for
+            if screens.Count() > 0
+                changes.push({ key: key, value: "true", label: "" })
+                labels.Append(screens)
+            end if
         end if
-    end if
+    end for
     if changes.Count() = 0 then return
 
     m.themeLayoutChanges = changes
@@ -2872,23 +2872,6 @@ function reorderSettingsForFlutter(configTree as object) as object
     navigationBar = takeChildByTitle(moonfinSettings, "Navigation")
     homeScreen = takeChildByTitle(moonfinSettings, "Home Screen")
     featuredMediaBar = takeChildByTitle(moonfinSettings, "Media Bar")
-    ' The one switch for a theme's trees also sits under the media bar's style, while the theme has a tree for the bar
-    if isValid(featuredMediaBar) and isValid(featuredMediaBar.children)
-        for each item in detailsDisplay
-            if isStringEqual(item.settingName, screenLayout.SWITCH_SETTING)
-                barSwitch = {}
-                barSwitch.Append(item)
-                barSwitch.requires = `setting:${screenLayout.CatalogOf("mediaBar").setting}!=`
-                barSwitch.previewScene = "home"
-                barChildren = []
-                for each child in featuredMediaBar.children
-                    barChildren.push(child)
-                    if isStringEqual(child.settingName, "ui.home.mediaBarMode") then barChildren.push(barSwitch)
-                end for
-                featuredMediaBar.children = barChildren
-            end if
-        end for
-    end if
     seasonalEffectsPage = takeChildByTitle(moonfinSettings, "Seasonal Effects")
     loadingAnimation = takeChildByTitle(moonfinSettings, "Loading Animation")
     supportMoonfin = takeChildByTitle(moonfinSettings, "Support Moonfin")
@@ -3845,7 +3828,7 @@ sub boolSettingChanged(selectedSetting as object)
         end if
         if selectedSetting.settingName = seasonalRow.ALL_YEAR_SETTING then m.homeRowsSwitched = true
         ' The bar and the rows behind it lay themselves out again for the peek
-        if (selectedSetting.settingName = "ui.home.mediaBarRowPeek" or selectedSetting.settingName = screenLayout.SWITCH_SETTING) and m.global.hasField("mediaBarModeChanged")
+        if (selectedSetting.settingName = "ui.home.mediaBarRowPeek" or selectedSetting.settingName = screenLayout.MEDIA_BAR_SWITCH_SETTING) and m.global.hasField("mediaBarModeChanged")
             m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
         end if
         noteMediaBarSourceChange(selectedSetting.settingName)
@@ -3864,9 +3847,9 @@ sub boolSettingChanged(selectedSetting as object)
     refreshCurrentItemValue(selectedSetting)
     hideEditingControls()
     m.settingsMenu.setFocus(true)
-    ' The theme's switch changes the style the bar is drawn in, which the bar's rows follow
+    ' The media bar's layout switch changes the style the bar is drawn in, which the bar's rows follow
     dependsOn = ""
-    if selectedSetting.settingName = screenLayout.SWITCH_SETTING then dependsOn = "ui.home.mediaBarMode"
+    if selectedSetting.settingName = screenLayout.MEDIA_BAR_SWITCH_SETTING then dependsOn = "ui.home.mediaBarMode"
     refreshDependentRows(selectedSetting.settingName, dependsOn)
 end sub
 
@@ -3917,7 +3900,7 @@ function storeRadioChoice(settingName as string, selectedValue as dynamic) as st
         end if
     end if
 
-    if isStringEqual(settingName, "ui.home.mediaBarMode") or settingName = screenLayout.SWITCH_SETTING
+    if isStringEqual(settingName, "ui.home.mediaBarMode") or settingName = screenLayout.MEDIA_BAR_SWITCH_SETTING
         if isValid(m.global) and m.global.hasField("mediaBarModeChanged")
             m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
         end if

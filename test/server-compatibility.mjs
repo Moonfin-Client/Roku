@@ -1028,10 +1028,7 @@ for (const key of ['playback.mediasegments.intro', 'playback.mediasegments.outro
     assert.ok(previewTable.includes(`"${key}": "player"`), `${key} shows on the Player preview`);
 }
 assert.match(await readFile('source/utils/settingsSync.bs', 'utf8'), /\{ pluginKey: "showDescriptionOnPause", rokuKey: "playback\.showDescriptionOnPause", type: "bool" \}/, 'Show Description on Pause syncs with the server profile');
-// The Media Bar screen's copy of the theme layout switch previews Home, while the Details one keeps its own
-assert.match(settingsScreen, /barSwitch\.requires = [^\n]+\s+barSwitch\.previewScene = "home"/, 'The theme layout switch on the Media Bar screen previews Home');
-assert.match(settingsScreen.match(/function previewSceneFor\([^]*?end function/)[0], /if isValid\(item\) and isString\(item\.previewScene\) then return item\.previewScene/, 'A row can name its own preview');
-assert.equal((settingsScreen.match(/previewSceneFor\(\w+, item\)/g) || []).length, 2, 'Both preview lookups pass the row along');
+assert.ok(previewTable.includes('"ui.theme.mediaBarLayout": "home"') && previewTable.includes('"ui.theme.screenLayouts": "details"'), 'Each theme layout switch previews its own screen');
 {
   const syncSource = await readFile('source/utils/settingsSync.bs', 'utf8');
   for (const [pluginKey, type] of [['mediaBarNewReleaseKinds', 'direct'], ['mediaBarNewMovieDays', 'intToStr'], ['mediaBarNewMovieDetail', 'bool'], ['mediaBarFollowedFirst', 'bool']]) {
@@ -1973,7 +1970,7 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
   assert.doesNotMatch(routine(mediaBarWiring, 'setupBookshelfPages'), /Rnd\(/, 'A book\'s color never changes from one set to the next');
   const barSettings = await readFile('components/settings/settings.bs', 'utf8');
   assert.match(routine(barSettings, 'settingConditionMet'), /if key = "ui\.home\.mediaBarMode"\s+value = LCase\(themeTrees\.DrawnMediaBarMode\(settings\)\)/, 'The media bar\'s rows follow the style it is drawn in');
-  assert.match(routine(barSettings, 'boolSettingChanged'), /if selectedSetting\.settingName = screenLayout\.SWITCH_SETTING then dependsOn = "ui\.home\.mediaBarMode"\s+refreshDependentRows\(selectedSetting\.settingName, dependsOn\)/, 'Turning the theme\'s layouts on or off redraws the rows that follow the drawn style');
+  assert.match(routine(barSettings, 'boolSettingChanged'), /if selectedSetting\.settingName = screenLayout\.MEDIA_BAR_SWITCH_SETTING then dependsOn = "ui\.home\.mediaBarMode"\s+refreshDependentRows\(selectedSetting\.settingName, dependsOn\)/, 'Turning the media bar\'s theme layout on or off redraws the rows that follow the drawn style');
 }
 {
   const keys = mediaBarWiring.match(/function onKeyEvent\([^]*?end function/)[0];
