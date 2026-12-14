@@ -311,6 +311,10 @@
         <translation>Go to Series</translation>
     </message>
     <message>
+        <source>Go to Season</source>
+        <translation>Go to Season</translation>
+    </message>
+    <message>
         <source>Habits</source>
         <extracomment>Heading over when and how often the viewer watches</extracomment>
         <translation>Habits</translation>

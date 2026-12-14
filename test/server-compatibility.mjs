@@ -233,6 +233,12 @@ source += '\n' + await readFile('test/library-filters.bs', 'utf8');
 source += '\n' + await readFile('test/library-group-by.bs', 'utf8');
 source += '\n' + await readFile('test/library-sorts.bs', 'utf8');
 source += '\n' + await readFile('test/item-menu.bs', 'utf8');
+const nouveauLayoutFile = await readFile('source/utils/nouveauLayout.bs', 'utf8');
+source += '\nnamespace nouveauLayout\n';
+for (const name of ['SeasonOf', 'SeasonPage']) {
+    source += '\n' + nouveauLayoutFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'))[0];
+}
+source += '\nend namespace\n' + await readFile('test/season-page.bs', 'utf8');
 source += '\n' + await readFile('test/episode-browser.bs', 'utf8');
 source += '\n' + await readFile('test/anime-markers.bs', 'utf8');
 // The rest of the poster labels reach for the server and the session
