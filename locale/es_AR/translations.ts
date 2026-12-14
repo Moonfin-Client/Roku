@@ -10443,5 +10443,361 @@
         <source>Failed to send test notification</source>
         <translation>No se pudo enviar la notificación de prueba</translation>
     </message>
+    <message>
+        <source>{0} Seasons</source>
+        <translation>{0} temporadas</translation>
+    </message>
+    <message>
+        <source>Keep it under ^0 characters.</source>
+        <translation>Mantenelo por debajo de ^0 caracteres.</translation>
+    </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Orden en el que se muestran las diapositivas de la barra multimedia seleccionada.</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>Presioná Arriba mientras los controles están ocultos para activar o desactivar los subtítulos. Usá los controles del reproductor para elegir una pista.</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <translation>^0 reportes</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <translation>Agregar comentario</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <translation>Agregar comentario (también se envía al gestor de incidencias)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <translation>No se pudo enviar tu comentario.</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>Alineá los subtítulos con el diálogo</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>Tiempos actuales: {timing}</translation>
+    </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <translation>Alertas de tu servidor y su historial</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <translation>Solo las series que sigo</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <translation>Las películas siempre notifican. Las series que seguís son las que marcaste como favoritas o empezaste.</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <translation>Cuando una grabación que programaste termina o falla</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <translation>Historial de notificaciones</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <translation>Envía una alerta de prueba a tus teléfonos</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>Enviando</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <translation>No se pudo guardar ese cambio. Revisá tu conexión e intentá de nuevo.</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <translation>No se pudieron cargar las notificaciones</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <translation>Todavía no hay notificaciones</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <translation>Borrar historial</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nuevo</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <translation>Nada sin leer</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <translation>1 sin leer</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <translation>{count} sin leer</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <translation>Las notificaciones push del servidor no están activadas.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <translation>No hay dispositivos registrados para push.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <translation>Enviada a 1 dispositivo.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <translation>Enviada a {count} dispositivos.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <translation>1 dispositivo ya no está registrado y se quitó.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <translation>{count} dispositivos ya no están registrados y se quitaron.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <translation>No se pudo alcanzar 1 dispositivo.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <translation>No se pudieron alcanzar {count} dispositivos.</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <translation>Mis series</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <translation>Mis películas</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <translation>¡Hola, {0}!</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <translation>Deletrealo</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <translation>Elegí una letra</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <translation>No hay nada llamado “{0}”</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <translation>Probá con otra letra o elegí una de estas</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <translation>Todavía no hay series acá</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <translation>Todavía no hay películas acá</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <translation>No hay un PIN de modo infantil en este dispositivo, así que el modo infantil sigue activado. Quitar la app y volver a agregarla lo desactiva.</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <translation>Preguntale a {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <translation>{0} o {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <translation>Les envía un mensaje para desactivar el modo infantil</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <translation>Esperando que responda {0}</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <translation>{0} dijo que sí</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <translation>{0} dijo que ahora no</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <translation>Nadie respondió. Podés preguntar de nuevo más tarde.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <translation>El mensaje no se pudo enviar. Intentá de nuevo.</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <translation>Palabras en pantalla</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>¡Casi terminamos!</translation>
+    </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Detalles de episodios en Minimalist</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Muestra la descripción, duración y progreso de cada episodio en las tarjetas de episodios de Minimalist.</translation>
+    </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Estrenos recientes</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Destaca series, temporadas, episodios y películas nuevas.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Ventana de episodios nuevos</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiquetas</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Ninguno seleccionado</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Ventana de películas nuevas</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Cuánto tiempo figura una película como nueva tras su estreno. Las películas de cine suelen llegar a los servidores un tiempo después de estrenarse, así que conviene darles un plazo mayor que a los episodios.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Mostrar lema</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Debajo de Película nueva, muestra el lema de la película. Si no tiene, la etiqueta aparece sola.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Series seguidas primero</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Las series que empezaste o marcaste como favoritas aparecen primero.</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Película nueva</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 días</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 días</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>Usar el diseño del tema</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>El tema diseña esta página a su manera, en lugar del estilo de arriba</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>Diseño de página de detalles</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>Diseño de página de persona</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>Diseño de barra multimedia</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Siempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Solo en filas mixtas</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nunca</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>No se pudo actualizar la foto de perfil</translation>
+    </message>
+    <message>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
+        <translation>Elegí qué títulos toma la Media Bar de sus bibliotecas y colecciones de origen: aleatorios, los más recientes o estrenos.</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <translation>120 días</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <translation>Insignias de tipo de contenido</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>Mostrar etiquetas MOVIE / SERIES en las tarjetas externas de filas del inicio</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Elegí un avatar</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Foto de perfil</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Animales</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>Tu foto actual</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Usar este avatar</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Mantener tu foto actual</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Foto de perfil actualizada</translation>
+    </message>
 </context>
 </TS>

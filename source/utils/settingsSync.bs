@@ -3,6 +3,7 @@ import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/utils/buttonLayout.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/homeRowLayout.bs"
+import "pkg:/source/utils/homeRowTypes.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/plexServers.bs"
 import "pkg:/source/utils/seasonalEffects.bs"
@@ -72,6 +73,10 @@ namespace settingsSync
             { pluginKey: "mediaBarSortOrder", rokuKey: "ui.home.mediaBarSortOrder", type: "mediaBarSortOrder" },
             { pluginKey: "mediaBarNewReleaseBanner", rokuKey: "ui.home.mediaBarNewReleaseBanner", type: "bool" },
             { pluginKey: "mediaBarNewReleaseDays", rokuKey: "ui.home.mediaBarNewReleaseDays", type: "intToStr" },
+            { pluginKey: "mediaBarNewReleaseKinds", rokuKey: "ui.home.mediaBarNewReleaseKinds", type: "direct" },
+            { pluginKey: "mediaBarNewMovieDays", rokuKey: "ui.home.mediaBarNewMovieDays", type: "intToStr" },
+            { pluginKey: "mediaBarNewMovieDetail", rokuKey: "ui.home.mediaBarNewMovieDetail", type: "bool" },
+            { pluginKey: "mediaBarFollowedFirst", rokuKey: "ui.home.mediaBarFollowedFirst", type: "bool" },
             { pluginKey: "mediaBarLibraryIds", rokuKey: "ui.home.mediaBarLibraryIds", type: "jsonArray" },
             { pluginKey: "mediaBarCollectionIds", rokuKey: "ui.home.mediaBarCollectionIds", type: "jsonArray" },
             { pluginKey: "mediaBarExcludedGenres", rokuKey: "ui.home.mediaBarExcludedGenres", type: "jsonArray" },
@@ -96,6 +101,7 @@ namespace settingsSync
             { pluginKey: "hideHomeMediaDescription", rokuKey: "ui.home.hideMediaDescription", type: "bool" },
             { pluginKey: "homeRowsStyle", rokuKey: "ui.home.rowsStyle", type: "direct" },
             { pluginKey: "homeRowInfoOverlay", rokuKey: "ui.home.rowInfoOverlay", type: "bool" },
+            { pluginKey: "mediaTypeBadgeBehavior", rokuKey: "ui.home.mediaTypeBadgeBehavior", type: "direct" },
             ' Continue Watching keeps its image type on a key of its own, apart from the list of the other
             ' rows. Nothing here sets the type for every row at once.
             { pluginKey: "homeImageTypeContinueWatching", rokuKey: "ui.home.rowImageType.resume", type: "imageType" },
@@ -443,6 +449,9 @@ namespace settingsSync
         syncUserId = m.global.session.user.id
         mappings = settingsSync.GetMappings()
         drawnThemeId = themeChrome.DrawnThemeId(tmpSettings)
+        ' The old row style fields the server holds, which an older version may have changed since
+        ' the row types were saved
+        sentRowFields = {}
 
         for each mapping in mappings
             pluginValue = profile[mapping.pluginKey]
@@ -456,6 +465,7 @@ namespace settingsSync
             if not chainLookupReturn(mapping, "skipRegistry", false)
                 registry_write(mapping.rokuKey, rokuValue, syncUserId)
             end if
+            if homeRowTypes.IsStoredKey(mapping.rokuKey) then sentRowFields[mapping.rokuKey] = rokuValue
         end for
 
         ' An admin clearing a Kids Mode list sends no key at all, and this device never pushes
@@ -473,7 +483,11 @@ namespace settingsSync
         for each rowId in rowTypes
             tmpSettings[settingsSync.ROW_IMAGE_TYPE_KEY + rowId] = rowTypes[rowId]
             registry_write(settingsSync.ROW_IMAGE_TYPE_KEY + rowId, rowTypes[rowId], syncUserId)
+            sentRowFields[settingsSync.ROW_IMAGE_TYPE_KEY + rowId] = rowTypes[rowId]
         end for
+        ' Without row types on the server the old fields just written are read as they are
+        syncedRowTypes = homeRowTypes.Decode(profile.homeRowTypes)
+        if isValid(syncedRowTypes) then homeRowTypes.Keep(homeRowTypes.WithServerFields(syncedRowTypes, sentRowFields, homeRowTypes.StoredValues(syncUserId), homeRowTypes.CatalogueIds()), tmpSettings, syncUserId)
 
         settingsSync.SeedDescriptionSwitches(tmpSettings, syncUserId)
 
@@ -628,6 +642,8 @@ namespace settingsSync
             return settingsSync.ProfilePush({ "seerrRows": settingsSync.SeerrRowsPayload(rokuKey, settingsSync.ToBooleanValue(rokuValue)) })
         end if
 
+        if rokuKey = homeRowTypes.SETTING then return settingsSync.ProfilePush(settingsSync.RowTypesProfile())
+
         mapping = settingsSync.FindMappingByRokuKey(rokuKey)
         ' A row's image type goes out with every other row's, as the one list the plugin keeps
         if not isValid(mapping) and Left(rokuKey, Len(settingsSync.ROW_IMAGE_TYPE_KEY)) = settingsSync.ROW_IMAGE_TYPE_KEY then return settingsSync.ProfilePush({ "homeRowImageTypes": settingsSync.RowImageTypes() })
@@ -649,7 +665,7 @@ namespace settingsSync
 
     ' The settings a theme's layout may pick, as the theme format lists them
     function LayoutKeys() as object
-        return ["navbarPosition", "topNavbarStyle", "sidebarStyle", "bottomNavbarStyle", "detailScreenStyle", "homeRowsStyle", "libraryStyle", "musicLibraryStyle", "bookLibraryStyle", "calendarStyle", "mediaBarMode", "homeBackdropStyle", "detailsBackdropEnabled", "detailsScreenBlur", "browsingBlur", "detailExpandedTabs", "posterSize"]
+        return ["navbarPosition", "topNavbarStyle", "sidebarStyle", "bottomNavbarStyle", "detailScreenStyle", "homeRowsStyle", "libraryStyle", "musicLibraryStyle", "bookLibraryStyle", "calendarStyle", "mediaBarMode", "mediaBarRowPeek", "homeBackdropStyle", "detailsBackdropEnabled", "detailsScreenBlur", "browsingBlur", "detailExpandedTabs", "posterSize"]
     end function
 
     ' What a theme's layout would change here: its global picks, then its TV ones over them, each
@@ -754,6 +770,8 @@ namespace settingsSync
 
         rowTypes = settingsSync.RowImageTypes()
         if rowTypes <> "" then profileData["homeRowImageTypes"] = rowTypes
+        rowTypesJson = get_user_setting(homeRowTypes.SETTING)
+        if isValidAndNotEmpty(rowTypesJson) then profileData["homeRowTypes"] = rowTypesJson
         profileData["seerrRows"] = settingsSync.SeerrRowsPayload()
         ' Both layout keys go together, since a row order arriving without sections makes the
         ' server drop the sections it holds
@@ -883,9 +901,25 @@ namespace settingsSync
             keys.push(entry.rokuKey)
         end for
 
-        keys.Append([homeRowLayout.HIDDEN_SETTING, homeRowLayout.DYNAMIC_SETTING, homeRowLayout.PASSTHROUGH_SETTING])
+        keys.Append([homeRowLayout.HIDDEN_SETTING, homeRowLayout.DYNAMIC_SETTING, homeRowLayout.PASSTHROUGH_SETTING, homeRowTypes.SETTING])
         keys.Append(settingsSync.RowImageTypeKeys(settingsSync.StoredSettings()))
         return keys
+    end function
+
+    ' The row types with the old fields they work out to, which older versions on other devices read
+    function RowTypesProfile() as object
+        userSettings = m.global.session.user.settings
+        profileData = { "homeRowTypes": get_user_setting(homeRowTypes.SETTING), "homeRowImageTypes": settingsSync.RowImageTypes() }
+        for each mapping in settingsSync.GetMappings()
+            if homeRowTypes.IsStoredKey(mapping.rokuKey) and not chainLookupReturn(mapping, "receiveOnly", false)
+                current = settingsSync.StoredValue(mapping.rokuKey, userSettings)
+                if isValid(current)
+                    pluginValue = settingsSync.RokuToPlugin(current, mapping.type)
+                    if isValid(pluginValue) then profileData[mapping.pluginKey] = pluginValue
+                end if
+            end if
+        end for
+        return profileData
     end function
 
     function RowImageTypes() as string
@@ -1039,6 +1073,16 @@ namespace settingsSync
         return "classic"
     end function
 
+    ' A details style this app has no screen for keeps the name it was synced as, so saving the whole
+    ' profile from here doesn't put the default over another device's pick. Every screen still draws
+    ' it as the default.
+    function SyncedDetailStyle(value as dynamic) as string
+        raw = toString(value).Trim()
+        drawn = normalizeDetailScreenStyleToken(raw)
+        if drawn = "frost" and raw <> "" and not inArray(["frost", "v9"], LCase(raw)) then return raw
+        return drawn
+    end function
+
     ' The old Libraries and Collections sources are now the picked libraries and collections
     ' that every source draws from, so they read as Random like anything else unknown
     function MediaBarSource(value as dynamic) as string
@@ -1071,7 +1115,7 @@ namespace settingsSync
         if conversionType = "direct"
             return pluginValue.toStr()
         else if conversionType = "detailStyle"
-            return normalizeDetailScreenStyleToken(pluginValue)
+            return settingsSync.SyncedDetailStyle(pluginValue)
         else if conversionType = "navbarPosition"
             return settingsSync.NavbarPosition(pluginValue)
         else if conversionType = "topNavbarStyle" or conversionType = "sidebarStyle"
@@ -1232,7 +1276,7 @@ namespace settingsSync
         else if conversionType = "detailStyle"
             ' This client's ids are exactly the enum names the Flutter client syncs,
             ' and Smart-TV normalizes names to its own tokens on the way in.
-            return normalizeDetailScreenStyleToken(rokuStr)
+            return settingsSync.SyncedDetailStyle(rokuStr)
         else if conversionType = "navbarPosition"
             return settingsSync.NavbarPosition(rokuStr)
         else if conversionType = "topNavbarStyle" or conversionType = "sidebarStyle"

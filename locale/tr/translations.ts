@@ -7332,5 +7332,69 @@
         <source>The message didn&apos;t go through. Try again.</source>
         <translation>Mesaj gitmedi. Tekrar dene.</translation>
     </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Yeni Çıkanlar</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Yeni dizileri, sezonları, bölümleri ve filmleri işaretle.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Yeni Bölüm Penceresi</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiketler</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Hiçbiri seçilmedi</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Yeni Film Penceresi</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Bir filmin çıktıktan sonra ne kadar süre yeni kalacağı. Sinema filmleri sunuculara genellikle vizyona girdikten bir süre sonra ulaşır; bu nedenle bölümlerden daha uzun bir süre belirleyin.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Sloganı Göster</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Yeni Film etiketinin altında filmin sloganını göster. Slogan yoksa etiket tek başına kalır.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Takip Edilen Diziler Önce</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Başladığınız veya favori olarak işaretlediğiniz diziler önce gelir.</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Yeni Film</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Her zaman</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Yalnızca karışık satırlar</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Asla</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>Profil resmi güncellenemedi</translation>
+    </message>
 </context>
 </TS>

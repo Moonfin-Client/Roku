@@ -1,0 +1,1125 @@
+import "pkg:/components/home/modernPreview.bs"
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/api/MoonfinPlugin.bs"
+import "pkg:/source/enums/ColorPalette.bs"
+import "pkg:/source/enums/TaskControl.bs"
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/homeCards.bs"
+import "pkg:/source/utils/homePreview.bs"
+import "pkg:/source/utils/homeRowTypes.bs"
+import "pkg:/source/utils/mediaBadges.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/multiserver.bs"
+import "pkg:/source/utils/ratingsRow.bs"
+import "pkg:/source/utils/themeApply.bs"
+import "pkg:/source/utils/themeChrome.bs"
+import "pkg:/source/utils/themeTrees.bs"
+
+' Home's rows and what they show around the focused card: the Classic details above them, the
+' backdrop, the Modern card, Carousel panels, ratings, previews and theme music. Home and Seerr
+' Discover both host them, and everything here runs in the host's scope, so m is the screen.
+'
+' A host's markup has a HomeBackdrop, a HomeRowDetails named detailsSection, a carouselPanels
+' group with its carouselPanelsFadeIn animation, HomeRows named homeRows, a ModernFocusCard named
+' modernFocusCard and a previewTimer. It calls rowStackInit from its init, showRowFocus when the
+' rows' focus moves, onRowsFocusChanged when the rows gain or lose focus and rowStackRelease when it
+' closes.
+
+' A Carousel row's panel starts under its 56 tall title, its cards and a 24 gap
+const CAROUSEL_PANEL_TOP = 80
+' The corner backdrop covers the top right 70% by 75% of the screen
+const BACKDROP_CORNER_WIDTH = 1344
+const BACKDROP_CORNER_HEIGHT = 810
+' The classic info area: a 96 tall title band, the info row 12 below it, the ratings 12 below that
+' and the overview 16 below the ratings, or in their place when there are none
+const LOGO_MAX_WIDTH = 640
+const LOGO_HEIGHT = 96
+const INFO_TEXT_COLOR = "#FFFFFFCC"
+const PILL_COLOR = "#8EC8F0"
+const PILL_HEIGHT = 28
+const PILL_PADDING = 10
+const OVERVIEW_TOP = 212
+const OVERVIEW_TOP_NO_RATINGS = 160
+const OVERVIEW_LINE_HEIGHT = 36
+
+' Finds the nodes around the rows and sets up their state. A host calls it from init before it lays
+' out a media bar, since that can hide the card and stop a preview.
+sub rowStackInit()
+    m.loadItemDetailsTask = CreateObject("roSGNode", "LoadItemsTask")
+    m.loadItemDetailsTask.itemsToLoad = "metaData"
+    m.loadItemDetailsTask.observeField("content", "onItemDetailsLoaded")
+
+    m.homeRows = m.top.findNode("homeRows")
+
+    ' Classic rows can leave out the focused item's title and details above them
+    m.homeRowInfoOverlay = showsHomeRowInfoOverlay()
+
+    m.detailsSection = m.top.findNode("detailsSection")
+    m.itemTitle = m.top.findNode("itemTitle")
+    m.itemLogo = m.top.findNode("itemLogo")
+    m.itemLogo.observeField("loadStatus", "onItemLogoLoaded")
+    m.infoRow = m.top.findNode("infoRow")
+    m.homeRatings = m.top.findNode("homeRatings")
+    m.itemOverview = m.top.findNode("itemOverview")
+    m.overviewLine = m.top.findNode("overviewLine")
+    m.infoFonts = { text: systemFont("font:SystemFontFile", 24), lead: systemFont("font:BoldSystemFontFile", 24), pill: systemFont("font:SystemFontFile", 20) }
+
+    m.modernFocusCard = m.top.findNode("modernFocusCard")
+
+    ' The card each row was last left on, where focus lands when it moves back to that row and where
+    ' its Carousel panel stays
+    m.rowColumns = {}
+    m.landingArt = []
+    m.carouselHomeRows = false
+    applyRowKinds()
+
+    previewInit()
+    ' TMDB details of outside titles from the plugin, shared by the details above the rows and the preview
+    m.outsideDetails = {}
+    m.outsideDetailsKey = ""
+    m.focusedOutside = invalid
+
+    m.backdrop = m.top.findNode("backdrop")
+    m.backdropPrev = m.top.findNode("backdropPrev")
+    m.backdropMask = m.top.findNode("backdropMask")
+    m.backdropTint = m.top.findNode("backdropTint")
+
+    m.backdrop.observeField("loadStatus", "onBackdropLoadStatusChange")
+
+    m.backdropFadeIn = m.top.findNode("backdropFadeIn")
+    m.backdropPrevFadeOut = m.top.findNode("backdropPrevFadeOut")
+    m.backdropFadeInInterp = m.top.findNode("backdropFadeInInterp")
+    m.backdropPrevFadeOutInterp = m.top.findNode("backdropPrevFadeOutInterp")
+    m.backdropCrossfading = false
+    m.backdropTargetOpacity = 1.0
+    m.backdropPlacement = "fullScreen"
+    m.makdKenBurns = m.top.findNode("makdKenBurns")
+    m.backdrop.scaleRotateCenter = [960, 540]
+    m.backdropPrev.scaleRotateCenter = [960, 540]
+
+    m.keyPressedNotifier = false
+    m.homeRows.observeField("keyPressedNotifier", "onHomeRowsKeyPressed")
+    m.homeRows.observeField("moveTarget", "onHomeRowsMoveTarget")
+end sub
+
+' The kinds of row Home draws set up the focus ring, the Modern focus card and the Carousel panels.
+' Home applies them again when the row types change.
+sub applyRowKinds()
+    kinds = homeRowTypes.DrawnKinds(homeRowTypes.Current())
+    if m.modernHomeRows = true and not kinds.modern then hideModernFocusCard()
+    m.modernHomeRows = kinds.modern
+    ' A growing classic card rings itself, so its ring grows with it
+    m.classicFocusBitmapUri = themeChrome.CardLook().ring
+    if m.homeRows.growsCards then m.classicFocusBitmapUri = ""
+    ' The overlay card is the focus indicator in Modern rows, so the row list doesn't draw its own
+    ' ring under it. A row still on landscape tiles wants it back, so the ring is kept for those.
+    m.homeRows.focusBitmapUri = m.modernHomeRows ? "" : m.classicFocusBitmapUri
+    layOutModernFocusCard()
+
+    ' The panels stay set up once they are, and hide while no row is Carousel
+    if kinds.carousel and not m.carouselHomeRows
+        m.carouselHomeRows = true
+        m.carouselPanels = m.top.findNode("carouselPanels")
+        m.carouselPanelsFadeIn = m.top.findNode("carouselPanelsFadeIn")
+        m.focusedCarouselPanel = invalid
+        m.homeRows.observeField("translation", "layOutCarouselPanels")
+        m.homeRows.observeField("visible", "layOutCarouselPanels")
+        m.homeRows.observeField("rowHeights", "layOutCarouselPanels")
+    end if
+end sub
+
+' The details above the rows show while a Classic row with Details on has focus
+sub followBand(row as object)
+    band = row.details = true and row.modern <> true
+    if band = m.homeRowInfoOverlay then return
+    m.homeRowInfoOverlay = band
+    if not (isValid(m.mediaBar) and m.mediaBar.visible) then layOutRowsOnly()
+end sub
+
+' The rows with no media bar over them, under the Classic details when those show
+sub layOutRowsOnly()
+    m.homeRows.visible = true
+    ' Without the info area on top, as in Modern, the rows sit higher
+    m.homeRows.translation = [homeRowsLeft(), m.homeRowInfoOverlay ? 450 : 170]
+
+    if isValid(m.detailsSection) then m.detailsSection.visible = m.homeRowInfoOverlay
+    if isValid(m.backdropTint) then m.backdropTint.opacity = 1.0
+    if isValid(m.backdrop) then m.backdrop.opacity = 0.3
+    m.backdropTargetOpacity = 0.3
+end sub
+
+' The rows' left edge. Growing classic cards keep a margin left of the focused card inside the list,
+' so the list starts that much further left and the cards stay where they were.
+function homeRowsLeft() as integer
+    if m.homeRows.growsCards then return 111 - homeCards.GROW_MARGIN
+    return 111
+end function
+
+sub onHomeRowsKeyPressed(event as object)
+    keyPressedNotifier = event.getData()
+    if isValid(keyPressedNotifier) and keyPressedNotifier <> m.keyPressedNotifier
+        m.keyPressedNotifier = keyPressedNotifier
+
+        if m.modernHomeRows
+            hideModernFocusCard()
+        end if
+        if m.carouselHomeRows
+            m.carouselPanelsFadeIn.control = "stop"
+            m.carouselPanels.opacity = 0
+        end if
+    end if
+end sub
+
+' The row only reports its new focus once it has finished scrolling, so the card and cells
+' start changing as the key is pressed. Otherwise the incoming cell slides in under the card
+' still showing its own poster and title, and the card changes a beat late.
+sub onHomeRowsMoveTarget(event as object)
+    if not m.modernHomeRows or not isValid(m.homeRows.content) then return
+    target = event.getData()
+    if not isValid(target) or target.count() < 2 then return
+
+    row = m.homeRows.content.getChild(target[0])
+    if not isValid(row) or row.modernCards <> true then return
+    applyModernReflow(target[0], target[1])
+    pickCarouselItem(row, target[1])
+
+    item = row.getChild(target[1])
+    if not isValid(item) or not m.modernFocusCard.cardShown then return
+    previewOnFocus(item)
+    showModernFocusCard(item)
+end sub
+
+' The card menu, a dialog, the sidebar, the nav, settings and another screen all take focus away
+' from the rows, and the preview and theme song go with it. Focus coming back starts the dwell over.
+sub onRowsFocusChanged()
+    if not m.homeRows.isInFocusChain()
+        stopPreview()
+        stopHomeThemeMusic()
+        return
+    end if
+    m.top.lastFocus = m.homeRows
+    previewOnFocus(getRowListItemAt(m.homeRows, m.homeRows.rowItemFocused))
+    queueHomeThemeMusic()
+end sub
+
+' True when there's no row above the focused one to move to
+function onTopRow() as boolean
+    focused = m.homeRows.rowItemFocused
+    return not isValid(focused) or focused.count() < 2 or focused[0] <= 0
+end function
+
+' Left past the rows goes to the side nav when there is one, with the card taken down first
+function rowsToSidebar() as boolean
+    sidebar = m.top.getScene().findNode("sidebar")
+    if not isValid(sidebar) or not sidebar.visible then return false
+    hideModernFocusCard()
+    sidebar.setFocus(true)
+    return true
+end function
+
+' Back on a row that's moved along takes it back to its first card
+function backToRowStart() as boolean
+    if m.homeRows.currFocusColumn <= 0 then return false
+    m.homeRows.jumpToRowItem = [m.homeRows.currFocusRow, 0]
+    return true
+end function
+
+' Crossfades the new backdrop in once it loads
+sub onBackdropLoadStatusChange()
+    if isValid(m.backdrop) and m.backdrop.loadStatus = "ready" and isValidAndNotEmpty(m.backdrop.uri)
+        coverBarBackdrop()
+        if m.backdropCrossfading
+            targetOpacity = m.backdropTargetOpacity
+
+            currentBackdropOpacity = 0.0
+            if isValid(m.backdrop)
+                currentBackdropOpacity = m.backdrop.opacity
+            end if
+
+            currentPrevOpacity = 1.0
+            if isValid(m.backdropPrev)
+                currentPrevOpacity = m.backdropPrev.opacity
+            end if
+
+            if isValid(m.backdropFadeInInterp)
+                m.backdropFadeInInterp.keyValue = [currentBackdropOpacity, targetOpacity]
+            end if
+            if isValid(m.backdropPrevFadeOutInterp)
+                m.backdropPrevFadeOutInterp.keyValue = [currentPrevOpacity, 0.0]
+            end if
+            if isValid(m.backdropFadeIn)
+                m.backdropFadeIn.control = "start"
+            end if
+            if isValid(m.backdropPrevFadeOut)
+                m.backdropPrevFadeOut.control = "start"
+            end if
+            m.backdropCrossfading = false
+            if makdZooms() then m.makdKenBurns.control = "start"
+        end if
+    end if
+end sub
+
+' The cursor color and the modern focus card, which the launch push needs without a row rebuild
+sub applyRowChrome()
+    m.homeRows.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.WHITE)
+    layOutModernFocusCard()
+end sub
+
+' A 16:9 card at the poster height, with the cells after it moving aside by the difference
+sub layOutModernFocusCard()
+    if not m.modernHomeRows then return
+    sizeName = homeCards.CardSizeName()
+    card = homeCards.CardBox(sizeName, 16 / 9, true)
+    m.modernCardBox = card
+    poster = homeCards.CardBox(sizeName, 2 / 3)
+    m.modernFocusCard.callFunc("applyLayout", { width: card[0], height: card[1], maskUri: "pkg:/images/posterWideMask.webp", shift: card[0] - poster[0], infoTop: card[1] + 14 })
+end sub
+
+' MakD zooms its backdrop slowly through each slide
+function makdZooms() as boolean
+    return isValid(m.mediaBar) and m.mediaBar.visible and themeTrees.DrawnMediaBarMode(sessionNow().user.settings) = "makd"
+end function
+
+' Theme Music on Home Rows plays the settled card's theme song while the rows have focus. A
+' card's preview and music the viewer started come first, since each needs the media pipeline.
+sub queueHomeThemeMusic()
+    ' Only Home plays theme music
+    if not isValid(m.themeMusicTimer) then return
+    m.themeMusicTimer.control = "stop"
+    m.themeMusicTimer.control = "start"
+end sub
+
+sub onThemeMusicTimer()
+    themeId = ""
+    if m.homeRows.isInFocusChain() and m.previewPhase = "idle" and get_user_setting_bool("playback.thememusic.homeRows", false) and isThemeMusicEnabled() and chainLookupReturn(m.global, "audioPlayer.state", "") <> "playing" and previewScreenFree()
+        card = getRowListItemAt(m.homeRows, m.homeRows.rowItemFocused)
+        if isValid(card) and homePreview.IsLibraryItem(card.json) then themeId = homePreview.TrailerItemId(card.json)
+    end if
+    ' The same song carries on from one episode of a show to the next
+    m.themeMusicPlayer.itemId = themeId
+end sub
+
+sub stopHomeThemeMusic()
+    if not isValid(m.themeMusicTimer) then return
+    m.themeMusicTimer.control = "stop"
+    m.themeMusicPlayer.itemId = ""
+end sub
+
+' The rows can show the backdrop in the top right corner, faded out toward the left and the bottom,
+' or only its top half, faded out toward the middle. The
+' media bar fills the screen, or as much of it as a theme's tree gives the bar.
+function rowsBackdropPlacement(mediaBarVisible as boolean) as string
+    if mediaBarVisible and themeTrees.MediaBarShare(sessionNow().user.settings) < 1 then return "mediaBar"
+    if mediaBarVisible then return "fullScreen"
+    style = getHomeBackdropStyle(sessionNow().user.settings)
+    if style = "corner" or style = "top" then return style
+    return "fullScreen"
+end function
+
+sub placeBackdrop(placement as string)
+    m.backdropPlacement = placement
+    if placement = "corner"
+        size = [BACKDROP_CORNER_WIDTH, BACKDROP_CORNER_HEIGHT]
+        offset = [1920 - BACKDROP_CORNER_WIDTH, 0]
+        m.backdropMask.maskUri = "pkg:/images/backdropCornerMask.png"
+        m.backdropMask.size = size
+        m.backdropMask.offset = offset
+        fit = "scaleToZoom"
+    else if placement = "top"
+        size = [1920, 1080]
+        offset = [0, 0]
+        m.backdropMask.maskUri = "pkg:/images/backdropTopMask.webp"
+        m.backdropMask.size = size
+        m.backdropMask.offset = offset
+        fit = "scaleToFill"
+    else if placement = "mediaBar"
+        size = [1920, themeTrees.MediaBarShare(sessionNow().user.settings) * 1080]
+        offset = [0, 0]
+        m.backdropMask.maskUri = ""
+        m.backdropMask.size = [0, 0]
+        fit = "scaleToZoom"
+    else
+        size = [1920, 1080]
+        offset = [0, 0]
+        m.backdropMask.maskUri = ""
+        m.backdropMask.size = [0, 0]
+        fit = "scaleToFill"
+    end if
+    for each poster in [m.backdrop, m.backdropPrev]
+        poster.width = size[0]
+        poster.height = size[1]
+        poster.translation = offset
+        poster.loadDisplayMode = fit
+    end for
+    m.backdropMask.clippingRect = placement = "mediaBar" ? [0, 0, size[0], size[1]] : [0, 0, 0, 0]
+    coverBarBackdrop()
+end sub
+
+' Under a theme's tree the bar's backdrop crops to keep the part the tree names in view
+sub coverBarBackdrop()
+    if m.backdropPlacement = "mediaBar" then screenLayout.CoverToClip(m.backdrop, themeTrees.MediaBarBackdropOption(sessionNow().user.settings, "position"))
+end sub
+
+sub resetFocusedItemDetails()
+    m.itemOverview.text = ""
+    m.infoRow.removeChildrenIndex(m.infoRow.getChildCount(), 0)
+    clearHomeRatings()
+end sub
+
+sub clearFocusedItemBackdrop()
+    if isValid(m.backdropFadeIn) then m.backdropFadeIn.control = "stop"
+    if isValid(m.backdropPrevFadeOut) then m.backdropPrevFadeOut.control = "stop"
+
+    if isValid(m.backdrop)
+        m.backdrop.uri = ""
+        m.backdrop.opacity = m.backdropTargetOpacity
+    end if
+
+    if isValid(m.backdropPrev)
+        m.backdropPrev.uri = ""
+        m.backdropPrev.opacity = 0
+    end if
+
+    m.backdropCrossfading = false
+end sub
+
+sub startBackdropCrossfade(uri as string, matchBlur = false as boolean)
+    if isValid(m.backdropFadeIn) then m.backdropFadeIn.control = "stop"
+    if isValid(m.backdropPrevFadeOut) then m.backdropPrevFadeOut.control = "stop"
+
+    if isValid(m.backdropPrev) and m.backdrop.uri <> ""
+        m.backdropPrev.loadWidth = m.backdrop.loadWidth
+        m.backdropPrev.loadHeight = m.backdrop.loadHeight
+        m.backdropPrev.uri = m.backdrop.uri
+        m.backdropPrev.opacity = m.backdropTargetOpacity
+        ' The outgoing art keeps the crop it was drawn with
+        for each field in ["width", "height", "translation", "loadDisplayMode"]
+            m.backdropPrev.setField(field, m.backdrop.getField(field))
+        end for
+        ' The outgoing art keeps the zoom it reached while it fades
+        m.backdropPrev.scale = m.backdrop.scale
+    end if
+    m.makdKenBurns.control = "stop"
+    m.backdrop.scale = [1.0, 1.0]
+
+    loadWidth = 0
+    if matchBlur then loadWidth = blurMatchingLoadWidth(uri)
+    m.backdrop.loadWidth = loadWidth
+    m.backdrop.loadHeight = Int(loadWidth * 9 / 16)
+    m.backdrop.opacity = 0.0
+    m.backdrop.uri = uri
+    m.backdropCrossfading = true
+end sub
+
+' The server blurs its own backdrops when asked, but a Seerr or Arr one comes from elsewhere. Loading
+' that one small and stretching it over the screen comes close to the server's blur at the same
+' setting. Zero leaves it at full size.
+function blurMatchingLoadWidth(uri as string) as integer
+    blur = getHomeBackdropBlurAmount()
+    if blur <= 0 or CreateObject("roRegex", "[?&]blur=", "i").IsMatch(uri) then return 0
+    return Int(960 / blur)
+end function
+
+' Shows the focused card's details, backdrop, Modern card and Carousel panel, and asks a row nearing
+' its end for more
+sub showRowFocus()
+    if not isValid(m.homeRows.content) then return
+
+    ' The focus position is gone while the rows are being rebuilt, and the row it
+    ' points at can be gone before this runs
+    focused = m.homeRows.rowItemFocused
+    if not isValid(focused) or focused.count() < 2 then return
+    if focused[0] < 0 or focused[1] < 0 then return
+
+    focusedRow = m.homeRows.content.getChild(focused[0])
+    if not isValid(focusedRow) then return
+
+    focusedItem = focusedRow.getChild(focused[1])
+    if not isValid(focusedItem) then return
+
+    ' A Recently Added or paged Seerr row nearing its end asks for more
+    m.homeRows.callFunc("loadMoreNearRowEnd")
+    queueHomeThemeMusic()
+
+    if m.modernHomeRows
+        ' focusBitmapUri is set on the whole row list, so it has to follow the focus
+        if focusedRow.modernCards = true
+            if m.homeRows.focusBitmapUri <> "" then m.homeRows.focusBitmapUri = ""
+            m.modernFocusCard.showInfo = focusedRow.carousel <> true
+            m.modernFocusCard.showDetails = focusedRow.details <> false
+            applyModernReflow(focused[0], focused[1])
+            showModernFocusCard(focusedItem)
+            previewOnFocus(focusedItem)
+        else
+            if m.homeRows.focusBitmapUri <> m.classicFocusBitmapUri then m.homeRows.focusBitmapUri = m.classicFocusBitmapUri
+            hideModernFocusCard()
+        end if
+    end if
+    m.focusedCarousel = focusedRow.carousel = true
+    m.focusedCardInfo = focusedRow.modernCards = true and focusedRow.details <> false and not m.focusedCarousel
+    followBand(focusedRow)
+    if m.carouselHomeRows
+        pickCarouselItem(focusedRow, focused[1])
+        if m.carouselPanels.opacity < 1 and m.carouselPanelsFadeIn.state <> "running" then m.carouselPanelsFadeIn.control = "start"
+    end if
+    warmLandingArt(focused[0], focused[1])
+
+    showItemTitle(focusedItem.json, focusedItem.title ?? "")
+
+    resetFocusedItemDetails()
+    queueOutsideDetails(focusedItem.json)
+
+    backdropStyle = getHomeBackdropStyle(sessionNow().user.settings)
+    if backdropStyle = "off"
+        clearFocusedItemBackdrop()
+    else if isValid(m.backdrop) and isValidAndNotEmpty(focusedItem.backdropURL)
+        ' A style picked in Settings takes over from the next card
+        placement = rowsBackdropPlacement(isValid(m.mediaBar) and m.mediaBar.visible)
+        if placement <> m.backdropPlacement then placeBackdrop(placement)
+        startBackdropCrossfade(focusedItem.backdropURL, true)
+    else
+        if isValid(m.backdropFadeIn) then m.backdropFadeIn.control = "stop"
+        if isValid(m.backdropPrevFadeOut) then m.backdropPrevFadeOut.control = "stop"
+        m.backdropCrossfading = false
+        m.backdropTargetOpacity = 0.3
+        if isValid(m.backdropTint)
+            m.backdropTint.opacity = 1.0
+        end if
+    end if
+
+    m.currentFocusedItemId = ""
+    if isValidAndNotEmpty(focusedItem.id)
+        m.currentFocusedItemId = focusedItem.id
+    end if
+
+    itemId = focusedItem.id
+    if isValidAndNotEmpty(itemId)
+        if showCardOwnDetails(focusedItem) then return
+
+        m.loadItemDetailsTask.itemId = itemId
+
+        if isChainValid(focusedItem, "json._serverUrl") and isValidAndNotEmpty(focusedItem.json._serverUrl)
+            m.loadItemDetailsTask.serverUrl = focusedItem.json._serverUrl
+            m.loadItemDetailsTask.serverUserId = focusedItem.json._userId
+            m.loadItemDetailsTask.serverAuthToken = focusedItem.json._authToken
+        else
+            m.loadItemDetailsTask.serverUrl = ""
+            m.loadItemDetailsTask.serverUserId = ""
+            m.loadItemDetailsTask.serverAuthToken = ""
+        end if
+
+        m.loadItemDetailsTask.control = TaskControl.RUN
+    end if
+end sub
+
+' Calendar releases, Seerr results and Seerr's browse tiles aren't in the library, so looking them
+' up by id comes back empty. Everything they can show is already on the card.
+function showCardOwnDetails(focusedItem as object) as boolean
+    json = focusedItem.json
+    if not isValid(json) then return false
+    if not isValid(json.CalendarDate) and not isValid(json.SeerrTmdbId) and not isStringEqual(json.Type, "CalendarSeeAll") and not isStringEqual(json.Type, "WatchPartyRoom") and not isStringEqual(json.Type, "WatchPartyStart") and not isStringEqual(json.Type, "SeerrBrowse") and not isStringEqual(json.Type, "SeerrShortcut") then return false
+
+    showItemInfo(json, json)
+    applyFocusedItemDetails(json, json)
+    return true
+end function
+
+' A film or series from outside the library fills in what its card lacks from the plugin's TMDB
+' details once focus settles on it, when the details above the rows or a Carousel panel show it
+sub queueOutsideDetails(json as dynamic)
+    m.focusedOutside = invalid
+    if isValid(m.outsideSettle) then m.outsideSettle.control = "stop"
+    if not m.homeRowInfoOverlay and not (m.focusedCarousel and isValid(m.focusedCarouselPanel)) then return
+    query = homePreview.OutsideDetailsQuery(json)
+    if not isValid(query) then return
+    m.focusedOutside = { key: homePreview.DetailsKey(query), query: query, json: json }
+    m.outsideSettle = moonfinPlugin.StartRatingsDebounce(m.outsideSettle, "onOutsideSettled")
+end sub
+
+sub onOutsideSettled()
+    if isValid(m.focusedOutside) then fetchOutsideDetails(m.focusedOutside.query)
+end sub
+
+' One lookup per title, kept for the next time it's focused
+sub fetchOutsideDetails(query as object)
+    key = homePreview.DetailsKey(query)
+    if not m.outsideDetails.DoesExist(key) and moonfinPlugin.AreTmdbDetailsSupported()
+        if m.outsideDetailsKey = key then return
+        if isValid(m.outsideDetailsTask) then m.outsideDetailsTask.unobserveFieldScoped("answer")
+        m.outsideDetailsKey = key
+        m.outsideDetailsTask = CreateObject("roSGNode", "HomePreviewTask")
+        m.outsideDetailsTask.action = "details"
+        m.outsideDetailsTask.request = { key: key, query: query }
+        m.outsideDetailsTask.observeFieldScoped("answer", "onOutsideDetailsAnswer")
+        m.outsideDetailsTask.control = "RUN"
+        return
+    end if
+    outsideDetailsReady(key, m.outsideDetails[key])
+end sub
+
+sub onOutsideDetailsAnswer(event as object)
+    answer = event.getData()
+    if not isValid(answer) or answer.key <> m.outsideDetailsKey then return
+    m.outsideDetailsTask.unobserveFieldScoped("answer")
+    m.outsideDetailsTask = invalid
+    m.outsideDetailsKey = ""
+    if isValid(answer.details)
+        if m.outsideDetails.Count() >= 40 then m.outsideDetails.Clear()
+        m.outsideDetails[answer.key] = answer.details
+    end if
+    outsideDetailsReady(answer.key, answer.details)
+end sub
+
+' Details for a card focus has already left are dropped
+sub outsideDetailsReady(key as string, details as dynamic)
+    if isValid(m.focusedOutside) and m.focusedOutside.key = key and isValidAndNotEmpty(details) then showOutsideDetails(m.focusedOutside.json, details)
+    if m.previewPhase = "resolving" and m.previewOutsideKey = key then previewFromDetails(details)
+end sub
+
+' The logo takes the title band once it loads, and the runtime and genres join the info row. The
+' card's own title, year, ratings and overview stay.
+sub showOutsideDetails(json as object, details as object)
+    homePreview.AddOutsideDetails(json, details)
+    if m.homeRowInfoOverlay
+        showItemTitle(json, m.itemTitle.text)
+        m.infoRow.removeChildrenIndex(m.infoRow.getChildCount(), 0)
+        buildInfoRow(json, json)
+        applyFocusedItemDetails(json, json)
+    end if
+    if m.focusedCarousel and isValid(m.focusedCarouselPanel) then m.focusedCarouselPanel.callFunc("setDetails", json)
+end sub
+
+sub applyFocusedItemDetails(json as object, item as object)
+    overview = ""
+    hideHomeDesc = moonfinPlugin.ParseBoolSetting(chainLookupReturn(m.global.session, "user.settings.`ui.home.hideMediaDescription`", false), false)
+    if not hideHomeDesc
+        if isValidAndNotEmpty(item.overview)
+            overview = item.overview
+        else if isValidAndNotEmpty(json.Overview)
+            overview = json.Overview
+        end if
+    end if
+
+    if isValid(m.itemOverview)
+        ' Lines sit 36 apart whatever font the theme draws them in
+        m.itemOverview.lineSpacing = OVERVIEW_LINE_HEIGHT - m.overviewLine.boundingRect().height
+        m.itemOverview.text = overview
+    end if
+
+    if m.modernHomeRows and isValid(m.modernFocusCard)
+        m.modernFocusCard.callFunc("setDetails", { meta: buildModernMeta(json, item), overview: overview })
+    end if
+end sub
+
+sub onItemDetailsLoaded()
+    itemData = m.loadItemDetailsTask.content
+    if not isValid(itemData) or itemData.count() = 0 then return
+
+    item = itemData[0]
+    if not isValid(item) then return
+
+    json = item.json
+    if not isValid(json) then return
+
+    loadedItemId = ""
+    if isValidAndNotEmpty(item.id)
+        loadedItemId = item.id
+    else if isValidAndNotEmpty(chainLookupReturn(json, "Id", ""))
+        loadedItemId = json.Id
+    end if
+
+    if not isValidAndNotEmpty(m.currentFocusedItemId)
+        return
+    end if
+
+    if not isValidAndNotEmpty(loadedItemId)
+        return
+    end if
+
+    if LCase(m.currentFocusedItemId) <> LCase(loadedItemId)
+        return
+    end if
+
+    ' A film or episode's preview reads its sources from here rather than asking again
+    m.previewDetails = json
+    if m.focusedCarousel and isValid(m.focusedCarouselPanel) then m.focusedCarouselPanel.callFunc("setDetails", json)
+
+    resetFocusedItemDetails()
+
+    isEpisode = isValid(json.Type) and json.Type = "Episode"
+
+    if isValid(m.backdrop) and getHomeBackdropStyle(sessionNow().user.settings) <> "off"
+        backdropUri = ""
+
+        if isEpisode and isValidAndNotEmpty(json.SeriesId)
+            if isValidAndNotEmpty(json.ParentBackdropImageTags)
+                backdropUri = getBlurredImageURL(json.SeriesId, "Backdrop", json.ParentBackdropImageTags[0])
+            end if
+        end if
+
+        if backdropUri = ""
+            if isValidAndNotEmpty(json.BackdropImageTags)
+                backdropUri = getBlurredImageURL(json.Id, "Backdrop", json.BackdropImageTags[0])
+            else if isValidAndNotEmpty(json.ImageTags) and isValidAndNotEmpty(json.ImageTags.Primary)
+                backdropUri = getBlurredImageURL(json.Id, "Primary", json.ImageTags.Primary)
+            end if
+        end if
+
+        if isValidAndNotEmpty(backdropUri)
+            startBackdropCrossfade(backdropUri)
+            m.backdropTargetOpacity = 0.3
+
+            if isValid(m.backdropTint)
+                m.backdropTint.opacity = 1.0
+            end if
+        end if
+
+    end if
+
+    if isValid(json.Type)
+        showItemTitle(json, m.itemTitle.text)
+        showItemInfo(json, item)
+    end if
+
+    applyFocusedItemDetails(json, item)
+end sub
+
+' Draws the focused card overlay (landscape image plus info) on top of the row.
+' The rest of the info arrives once the details and ratings tasks finish.
+sub showModernFocusCard(focusedItem as object)
+    if not isValid(m.modernFocusCard) then return
+
+    ' Studios and networks carry a wide logo, which has to sit whole inside the frame on a
+    ' dark ground rather than being cropped to fill it. Genre and shortcut tiles use full
+    ' backdrop art, so they keep the zoom treatment everything else gets.
+    itemDataType = isValid(focusedItem.type) ? LCase(focusedItem.type) : ""
+    browseType = LCase(chainLookupReturn(focusedItem, "json.SeerrBrowseType", ""))
+    isLogoTile = itemDataType = "seerrbrowse" and (browseType = "studio" or browseType = "network")
+
+    uris = []
+    ' The calendar rows' See All card has no art, so its glyph sits on the logo tiles' dark ground
+    if itemDataType = "calendarseeall"
+        isLogoTile = true
+        uris.push("pkg:/images/icons/calendar.webp")
+    end if
+    for each uri in homeLandscapeUris(focusedItem)
+        uris.push(homeCards.SizedImageUrl(uri, m.modernCardBox[0], m.modernCardBox[1]))
+    end for
+    m.modernFocusCard.callFunc("showCard", { item: focusedItem, uris: uris, logoTile: isLogoTile })
+end sub
+
+' The card's wide images best first, then its poster. It shows the first, and moves down the list
+' when one fails.
+function homeLandscapeUris(node as object) as object
+    uris = []
+    if not isValid(node) then return uris
+    for each field in ["thumbnailURL", "widePosterURL", "backdropURL", "posterURL"]
+        uri = node.LookupCI(field)
+        if isValidAndNotEmpty(uri) then uris.push(uri)
+    end for
+    ' Books and other cards that draw their own primary image carry no poster field
+    if isValidAndNotEmpty(node.LookupCI("posterURL")) then return uris
+    json = node.json
+    primaryTag = chainLookupReturn(json, "ImageTags.Primary", "")
+    if isValidAndNotEmpty(primaryTag)
+        uris.push(getImageURL(node.id, "Primary", { "Tag": primaryTag, "maxHeight": 270, "maxWidth": 464 }, { serverUrl: chainLookupReturn(json, "_serverUrl", invalid) }))
+    end if
+    return uris
+end function
+
+' Loads the art focus would land on in the rows above and below into hidden posters the size the
+' focus card and the Carousel panel load theirs, so a move there finds it in the texture cache. A
+' Carousel row below already draws its panel, so only the one above needs it.
+sub warmLandingArt(rowIndex as integer, col as integer)
+    if not m.modernHomeRows and not m.carouselHomeRows then return
+    content = m.homeRows.content
+    focusedRow = content.getChild(rowIndex)
+    m.rowColumns[`${focusedRow.id}|${focusedRow.title}`] = col
+    if m.modernHomeRows and m.landingArt.count() = 0
+        for slot = 0 to 1
+            art = m.top.createChild("Poster")
+            art.opacity = 0
+            art.loadDisplayMode = "scaleToZoom"
+            m.landingArt.push(art)
+        end for
+    end if
+    for slot = 0 to 1
+        row = invalid
+        if rowIndex + slot * 2 - 1 >= 0 then row = content.getChild(rowIndex + slot * 2 - 1)
+        card = invalid
+        if isValid(row) then card = row.getChild(m.rowColumns[`${row.id}|${row.title}`] ?? 0)
+        if m.modernHomeRows then warmModernArt(m.landingArt[slot], card, isValid(card) and row.modernCards = true)
+        if slot = 0 and m.carouselHomeRows and isValid(card) and row.carousel = true and m.carouselPanels.getChildCount() > 0
+            m.carouselPanels.getChild(0).callFunc("warmBackdrop", card)
+        end if
+    end for
+end sub
+
+sub warmModernArt(art as object, card as object, wanted as boolean)
+    uri = ""
+    if wanted
+        uris = homeLandscapeUris(card)
+        if uris.count() > 0 then uri = homeCards.SizedImageUrl(uris[0], m.modernCardBox[0], m.modernCardBox[1])
+    end if
+    if art.uri = uri then return
+    art.width = m.modernCardBox[0]
+    art.height = m.modernCardBox[1]
+    art.loadWidth = m.modernCardBox[0]
+    art.loadHeight = m.modernCardBox[1]
+    art.uri = uri
+end sub
+
+sub hideModernFocusCard()
+    stopPreview()
+    if isValid(m.modernFocusCard) then m.modernFocusCard.callFunc("hideCard")
+end sub
+
+' The panel under a Carousel row shows the card last focused in it
+sub pickCarouselItem(row as object, col as integer)
+    if not m.carouselHomeRows then return
+    if row.carousel = true then m.rowColumns[`${row.id}|${row.title}`] = col
+    layOutCarouselPanels()
+end sub
+
+' Puts a panel under each Carousel row on screen. The row list holds its focused row at the top,
+' with the rows after it at their heights apart.
+sub layOutCarouselPanels()
+    m.carouselPanels.translation = m.homeRows.translation
+    m.carouselPanels.visible = m.homeRows.visible
+    m.focusedCarouselPanel = invalid
+    used = 0
+    content = m.homeRows.content
+    heights = m.homeRows.rowHeights
+    focused = m.homeRows.rowItemFocused
+    first = 0
+    if isValid(focused) and focused.count() > 0 and focused[0] > 0 then first = focused[0]
+    if isValid(content) and isValid(heights)
+        y = 0
+        reach = 1080 - m.homeRows.translation[1]
+        for i = first to content.getChildCount() - 1
+            if y >= reach or i >= heights.count() then exit for
+            row = content.getChild(i)
+            count = row.getChildCount()
+            panelTop = y + CAROUSEL_PANEL_TOP + row.cursorSize[1]
+            if row.carousel = true and count > 0 and panelTop < reach
+                if used >= m.carouselPanels.getChildCount() then m.carouselPanels.createChild("CarouselPanel")
+                panel = m.carouselPanels.getChild(used)
+                used++
+                pick = m.rowColumns[`${row.id}|${row.title}`] ?? 0
+                if pick >= count then pick = count - 1
+                panel.translation = [0, panelTop]
+                panel.visible = true
+                panel.item = row.getChild(pick)
+                if i = first then m.focusedCarouselPanel = panel
+            end if
+            y += heights[i] + m.homeRows.itemSpacing[1]
+        end for
+    end if
+    for i = used to m.carouselPanels.getChildCount() - 1
+        m.carouselPanels.getChild(i).visible = false
+    end for
+end sub
+
+' Slides the items after the focused one aside so the focused landscape card has room
+sub applyModernReflow(rowIndex as integer, focusedCol as integer)
+    if not isValid(m.modernFocusCard) then return
+    m.modernFocusCard.callFunc("reflow", { content: m.homeRows.content, row: rowIndex, col: focusedCol })
+end sub
+
+' Builds a "Year • Rating • Runtime" line, adding the community star and series
+' status when present, mirroring what the classic top overlay shows.
+function buildModernMeta(json as object, item as object) as string
+    parts = []
+
+    ' A calendar card leads with when it releases
+    if isValid(json.CalendarDate) and isValidAndNotEmpty(json.Subtitle) then parts.push(json.Subtitle)
+
+    if isValid(json.ProductionYear) and json.ProductionYear > 0
+        parts.push(stri(json.ProductionYear).trim())
+    end if
+
+    if isValidAndNotEmpty(json.OfficialRating)
+        parts.push(json.OfficialRating)
+    end if
+
+    runTimeTicks = invalid
+    if type(item.RunTimeTicks) = "LongInteger"
+        runTimeTicks = item.RunTimeTicks
+    else if type(json.RunTimeTicks) = "LongInteger"
+        runTimeTicks = json.RunTimeTicks
+    end if
+
+    if isValid(runTimeTicks)
+        runTimeMinutes = int(int(runTimeTicks / 10000000&) / 60)
+        if runTimeMinutes > 0
+            hours = int(runTimeMinutes / 60)
+            mins = runTimeMinutes mod 60
+            if hours > 0
+                if mins > 0
+                    parts.push(stri(hours).trim() + "h " + stri(mins).trim() + "m")
+                else
+                    parts.push(stri(hours).trim() + "h")
+                end if
+            else
+                parts.push(stri(mins).trim() + "m")
+            end if
+        end if
+    end if
+
+    if isValid(json.CommunityRating) and json.CommunityRating > 0
+        parts.push("★ " + formatRating(json.CommunityRating))
+    end if
+
+    if isValidAndNotEmpty(json.Status) and isStringEqual(json.Type, "Series")
+        parts.push(json.Status)
+    end if
+
+    meta = ""
+    for each part in parts
+        if meta <> "" then meta = meta + "  •  "
+        meta = meta + part
+    end for
+    return meta
+end function
+
+' The title band shows the logo, an episode's being its series', or the name until one loads
+sub showItemTitle(json as dynamic, fallback as string)
+    if not m.homeRowInfoOverlay then return
+    if not isValid(json) then json = {}
+
+    title = fallback
+    logoUri = ""
+    itemType = json.Type ?? ""
+    ' A card from another signed in server shows its name, since ImageURL asks the active server
+    sameServer = not isValidAndNotEmpty(json._serverUrl)
+    if itemType = "Episode"
+        if isValidAndNotEmpty(json.SeriesName) then title = json.SeriesName
+        if sameServer and isValidAndNotEmpty(json.ParentLogoItemId) and isValidAndNotEmpty(json.ParentLogoImageTag)
+            logoUri = ImageURL(json.ParentLogoItemId, "Logo", { maxWidth: 640, maxHeight: 96, Tag: json.ParentLogoImageTag })
+        end if
+    else if itemType = "Movie" or itemType = "Series"
+        logoTag = chainLookupReturn(json, "ImageTags.Logo", "")
+        if sameServer and logoTag <> "" then logoUri = ImageURL(json.Id, "Logo", { maxWidth: 640, maxHeight: 96, Tag: logoTag })
+    end if
+    if logoUri = "" then logoUri = json.TmdbLogoUrl ?? ""
+
+    m.itemTitle.text = title
+    if logoUri = m.itemLogo.uri and logoUri <> "" then return
+
+    m.itemLogo.visible = false
+    m.itemTitle.visible = true
+    m.itemLogo.width = LOGO_MAX_WIDTH
+    m.itemLogo.height = LOGO_HEIGHT
+    m.itemLogo.translation = [0, 0]
+    m.itemLogo.uri = logoUri
+end sub
+
+' scaleToFit centers the logo in its box, so the box shrinks to the drawn logo and sits on the
+' bottom left of the band
+sub onItemLogoLoaded()
+    if m.itemLogo.loadStatus <> "ready" or m.itemLogo.bitmapWidth <= 0 or m.itemLogo.bitmapHeight <= 0 then return
+    fit = LOGO_HEIGHT / m.itemLogo.bitmapHeight
+    if m.itemLogo.bitmapWidth * fit > LOGO_MAX_WIDTH then fit = LOGO_MAX_WIDTH / m.itemLogo.bitmapWidth
+    m.itemLogo.width = m.itemLogo.bitmapWidth * fit
+    m.itemLogo.height = m.itemLogo.bitmapHeight * fit
+    m.itemLogo.translation = [0, LOGO_HEIGHT - m.itemLogo.height]
+    m.itemLogo.visible = true
+    m.itemTitle.visible = false
+end sub
+
+' The info row, the ratings the item already carries, and the plugin's ratings once they arrive
+sub showItemInfo(json as object, item as object)
+    isEpisode = isStringEqual(json.Type, "Episode")
+    if m.homeRowInfoOverlay
+        buildInfoRow(json, item)
+        m.serverRatings = ratingsRow.ServerEntries(json, "home")
+        showHomeRatings([])
+    else if m.focusedCardInfo <> true
+        ' Classic rows without the info area and Modern rows without details have nowhere to show
+        ' ratings, and a Carousel panel fetches its own
+        return
+    end if
+
+    if isEpisode
+        if moonfinPlugin.IsEpisodeRatingsEnabled("home") then fetchHomeRatings(json)
+    else if moonfinPlugin.IsRatingsEnabled("home")
+        fetchHomeRatings(json)
+    end if
+end sub
+
+' Episode number and name, year, rating, runtime, resolution and up to three genres, with a dot
+' between each
+sub buildInfoRow(json as object, item as object)
+    parts = []
+    if isStringEqual(json.Type, "Episode")
+        lead = json.Name ?? ""
+        if isValid(json.ParentIndexNumber) and isValid(json.IndexNumber) then lead = `S${json.ParentIndexNumber}:E${json.IndexNumber} - ${lead}`
+        if lead <> "" then parts.push(infoLabel(lead, m.infoFonts.lead, "#FFFFFF"))
+    end if
+    if isValid(json.ProductionYear) and json.ProductionYear > 0 then parts.push(infoLabel(json.ProductionYear.toStr(), m.infoFonts.text, INFO_TEXT_COLOR))
+    if isValidAndNotEmpty(json.OfficialRating) then parts.push(infoPill(json.OfficialRating))
+
+    ticks = item.RunTimeTicks ?? json.RunTimeTicks
+    minutes = 0
+    if isValid(ticks) then minutes = Int(ticks / 600000000&)
+    if minutes > 0 and not isStringEqual(json.Type, "Series")
+        runtime = `${minutes}m`
+        if minutes >= 60 then runtime = `${Int(minutes / 60)}h ${minutes mod 60}m`
+        if minutes mod 60 = 0 then runtime = `${Int(minutes / 60)}h`
+        parts.push(infoLabel(runtime, m.infoFonts.text, INFO_TEXT_COLOR))
+    end if
+
+    resolution = mediaBadges.ResolutionLabel(json)
+    if resolution <> "" then parts.push(infoPill(resolution))
+
+    genres = []
+    for each genre in json.Genres ?? []
+        if genres.Count() < 3 then genres.push(genre)
+    end for
+    if genres.Count() > 0 then parts.push(infoLabel(genres.Join(", "), m.infoFonts.text, INFO_TEXT_COLOR))
+
+    for i = 0 to parts.Count() - 1
+        if i > 0 then m.infoRow.appendChild(infoLabel("•", m.infoFonts.text, "#FFFFFF80"))
+        m.infoRow.appendChild(parts[i])
+    end for
+    themeApply.ApplyToItem(m.infoRow)
+end sub
+
+function infoLabel(text as string, font as object, color as string) as object
+    label = createObject("roSGNode", "Label")
+    label.font = font
+    label.color = color
+    label.text = text
+    return label
+end function
+
+function infoPill(text as string) as object
+    pill = createObject("roSGNode", "Group")
+    fill = pill.createChild("Poster")
+    fill.uri = "pkg:/images/makd/dotspill14.9.png"
+    fill.blendColor = PILL_COLOR
+    fill.opacity = 0.12
+    ring = pill.createChild("Poster")
+    ring.uri = "pkg:/images/home/pill14s1.9.png"
+    ring.blendColor = PILL_COLOR
+    ring.opacity = 0.33
+
+    label = pill.createChild("Label")
+    label.font = m.infoFonts.pill
+    label.color = "#FFFFFFD9"
+    label.text = text
+    width = label.boundingRect().width + PILL_PADDING * 2
+    label.translation = [PILL_PADDING, 0]
+    label.height = PILL_HEIGHT
+    label.vertAlign = "center"
+    for each poster in [fill, ring]
+        poster.width = width
+        poster.height = PILL_HEIGHT
+    end for
+    return pill
+end function
+
+function systemFont(uri as string, size as integer) as object
+    font = createObject("roSGNode", "Font")
+    font.uri = uri
+    font.size = size
+    return font
+end function
+
+function formatRating(rating as float) as string
+    return Left(rating.toStr(), 3)
+end function
+
+sub clearHomeRatings()
+    m.serverRatings = invalid
+    if isValid(m.homeRatings) then m.homeRatings.ratingsData = invalid
+
+    if isValid(m.homeRatingsDebounce)
+        m.homeRatingsDebounce.control = "stop"
+    end if
+    m.pendingHomeRatingsJson = invalid
+
+    if isValid(m.homeRatingsTask)
+        m.homeRatingsTask.unobserveFieldScoped("ratings")
+        m.homeRatingsTask = invalid
+    end if
+end sub
+
+' Labels and badges follow the home rows settings. A row with nothing to show folds away and the
+' overview moves up into its place.
+sub showHomeRatings(pluginRatings as object)
+    moonfinPlugin.StyleRatingsRow(m.homeRatings, "home")
+    m.homeRatings.ratingsData = { data: ratingsRow.Merge(m.serverRatings, pluginRatings) }
+    m.itemOverview.translation = [0, m.homeRatings.visible ? OVERVIEW_TOP : OVERVIEW_TOP_NO_RATINGS]
+end sub
+
+sub fetchHomeRatings(json as object)
+    ' An episode is looked up by its series, so its own TMDB id doesn't matter
+    itemType = json.Type ?? ""
+    if itemType = "" then return
+    if moonfinPlugin.GetTmdbId(json.ProviderIds ?? invalid) = "" and itemType <> "Episode" then return
+
+    ' Debounce so rapid row scrolling doesn't fire a request per focus change
+    m.pendingHomeRatingsJson = json
+    m.homeRatingsDebounce = moonfinPlugin.StartRatingsDebounce(m.homeRatingsDebounce, "onHomeRatingsDebounceFired")
+end sub
+
+sub onHomeRatingsDebounceFired()
+    json = m.pendingHomeRatingsJson
+    if not isValid(json) then return
+    m.pendingHomeRatingsJson = invalid
+
+    if isValid(m.homeRatingsTask)
+        m.homeRatingsTask.unobserveFieldScoped("ratings")
+        m.homeRatingsTask = invalid
+    end if
+
+    m.homeRatingsTask = createObject("roSGNode", "FetchRatingsTask")
+    m.homeRatingsTask.itemData = json
+    m.homeRatingsTask.scope = "home"
+    m.homeRatingsTask.observeFieldScoped("ratings", "onHomeRatingsLoaded")
+    m.homeRatingsTask.control = "RUN"
+end sub
+
+sub onHomeRatingsLoaded(event as object)
+    result = event.getData()
+    if not isValid(result) then return
+
+    displayRatings = result.data
+    if not isValidAndNotEmpty(displayRatings) then return
+
+    if m.homeRowInfoOverlay
+        showHomeRatings(displayRatings)
+    else if m.modernHomeRows and isValid(m.modernFocusCard)
+        moonfinPlugin.StyleRatingsRow(m.modernFocusCard.findNode("mfRatings"), "home")
+        m.modernFocusCard.callFunc("setRatings", result)
+    end if
+end sub
+
+function getBlurredImageURL(itemId as string, imageType as string, imageTag as string) as string
+    params = {
+        "maxHeight": 1080,
+        "maxWidth": 1920,
+        "quality": 90,
+        "blur": getHomeBackdropBlurAmount(),
+        "Tag": imageTag
+    }
+    return ImageURL(itemId, imageType, params)
+end function
+
+' A closing host lets go of the timers and tasks that watch it, which would otherwise keep it alive
+sub rowStackRelease()
+    m.homeRows.callFunc("releaseRows")
+    m.loadItemDetailsTask.unobserveField("content")
+    clearHomeRatings()
+    for each timer in [m.outsideSettle, m.homeRatingsDebounce]
+        if isValid(timer)
+            timer.control = "stop"
+            timer.unobserveFieldScoped("fire")
+        end if
+    end for
+    m.outsideSettle = invalid
+    m.homeRatingsDebounce = invalid
+    if isValid(m.outsideDetailsTask) then m.outsideDetailsTask.unobserveFieldScoped("answer")
+    m.outsideDetailsTask = invalid
+end sub

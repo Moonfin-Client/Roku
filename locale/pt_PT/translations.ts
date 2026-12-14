@@ -5474,5 +5474,29 @@
         <source>New issues, replies, and resolutions</source>
         <translation>Novos problemas, respostas e resoluções</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>Nenhum selecionado</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 dias</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 dias</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Sempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Apenas secções mistas</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nunca</translation>
+    </message>
 </context>
 </TS>

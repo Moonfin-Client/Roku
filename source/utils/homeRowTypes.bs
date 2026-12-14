@@ -1,0 +1,471 @@
+import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/homeRowLayout.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Each Home row's type (Carousel, Modern or Classic), details and image type. The row types are
+' { all: { type, details, imageType }, rows: { [row id]: { type, details, imageType } } }, and a row
+' with no type follows All rows. They're kept and synced as one JSON value, see Encode. The old
+' single style, Info Overlay and My Media switches and per row image types are written beside them
+' for older versions, and until they're first saved those are what they're read from.
+namespace homeRowTypes
+
+    const SETTING = "ui.home.rowTypes"
+    const ROW_IMAGE_TYPE_KEY = "ui.home.rowImageType."
+    const MY_MEDIA_ROW = "smalllibrarytiles"
+    ' The settings screen's entries, as this, the part they change, "." and the row id, with no row
+    ' id for All rows
+    const CHOICE_KEY = "ui.home.rowType."
+
+    function Kinds() as object
+        return ["carousel", "modern", "classic"]
+    end function
+
+    function ImageTypes() as object
+        return ["poster", "backdrop", "logo", "thumb", "banner"]
+    end function
+
+    ' Music rows and My Media have no Carousel panel and no Details or Image Type choice
+    function SkipsCarousel(rowId as string) as boolean
+        return inArray(["audio", "resumeaudio", "audioartists", "audioalbums", "audioplaylists", homeRowTypes.MY_MEDIA_ROW, "librarybuttons"], rowId)
+    end function
+
+    ' The value when it's one of [known], whatever its case, or ""
+    function OneOf(value as dynamic, known as object) as string
+        if not isString(value) then return ""
+        for each name in known
+            if isStringEqual(value, name) then return name
+        end for
+        return ""
+    end function
+
+    ' A stored switch, which the registry keeps as text and the session as a boolean
+    function Flag(value as dynamic, fallback as boolean) as boolean
+        if not isValid(value) then return fallback
+        return LCase(value.ToStr()) = "true"
+    end function
+
+    ' Unknown values read as unset, since other devices and the admin page write this too
+    function EntryOf(json as dynamic) as object
+        out = {}
+        if type(json) <> "roAssociativeArray" then return out
+        kind = homeRowTypes.OneOf(json["type"], homeRowTypes.Kinds())
+        if kind <> "" then out["type"] = kind
+        if inArray(["boolean", "roboolean"], type(json["details"])) then out["details"] = json["details"]
+        picked = homeRowTypes.OneOf(json["imageType"], homeRowTypes.ImageTypes())
+        if picked <> "" then out["imageType"] = picked
+        return out
+    end function
+
+    function IsEmptyEntry(entry as object) as boolean
+        return not isValid(entry["type"]) and not isValid(entry["details"]) and not isValid(entry["imageType"])
+    end function
+
+    ' The row types in the synced JSON, or invalid when it isn't that. A built-in row is kept under
+    ' "builtin:" and the server's name for it, and a plugin row under its own id, which has ":" in it.
+    function Decode(text as dynamic) as dynamic
+        if not isString(text) or text = "" then return invalid
+        json = ParseJson(text)
+        if type(json) <> "roAssociativeArray" then return invalid
+        allEntry = homeRowTypes.EntryOf(json["all"])
+        if not isValid(allEntry["type"]) then return invalid
+        if not isValid(allEntry["details"]) then allEntry["details"] = true
+        rows = {}
+        for each key in json
+            if LCase(key) <> "all"
+                rowId = key
+                if LCase(Left(key, 8)) = "builtin:" then rowId = LCase(Mid(key, 9))
+                entry = homeRowTypes.EntryOf(json[key])
+                if rowId <> "" and not homeRowTypes.IsEmptyEntry(entry) then rows[rowId] = entry
+            end if
+        end for
+        return { "all": allEntry, "rows": rows }
+    end function
+
+    ' A row that follows All rows goes out with an empty type, as other devices write it
+    function Encode(rt as object) as string
+        json = { "all": rt.all }
+        for each rowId in rt.rows
+            entry = {}
+            entry.Append(rt.rows[rowId])
+            if not isValid(entry["type"]) then entry["type"] = ""
+            key = rowId
+            if Instr(1, rowId, ":") = 0 then key = "builtin:" + rowId
+            json[key] = entry
+        end for
+        return FormatJson(json)
+    end function
+
+    function EntryFor(rt as object, rowId as string) as object
+        entry = rt.rows[rowId]
+        if not isValid(entry) then return {}
+        return entry
+    end function
+
+    function FollowsAll(rt as object, rowId as string) as boolean
+        return not isValid(homeRowTypes.EntryFor(rt, rowId)["type"])
+    end function
+
+    ' A row that can't draw Carousel draws Modern
+    function Drawable(rowId as string, kind as string) as string
+        if kind = "carousel" and homeRowTypes.SkipsCarousel(rowId) then return "modern"
+        return kind
+    end function
+
+    function KindFor(rt as object, rowId as string) as string
+        own = homeRowTypes.EntryFor(rt, rowId)["type"]
+        if not isValid(own) then own = rt.all["type"]
+        return homeRowTypes.Drawable(rowId, own)
+    end function
+
+    function FollowedKindFor(rt as object, rowId as string) as string
+        return homeRowTypes.Drawable(rowId, rt.all["type"])
+    end function
+
+    function DetailsFor(rt as object, rowId as string) as boolean
+        entry = homeRowTypes.EntryFor(rt, rowId)
+        if not isValid(entry["type"]) then return rt.all["details"]
+        if homeRowTypes.SkipsCarousel(rowId) then return false
+        if isValid(entry["details"]) then return entry["details"]
+        return rt.all["details"]
+    end function
+
+    ' My Media shows thumbnails and every other row posters, until a type is picked
+    function DefaultImageType(rowId as string) as string
+        if LCase(rowId) = homeRowTypes.MY_MEDIA_ROW then return "thumb"
+        return "poster"
+    end function
+
+    function ImageTypeFor(rt as object, rowId as string) as string
+        own = homeRowTypes.EntryFor(rt, rowId)["imageType"]
+        if isValid(own) then return own
+        if isValid(rt.all["imageType"]) then return rt.all["imageType"]
+        return homeRowTypes.DefaultImageType(rowId)
+    end function
+
+    ' How row [rowId] draws: its kind, with Carousel drawing Modern without details, whether it
+    ' shows details, and whether its captions are Modern ones. A Classic My Media row in a Modern
+    ' or Carousel Home keeps the still wide tiles it had there.
+    function DrawnAs(rt as object, rowId as string) as object
+        kind = homeRowTypes.KindFor(rt, rowId)
+        details = homeRowTypes.DetailsFor(rt, rowId)
+        if kind = "carousel" and not details then kind = "modern"
+        modern = kind <> "classic" or (LCase(rowId) = homeRowTypes.MY_MEDIA_ROW and rt.all["type"] <> "classic")
+        return { "kind": kind, "details": details, "modern": modern }
+    end function
+
+    ' Whether any row draws Modern cards, and whether any draws a Carousel panel
+    function DrawnKinds(rt as object) as object
+        out = { "modern": false, "carousel": false }
+        rowIds = [""]
+        for each rowId in rt.rows
+            rowIds.push(rowId)
+        end for
+        for each rowId in rowIds
+            kind = homeRowTypes.DrawnAs(rt, rowId)["kind"]
+            if kind <> "classic" then out["modern"] = true
+            if kind = "carousel" then out["carousel"] = true
+        end for
+        return out
+    end function
+
+    function ChoiceKey(part as string, rowId as string) as string
+        return homeRowTypes.CHOICE_KEY + part + "." + rowId
+    end function
+
+    ' The part and row id a settings entry's key names, or invalid for any other setting
+    function ChoiceOf(key as dynamic) as dynamic
+        if not isString(key) or Left(key, Len(homeRowTypes.CHOICE_KEY)) <> homeRowTypes.CHOICE_KEY then return invalid
+        rest = Mid(key, Len(homeRowTypes.CHOICE_KEY) + 1)
+        dot = Instr(1, rest, ".")
+        if dot = 0 then return invalid
+        return { "part": Left(rest, dot - 1), "rowId": Mid(rest, dot + 1) }
+    end function
+
+    ' [rt] with [value] picked for [choice]'s part, on All rows when its row id is empty
+    function WithChoice(rt as object, choice as object, value as dynamic) as object
+        rowId = choice["rowId"]
+        part = choice["part"]
+        if part = "details" then value = toBoolean(value)
+        if part = "type"
+            if rowId = "" then return homeRowTypes.WithAllType(rt, value)
+            return homeRowTypes.WithRowType(rt, rowId, value)
+        end if
+        if rowId = ""
+            changes = {}
+            changes[part] = value
+            return homeRowTypes.WithAll(rt, changes)
+        end if
+        entry = {}
+        entry.Append(homeRowTypes.EntryFor(rt, rowId))
+        entry[part] = value
+        return homeRowTypes.WithRow(rt, rowId, entry)
+    end function
+
+    ' All rows with the type, details or image type in [changes] changed, an empty image type
+    ' clearing it. A new image type clears the one on every row that follows All rows, so they all
+    ' show it.
+    function WithAll(rt as object, changes as object) as object
+        rows = rt.rows
+        if changes.DoesExist("imageType")
+            rows = {}
+            for each rowId in rt.rows
+                entry = rt.rows[rowId]
+                if isValid(entry["type"])
+                    rows[rowId] = entry
+                else if isValid(entry["details"])
+                    rows[rowId] = { "details": entry["details"] }
+                end if
+            end for
+        end if
+        allEntry = { "type": rt.all["type"], "details": rt.all["details"] }
+        if isString(changes["type"]) and changes["type"] <> "" then allEntry["type"] = changes["type"]
+        if isValid(changes["details"]) then allEntry["details"] = changes["details"]
+        picked = rt.all["imageType"]
+        if changes.DoesExist("imageType") then picked = changes["imageType"]
+        if isString(picked) and picked <> "" then allEntry["imageType"] = picked
+        return { "all": allEntry, "rows": rows }
+    end function
+
+    ' Row [rowId] set to [given]. Picking a type of its own starts the row with the details it
+    ' showed while following.
+    function WithRow(rt as object, rowId as string, given as object) as object
+        nextEntry = homeRowTypes.EntryOf(given)
+        if isValid(nextEntry["type"]) and homeRowTypes.FollowsAll(rt, rowId) and not isValid(nextEntry["details"]) then nextEntry["details"] = homeRowTypes.DetailsFor(rt, rowId)
+        rows = {}
+        for each key in rt.rows
+            if LCase(key) <> LCase(rowId) then rows[key] = rt.rows[key]
+        end for
+        if not homeRowTypes.IsEmptyEntry(nextEntry) then rows[rowId] = nextEntry
+        return { "all": rt.all, "rows": rows }
+    end function
+
+    ' All rows or a row given [kind] in the Row Type picker. Carousel turns Details on, since its
+    ' panel is the details, and the other choices keep the details they had. Follow All rows, an
+    ' empty kind, keeps only the row's own image type.
+    function WithAllType(rt as object, kind as string) as object
+        changes = { "type": kind }
+        if kind = "carousel" then changes["details"] = true
+        return homeRowTypes.WithAll(rt, changes)
+    end function
+
+    function WithRowType(rt as object, rowId as string, kind as string) as object
+        own = homeRowTypes.EntryFor(rt, rowId)
+        if kind = "" then return homeRowTypes.WithRow(rt, rowId, { "imageType": own["imageType"] })
+        entry = {}
+        entry.Append(own)
+        entry["type"] = kind
+        if kind = "carousel" then entry["details"] = true
+        return homeRowTypes.WithRow(rt, rowId, entry)
+    end function
+
+    ' The single style older versions read. Carousel without details is closest to Modern there.
+    function LegacyStyle(rt as object) as string
+        if rt.all["type"] = "classic" then return "v1"
+        if rt.all["type"] = "carousel" and rt.all["details"] then return "carousel"
+        return "v2"
+    end function
+
+    function LegacyMyMediaModern(rt as object) as boolean
+        return homeRowTypes.KindFor(rt, homeRowTypes.MY_MEDIA_ROW) <> "classic"
+    end function
+
+    ' The old fields as [rt] works them out, under the keys this app stores them by. Only Classic
+    ' showed the overlay, so the switch keeps its value for when an older version goes back to Classic.
+    ' Older versions read each row's own key, so with an All rows image type every row in [rowIds] gets it.
+    function LegacyFields(rt as object, rowIds as object) as object
+        out = {}
+        out["ui.home.rowsStyle"] = homeRowTypes.LegacyStyle(rt)
+        out["ui.home.modernCardsOnMyMediaRow"] = LCase(homeRowTypes.LegacyMyMediaModern(rt).ToStr())
+        if rt.all["type"] = "classic" then out["ui.home.rowInfoOverlay"] = LCase(rt.all["details"].ToStr())
+        if isValid(rt.all["imageType"])
+            for each rowId in rowIds
+                out[homeRowTypes.ROW_IMAGE_TYPE_KEY + LCase(rowId)] = homeRowTypes.ImageTypeFor(rt, rowId)
+            end for
+        end if
+        for each rowId in rt.rows
+            own = rt.rows[rowId]["imageType"]
+            if Instr(1, rowId, ":") = 0 and isValid(own) then out[homeRowTypes.ROW_IMAGE_TYPE_KEY + LCase(rowId)] = own
+        end for
+        return out
+    end function
+
+    function IsRowImageKey(key as string) as boolean
+        return LCase(Left(key, Len(homeRowTypes.ROW_IMAGE_TYPE_KEY))) = LCase(homeRowTypes.ROW_IMAGE_TYPE_KEY)
+    end function
+
+    ' The old fields from the stored [values]. A universal image type is read only while its
+    ' override is on.
+    function LegacyOf(values as object) as object
+        style = "carousel"
+        if isValid(values["ui.home.rowsStyle"]) then style = homeRowTypes.OneOf(values["ui.home.rowsStyle"], ["v1", "v2", "carousel"])
+        if style = "" then style = "v2"
+        old = { style: style, overlay: homeRowTypes.Flag(values["ui.home.rowInfoOverlay"], true), myMediaModern: homeRowTypes.Flag(values["ui.home.modernCardsOnMyMediaRow"], false), universal: invalid, rowImageTypes: {} }
+        if homeRowTypes.Flag(values["ui.home.rowsImageTypeOverride"], false)
+            old.universal = homeRowTypes.OneOf(values["ui.home.rowsImageType"], homeRowTypes.ImageTypes())
+            if old.universal = "" then old.universal = "thumb"
+        end if
+        for each key in values
+            picked = homeRowTypes.OneOf(values[key], homeRowTypes.ImageTypes())
+            if homeRowTypes.IsRowImageKey(key) and picked <> "" then old.rowImageTypes[LCase(Mid(key, Len(homeRowTypes.ROW_IMAGE_TYPE_KEY) + 1))] = picked
+        end for
+        return old
+    end function
+
+    function WithLegacyStyle(rt as object, style as string, overlay as boolean) as object
+        if style = homeRowTypes.LegacyStyle(rt) then return rt
+        if style = "carousel" then return homeRowTypes.WithAll(rt, { "type": "carousel", "details": true })
+        if style = "v1" then return homeRowTypes.WithAll(rt, { "type": "classic", "details": overlay })
+        return homeRowTypes.WithAll(rt, { "type": "modern", "details": true })
+    end function
+
+    ' The My Media switch turned off in a Modern or Carousel Home kept still thumbnails, which a
+    ' Classic My Media row draws there. It did nothing in a Classic Home.
+    function WithLegacyMyMedia(rt as object, modern as boolean) as object
+        if rt.all["type"] = "classic" or modern = homeRowTypes.LegacyMyMediaModern(rt) then return rt
+        out = rt
+        for each rowId in [homeRowTypes.MY_MEDIA_ROW, "librarybuttons"]
+            own = homeRowTypes.EntryFor(out, rowId)["imageType"]
+            entry = {}
+            if not modern then entry["type"] = "classic"
+            if isValid(own)
+                entry["imageType"] = own
+            else if not modern
+                entry["imageType"] = "thumb"
+            end if
+            out = homeRowTypes.WithRow(out, rowId, entry)
+        end for
+        return out
+    end function
+
+    ' Home as the old fields drew it. Every row follows All rows and keeps its own image type, which
+    ' a universal one replaced.
+    function FromLegacy(old as object) as object
+        rows = {}
+        if not isValid(old.universal)
+            for each rowId in old.rowImageTypes
+                rows[rowId] = { "imageType": old.rowImageTypes[rowId] }
+            end for
+        end if
+        kind = "modern"
+        if old.style = "v1" then kind = "classic"
+        if old.style = "carousel" then kind = "carousel"
+        allEntry = { "type": kind, "details": kind <> "classic" or old.overlay }
+        if isValid(old.universal) then allEntry["imageType"] = old.universal
+        return homeRowTypes.WithLegacyMyMedia({ "all": allEntry, "rows": rows }, old.myMediaModern)
+    end function
+
+    ' What an older version, a theme or the setup wizard changed in the old fields, put on [rt]. Old
+    ' fields that still match what [rt] works out to change nothing, so the choices only the row
+    ' types can hold survive.
+    function WithLegacyChanges(rt as object, old as object) as object
+        out = homeRowTypes.WithLegacyStyle(rt, old.style, old.overlay)
+        if out.all["type"] = "classic" and out.all["details"] <> old.overlay then out = homeRowTypes.WithAll(out, { "details": old.overlay })
+        out = homeRowTypes.WithLegacyMyMedia(out, old.myMediaModern)
+        if isValid(old.universal)
+            if not isStringEqual(old.universal, out.all["imageType"]) then out = homeRowTypes.WithAll(out, { "imageType": old.universal })
+            return out
+        end if
+        for each rowId in old.rowImageTypes
+            picked = old.rowImageTypes[rowId]
+            if picked <> homeRowTypes.ImageTypeFor(out, rowId)
+                entry = {}
+                entry.Append(homeRowTypes.EntryFor(out, rowId))
+                entry["imageType"] = picked
+                out = homeRowTypes.WithRow(out, rowId, entry)
+            end if
+        end for
+        return out
+    end function
+
+    ' [synced] from the server with what an older version changed in the old fields there on top.
+    ' [sent] holds the old fields the server sent, under this app's keys, and [kept] the ones
+    ' stored here, which only count for a field neither has.
+    function WithServerFields(synced as object, sent as object, kept as object, rowIds as object) as object
+        values = {}
+        for each key in kept
+            if not homeRowTypes.IsRowImageKey(key) then values[key] = kept[key]
+        end for
+        values.Append(homeRowTypes.LegacyFields(synced, rowIds))
+        values.Append(sent)
+        return homeRowTypes.WithLegacyChanges(synced, homeRowTypes.LegacyOf(values))
+    end function
+
+    ' Whether every row shows All rows' image type
+    function OneImageType(rt as object) as boolean
+        if not isValid(rt.all["imageType"]) then return false
+        for each rowId in rt.rows
+            own = rt.rows[rowId]["imageType"]
+            if isValid(own) and own <> rt.all["imageType"] then return false
+        end for
+        return true
+    end function
+
+    function IsStoredKey(key as string) as boolean
+        if homeRowTypes.IsRowImageKey(key) then return true
+        return inArray([homeRowTypes.SETTING, "ui.home.rowsStyle", "ui.home.rowInfoOverlay", "ui.home.modernCardsOnMyMediaRow", "ui.home.rowsImageTypeOverride", "ui.home.rowsImageType"], key)
+    end function
+
+    ' The stored values the row types are read from: their own, the old fields and each row's image type
+    function StoredValues(userId as dynamic) as object
+        values = {}
+        if not isString(userId) then return values
+        section = CreateObject("roRegistrySection", userId)
+        for each key in section.GetKeyList()
+            if homeRowTypes.IsStoredKey(key) then values[key] = section.Read(key)
+        end for
+        return values
+    end function
+
+    function CatalogueIds() as object
+        rowIds = []
+        for each row in homeRowLayout.Catalogue()
+            rowIds.push(row.id)
+        end for
+        return rowIds
+    end function
+
+    ' The row types this account has, with the old fields' changes since on top, or the old fields'
+    ' own until they're first saved
+    function Current() as object
+        values = homeRowTypes.StoredValues(current_user_id())
+        old = homeRowTypes.LegacyOf(values)
+        saved = homeRowTypes.Decode(values[homeRowTypes.SETTING])
+        if isValid(saved) then return homeRowTypes.WithLegacyChanges(saved, old)
+        return homeRowTypes.FromLegacy(old)
+    end function
+
+    ' What saving [rt] writes over the stored [values]: the row types and the old fields they work
+    ' out to. Older versions put a universal image type on every row, so a row with a type of its own
+    ' turns its override off.
+    function FieldsToKeep(rt as object, values as object, rowIds as object) as object
+        fields = homeRowTypes.LegacyFields(rt, rowIds)
+        fields[homeRowTypes.SETTING] = homeRowTypes.Encode(rt)
+        if homeRowTypes.Flag(values["ui.home.rowsImageTypeOverride"], false)
+            if homeRowTypes.OneImageType(rt)
+                fields["ui.home.rowsImageType"] = rt.all["imageType"]
+            else
+                fields["ui.home.rowsImageTypeOverride"] = "false"
+            end if
+        end if
+        return fields
+    end function
+
+    ' Saves [rt] in the registry and in [tmpSettings], the session's settings, which the caller
+    ' writes back. A row's own key that no longer applies is removed, since a missing key is how
+    ' older versions know the row keeps its default.
+    sub Keep(rt as object, tmpSettings as object, userId as string)
+        values = homeRowTypes.StoredValues(userId)
+        fields = homeRowTypes.FieldsToKeep(rt, values, homeRowTypes.CatalogueIds())
+        for each key in values
+            if homeRowTypes.IsRowImageKey(key) and not fields.DoesExist(key)
+                registry_delete(key, userId)
+                tmpSettings.Delete(key)
+            end if
+        end for
+        for each key in fields
+            registry_write(key, fields[key], userId)
+            tmpSettings[key] = toBoolean(fields[key])
+        end for
+    end sub
+
+end namespace

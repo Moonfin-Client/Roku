@@ -1,0 +1,77 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/screenPicker.bs"
+import "pkg:/source/utils/seerrBrowseRows.bs"
+import "pkg:/source/utils/SeerrUtils.bs"
+
+' The rules Seerr's rows follow wherever they're drawn, on Home or on Discover, which shows Home's
+' rows for its own list
+namespace seerrHomeRows
+
+    ' Where a Seerr browse or shortcut tile goes, from Home or from Discover. Movies and Series
+    ' browse every title of their kind.
+    sub OpenTile(tile as object)
+        json = tile.json
+        if not isValid(json) then return
+        if isStringEqual(json.Type, "SeerrShortcut")
+            shortcut = json.SeerrShortcut ?? ""
+            if shortcut = "movies" or shortcut = "series"
+                mediaType = "movie"
+                if shortcut = "series" then mediaType = "tv"
+                screen = seerrBrowseRows.BrowseScreenFor("all", 0, json.name ?? "", mediaType)
+            else if shortcut = "requests" or shortcut = "issues"
+                screen = CreateObject("roSGNode", "SeerrRequestsScreen")
+                if shortcut = "issues" then screen.initialTab = "issues"
+            else
+                screen = CreateObject("roSGNode", "SeerrDiscoveryScreen")
+            end if
+        else
+            screen = seerrBrowseRows.BrowseScreenFor(json.SeerrBrowseType ?? "genre", json.SeerrBrowseId ?? 0, json.SeerrBrowseName ?? "", json.SeerrMediaType ?? "movie")
+        end if
+        m.global.sceneManager.callFunc("pushScene", screen)
+    end sub
+
+    ' A Seerr title's card opens its Seerr page, from Home's rows or from Discover's
+    function OpenCard(card as object) as boolean
+        json = card.json
+        if not isValid(json) or not isValid(json.SeerrItem) then return false
+        ShowSeerrDetails(CreateMediaContentNode(json.SeerrItem))
+        return true
+    end function
+
+    ' Discover's own rows, in order. The admin's sliders follow them.
+    function DiscoverRowIds() as object
+        return ["seerr_shortcuts", "seerr_recent_requests", "seerr_watchlist", "seerr_recently_added", "seerr_trending", "seerr_popular_movies", "seerr_movie_genres", "seerr_upcoming_movies", "seerr_studios", "seerr_popular_series", "seerr_series_genres", "seerr_upcoming_series", "seerr_networks"]
+    end function
+
+    ' The shortcut tiles. Discover's own row leaves out the one that would open Discover again.
+    function Shortcuts(withoutDiscover as boolean) as object
+        if withoutDiscover then return ["movies", "series", "requests", "issues"]
+        return ["discover", "movies", "series", "requests", "issues"]
+    end function
+
+    ' Leaves out what the library already has and what Seerr blacklisted, except in the rows of the
+    ' viewer's own titles, and NSFW titles everywhere while they're blocked
+    function Kept(items as dynamic, ownTitles as boolean, blockNsfw as boolean) as object
+        shown = []
+        if type(items) <> "roArray" then return shown
+        for each item in items
+            if type(item) <> "roAssociativeArray" then continue for
+            if not ownTitles and (IsItemAvailable(item) or IsItemBlacklisted(item)) then continue for
+            if blockNsfw and IsItemNsfw(item) then continue for
+            shown.push(item)
+        end for
+        return shown
+    end function
+
+    ' Recent Requests shows everyone's to someone allowed to see them, and their own to anyone
+    ' else. Zero asks for everyone's.
+    function RequestedBy(permissions as integer, ownId as integer) as integer
+        if CanManageRequests(permissions) or HasSeerrPermission(permissions, SEERR_PERMISSION_REQUEST_VIEW) then return 0
+        return ownId
+    end function
+
+    function ShowsRecentlyAdded(permissions as integer) as boolean
+        return HasSeerrPermission(permissions, SEERR_PERMISSION_RECENT_VIEW)
+    end function
+
+end namespace

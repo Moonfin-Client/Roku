@@ -70,6 +70,8 @@ const CINEMA_SKIP_SECONDS = 10
 sub init()
     m.timelineOffset = 0
     m.mediaRuntime = 0
+    m.growingLength = 0
+    m.audioMissLogged = -1
     m.top.observeField("availableAudioTracks", "applyChosenAudioTrack")
 
     ' An administrator ending this playback on Silo closes the player
@@ -119,6 +121,8 @@ sub init()
     end for
     m.liveStopWaitTimer = m.top.findNode("liveStopWaitTimer")
     m.liveStopWaitTimer.observeField("fire", "onLiveStopWaitOver")
+    m.livePausedTimer = m.top.findNode("livePausedTimer")
+    m.livePausedTimer.observeField("fire", "onLivePausedTick")
     m.liveLoad = "tune"
     m.liveReResolve = invalid
     m.liveStopWait = invalid
@@ -177,6 +181,11 @@ sub init()
     m.sheetQueue = []
     m.scrubHold = { active: false, wasPlaying: false, target: invalid }
     m.pendingSeek = invalid
+    ' Where the last seek was headed and until when, and where a run of presses began
+    m.lastSeek = invalid
+    m.seekFrom = 0
+    ' Subtitles a short rewind put up, and the spot they stay up until
+    m.rewindSub = invalid
     m.pendingPreview = invalid
     m.previewSheet = -1
     m.previewScale = CreateObject("roDeviceInfo").GetUIResolution().width / 1920
@@ -361,6 +370,12 @@ sub applyChosenAudioTrack()
     if stream.Index <> m.top.audioIndex then m.top.audioIndex = stream.Index
 
     track = rokuAudioTrack(stream, m.top.availableAudioTracks, m.top.fullAudioData)
+    ' The device lists nothing until the stream opens, so only a list without the track is worth a
+    ' line, and only once, since this runs again every time playback starts
+    if track = "" and (m.top.availableAudioTracks ?? []).count() > 0 and m.audioMissLogged <> stream.Index
+        m.audioMissLogged = stream.Index
+        diagnostics.Playback(`Audio stream ${stream.Index} has no matching track among the device's ${m.top.availableAudioTracks.count()}`, diagnostics.LEVEL_WARN)
+    end if
     if track <> "" and track <> m.top.currentAudioTrack then m.top.audioTrack = track
 end sub
 
@@ -410,8 +425,7 @@ end function
 ' Previous restarts the item when it is more than three seconds in or nothing comes before it, and
 ' Next with nothing after it runs to the end.
 sub handleItemSkipAction(action as string)
-    position = mediaPosition()
-    if isValid(m.pendingSeek) then position = m.pendingSeek
+    position = m.pendingSeek ?? seekBase()
     starts = m.osd.chapterStarts ?? []
     queuePos = m.global.queueManager.callFunc("getPosition") ?? 0
 
@@ -638,6 +652,59 @@ sub dropEpisodeBrowser()
     m.episodeOverlay = invalid
 end sub
 
+sub handleQueueAction()
+    if isValid(m.queueOverlay) then return
+    queue = m.global.queueManager.callFunc("getQueue") ?? []
+    entries = []
+    for each item in queue
+        json = chainLookupReturn(item, "json", {})
+        entries.push({ line: episodeBrowser.QueueLine(json), name: json.Name ?? chainLookupReturn(item, "title", "") })
+    end for
+
+    handleHideAction(false)
+    m.queueOverlay = CreateObject("roSGNode", "QueueBrowserOverlay")
+    m.queueOverlay.entries = entries
+    m.queueOverlay.playingIndex = m.global.queueManager.callFunc("getPosition") ?? 0
+    m.queueOverlay.canPick = not wpActive() and not m.global.syncPlayManager.syncPlayActive
+    m.queueOverlay.observeField("selected", "onQueuePicked")
+    m.queueOverlay.observeField("dismissed", "closeQueueBrowser")
+    m.top.appendChild(m.queueOverlay)
+    m.queueOverlay.callFunc("open")
+    m.queueOverlay.setFocus(true)
+end sub
+
+' Picking the entry that's on just closes the browser. Any other plays from the start of its spot in
+' the queue, the way Next moves on.
+sub onQueuePicked()
+    index = m.queueOverlay.selected
+    if index = m.global.queueManager.callFunc("getPosition")
+        closeQueueBrowser()
+        return
+    end if
+    dropQueueBrowser()
+    ' The stop goes out before the state observer comes off, or the server never hears this one ended
+    ReportPlayback("stop")
+    leaveForGroupItem()
+    m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.PLAYNORMALLY)
+    m.global.queueManager.callFunc("setPosition", index)
+    m.global.queueManager.callFunc("playQueue")
+end sub
+
+sub closeQueueBrowser()
+    if not isValid(m.queueOverlay) then return
+    dropQueueBrowser()
+    showOSD("showQueue")
+end sub
+
+sub dropQueueBrowser()
+    m.queueOverlay.unobserveField("selected")
+    m.queueOverlay.unobserveField("dismissed")
+    m.queueOverlay.setFocus(false)
+    m.top.setFocus(true)
+    m.top.removeChild(m.queueOverlay)
+    m.queueOverlay = invalid
+end sub
+
 ' Play and pause from the controls leave them up, and they hide on their own once playback runs
 sub handleVideoPlayPauseAction()
     if resumeHeldScrub() then return
@@ -848,8 +915,14 @@ sub showPlaybackInfo(sections as object)
     handleHideAction(false)
     m.playbackInfoDialog = CreateObject("roSGNode", "PlaybackInfoDialog")
     m.playbackInfoDialog.observeField("dismissed", "closePlaybackInfo")
+    m.playbackInfoDialog.observeField("actionPressed", "togglePlaybackStats")
     m.top.appendChild(m.playbackInfoDialog)
     m.playbackInfoDialog.sections = sections
+    if isValid(m.statsOverlay)
+        m.playbackInfoDialog.action = tr("Hide Playback Stats")
+    else
+        m.playbackInfoDialog.action = tr("Show Playback Stats")
+    end if
     m.playbackInfoDialog.callFunc("open")
     m.playbackInfoDialog.setFocus(true)
 end sub
@@ -859,10 +932,25 @@ end sub
 sub closePlaybackInfo()
     if not isValid(m.playbackInfoDialog) then return
     m.playbackInfoDialog.unobserveField("dismissed")
+    m.playbackInfoDialog.unobserveField("actionPressed")
     m.top.setFocus(true)
     m.top.removeChild(m.playbackInfoDialog)
     m.playbackInfoDialog = invalid
     showOSD("showVideoInfoPopup")
+end sub
+
+' The stats stay in the corner for the rest of this title, or until they're turned off the same way
+sub togglePlaybackStats()
+    closePlaybackInfo()
+    if isValid(m.statsOverlay)
+        m.statsOverlay.callFunc("stopStats")
+        m.top.removeChild(m.statsOverlay)
+        m.statsOverlay = invalid
+        return
+    end if
+    m.statsOverlay = CreateObject("roSGNode", "PlaybackStatsOverlay")
+    m.top.appendChild(m.statsOverlay)
+    m.statsOverlay.callFunc("startStats")
 end sub
 
 ' onOSDAction: Process action events from OSD to their respective handlers
@@ -951,6 +1039,11 @@ sub onOSDAction()
 
     if action = "showepisodes"
         handleEpisodesAction()
+        return
+    end if
+
+    if action = "showqueue"
+        handleQueueAction()
         return
     end if
 
@@ -1499,8 +1592,15 @@ sub reloadWithSubtitle(index as integer)
     runLoad()
 end sub
 
-' The subtitle menu and the quick toggle put a track on here, and Index NONE turns subtitles off
+' The subtitle menu and the quick toggle put a track on here, and Index NONE turns subtitles off. A
+' pick by hand stays up past the end of a short rewind.
 sub applySubtitle(choice as object)
+    m.rewindSub = invalid
+    putSubtitleOn(choice, true)
+end sub
+
+' Puts a track on, remembering it for the title and the queue unless it's only for a short rewind
+sub putSubtitleOn(choice as object, remember as boolean)
     for each item in m.top.fullSubtitleData
         if item.index = m.top.selectedSubtitle
             m.top.previousSubtitleWasEncoded = item.IsEncoded
@@ -1514,6 +1614,7 @@ sub applySubtitle(choice as object)
         m.top.globalCaptionMode = "Off"
         m.top.subtitleTrack = ""
         if m.top.selectedSubtitle <> SubtitleSelection.NONE then m.top.selectedSubtitle = SubtitleSelection.NONE
+        if not remember then return
         m.global.queueManager.callFunc("setPreferredSubtitleTrack", choice)
         trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", SubtitleSelection.NONE, m.top.fullSubtitleData)
         return
@@ -1527,14 +1628,59 @@ sub applySubtitle(choice as object)
     else
         m.top.globalCaptionMode = "On"
         available = availSubtitleTrackIdx(chainLookupReturn(choice, "Track.TrackName", ""))
-        if available = SubtitleSelection.NONE then return
+        if available = SubtitleSelection.NONE
+            diagnostics.Playback(`Subtitle switch to stream ${choice.Index} failed, the device doesn't list its track`, diagnostics.LEVEL_WARN)
+            return
+        end if
         m.top.subtitleTrack = m.top.availableSubtitleTracks[available].TrackName
     end if
 
-    m.global.queueManager.callFunc("setPreferredSubtitleTrack", choice)
+    if remember then m.global.queueManager.callFunc("setPreferredSubtitleTrack", choice)
     m.top.selectedSubtitle = choice.Index
-    trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", choice.Index, m.top.fullSubtitleData)
+    if remember then trackMemory.Remember(m.top.videoId, m.top.showID, "subtitle", choice.Index, m.top.fullSubtitleData)
     if choice.NeedsReload <> true then releaseSecondaryIfPrimary(choice.Index)
+end sub
+
+' With subtitles off and the setting on, a rewind of 30 s or less puts the best full track up until
+' playback is back where the rewind began. Only a track that switches in place counts, and nothing
+' about it is remembered.
+sub noteRewind(startedAt as float, landing as float)
+    if isValid(m.rewindSub) and m.top.selectedSubtitle <> m.rewindSub.index then m.rewindSub = invalid
+    upUntil = invalid
+    if isValid(m.rewindSub) then upUntil = m.rewindSub.until
+    action = osdControls.ShortRewind(startedAt, landing, upUntil)
+    if action = "end"
+        endRewindSubtitle()
+        return
+    end if
+    if action <> "show" or isValid(m.liveChannel) or m.loadInFlight or m.top.selectedSubtitle >= 0 or m.top.previousSubtitleWasEncoded then return
+    if not get_user_setting_bool("playback.rewindSubtitles", false) then return
+
+    full = []
+    for each item in playableSubtitles()
+        if item.IsEncoded <> true and item.NeedsReload <> true and not trackLabels.IsForced(trackLabels.SubtitleJson(item)) then full.push(item)
+    end for
+    pick = trackLabels.QuickSubtitle(full, m.global.session.user.settings, SubtitleSelection.NONE)
+    if not isValid(pick) then return
+    m.rewindSub = { index: pick.Index, until: startedAt, rewound: false }
+    putSubtitleOn(pick, false)
+end sub
+
+sub checkRewindSubtitle(position as float)
+    if m.top.selectedSubtitle <> m.rewindSub.index
+        m.rewindSub = invalid
+    else if position < m.rewindSub.until
+        ' A report from before the rewind landed can still come in past where it began
+        m.rewindSub.rewound = true
+    else if m.rewindSub.rewound
+        endRewindSubtitle()
+    end if
+end sub
+
+sub endRewindSubtitle()
+    shown = m.rewindSub
+    m.rewindSub = invalid
+    if isValid(shown) and m.top.selectedSubtitle = shown.index then putSubtitleOn({ Index: SubtitleSelection.NONE }, false)
 end sub
 
 ' Up with the controls away, when the viewer turned on Quick Subtitle Toggle
@@ -2169,7 +2315,11 @@ sub onVideoContentLoaded(event as object)
     m.mediaRuntime = videoContent[0].mediaRuntime ?? 0
     m.videoCodec = videoContent[0].videoCodec ?? ""
     m.streamSummary = streamSummary(videoContent[0])
-    diagnostics.Playback(`Playing ${m.streamSummary}`)
+    playingLine = "Playing " + m.streamSummary
+    if isValidAndNotEmpty(videoContent[0].streamDetails) then playingLine += " | " + videoContent[0].streamDetails
+    diagnostics.Playback(playingLine)
+    ' The server turned down the subtitle this load asked for, so the video plays without it
+    if isValidAndNotEmpty(videoContent[0].subtitleRefused) then showRecordToast(videoContent[0].subtitleRefused)
     ' A transcode leaves the picture SDR whatever the file is
     m.isHdrOutput = videoContent[0].isHdr = true and not m.isTranscoded
     if isValid(m.captionTask) then m.captionTask.isHdr = m.isHdrOutput
@@ -2180,6 +2330,11 @@ sub onVideoContentLoaded(event as object)
     end if
 
     m.top.content = videoContent[0].content
+    ' A recording still being written runs to its program's end, and goes back to where it was asked
+    ' to open once it plays, since the player can open it at its newest part
+    m.growingLength = videoContent[0].growingLength ?? 0
+    m.growingStart = invalid
+    if m.growingLength > 0 then m.growingStart = m.top.content.PlayStart
     m.top.PlaySessionId = videoContent[0].PlaySessionId
     ' The session and server the control lane follows. Only a stream handed over with a session changes
     ' them, so a load without one keeps the one it had
@@ -2193,6 +2348,11 @@ sub onVideoContentLoaded(event as object)
         letGoControlLane()
         m.controlSession = ""
         m.controlKey = handedKey
+    end if
+    ' Another title starts with nothing aimed and no subtitles from a rewind
+    if toString(videoContent[0].id) <> m.top.videoId
+        m.lastSeek = invalid
+        m.rewindSub = invalid
     end if
     ' A remembered track's index only means something in the file it came from
     if toString(videoContent[0].id) <> m.top.videoId or toString(videoContent[0].mediaSourceId) <> m.top.mediaSourceId then m.quickSubIndex = SubtitleSelection.NONE
@@ -2242,6 +2402,7 @@ sub onVideoContentLoaded(event as object)
     m.top.isLiveChannel = isValid(m.liveChannel)
     ' Only an episode of a series has a season to browse
     m.osd.hasEpisodes = isValidAndNotEmpty(m.top.showID) and not isValid(m.liveChannel) and m.LoadMetaDataTask.isIntro <> true
+    m.osd.hasQueue = m.global.queueManager.callFunc("isPlaylist") = true and m.global.queueManager.callFunc("getCount") > 1 and not isValid(m.liveChannel) and m.LoadMetaDataTask.isIntro <> true
     m.people = videoContent[0].people ?? []
     m.osd.hasPeople = m.people.count() > 0 and not isValid(m.liveChannel)
     ' A pre-roll isn't something to keep, so it has no heart
@@ -2880,7 +3041,7 @@ sub applySkipPrompt()
 end sub
 
 function playerModalOpen() as boolean
-    if isValid(m.chapterOverlay) or isValid(m.episodeOverlay) or isValid(m.playbackInfoDialog) or isValid(m.carousel) or isValid(m.recordDialog) or isValid(m.recordAiring) or isValid(m.controlMenu) or isValid(m.castOverlay) then return true
+    if isValid(m.chapterOverlay) or isValid(m.episodeOverlay) or isValid(m.queueOverlay) or isValid(m.playbackInfoDialog) or isValid(m.carousel) or isValid(m.recordDialog) or isValid(m.recordAiring) or isValid(m.controlMenu) or isValid(m.castOverlay) then return true
     for each modal in m.playerModals
         if isValid(modal) and modal.visible then return true
     end for
@@ -3036,6 +3197,7 @@ sub onPositionChanged()
     end if
     if m.kidsMode then drawKidsProgress()
     if isValid(m.liveChannel) then updateLiveWindow()
+    if isValid(m.rewindSub) then checkRewindSubtitle(position)
 
     ' Ensure position text is accurate
     m.positionText.text = secondsToHuman(position, true)
@@ -3069,7 +3231,7 @@ end sub
 
 ' The card comes up as the item runs out
 sub checkNextUp()
-    if m.nextUp.visible or isValid(m.episodeOverlay) then return
+    if m.nextUp.visible or isValid(m.episodeOverlay) or isValid(m.queueOverlay) then return
     if mediaDuration() <= 0 then return
     if m.osd.visible then return
     if m.top.trickPlayBar.visible then return
@@ -3113,6 +3275,7 @@ sub onState()
 
     ' Pass video state into OSD
     m.osd.playbackState = m.top.state
+    if isValid(m.liveChannel) and isStringEqual(m.top.state, MediaPlaybackState.PAUSED) then m.livePausedTimer.control = TimerControl.START else m.livePausedTimer.control = TimerControl.STOP
 
     ' Handle OSD visibility based on playback state
     if isStringEqual(m.top.state, MediaPlaybackState.PAUSED)
@@ -3121,7 +3284,7 @@ sub onState()
         ' pause is a scrub that's still on the bar
         if wasPlaying and not m.scrubHold.active and pauseDescriptionAllowed()
             if m.osd.visible then handleHideAction(false)
-        else if not isValid(m.chapterOverlay) and not isValid(m.episodeOverlay) and not isValid(m.castOverlay)
+        else if not isValid(m.chapterOverlay) and not isValid(m.episodeOverlay) and not isValid(m.queueOverlay) and not isValid(m.castOverlay)
             if not m.osd.visible and not wpHolding() and not m.subtitleSyncPanel.visible
                 showOSD()
             end if
@@ -3136,6 +3299,12 @@ sub onState()
 
         ' Enable auto-hide timer when playing (5 seconds)
         m.osd.inactiveTimeout = 5
+
+        if isValid(m.growingStart)
+            openAt = m.growingStart
+            m.growingStart = invalid
+            if abs(m.top.position - openAt) > 3 then m.top.seek = openAt
+        end if
 
         if m.wasPaused ?? false
             m.wasPaused = false
@@ -3330,6 +3499,7 @@ end function
 ' How long the title is. A Silo remux only reaches as far as the server has made it, so its
 ' runtime comes from the file rather than the player
 function mediaDuration() as float
+    if m.growingLength > 0 then return m.growingLength
     if m.mediaRuntime > 0 then return m.mediaRuntime
     return m.top.duration
 end function
@@ -3344,7 +3514,12 @@ end function
 ' Seeks to a point of the title. One outside the stream that plays loads the item again from
 ' there, as Silo makes a stream from any point
 sub seekMedia(target as float)
-    if streamHolds(target)
+    holds = streamHolds(target)
+    ' The player reports its new spot a moment after a seek lands, and a reload takes longer
+    settleMs = 6000
+    if holds then settleMs = 2000
+    m.lastSeek = { at: target, expires: m.uptime.TotalMilliseconds() + settleMs }
+    if holds
         holdSkipPrompts(target - m.timelineOffset)
         m.top.seek = target - m.timelineOffset
         return
@@ -3355,6 +3530,22 @@ sub seekMedia(target as float)
     m.LoadMetaDataTask.itemId = m.top.id
     runLoad()
 end sub
+
+' A quick press after a seek starts from where that seek was headed while the player catches up
+function seekBase() as float
+    position = mediaPosition()
+    aimed = m.lastSeek
+    if isValid(aimed) and m.uptime.TotalMilliseconds() < aimed.expires and Abs(position - aimed.at) > 0.8 then return aimed.at
+    return position
+end function
+
+' Where a press starts from: the seek still settling, else seekBase. The first press of a run notes
+' that spot, so a short rewind knows where it began.
+function pressBase() as float
+    if isValid(m.pendingSeek) then return m.pendingSeek
+    m.seekFrom = seekBase()
+    return m.seekFrom
+end function
 
 function getRemainingTime(videoSeekPosition = 0 as integer)
     if not isChainValid(m.positionText, "text")
@@ -3560,7 +3751,10 @@ end sub
 sub applyEmbeddedSubtitle()
     if not isValid(m.pendingEmbeddedSubtitle) then return
     trackName = embeddedTrackNameFor(m.pendingEmbeddedSubtitle)
-    if trackName = "" then return
+    if trackName = ""
+        if (m.top.availableSubtitleTracks ?? []).count() > 0 then diagnostics.Playback(`Embedded subtitle stream ${m.pendingEmbeddedSubtitle} has no matching track among the device's ${m.top.availableSubtitleTracks.count()}`, diagnostics.LEVEL_WARN)
+        return
+    end if
     m.pendingEmbeddedSubtitle = invalid
     m.top.globalCaptionMode = "On"
     m.top.subtitleTrack = trackName
@@ -3865,7 +4059,7 @@ end function
 sub skipBy(delta as integer)
     bounds = seekBounds()
     if not isValid(bounds) then return
-    target = clampSeconds((m.pendingSeek ?? mediaPosition()) + delta, bounds)
+    target = clampSeconds(pressBase() + delta, bounds)
     m.pendingSeek = target
     if m.kidsMode then drawKidsProgress()
     if syncPlayIntercepts()
@@ -3914,12 +4108,12 @@ sub scrubBy(delta as integer)
     m.seekSettleTimer.control = "stop"
 
     if m.scrubHold.active
-        target = clampSeconds((m.scrubHold.target ?? mediaPosition()) + delta, bounds)
+        target = clampSeconds((m.scrubHold.target ?? seekBase()) + delta, bounds)
         m.scrubHold.target = target
         holdSkipPrompts()
     else
         ' A seek is still landing while the presses come, so each builds on where the last one aimed
-        target = clampSeconds((m.pendingSeek ?? mediaPosition()) + delta, bounds)
+        target = clampSeconds(pressBase() + delta, bounds)
         m.pendingSeek = target
         if syncPlayIntercepts()
             holdSkipPrompts(target)
@@ -3947,6 +4141,12 @@ function seekBounds() as dynamic
     if isValid(m.liveChannel)
         if isValid(m.liveWindow) then return [m.liveWindow.start, m.liveWindow.edge]
         return invalid
+    end if
+    ' A recording still being written reaches only 10 s short of what's recorded so far
+    if m.growingLength > 0
+        edge = m.top.duration - 10
+        if edge < 0 then edge = 0
+        return [0, edge]
     end if
     ' A Silo remux reaches only as far as the server has made it, so the title's runtime bounds it
     duration = mediaDuration()
@@ -3982,6 +4182,11 @@ sub updateLiveWindow()
     if isValid(m.liveWindow) then m.osd.progressPercentage = liveWindow.Progress(m.liveWindow, m.top.position)
 end sub
 
+' The window keeps growing while the channel is paused, so the rewind buttons can come up then too
+sub onLivePausedTick()
+    if isValid(m.liveChannel) and isStringEqual(m.top.state, MediaPlaybackState.PAUSED) and not m.streamLoading then updateLiveWindow()
+end sub
+
 ' A seek this far on lands at the live point, which Roku keeps short of the playlist's end
 sub jumpToLive()
     if not isValid(m.liveWindow) then return
@@ -3998,6 +4203,7 @@ end sub
 sub onSeekSettled()
     if isValid(m.pendingSeek)
         if not syncPlaySeek(m.pendingSeek) and not streamHolds(m.pendingSeek) then seekMedia(m.pendingSeek)
+        noteRewind(m.seekFrom, m.pendingSeek)
     end if
     m.pendingSeek = invalid
     hideSeekPreview()
@@ -4008,7 +4214,7 @@ function resumeHeldScrub() as boolean
     if not m.scrubHold.active then return false
     target = m.scrubHold.target
     m.scrubHold = { active: false, wasPlaying: false, target: invalid }
-    if isValid(target) then seekMedia(target)
+    if isValid(target) then landHeldScrub(target)
     hideSeekPreview()
     ' The scrub made this pause, so the unpause rewind has nothing to undo
     m.wasPaused = false
@@ -4019,9 +4225,16 @@ end function
 ' Seeks to where the scrub was aiming but stays paused, so play picks up from there
 sub settleHeldScrub()
     if not m.scrubHold.active or not isValid(m.scrubHold.target) then return
-    seekMedia(m.scrubHold.target)
+    landHeldScrub(m.scrubHold.target)
     m.scrubHold.target = invalid
     hideSeekPreview()
+end sub
+
+' The player still sits where the scrub began, so that's where a short rewind is measured from
+sub landHeldScrub(target as float)
+    startedAt = seekBase()
+    seekMedia(target)
+    noteRewind(startedAt, target)
 end sub
 
 ' Gives up on the scrub without seeking, and plays on when it was the scrub that paused
@@ -4408,7 +4621,7 @@ end function
 
 sub updateRecordButton()
     state = recordingNow()
-    m.osd.recordable = isValid(state)
+    m.osd.recordable = isValid(state) and liveTvGuide.CanManageRecordings()
     if isValid(state) then m.osd.recordMark = liveTvGuide.LiveRecording(state.program, state.timers, liveTvGuide.NowSeconds()).mark
 end sub
 
@@ -5230,13 +5443,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
             return true
         end if
     end for
-    if isValid(m.episodeOverlay)
-        if press and key = KeyCode.PLAY and not syncPlayTogglePause()
-            if m.top.state = "paused" then m.top.control = VideoControl.RESUME else m.top.control = VideoControl.PAUSE
+    for each overlay in [m.episodeOverlay, m.queueOverlay]
+        if isValid(overlay)
+            if press and key = KeyCode.PLAY and not syncPlayTogglePause()
+                if m.top.state = "paused" then m.top.control = VideoControl.RESUME else m.top.control = VideoControl.PAUSE
+            end if
+            overlay.setFocus(true)
+            return true
         end if
-        m.episodeOverlay.setFocus(true)
-        return true
-    end if
+    end for
 
     ' The Up Next card owns the remote while it is up, the same two buttons Core
     ' offers and left and right between them

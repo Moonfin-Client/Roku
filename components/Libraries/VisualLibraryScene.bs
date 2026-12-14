@@ -146,7 +146,13 @@ sub setupNodes()
     m.letterCaption = m.top.findNode("letterCaption")
     m.letterCaption.text = tr("Jump to letter")
     m.letterCaption.font.size = 18
-    panelInk = themeChrome.IsActive() ? themeChrome.Surface() : trackDialog.PANEL_INK
+    themeSettings = themeChrome.UserSettings()
+    panelInk = trackDialog.PANEL_INK
+    if themeChrome.IsActive(themeSettings)
+        panelInk = themeChrome.Surface(themeSettings)
+        m.top.findNode("pageFill").color = themeChrome.Background(themeSettings)
+        m.top.findNode("backdropTint").color = themeChrome.ScrimColor("F2", themeSettings)
+    end if
     m.dockPanel.color = panelInk
     m.dockPanel.opacity = trackDialog.PANEL_OPACITY
     m.modernBar.blendColor = panelInk
@@ -172,7 +178,6 @@ sub init()
     m.searchQuery = ""
 
     m.itemGrid.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
-    m.genreGrid.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
 
     m.sortDialog.observeField("applied", "onSortApplied")
     m.displayDialog.observeField("chosen", "onDisplayChosen")
@@ -198,6 +203,7 @@ sub init()
     m.barFocusIndex = 0
 
     m.data = createSGNode("ContentNode")
+    m.holdingGrid = false
     for each grid in [m.itemGrid, m.horizontalGrid]
         grid.observeField("itemFocused", "onItemFocused")
         grid.observeFieldScoped("itemSelected", "onItemSelected")
@@ -349,6 +355,8 @@ sub OnScreenShown(isReturning = false as boolean)
     ' brought means the controls are measured again
     previousStyle = m.libraryStyle
     applyLibraryStyle()
+    ' The theme pass on every push rings the genre grid in the accent, and it takes the Focus Color
+    m.genreGrid.focusBitmapBlendColor = coreFocusColor()
 
     ' Only redraw items on initial show, not when returning from detail screens
     if not isReturning or previousStyle <> m.libraryStyle
@@ -735,16 +743,18 @@ sub loadInitialItems()
     end if
 
     ' Folder view lists one level of the library at a time, folders and all. A home videos or
-    ' mixed library out of it lists everything under it instead, minus the folders.
+    ' mixed library out of it lists everything under it instead, minus the folders. A mixed library
+    ' follows Group Items into Collections either way.
+    mixedGroups = groupCollections and inArray(["", "mixed"], libraryCollectionType())
     if m.folderView
         m.loadItemsTask.recursive = false
         m.loadItemsTask.itemType = string.EMPTY
         m.loadItemsTask.excludeItemTypes = string.EMPTY
-        m.loadItemsTask.collapseBoxSetItems = false
+        m.loadItemsTask.collapseBoxSetItems = mixedGroups
     else if isFlatFolderLibrary()
         m.loadItemsTask.recursive = true
         m.loadItemsTask.excludeItemTypes = librarySorts.DIRECTORY_TYPES
-        m.loadItemsTask.collapseBoxSetItems = false
+        m.loadItemsTask.collapseBoxSetItems = mixedGroups
     end if
 
     setGroupingState()
@@ -762,6 +772,7 @@ sub loadInitialItems()
 
     applyGridMetrics()
 
+    m.loadItemsTask.walk = m.grouping <> ""
     m.loadItemsTask.observeField("content", "ItemDataLoaded")
     m.loadItemsTask.control = TaskControl.RUN
 
@@ -1185,6 +1196,7 @@ sub onSortApplied(msg as object)
     if not isValid(applied) then return
 
     itemId = settingsKey()
+    holdGrid = m.grouping = "" and not isStringEqual(m.view, "Genres") and not isStringEqual(applied.view, "Genres")
 
     if not isStringEqual(applied.view, m.view)
         m.view = applied.view
@@ -1213,7 +1225,7 @@ sub onSortApplied(msg as object)
     set_user_setting("display." + itemId + ".sortAscending", m.sortAscending ? "true" : "false")
     set_user_setting("display." + itemId + ".filterState", FormatJson(m.filterState))
 
-    resetLoadedItems()
+    resetLoadedItems(holdGrid)
     loadInitialItems()
 end sub
 
@@ -1280,6 +1292,11 @@ sub ItemDataLoaded(msg)
     itemCount = itemData.count()
 
     firstPage = m.loadedItems = 0
+
+    if m.holdingGrid
+        m.holdingGrid = false
+        m.grid.content = m.data
+    end if
 
     if isStringEqual(m.view, "Genres")
         ' Reset genre grid data
@@ -1617,11 +1634,13 @@ end sub
 
 ' Load next batch of items for pagination
 sub loadMoreData()
-    if m.Loading = true then return
+    ' The cards still up during a sort or filter change are the old ones, so scrolling them loads nothing
+    if m.Loading = true or m.holdingGrid then return
     if m.serverPosition >= m.loadItemsTask.totalRecordCount then return
 
     startLoadingSpinner(false)
     m.Loading = true
+    m.loadItemsTask.walk = m.grouping <> ""
     m.loadItemsTask.startIndex = m.serverPosition
     m.loadItemsTask.observeField("content", "ItemDataLoaded")
     m.loadItemsTask.control = TaskControl.RUN
@@ -1899,15 +1918,17 @@ sub onGenreItemSelected()
     }
 end sub
 
-' Everything the grid was showing goes, so a fresh page does not land beside the old one
-sub resetLoadedItems()
+' Everything the grid was showing goes, so a fresh page doesn't land beside the old one. A sort
+' or filter change keeps the old cards up until the first new page lands, even through another change.
+sub resetLoadedItems(keepShown = false as boolean)
     m.loadedRows = 0
     m.loadedItems = 0
     m.serverPosition = 0
     m.blockedCount = 0
     m.allItems = []
     m.data = createSGNode("ContentNode")
-    m.grid.content = m.data
+    m.holdingGrid = keepShown
+    if not keepShown then m.grid.content = m.data
     resetCategoryGroups()
     m.groupRows.content = createSGNode("ContentNode")
 end sub

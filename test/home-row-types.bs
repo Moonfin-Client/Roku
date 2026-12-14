@@ -1,0 +1,62 @@
+' Each Home row's type, details and image type, as they're synced, drawn and picked in Settings
+sub testHomeRowTypes()
+    ' Built-in rows are synced under "builtin:" and a plugin's under its own id
+    rt = homeRowTypes.Decode(FormatJson({ "all": { "type": "Modern" }, "builtin:Resume": { "type": "classic", "imageType": "thumb" }, "plugin:genres:1": { "type": "", "details": false }, "builtin:nextup": { "type": "wide" } }))
+    assertEqual(rt.all.type + "|" + rt.all.details.ToStr(), "modern|true", "All rows read in any case, with details on when unset")
+    assertEqual(rt.rows.resume.type + "|" + rt.rows.resume.imageType, "classic|thumb", "A built-in row is read by the server's id")
+    assertEqual(rt.rows["plugin:genres:1"].details, false, "and a plugin row by its own")
+    assertEqual(rt.rows.DoesExist("nextup"), false, "A row with nothing this app knows is left out")
+    assertEqual(homeRowTypes.Decode(FormatJson({ "all": { "details": true } })), invalid, "Without a type for All rows there are no row types")
+    sent = ParseJson(homeRowTypes.Encode(rt))
+    assertEqual(sent["builtin:resume"].type, "classic", "A built-in row goes out under builtin:")
+    assertEqual(sent["plugin:genres:1"].type, "", "and a row that follows All rows with an empty type")
+
+    ' Until they're saved, the row types are what the old fields drew
+    old = homeRowTypes.LegacyOf({ "ui.home.rowsStyle": "v1", "ui.home.rowInfoOverlay": "false", "ui.home.rowImageType.latestmedia": "banner" })
+    legacy = homeRowTypes.FromLegacy(old)
+    assertEqual(legacy.all.type + "|" + legacy.all.details.ToStr(), "classic|false", "Classic with the overlay off")
+    assertEqual(homeRowTypes.ImageTypeFor(legacy, "latestmedia"), "banner", "keeping each row's own image type")
+    defaults = homeRowTypes.FromLegacy(homeRowTypes.LegacyOf({}))
+    assertEqual(defaults.all.type, "carousel", "Nothing stored is Carousel")
+    assertEqual(homeRowTypes.KindFor(defaults, "smalllibrarytiles"), "classic", "with My Media on still tiles, as the My Media switch starts off")
+    fields = homeRowTypes.LegacyFields(homeRowTypes.WithAllType(legacy, "modern"), [])
+    assertEqual(fields["ui.home.rowsStyle"] + "|" + fields.DoesExist("ui.home.rowInfoOverlay").ToStr(), "v2|false", "Saving writes the old style, and the overlay only for Classic")
+
+    ' How each row draws
+    drawn = homeRowTypes.DrawnAs(defaults, "resume")
+    assertEqual(drawn.kind + "|" + drawn.details.ToStr() + "|" + drawn.modern.ToStr(), "carousel|true|true", "A row following Carousel draws its panel")
+    drawn = homeRowTypes.DrawnAs(defaults, "smalllibrarytiles")
+    assertEqual(drawn.kind + "|" + drawn.modern.ToStr(), "classic|true", "A Classic My Media row in a Carousel Home keeps its Modern captions")
+    assertEqual(homeRowTypes.DrawnAs(defaults, "audio").kind, "modern", "A music row can't be Carousel")
+    quiet = homeRowTypes.WithRow(defaults, "resume", { "type": "carousel", "details": false })
+    assertEqual(homeRowTypes.DrawnAs(quiet, "resume").kind, "modern", "Carousel without details draws Modern")
+    assertEqual(homeRowTypes.DrawnAs(legacy, "resume").modern, false, "A Classic row in a Classic Home draws Classic captions")
+    kinds = homeRowTypes.DrawnKinds(legacy)
+    assertEqual(kinds.modern.ToStr() + "|" + kinds.carousel.ToStr(), "false|false", "An all Classic Home needs no focus card or panels")
+    kinds = homeRowTypes.DrawnKinds(homeRowTypes.WithRowType(legacy, "resume", "carousel"))
+    assertEqual(kinds.modern.ToStr() + "|" + kinds.carousel.ToStr(), "true|true", "One Carousel row needs both")
+
+    ' Picks on the Row Type screens
+    assertEqual(homeRowTypes.ChoiceOf("ui.posterSize"), invalid, "Other settings aren't picks")
+    choice = homeRowTypes.ChoiceOf(homeRowTypes.ChoiceKey("type", ""))
+    assertEqual(choice.part + "|" + choice.rowId, "type|", "All rows has no row id")
+    choice = homeRowTypes.ChoiceOf(homeRowTypes.ChoiceKey("imageType", "plugindynamic:genres:https://jf.test:genre:g1"))
+    assertEqual(choice.part + "|" + choice.rowId, "imageType|plugindynamic:genres:https://jf.test:genre:g1", "A row id keeps its dots and colons")
+    picked = homeRowTypes.WithChoice(legacy, homeRowTypes.ChoiceOf(homeRowTypes.ChoiceKey("type", "")), "carousel")
+    assertEqual(picked.all.type + "|" + picked.all.details.ToStr(), "carousel|true", "Picking Carousel turns Details on")
+    picked = homeRowTypes.WithChoice(legacy, homeRowTypes.ChoiceOf(homeRowTypes.ChoiceKey("type", "resume")), "modern")
+    assertEqual(picked.rows.resume.type + "|" + picked.rows.resume.details.ToStr(), "modern|false", "A row's own type starts with the details it showed")
+    picked = homeRowTypes.WithChoice(picked, homeRowTypes.ChoiceOf(homeRowTypes.ChoiceKey("details", "resume")), "true")
+    assertEqual(homeRowTypes.DetailsFor(picked, "resume"), true, "Its Details switch is its own")
+    picked = homeRowTypes.WithChoice(picked, homeRowTypes.ChoiceOf(homeRowTypes.ChoiceKey("type", "resume")), "")
+    assertEqual(homeRowTypes.FollowsAll(picked, "resume"), true, "Follow All rows gives the type back")
+    picked = homeRowTypes.WithChoice(legacy, homeRowTypes.ChoiceOf(homeRowTypes.ChoiceKey("imageType", "")), "thumb")
+    assertEqual(homeRowTypes.ImageTypeFor(picked, "latestmedia") + "|" + homeRowTypes.ImageTypeFor(picked, "resume"), "thumb|thumb", "An All rows image type reaches every row that follows")
+
+    ' An older version that changed the style on the server since the row types were saved wins
+    synced = homeRowTypes.WithRowType(defaults, "resume", "classic")
+    merged = homeRowTypes.WithServerFields(synced, { "ui.home.rowsStyle": "v1" }, {}, [])
+    assertEqual(merged.all.type + "|" + merged.rows.resume.type, "classic|classic", "Its style lands on All rows, and a row's own type stays")
+    same = homeRowTypes.WithServerFields(synced, homeRowTypes.LegacyFields(synced, []), {}, [])
+    assertEqual(homeRowTypes.Encode(same), homeRowTypes.Encode(synced), "Old fields that match change nothing")
+end sub

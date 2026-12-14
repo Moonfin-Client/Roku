@@ -1,4 +1,7 @@
+import "pkg:/source/enums/PosterLoadStatus.bs"
+import "pkg:/source/utils/accessSchedule.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/profileCarousel.bs"
 import "pkg:/source/utils/themeApply.bs"
 
 const CARD_WIDTH = 640
@@ -6,6 +9,8 @@ const CARD_PAD = 32
 const GAP = 14
 const BUTTON_WIDTH = 260
 const BUTTON_HEIGHT = 64
+const AVATAR_SIZE = 96
+const AVATAR_GAP = 24
 
 sub init()
     m.top.optionsAvailable = false
@@ -16,8 +21,16 @@ sub init()
     m.cardBorder = m.top.findNode("cardBorder")
     m.title = m.top.findNode("title")
     m.message = m.top.findNode("message")
+    m.backIn = m.top.findNode("backIn")
     m.nextLabel = m.top.findNode("next")
     m.switchUser = m.top.findNode("switchUser")
+    m.avatarMask = m.top.findNode("avatarMask")
+    m.avatar = m.top.findNode("avatar")
+    m.initial = m.top.findNode("initial")
+    m.opensAt = 0
+    ' The countdown drops a minute at a time, so the lines are worked out again as each minute starts
+    m.minuteTimer = m.top.findNode("minuteTimer")
+    m.minuteTimer.observeField("fire", "onMinute")
 
     ' The theme replaces the labels' fonts, so the sizes are set after it
     themeApply.ApplyToItem(m.top)
@@ -28,8 +41,11 @@ sub init()
     m.message.font.size = 28
     m.message.width = width
     m.message.text = tr("This account isn't available right now.")
+    m.backIn.font.size = 28
+    m.backIn.width = width
     m.nextLabel.font.size = 28
     m.nextLabel.width = width
+    m.initial.font.size = 40
 
     m.switchUser.text = tr("Switch User")
     m.switchUser.width = BUTTON_WIDTH
@@ -44,9 +60,49 @@ sub OnScreenShown(_isReturning = false as boolean)
     m.switchUser.setFocus(true)
 end sub
 
+sub onUserChange()
+    user = m.top.user
+    name = toString(user.name)
+    if name <> "" then m.message.text = tr("{name}'s account isn't available right now.").Replace("{name}", name)
+    m.avatar.observeField("loadStatus", "onAvatarLoadStatus")
+    profileCarousel.ShowAvatar(m.avatar, m.initial, toString(user.picture), name, toString(user.id))
+    layoutCard()
+end sub
+
+' A user without a picture gets a not found, so their initial shows instead
+sub onAvatarLoadStatus()
+    if m.avatar.loadStatus = PosterLoadStatus.LOADING then return
+    m.avatar.unobserveField("loadStatus")
+    if m.avatar.loadStatus = PosterLoadStatus.FAILED then profileCarousel.ShowAvatar(m.avatar, m.initial, "", toString(m.top.user.name), toString(m.top.user.id))
+end sub
+
 sub onNextChange()
+    opening = m.top.next
+    m.opensAt = 0
+    if type(opening) = "roAssociativeArray" and isValid(opening.seconds) then m.opensAt = CreateObject("roDateTime").AsSeconds() + opening.seconds
+    showLines()
+end sub
+
+sub onMinute()
+    showLines()
+end sub
+
+sub showLines()
+    nowSeconds = CreateObject("roDateTime").AsSeconds()
+    minutes = accessSchedule.MinutesLeft(m.opensAt, nowSeconds)
+    m.backIn.text = ""
+    if minutes = 1
+        m.backIn.text = tr("Back in 1 minute")
+    else if minutes > 1
+        m.backIn.text = tr("Back in {minutes} minutes").Replace("{minutes}", minutes.ToStr())
+    end if
     m.nextLabel.text = describeNext(m.top.next)
     layoutCard()
+
+    m.minuteTimer.control = "stop"
+    if m.opensAt = 0 then return
+    m.minuteTimer.duration = 60 - nowSeconds mod 60
+    m.minuteTimer.control = "start"
 end sub
 
 ' When the user can come back, in words. Empty when no entry opens soon.
@@ -79,11 +135,21 @@ end function
 sub layoutCard()
     y = CARD_PAD
 
+    m.avatarMask.translation = [(CARD_WIDTH - AVATAR_SIZE) / 2, y]
+    y += AVATAR_SIZE + AVATAR_GAP
+
     m.title.translation = [CARD_PAD, y]
     y += m.title.boundingRect().height + GAP
 
     m.message.translation = [CARD_PAD, y]
     y += m.message.boundingRect().height
+
+    m.backIn.visible = m.backIn.text <> ""
+    if m.backIn.visible
+        y += GAP
+        m.backIn.translation = [CARD_PAD, y]
+        y += m.backIn.boundingRect().height
+    end if
 
     m.nextLabel.visible = m.nextLabel.text <> ""
     if m.nextLabel.visible

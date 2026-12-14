@@ -2,6 +2,7 @@ import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/libraryCard.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/playbackOverlay.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/themeChrome.bs"
 import "pkg:/source/utils/screenPicker.bs"
@@ -51,10 +52,18 @@ sub init()
     m.footerFilter = m.top.findNode("footerFilter")
     m.footerCount = m.top.findNode("footerCount")
     m.browseFocus = m.top.findNode("browseFocus")
-    m.accent = themeChrome.Accent()
-    m.focusColor = coreFocusColor()
-    m.pickedFill = themeChrome.Token("buttonActive", SELECTED)
-    m.pickedInk = themeChrome.ActiveInk(m.pickedFill, "#FFFFFF")
+    themeSettings = themeChrome.UserSettings()
+    m.accent = themeChrome.Accent(themeSettings)
+    m.focusColor = coreFocusColor(themeSettings)
+    m.pickedFill = themeChrome.Token("statusDownloading", SELECTED, themeSettings)
+    m.pickedInk = themeChrome.ActiveInk(m.pickedFill, "#FFFFFF", themeSettings)
+    ' The page's text and washes are the theme's text color at the strengths they had in white
+    m.ink = themeChrome.Token("onBackground", "#FFFFFFFF", themeSettings)
+    m.focusInk = themeChrome.ActiveInk(m.ink, m.accent, themeSettings)
+    m.sheetRule = playbackOverlay.WithAlpha(playbackOverlay.Palette().onSurface, 20)
+    page = themeChrome.WithAlpha(themeChrome.Token("background", "#101010FF", themeSettings), "FF")
+    m.top.findNode("page").color = page
+    m.top.findNode("footerBack").color = page
 
     m.genreNameLabel.font = fontOfSize(43, false)
     m.itemTitle.font = fontOfSize(33, true)
@@ -102,11 +111,7 @@ sub init()
     clearHud()
     updateFooter()
 
-    m.configCache = GetSeerrConfig()
-    m.blockNsfwCache = true
-    if m.configCache <> invalid and m.configCache.blockNsfw <> invalid
-        m.blockNsfwCache = m.configCache.blockNsfw
-    end if
+    m.blockNsfwCache = seerrBlocksNsfw()
 
     m.top.observeField("genreId", "onBrowseTargetChanged")
     m.top.observeField("genreName", "onGenreNameChanged")
@@ -217,9 +222,9 @@ sub buildAlphaBar()
     drawAlphaBar()
 end sub
 
-' A focused button fills white with its icon in the accent, as Core's toolbar does. A picked
-' chip fills indigo, and focus gives it a border in the focus color, or a white fill when it
-' isn't picked.
+' A focused button fills with the text color and draws its icon in the accent. A picked chip fills
+' with the downloading color, and focus gives it a border in the focus color, or the text color's
+' fill when it isn't picked.
 sub drawToolbar()
     onBar = m.zone = "toolbar" and m.browseFocus.hasFocus()
     for i = 0 to m.toolbarItems.count() - 1
@@ -227,17 +232,19 @@ sub drawToolbar()
         focused = onBar and i = m.toolbarIndex
         if item.kind = "button"
             item.fill.visible = focused
-            item.icon.blendColor = focused ? m.accent : "#FFFFFF80"
+            item.fill.blendColor = m.ink
+            item.icon.blendColor = themeChrome.WithAlpha(m.ink, "80")
+            if focused then item.icon.blendColor = m.focusInk
         else
             picked = item.id = m.statusFilter
-            item.fill.blendColor = "#FFFFFF14"
+            item.fill.blendColor = themeChrome.WithAlpha(m.ink, "14")
             if picked then item.fill.blendColor = m.pickedFill
-            if focused and not picked then item.fill.blendColor = "#FFFFFF"
+            if focused and not picked then item.fill.blendColor = m.ink
             item.border.visible = focused and picked
             item.label.font = picked ? item.boldFont : item.font
-            item.label.color = "#FFFFFFB3"
+            item.label.color = themeChrome.WithAlpha(m.ink, "B3")
             if picked then item.label.color = m.pickedInk
-            if focused and not picked then item.label.color = m.accent
+            if focused and not picked then item.label.color = m.focusInk
         end if
     end for
 end sub
@@ -249,11 +256,12 @@ sub drawAlphaBar()
         focused = onBar and i = m.alphaIndex
         picked = item.id = m.letter
         item.fill.visible = focused or picked
-        item.fill.blendColor = focused ? "#FFFFFF" : "#FFFFFF1A"
+        item.fill.blendColor = themeChrome.WithAlpha(m.ink, "1A")
+        if focused then item.fill.blendColor = m.ink
         item.label.font = picked ? m.alphaBoldFont : m.alphaFont
-        item.label.color = "#FFFFFF8C"
-        if picked then item.label.color = SELECTED
-        if focused then item.label.color = m.accent
+        item.label.color = themeChrome.WithAlpha(m.ink, "8C")
+        if picked then item.label.color = m.pickedFill
+        if focused then item.label.color = m.focusInk
     end for
 end sub
 
@@ -432,7 +440,6 @@ function cardFor(item as object) as dynamic
     node = CreateMediaContentNode(item)
     if not isValid(node) then return invalid
     node.addFields({
-        cardKind: "poster",
         posterSize: m.posterSize,
         maskUri: "pkg:/images/seerr/gridMask189.webp",
         focusStyle: m.expansion ? "grow" : "ring",
@@ -697,7 +704,7 @@ sub UpdateInfoSection(item as object)
         color = "#22C55E"
     else if IsItemRequested(item)
         badge = tr("Requested")
-        color = SELECTED
+        color = m.pickedFill
     end if
     m.statusBadge.visible = badge <> ""
     if m.statusBadge.visible
@@ -749,7 +756,7 @@ sub ShowSettingsDialog()
     elements = [
         { kind: "heading", text: tr("Seerr Settings").Replace("Seerr", GetSeerrDisplayName()) },
         { kind: "subtitle", text: tr("Poster Size") },
-        { kind: "divider", color: "#FFFFFF14" }
+        { kind: "divider", color: m.sheetRule }
     ]
     for each option in [{ id: "small", label: tr("Small") }, { id: "medium", label: tr("Medium") }, { id: "large", label: tr("Large") }, { id: "extraLarge", label: tr("Extra Large") }]
         elements.push({ kind: "radioTile", id: option.id, label: option.label, selected: option.id = size })
@@ -791,7 +798,7 @@ function hasFilters() as boolean
 end function
 
 function divider() as object
-    return { kind: "divider", color: "#FFFFFF14" }
+    return { kind: "divider", color: m.sheetRule }
 end function
 
 function radioRun(prefix as string, labels as object, picked as integer) as object
@@ -884,7 +891,7 @@ function filterElements() as object
 
     if hasFilters()
         elements.push(divider())
-        elements.push({ kind: "actionTile", id: "clear", label: tr("Clear Filters"), iconUri: "pkg:/images/icons/filter_off.webp", color: SELECTED })
+        elements.push({ kind: "actionTile", id: "clear", label: tr("Clear Filters"), iconUri: "pkg:/images/icons/filter_off.webp", color: m.pickedFill })
     end if
     return elements
 end function

@@ -77,7 +77,8 @@ end sub
 sub OnScreenShown(_isReturning = false as boolean)
     if not m.built
         m.built = true
-        m.steps = setupWizardGate.RemainingSteps(m.top.rerun)
+        m.allSteps = setupWizardGate.RemainingSteps(m.top.rerun)
+        m.steps = setupWizardGate.VisibleSteps(m.allSteps, effectiveValue("navbar"), m.top.rerun)
         if m.steps.count() = 0
             ' Everything was answered on another device or an earlier visit,
             ' so there is nothing to show and nothing to ask again
@@ -102,6 +103,8 @@ end sub
 
 function questionFor(stepName as string) as string
     if isStringEqual(stepName, "navbar") then return tr("Where should navigation go?")
+    if isStringEqual(stepName, "navbarStyle") and isStringEqual(effectiveValue("navbar"), "left") then return tr("How should the sidebar look?")
+    if isStringEqual(stepName, "navbarStyle") then return tr("How should the top bar look?")
     if isStringEqual(stepName, "mediaBar") then return tr("How should the top of your Home screen look?")
     if isStringEqual(stepName, "homeRows") then return tr("How should your rows look?")
     if isStringEqual(stepName, "detailStyle") then return tr("How should a movie or show look when you open it?")
@@ -111,6 +114,8 @@ end function
 ' Where the same choice lives in Settings, as the device's own menu lays it out
 function settingsPath(stepName as string) as object
     if isStringEqual(stepName, "navbar") then return { crumbs: [tr("Settings"), tr("Appearance"), tr("Navigation Bar")], name: tr("Navigation Style") }
+    if isStringEqual(stepName, "navbarStyle") and isStringEqual(effectiveValue("navbar"), "left") then return { crumbs: [tr("Settings"), tr("Appearance"), tr("Navigation Bar")], name: tr("Sidebar Style") }
+    if isStringEqual(stepName, "navbarStyle") then return { crumbs: [tr("Settings"), tr("Appearance"), tr("Navigation Bar")], name: tr("Top Bar Style") }
     if isStringEqual(stepName, "mediaBar") then return { crumbs: [tr("Settings"), tr("Appearance"), tr("Home Screen"), tr("Media Bar")], name: tr("Media Bar Style") }
     if isStringEqual(stepName, "homeRows") then return { crumbs: [tr("Settings"), tr("Appearance"), tr("Home Screen")], name: tr("Row Type") }
     if isStringEqual(stepName, "detailStyle") then return { crumbs: [tr("Settings"), tr("Appearance"), tr("Details Page")], name: tr("Details Screen Style") }
@@ -118,6 +123,7 @@ function settingsPath(stepName as string) as object
 end function
 
 function rokuKeyFor(stepName as string) as string
+    if isStringEqual(stepName, "navbarStyle") then return setupWizardGate.NavbarStyleKey(effectiveValue("navbar"))
     for each question in setupWizardGate.QuestionSteps()
         if isStringEqual(question.step, stepName) then return question.rokuKey
     end for
@@ -144,6 +150,27 @@ function stepOptions(stepName as string) as object
             { value: "top", label: tr("Top Bar"), hint: tr("Tabs across the top of the screen."), previewComponent: "SetupNavbarPreview", previewFields: { position: "top" } },
             { value: "left", label: tr("Left Sidebar"), hint: tr("A slim rail of icons down the left side."), previewComponent: "SetupNavbarPreview", previewFields: { position: "left" } }
         ]
+    end if
+    if isStringEqual(stepName, "navbarStyle")
+        position = effectiveValue("navbar")
+        styles = [
+            ["classic", tr("Classic"), tr("The standard bar")],
+            ["tabline", tr("Tabline"), tr("Text tabs with an underline, no pill")],
+            ["atlas", tr("Atlas"), tr("Tabs open a panel with shortcuts and artwork")]
+        ]
+        if isStringEqual(position, "left")
+            styles = [
+                ["classic", tr("Classic"), tr("The standard sidebar")],
+                ["reel", tr("Reel"), tr("A wheel that turns through the destinations")],
+                ["mosaic", tr("Mosaic"), tr("A panel of tiles with library artwork")]
+            ]
+        end if
+        configs = []
+        for each style in styles
+            ' Reel and Mosaic are only drawn on the real rail
+            configs.push({ value: style[0], label: style[1], hint: style[2], previewComponent: "SetupNavbarPreview", previewFields: { position: position, navStyle: style[0], realRail: style[0] <> "classic" and isStringEqual(position, "left") } })
+        end for
+        return configs
     end if
     if isStringEqual(stepName, "mediaBar")
         modes = [
@@ -178,7 +205,8 @@ function stepOptions(stepName as string) as object
             { value: "stage", label: tr("Stage"), hint: tr("The poster up front, with play under it and the details beside it."), previewComponent: "SetupDetailPreview", previewFields: { variant: "stage" } },
             { value: "premiere", label: tr("Premiere"), hint: tr("The title centered over a full screen backdrop, with everything else down the page."), previewComponent: "SetupDetailPreview", previewFields: { variant: "premiere" } },
             { value: "quickLook", label: tr("Quick Look"), hint: tr("A drawer over the screen you were on, with play and the basics, and the full page a press away."), previewComponent: "SetupDetailPreview", previewFields: { variant: "quickLook" } },
-            { value: "frost", label: tr("Frost"), hint: tr("The title in a glass window over its blurred art, with tabs under the buttons."), previewComponent: "SetupDetailPreview", previewFields: { variant: "frost" } }
+            { value: "frost", label: tr("Frost"), hint: tr("The title in a glass window over its blurred art, with tabs under the buttons."), previewComponent: "SetupDetailPreview", previewFields: { variant: "frost" } },
+            { value: "marquee", label: tr("Marquee"), hint: tr("Tabs over the title, with each part of the page behind its own tab."), previewComponent: "SetupDetailPreview", previewFields: { variant: "marquee" } }
         ]
     end if
 
@@ -892,6 +920,13 @@ sub selectRow(index as integer)
     key = rokuKeyFor(m.steps[m.stepIndex])
     if key = "" then return
     m.answers[key] = m.options[index].value
+    ' The bar style step comes and goes with the bar picked here
+    shown = setupWizardGate.VisibleSteps(m.allSteps, effectiveValue("navbar"), m.top.rerun)
+    if shown.count() <> m.steps.count()
+        m.steps = shown
+        buildStep()
+        return
+    end if
     i = 0
     for each row in m.rows
         row.selected = i = index
@@ -946,6 +981,10 @@ end sub
 sub finish()
     ' With subtitles off the language stays as it was
     if isStringEqual(playbackValue(SUBTITLE_MODE_KEY), "None") then m.answers.Delete(SUBTITLE_LANGUAGE_KEY)
+    ' Only the style of the bar that was picked in the end is an answer
+    otherBar = "left"
+    if isStringEqual(effectiveValue("navbar"), "left") then otherBar = "top"
+    m.answers.Delete(setupWizardGate.NavbarStyleKey(otherBar))
 
     for each key in m.answers
         set_user_setting(key, m.answers[key])

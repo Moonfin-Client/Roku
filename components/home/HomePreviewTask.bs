@@ -1,6 +1,5 @@
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/trailerSearch.bs"
-import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/utils/homePreview.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/serverCompatibility.bs"
@@ -21,6 +20,8 @@ sub execute()
         stopEncoding(request)
     else if m.top.action = "trailer"
         resolveTrailer(request, answer)
+    else if m.top.action = "details"
+        loadOutsideDetails(request, answer)
     else if m.top.action = "plexStream"
         answer.url = toString(chainLookupReturn(serverJson(request.server, "Videos/" + request.itemId + "/PreviewStream", request.params), "Url", ""))
         answer.format = "hls"
@@ -59,11 +60,6 @@ end function
 ' its stream needs, and a YouTube trailer comes back as its id. The item is only fetched for its
 ' links when it has no file and came without them.
 sub resolveTrailer(request as object, answer as object)
-    if isValid(request.details)
-        resolveOutsideTrailer(request.details, answer)
-        return
-    end if
-
     server = request.server
     ownerId = toString(chainLookupReturn(request, "item.Id", ""))
     if not isValid(server) or ownerId = "" or toString(server.url) = "" then return
@@ -87,11 +83,16 @@ sub resolveTrailer(request as object, answer as object)
     if validItemMetadata(target) then answer.target = target
 end sub
 
-' A title with no server item only has the trailer the plugin's TMDB details name
-sub resolveOutsideTrailer(query as object, answer as object)
-    if not moonfinPlugin.AreTmdbDetailsSupported() then return
-    found = homePreview.DetailsTrailerSource(requestResponse(APIRequest("/Moonfin/Tmdb/Details", query), "GET", "", PREVIEW_REQUEST_TIMEOUT_MS).data)
-    if isValid(found) then answer.videoId = found.videoId
+' A title with no server item has only the plugin's TMDB details. A title TMDB doesn't know comes
+' back with empty details, and a failed lookup comes back with none, so it can be asked again.
+sub loadOutsideDetails(request as object, answer as object)
+    answer.key = request.key
+    response = requestResponse(APIRequest("/Moonfin/Tmdb/Details", request.query), "GET", "", PREVIEW_REQUEST_TIMEOUT_MS)
+    if type(response.data) = "roAssociativeArray"
+        answer.details = response.data
+    else if response.status = 404
+        answer.details = {}
+    end if
 end sub
 
 ' Lets the server drop the preview's transcode. Jellyfin and Emby take the same route.

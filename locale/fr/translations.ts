@@ -8681,5 +8681,33 @@
         <source>New issues, replies, and resolutions</source>
         <translation>Nouveaux problèmes, réponses et résolutions</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>Aucune sélection</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 jours</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 jours</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Toujours</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Rangées mixtes uniquement</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Jamais</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>Impossible de changer l&apos;image de profil</translation>
+    </message>
 </context>
 </TS>

@@ -1,5 +1,6 @@
 import "pkg:/source/api/userauth.bs"
 import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/avatarPack.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/profileCarousel.bs"
@@ -20,7 +21,7 @@ sub init()
 
     m.actions = []
     m.actionNames = {}
-    for each action in [["addUserButton", "Add User", "add_user"], ["changeServerButton", "Select Server", "change_server"], ["signOutButton", "Sign Out", "sign_out"], ["signOutAllButton", "Sign Out All Users", "sign_out_all"]]
+    for each action in [["addUserButton", "Add User", "add_user"], ["changeServerButton", "Select Server", "change_server"], ["chooseAvatarButton", "Choose an avatar", "choose_avatar"], ["signOutButton", "Sign Out", "sign_out"], ["signOutAllButton", "Sign Out All Users", "sign_out_all"]]
         button = m.top.findNode(action[0])
         button.text = tr(action[1])
         m.actions.push(button)
@@ -60,6 +61,8 @@ sub showDialog()
         if not account.isActive and not siloContains(household, account.id) then others++
     end for
     m.top.findNode("signOutAllButton").visible = others > 0
+    globalSession = m.global.session
+    m.top.findNode("chooseAvatarButton").visible = moonfinPlugin.IsEnabled(globalSession) and avatarPack.Offered(globalSession.pluginInfo, globalSession.user, serverTypeOf())
     layoutActions()
     refreshFocus()
 end sub
@@ -109,19 +112,23 @@ end sub
 function collectAccounts() as object
     accounts = []
     serverNames = savedServerNames()
-    activeId = m.global.session.user.id
+    activeUser = m.global.session.user
+    activeId = activeUser.id
+    ' The signed in user's picture carries its tag, so one they just changed shows at once
+    activeTag = activeUser.PrimaryImageTag ?? ""
 
     for each user in AvailableUsers()
         if not isValidAndNotEmpty(user.id) then continue for
 
         serverUrl = user.server ?? ""
+        signedIn = isStringEqual(user.id, activeId)
         accounts.push({
             id: user.id,
             username: user.username ?? "",
             serverUrl: serverUrl,
             serverName: serverNames[LCase(serverUrl)] ?? serverUrl,
-            imageURL: accountImageURL(serverUrl, user.id),
-            isActive: isStringEqual(user.id, activeId)
+            imageURL: accountImageURL(serverUrl, user.id, signedIn ? activeTag : ""),
+            isActive: signedIn
         })
     end for
 
@@ -132,7 +139,7 @@ function collectAccounts() as object
             username: m.global.session.user.name ?? "",
             serverUrl: serverUrl,
             serverName: serverNames[LCase(serverUrl)] ?? serverUrl,
-            imageURL: accountImageURL(serverUrl, activeId),
+            imageURL: accountImageURL(serverUrl, activeId, activeTag),
             isActive: true
         })
     end if
@@ -159,10 +166,11 @@ function savedServerNames() as object
 end function
 
 ' Built against the account's own server so a user on another one still resolves
-function accountImageURL(serverUrl as string, userId as string) as string
+function accountImageURL(serverUrl as string, userId as string, tag = "" as string) as string
     if not isValidAndNotEmpty(serverUrl) or not isValidAndNotEmpty(userId) then return ""
 
     params = { quality: 90, maxHeight: 150 }
+    if tag <> "" then params.tag = tag
     token = registry_read("token", userId) ?? ""
     if isEmbyServer(serverUrl) and isValidAndNotEmpty(token) then params.api_key = token
     return buildURLForServer(serverUrl, "Users/" + userId + "/Images/Primary", params)

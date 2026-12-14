@@ -2758,5 +2758,17 @@
         <source>New issues, replies, and resolutions</source>
         <translation>المشكلات الجديدة والردود والحلول</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>لم يتم تحديد أي شيء</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>دائماً</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>أبداً</translation>
+    </message>
 </context>
 </TS>

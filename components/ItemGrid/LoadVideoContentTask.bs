@@ -9,9 +9,11 @@ import "pkg:/source/enums/PlaybackMethod.bs"
 import "pkg:/source/enums/String.bs"
 import "pkg:/source/enums/SubtitleSelection.bs"
 import "pkg:/source/utils/blockedContent.bs"
+import "pkg:/source/utils/cinemaIntros.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/embyFeatures.bs"
+import "pkg:/source/utils/liveTvGuide.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/trackLabels.bs"
 import "pkg:/source/utils/trackMemory.bs"
@@ -26,6 +28,13 @@ end sub
 function getPlaybackInfo(id as string, mediaSourceId = "" as string, audioTrackIndex = -1 as integer, subtitleTrackIndex = SubtitleSelection.NOTSET as integer, startTimeTicks = 0 as longinteger, options = {} as object) as object
     m.siloEndedByServer = invalid
     result = requestPlaybackInfo(id, mediaSourceId, audioTrackIndex, subtitleTrackIndex, startTimeTicks, options)
+    ' Plex can turn down a subtitle burned into the picture, and then the video plays without subtitles
+    if subtitleTrackIndex <> SubtitleSelection.NONE and type(result) = "roAssociativeArray" and isStringEqual(result.LookupCI("ErrorCode") ?? "", "PlexBurnRefused")
+        m.subtitleRefused = toString(result.LookupCI("Message") ?? "")
+        if m.subtitleRefused = "" then m.subtitleRefused = tr("Subtitles: Off")
+        m.top.selectedSubtitleIndex = SubtitleSelection.NONE
+        result = requestPlaybackInfo(id, mediaSourceId, audioTrackIndex, SubtitleSelection.NONE, startTimeTicks, options)
+    end if
     ' Set by the Silo router, on this thread, when an administrator ended the playing. The player
     ' may not know the session yet (a replan during the first load), so it's handed over
     m.top.endedOnServer = m.siloEndedByServer ?? ""
@@ -141,6 +150,10 @@ sub tagPlaybackServerItems(data as dynamic, serverData as object)
 end sub
 
 function getIntroVideosForPlayback(id as string, serverData as dynamic) as dynamic
+    serverUrl = chainLookupReturn(sessionNow(), "server.url", "")
+    if isValid(serverData) then serverUrl = serverData.serverUrl
+    early = cinemaIntros.Take(id, serverUrl)
+    if isValid(early) then return early
     if not isValid(serverData) then return GetIntroVideos(id)
 
     path = serverItemMetadataPath(id, serverData.userId, isEmbyServer(serverData.serverUrl)) + "/Intros"
@@ -303,7 +316,9 @@ function LoadItems_VideoPlayer(id as string, mediaSourceId = invalid as dynamic,
     video.id = id
     video.content = createObject("RoSGNode", "ContentNode")
 
+    m.subtitleRefused = invalid
     LoadItems_AddVideoContent(video, mediaSourceId, audio_stream_idx)
+    video.subtitleRefused = m.subtitleRefused
 
     if video.content = invalid
         return invalid
@@ -385,6 +400,7 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
         end if
     end if
 
+    video.growingLength = liveTvGuide.GrowingLength(meta.json)
     video.overview = meta.json.overview
     if not isValid(video.overview) and isValid(meta.json.CurrentProgram)
         ' Live TV is under CurrentProgram.Overview
@@ -718,12 +734,18 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
 
     video.isHdr = isHdrSource(m.playbackInfo.MediaSources[0])
     addSourceCodecs(video, m.playbackInfo.MediaSources[0])
+    video.streamDetails = streamDetails(m.playbackInfo.MediaSources[0])
 
     ' Direct play video
     if video.directPlaySupported
         video.isTranscoded = false
         if meta.live then video.content.StreamFormat = liveDirectStreamFormat(m.playbackInfo.MediaSources[0])
         addVideoContentURL(video, mediaSourceId, audio_stream_idx)
+        ' Emby's file for a recording it's still writing can't seek, so its recording buffer plays instead
+        if onEmby and liveTvGuide.GrowingHls(meta.json, m.playbackInfo.MediaSources[0])
+            video.content.url = playbackResourceURL(Substitute("/LiveTv/LiveRecordings/{0}/hls/master.m3u8", m.playbackInfo.MediaSources[0].Id))
+            video.content.StreamFormat = "hls"
+        end if
         siloTrace("load: direct play " + silo.PathOf(toString(video.content.url)))
         setCertificateAuthority(video.content)
         if not playbackUsesServerAuth(video.content.url) then return
@@ -901,13 +923,14 @@ sub addVideoContentURL(video, mediaSourceId, audio_stream_idx)
 
     protocol = LCase(m.playbackInfo.MediaSources[0].Protocol ?? "file")
     if protocol <> "file"
-        uri = ParsedUrl(m.playbackInfo.MediaSources[0].Path)
+        streamPath = m.playbackInfo.MediaSources[0].LookupCI("SiloStreamUrl") ?? m.playbackInfo.MediaSources[0].Path
+        uri = ParsedUrl(streamPath)
         if uri <> invalid and isLocalhost(uri.host)
             resource = uri.path
             if uri.query <> "" then resource += "?" + uri.query
             video.content.url = playbackResourceURL(resource)
         else
-            video.content.url = m.playbackInfo.MediaSources[0].Path
+            video.content.url = streamPath
         end if
     else if isPlexServer(serverUrl)
         ' A Plex file plays from its own part address
@@ -997,6 +1020,51 @@ sub addSourceCodecs(video as object, source as dynamic)
     end for
     video.streamCodecs = lines.Join(", ")
 end sub
+
+' Every stream the source holds, for the playback log. Each value is copied by name, so nothing
+' like a subtitle's DeliveryUrl can reach the log.
+function streamDetails(source as dynamic) as string
+    videoText = ""
+    audio = []
+    subtitles = []
+    for each stream in chainLookupReturn(source, "MediaStreams", [])
+        streamType = LCase(stream.LookupCI("Type") ?? "")
+        if streamType = "video" and videoText = ""
+            parts = [stream.LookupCI("Codec"), stream.LookupCI("Profile"), stream.LookupCI("Level")]
+            if isValid(stream.LookupCI("BitDepth")) then parts.push(toString(stream.LookupCI("BitDepth")).Trim() + "bit")
+            parts.push(stream.LookupCI("VideoRangeType") ?? stream.LookupCI("VideoRange"))
+            if isValid(stream.LookupCI("DvProfile")) then parts.push("dv" + toString(stream.LookupCI("DvProfile")).Trim())
+            if isValid(stream.LookupCI("Width")) and isValid(stream.LookupCI("Height")) then parts.push(toString(stream.LookupCI("Width")).Trim() + "x" + toString(stream.LookupCI("Height")).Trim())
+            if isValid(stream.LookupCI("BitRate")) then parts.push(toString(Int(stream.LookupCI("BitRate") / 1000)).Trim() + " kbps")
+            videoText = "video " + joinedDetails(parts)
+        else if streamType = "audio"
+            channels = invalid
+            if isValid(stream.LookupCI("Channels")) then channels = toString(stream.LookupCI("Channels")).Trim() + "ch"
+            audio.push(joinedDetails([stream.LookupCI("Index"), stream.LookupCI("Language"), stream.LookupCI("Codec"), channels]))
+        else if streamType = "subtitle"
+            external = invalid
+            if stream.LookupCI("IsExternal") = true then external = "external"
+            forced = invalid
+            if stream.LookupCI("IsForced") = true then forced = "forced"
+            subtitles.push(joinedDetails([stream.LookupCI("Index"), stream.LookupCI("Language"), stream.LookupCI("Codec"), external, forced]))
+        end if
+    end for
+
+    sections = []
+    if videoText <> "" then sections.push(videoText)
+    if audio.count() > 0 then sections.push("audio " + audio.Join(", "))
+    if subtitles.count() > 0 then sections.push("subtitles " + subtitles.Join(", "))
+    return sections.Join(" | ")
+end function
+
+function joinedDetails(values as object) as string
+    shown = []
+    for each value in values
+        text = toString(value).Trim()
+        if text <> "" then shown.push(text)
+    end for
+    return shown.Join(" ")
+end function
 
 ' addAudioStreamsToVideo: Add audio stream data to video
 '
