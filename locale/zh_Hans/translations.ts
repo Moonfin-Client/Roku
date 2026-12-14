@@ -7941,5 +7941,29 @@
         <source>Never</source>
         <translation>从不</translation>
     </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>前往专辑</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>前往艺人</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>未发布</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>人物</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>正在播放</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>曲目 {number}</translation>
+    </message>
 </context>
 </TS>
