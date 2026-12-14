@@ -1985,6 +1985,13 @@ assert.match(homeRowsWiring, /m\.emptySections\[sectionTitle\] = true/, 'A secti
 assert.equal((homeRowsWiring.match(/if not sectionExists\(sectionName\) and not knownEmpty\(sectionName\)/g) || []).length, 12, 'Every placeholder skips a section known to be empty');
 assert.match(homeRowsWiring, /const EAGER_SECTION_COUNT = 8\s+const NEAR_ROWS_ABOVE = 2\s+const NEAR_ROWS_BELOW = 5\s+const LATE_ROW_LOADS = 3/, 'Picked rows past the first eight wait for focus to come near');
 assert.match(homeRowsWiring, /if holdsBack\(i, sectionName\)\s+holdBack\(sectionName\)/, 'Held back rows only get a placeholder');
+assert.match(homeRowsWiring, /m\.top\.observeField\("rowItemFocused", "loadRowsNearFocus"\)/, 'Held back rows load as focus comes near');
+{
+  const home = await readFile('components/home/Home.bs', 'utf8');
+  assert.doesNotMatch(home, /m\.homeRows\.(un)?observeField\("rowItemFocused"/, "Home watches the rows' focus scoped, so taking its own watch off while focus is restored leaves the one that loads held back rows");
+  assert.equal((home.match(/m\.homeRows\.observeFieldScoped\("rowItemFocused", "onItemFocusChanged"\)/g) || []).length, 2, 'Home watches the focus from init and again once focus is restored');
+  assert.match(home, /m\.homeRows\.unobserveFieldScoped\("rowItemFocused"\)/, 'and takes only its own watch off while it restores focus');
+}
 assert.match(homeRowsWiring, /if task\.state = "run" or task\.rowRunning\s+task\.unobserveField\(field\)\s+task\.rowRerun = true/, 'A row task that stopped but still holds its slot runs again once it frees it, so it is never counted twice');
 assert.match(homeRowsWiring, /sub startLabels\(\)\s+if m\.labelIdsWaiting\.count\(\) = 0 or m\.labelIdsAsked\.count\(\) > 0 then return/, 'A label request waits for the last answer, so the ids still out are never dropped');
 assert.match(homeRowsWiring, /index = getOriginalSettingIndexForNode\(child, matchers\) \* 1000\s+libraryOrder = m\.libraryRowOrder\[child\.title\]/, "Each library's row sorts by the library order the build read, not where its saved copy was painted");
