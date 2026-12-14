@@ -1990,7 +1990,8 @@ assert.match(homeRowsWiring, /m\.top\.observeField\("rowItemFocused", "loadRowsN
   const home = await readFile('components/home/Home.bs', 'utf8');
   assert.doesNotMatch(home, /m\.homeRows\.(un)?observeField\("rowItemFocused"/, "Home watches the rows' focus scoped, so taking its own watch off while focus is restored leaves the one that loads held back rows");
   assert.equal((home.match(/m\.homeRows\.observeFieldScoped\("rowItemFocused", "onItemFocusChanged"\)/g) || []).length, 2, 'Home watches the focus from init and again once focus is restored');
-  assert.match(home, /m\.homeRows\.unobserveFieldScoped\("rowItemFocused"\)/, 'and takes only its own watch off while it restores focus');
+  assert.match(home, /m\.homeRows\.unobserveFieldScoped\("rowItemFocused"\)\s+(' [^\n]*\s+)*m\.homeRows\.observeFieldScoped\("rowItemFocused", "pointFollowers"\)/, 'Taking its watch off while it restores focus puts the seasonal followers, which share its scope, straight back');
+  assert.match(await readFile('components/home/homeFollowers.bs', 'utf8'), /m\.homeRows\.observeFieldScoped\("rowItemFocused", "pointFollowers"\)/, 'The followers watch the rows\' focus from Home\'s scope');
 }
 assert.match(homeRowsWiring, /if task\.state = "run" or task\.rowRunning\s+task\.unobserveField\(field\)\s+task\.rowRerun = true/, 'A row task that stopped but still holds its slot runs again once it frees it, so it is never counted twice');
 assert.match(homeRowsWiring, /sub startLabels\(\)\s+if m\.labelIdsWaiting\.count\(\) = 0 or m\.labelIdsAsked\.count\(\) > 0 then return/, 'A label request waits for the last answer, so the ids still out are never dropped');
