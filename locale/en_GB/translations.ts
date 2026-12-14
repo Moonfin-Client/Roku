@@ -5043,5 +5043,29 @@
         <source>Never</source>
         <translation>Never</translation>
     </message>
+    <message>
+        <source>File bitrate exceeds the streaming limit.</source>
+        <translation>File bitrate exceeds the streaming limit.</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Go to Album</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Go to Artist</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Unreleased</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Now Playing</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Track {number}</translation>
+    </message>
 </context>
 </TS>
