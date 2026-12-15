@@ -11326,5 +11326,313 @@
         <source>Couldn&apos;t update the profile picture</source>
         <translation>Profilbild konnte nicht aktualisiert werden</translation>
     </message>
+    <message>
+        <source>How should the sidebar look?</source>
+        <translation>Wie soll die Seitenleiste aussehen?</translation>
+    </message>
+    <message>
+        <source>How should the top bar look?</source>
+        <translation>Wie soll die obere Leiste aussehen?</translation>
+    </message>
+    <message>
+        <source>Marquee</source>
+        <translation>Leuchtreklame</translation>
+    </message>
+    <message>
+        <source>All rows</source>
+        <translation>Alle Zeilen</translation>
+    </message>
+    <message>
+        <source>Rows set to Follow All rows use this</source>
+        <translation>Zeilen mit der Einstellung „Wie ‚Alle Zeilen‘“ verwenden dies</translation>
+    </message>
+    <message>
+        <source>Follow All rows</source>
+        <translation>Wie „Alle Zeilen“</translation>
+    </message>
+    <message>
+        <source>Details on</source>
+        <translation>Details an</translation>
+    </message>
+    <message>
+        <source>Details off</source>
+        <translation>Details aus</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details in the panel under the row</source>
+        <translation>Details des ausgewählten Elements im Bereich unter der Zeile anzeigen</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s ratings and overview under its card</source>
+        <translation>Bewertungen und Beschreibung des ausgewählten Elements unter seiner Karte anzeigen</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details at the top of Home</source>
+        <translation>Details des ausgewählten Elements oben auf der Startseite anzeigen</translation>
+    </message>
+    <message>
+        <source>Card image for rows set to Follow All rows</source>
+        <translation>Kartenbild für Zeilen mit der Einstellung „Wie ‚Alle Zeilen‘“</translation>
+    </message>
+    <message>
+        <source>Card image for this row</source>
+        <translation>Kartenbild für diese Zeile</translation>
+    </message>
+    <message>
+        <source>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>Musikzeilen behalten quadratische Cover und zeigen nie Details an. Karussell, Bildtyp und Details stehen hier daher nicht zur Verfügung.</translation>
+    </message>
+    <message>
+        <source>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>„Meine Medien“ behält die Bibliothekskacheln und zeigt nie Details an. Karussell, Bildtyp und Details stehen hier daher nicht zur Verfügung.</translation>
+    </message>
+    <message>
+        <source>The standard bar</source>
+        <translation>Die Standardleiste</translation>
+    </message>
+    <message>
+        <source>Text tabs with an underline, no pill</source>
+        <translation>Text-Tabs mit Unterstrich, ohne Hinterlegung</translation>
+    </message>
+    <message>
+        <source>Tabs open a panel with shortcuts and artwork</source>
+        <translation>Tabs öffnen einen Bereich mit Verknüpfungen und Artwork</translation>
+    </message>
+    <message>
+        <source>The standard sidebar</source>
+        <translation>Die Standard-Seitenleiste</translation>
+    </message>
+    <message>
+        <source>A wheel that turns through the destinations</source>
+        <translation>Ein Rad, das sich durch die Ziele dreht</translation>
+    </message>
+    <message>
+        <source>A panel of tiles with library artwork</source>
+        <translation>Ein Bereich mit Kacheln mit Bibliotheks-Artwork</translation>
+    </message>
+    <message>
+        <source>Marquee shows at most 6 buttons. The rest are under More.</source>
+        <translation>„Leuchtreklame“ zeigt höchstens 6 Schaltflächen. Die übrigen findest du unter „Mehr“.</translation>
+    </message>
+    <message>
+        <source>Still searching {sources}</source>
+        <translation>{sources} werden noch durchsucht</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>Das Konto von {name} ist gerade nicht verfügbar.</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <translation>Wieder verfügbar in 1 Minute</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <translation>Wieder verfügbar in {minutes} Minuten</translation>
+    </message>
+    <message>
+        <source>Watch from the start</source>
+        <translation>Von Anfang an ansehen</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <translation>Diese Sendung wird aufgenommen, daher kannst du sie von Anfang an ansehen.</translation>
+    </message>
+    <message>
+        <source>Add to My Recordings</source>
+        <translation>Zu „Meine Aufnahmen“ hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add Series to My Recordings</source>
+        <translation>Serie zu „Meine Aufnahmen“ hinzufügen</translation>
+    </message>
+    <message>
+        <source>{name} is recording this</source>
+        <translation>{name} nimmt das auf</translation>
+    </message>
+    <message>
+        <source>{first} and {second} are recording this</source>
+        <translation>{first} und {second} nehmen das auf</translation>
+    </message>
+    <message>
+        <source>{count} other users are recording this</source>
+        <translation>{count} weitere Personen nehmen dies auf</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{name} hat dies ebenfalls in „Meine Aufnahmen“. Wenn du abbrichst, wird die Aufnahme für alle gestoppt.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{first} und {second} haben dies ebenfalls in „Meine Aufnahmen“. Wenn du abbrichst, wird die Aufnahme für alle gestoppt.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{count} weitere Personen haben dies ebenfalls in „Meine Aufnahmen“. Wenn du abbrichst, wird die Aufnahme für alle gestoppt.</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{name} hat das auch in „Meine Aufnahmen“. Beim Löschen wird es für alle entfernt.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{first} und {second} haben das auch in „Meine Aufnahmen“. Beim Löschen wird es für alle entfernt.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{count} weitere Personen haben dies ebenfalls in „Meine Aufnahmen“. Wenn du löschst, wird die Aufnahme für alle entfernt.</translation>
+    </message>
+    <message>
+        <source>Other users also record this series. Changes apply to everyone.</source>
+        <translation>Andere Nutzer nehmen diese Serie ebenfalls auf. Änderungen gelten für alle.</translation>
+    </message>
+    <message>
+        <source>Cancel for Everyone</source>
+        <translation>Für alle abbrechen</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <translation>Für alle löschen</translation>
+    </message>
+    <message>
+        <source>Change for Everyone</source>
+        <translation>Für alle ändern</translation>
+    </message>
+    <message>
+        <source>Keep As Is</source>
+        <translation>Unverändert lassen</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>Meine</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>Alle</translation>
+    </message>
+    <message>
+        <source>My Recordings</source>
+        <translation>Meine Aufnahmen</translation>
+    </message>
+    <message>
+        <source>Recordings you schedule will show up here.</source>
+        <translation>Hier erscheinen die Aufnahmen, die du planst.</translation>
+    </message>
+    <message>
+        <source>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</source>
+        <translation>Die Bitrate der Datei ({fileBitrate}) überschreitet das auf dem Server eingestellte Streaming-Limit ({maxBitrate}).</translation>
+    </message>
+    <message>
+        <source>File bitrate exceeds the streaming limit.</source>
+        <translation>Die Dateibitrate überschreitet das Streaming-Limit.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video and audio to stay under the streaming limit.</source>
+        <translation>Der Server konvertiert Video und Audio, um unter dem Streaming-Limit zu bleiben.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video to stay under the streaming limit.</source>
+        <translation>Der Server konvertiert das Video, um unter dem Streaming-Limit zu bleiben.</translation>
+    </message>
+    <message>
+        <source>The server is converting the audio to stay under the streaming limit.</source>
+        <translation>Der Server konvertiert das Audio, um unter dem Streaming-Limit zu bleiben.</translation>
+    </message>
+    <message>
+        <source>The server is converting this file to stay under the streaming limit.</source>
+        <translation>Der Server konvertiert diese Datei, um unter dem Streaming-Limit zu bleiben.</translation>
+    </message>
+    <message>
+        <source>Subtitles on Short Rewind</source>
+        <translation>Untertitel beim kurzen Zurückspulen</translation>
+    </message>
+    <message>
+        <source>With subtitles off, going back 30 seconds or less shows them until playback catches up.</source>
+        <translation>Wenn Untertitel aus sind, werden sie nach einem Rücksprung um 30 Sekunden oder weniger angezeigt, bis die Wiedergabe wieder aufgeholt hat.</translation>
+    </message>
+    <message>
+        <source>Playback queue</source>
+        <translation>Wiedergabe-Warteschlange</translation>
+    </message>
+    <message>
+        <source>Show Playback Stats</source>
+        <translation>Wiedergabestatistik anzeigen</translation>
+    </message>
+    <message>
+        <source>Hide Playback Stats</source>
+        <translation>Wiedergabestatistik ausblenden</translation>
+    </message>
+    <message>
+        <source>Network Activity</source>
+        <translation>Netzwerkaktivität</translation>
+    </message>
+    <message>
+        <source>Buffer Health</source>
+        <translation>Pufferzustand</translation>
+    </message>
+    <message>
+        <source>Not reported by this device&apos;s player</source>
+        <translation>Vom Player dieses Geräts nicht gemeldet</translation>
+    </message>
+    <message>
+        <source>Rebuffers</source>
+        <translation>Neupufferungen</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Zum Album</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Zum Interpreten</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <translation>Zum Album oder Künstler</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Noch nicht ausgestrahlt</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Person</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Wird wiedergegeben</translation>
+    </message>
+    <message>
+        <source>Now reading</source>
+        <translation>Jetzt am Lesen</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>Demnächst</translation>
+    </message>
+    <message>
+        <source>Now showing</source>
+        <translation>Jetzt im Programm</translation>
+    </message>
+    <message>
+        <source>In 1 title</source>
+        <translation>In 1 Titel</translation>
+    </message>
+    <message>
+        <source>In {count} titles</source>
+        <translation>In {count} Titeln</translation>
+    </message>
+    <message>
+        <source>1 film</source>
+        <translation>1 Film</translation>
+    </message>
+    <message>
+        <source>{count} films</source>
+        <translation>{count} Filme</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Titel {number}</translation>
+    </message>
 </context>
 </TS>

@@ -2770,5 +2770,21 @@
         <source>Never</source>
         <translation>أبداً</translation>
     </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>اذهب إلى الألبوم</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>اذهب إلى الفنان</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>التشغيل الآن</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>تتبع {number}</translation>
+    </message>
 </context>
 </TS>

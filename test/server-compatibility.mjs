@@ -67,6 +67,7 @@ const selections = {
     'source/utils/cinemaIntros.bs': null,
     'source/utils/settingsIcons.bs': null,
     'source/utils/episodeBrowser.bs': null,
+    'source/utils/episodeLabels.bs': null,
     'source/utils/rewatch.bs': null,
     'source/utils/animeMarkers.bs': null,
     'source/utils/settingsMetrics.bs': null,
@@ -777,6 +778,9 @@ assert.ok(seriesRemoteStart >= 0 && seriesRemoteEnd > seriesRemoteStart, 'Remote
 const seriesRemote = quickplaySource.slice(seriesRemoteStart, seriesRemoteEnd);
 assert.match(seriesRemote, /quickplayFromResume[^]*?resumeUrl = "UserItems\/Resume"[^]*?if quickplayFromResume[^]*?APIRequestForServer\([^]*?resumeUrl/, 'Remote series Resume queries the resumable endpoint first');
 assert.match(seriesRemote, /applyResumeStartingPoint\(data\.Items\[0\]\)/, 'Remote series Resume copies the saved playback position');
+
+const seasonQuickplay = quickplaySource.match(/sub season\(itemNode as object\)[^]*?end sub/)[0];
+assert.match(seasonQuickplay, /for i = 0 to unwatchedData\.Items\.count\(\) - 1[^]*?firstUnwatchedEpisodeIndex = i\b/, 'Season Play starts from the first unwatched episode\'s place in the list, not its episode number');
 
 const videoLoader = await readFile('components/ItemGrid/LoadVideoContentTask.bs', 'utf8');
 const episodeWindow = videoLoader.match(/sub addNextEpisodesToQueue\([^]*?end sub/)[0];

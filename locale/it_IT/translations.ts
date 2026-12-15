@@ -8020,5 +8020,29 @@
         <source>Never</source>
         <translation>Mai</translation>
     </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Vai all&apos;Album</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Vai all&apos;Artista</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Non Ancora Uscito</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Persona</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>In Riproduzione</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Traccia {number}</translation>
+    </message>
 </context>
 </TS>

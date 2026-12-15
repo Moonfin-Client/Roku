@@ -7540,5 +7540,209 @@
         <source>Best: {0} days</source>
         <translation>Mejor: {0} días</translation>
     </message>
+    <message>
+        <source>Genres watched</source>
+        <translation>Géneros vistos</translation>
+    </message>
+    <message>
+        <source>Go to Details</source>
+        <translation>Ir a Detalles</translation>
+    </message>
+    <message>
+        <source>Habits</source>
+        <translation>Hábitos</translation>
+    </message>
+    <message>
+        <source>It comes straight out of your score bank.</source>
+        <translation>Proviene directamente de tu banco de puntuaciones.</translation>
+    </message>
+    <message>
+        <source>Items watched</source>
+        <translation>Elementos vistos</translation>
+    </message>
+    <message>
+        <source>Languages watched</source>
+        <translation>Idiomas vistos</translation>
+    </message>
+    <message>
+        <source>Larger cards with titles underneath.</source>
+        <translation>Tarjetas más grandes con títulos debajo.</translation>
+    </message>
+    <message>
+        <source>Late night sessions</source>
+        <translation>Sesiones nocturnas</translation>
+    </message>
+    <message>
+        <source>Leaderboard</source>
+        <translation>Tabla de clasificación</translation>
+    </message>
+    <message>
+        <source>Libraries visited</source>
+        <translation>Bibliotecas visitadas</translation>
+    </message>
+    <message>
+        <source>Library completion</source>
+        <translation>Biblioteca finalizada</translation>
+    </message>
+    <message>
+        <source>Loadout</source>
+        <translation>Carga</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>Bloqueado</translation>
+    </message>
+    <message>
+        <source>Longest single item</source>
+        <translation>Elemento individual más largo</translation>
+    </message>
+    <message>
+        <source>Mark all as read</source>
+        <translation>Marcar todo como leído</translation>
+    </message>
+    <message>
+        <source>It&apos;s spent as soon as you confirm.</source>
+        <translation>Se gasta en cuanto lo confirmas.</translation>
+    </message>
+    <message>
+        <source>Home View</source>
+        <translation>Vista de Inicio</translation>
+    </message>
+    <message>
+        <source>Library View</source>
+        <translation>Vista de la Biblioteca</translation>
+    </message>
+    <message>
+        <source>Include missing items on Collection pages</source>
+        <translation>Incluir los elementos que faltan en las páginas de la Colección</translation>
+    </message>
+    <message>
+        <source>Light Gray</source>
+        <translation>Gris Claro</translation>
+    </message>
+    <message>
+        <source>Group by Type</source>
+        <translation>Agrupar por Tipo</translation>
+    </message>
+    <message>
+        <source>Hide the movie or episode descriptive text.</source>
+        <translation>Ocultar el texto descriptivo de la película o episodio.</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>How long a show stays in Next Up after you last watched it</source>
+        <translation>Cuánto tiempo permanece un programa en &quot;Siguiente&quot; después de que lo hayas visto por última vez</translation>
+    </message>
+    <message>
+        <source>Include Movies</source>
+        <translation>Incluir Películas</translation>
+    </message>
+    <message>
+        <source>Include Previously Watched</source>
+        <translation>Incluir lo Visto Anteriormente</translation>
+    </message>
+    <message>
+        <source>Include Shows</source>
+        <translation>Incluir Programas</translation>
+    </message>
+    <message>
+        <source>Include watched items in recommendations</source>
+        <translation>Incluir los elementos vistos en las recomendaciones</translation>
+    </message>
+    <message>
+        <source>Library Backdrops</source>
+        <translation>Fondos de Biblioteca</translation>
+    </message>
+    <message>
+        <source>Lossless</source>
+        <translation>Sin pérdidas</translation>
+    </message>
+    <message>
+        <source>Genres row</source>
+        <translation>Fila de géneros</translation>
+    </message>
+    <message>
+        <source>Group By</source>
+        <translation>Agrupar por</translation>
+    </message>
+    <message>
+        <source>Invalid username or password.</source>
+        <translation>Nombre de usuario o contraseña incorrectos.</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Elige un avatar</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Foto de perfil</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Animales</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>Tu foto ahora</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Usa este avatar</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Conserva tu foto actual</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Foto de perfil actualizada</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>No se pudo actualizar la foto de perfil</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>La cuenta de {name} no está disponible en este momento.</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <translation>Vuelvo en 1 minuto</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <translation>Vuelvo en {minutes} minutos</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <translation>Este programa se está grabando, así que puedes verlo desde el principio.</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Ir al álbum</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Ir al artista</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <translation>Ir al Album o al Artista</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Persona</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Reproduciendo ahora</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Pista {number}</translation>
+    </message>
 </context>
 </TS>
