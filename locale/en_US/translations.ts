@@ -7079,6 +7079,10 @@
         <translation>How a movie or show looks when you open it.</translation>
     </message>
     <message>
+        <source>Used for music, books and playlists while {0}'s layout is on</source>
+        <translation>Used for music, books and playlists while {0}'s layout is on</translation>
+    </message>
+    <message>
         <source>Classic keeps per-row image type and info overlay. Modern uses portrait-to-backdrop rows.</source>
         <translation>Classic keeps per-row image type and info overlay. Modern uses portrait-to-backdrop rows.</translation>
     </message>
