@@ -11111,5 +11111,25 @@
         <source>Track {number}</source>
         <translation>Pista {number}</translation>
     </message>
+    <message>
+        <source>Tabs over the title, with each part of the page behind its own tab.</source>
+        <translation>Pestañas sobre el título, con cada parte de la página detrás de su propia pestaña.</translation>
+    </message>
+    <message>
+        <source>Carousel, Modern or Classic for all rows or each row, with its details and image type</source>
+        <translation>Carrusel, Modern o Classic para todas las filas o cada fila, con sus detalles y tipo de imagen</translation>
+    </message>
+    <message>
+        <source>{0} right now</source>
+        <translation>{0} ahora mismo</translation>
+    </message>
+    <message>
+        <source>Follow All rows ({0})</source>
+        <translation>Seguir a Todas las filas ({0})</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
+        <translation>Tus bibliotecas aparecen en este orden en Mis medios, en las filas de agregados recientemente y en la barra de navegación. Plex no guarda este orden, por lo que se guarda solo en este dispositivo.</translation>
+    </message>
 </context>
 </TS>
