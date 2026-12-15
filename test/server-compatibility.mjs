@@ -666,6 +666,8 @@ assert.match(rebuildRow, /selectedId = m\.buttonGroups\[previousIndex\]\.id/, 'A
 assert.match(rebuildRow, /m\.currentButtonIndex = i[^]*?if focusedId <> "" then focusButton\(i\)/, 'Async button rebuild restores index without stealing focus');
 assert.match(buttonHost.match(/sub addButtons\([^]*?end sub/)[0], /if kind = "series" or kind = "season"\s+addSeriesButtons\(kind\)/, 'A season gets the series row');
 assert.match(buttonHost, /buttonAction = "seasonPlay"\s+m\.top\.shufflePlay = false\s+m\.top\.playSeasonFromStart/, 'Play after Shuffle plays the season in order');
+assert.match(buttonHost, /buttonAction = "seriesShuffle"\s+if isValid\(m\.top\.itemContent\) and isValid\(m\.top\.itemContent\.id\)\s+' The task is created here, not in each style's init, so every detail screen has it\s+if not isValid\(m\.getShuffleEpisodesTask\) then m\.getShuffleEpisodesTask = CreateObject\("roSGNode", "GetShuffleEpisodesTask"\)/, 'Series shuffle creates the episode task when a style has none');
+assert.match(screenHost, /sub onShuffleEpisodeDataLoaded\(\)\s+if not isValid\(m\.getShuffleEpisodesTask\) then return\s+m\.getShuffleEpisodesTask\.unobserveField\("data"\)\s+' A failed request publishes no data, and queueing nothing just leaves the page as it was\s+if not isValid\(m\.getShuffleEpisodesTask\.data\) or not isValidAndNotEmpty\(m\.getShuffleEpisodesTask\.data\.items\) then return/, 'A failed shuffle episode read queues nothing instead of erroring');
 
 const remoteItems = await readFile('source/api/Items.bs', 'utf8');
 const remoteMetadata = remoteItems.match(/function ItemMetaDataForServer\([^]*?end function/)[0];
