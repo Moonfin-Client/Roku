@@ -2097,6 +2097,7 @@ assert.match(personShowScenes.match(/function pushDetailsPage\([^]*?end function
 assert.match(personShowScenes, /function CreateSeerrPersonView\([^]*?ShowSeerrDetails\(\{ tmdbId: tmdbId, mediaType: "person" \}\)/, 'and a Seerr person goes through the same pick');
 const personButtonHost = await readFile('components/details/detailButtonHost.bs', 'utf8');
 assert.match(personButtonHost, /= "person" and \(personDisplayForKids or not kidsMode\.Enabled\(\)\)\s+arranged = withPersonDisplay\(arranged\)/, 'A person page puts Display beside Favorite, outside Kids Mode except on Nouveau');
+assert.match(personButtonHost, /m\.top\.seerrOnly and Left\(config\.id, 5\) <> "seerr" and config\.id <> "personDisplayButton" then return/, 'A Seerr person keeps Display, with no heart');
 assert.match(personButtonHost, /if buttonAction = "personDisplay"\s+handleScreenButtonAction\(buttonAction\)\s+return/, 'and Display opens without the page reloading after');
 assert.match(await readFile('components/details/NouveauItemDetails.bs', 'utf8'), /addArrangedButtons\(\[favoriteCandidate\([^\n]*\)\], true\)/, 'Nouveau keeps Display in Kids Mode');
 const personHost = await readFile('components/personCreditsHost.bs', 'utf8');
