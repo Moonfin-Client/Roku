@@ -3,6 +3,7 @@ import "pkg:/source/utils/calendarEntries.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
 import "pkg:/source/utils/detailsBackdropCycle.bs"
 import "pkg:/source/utils/detailSectionLayout.bs"
+import "pkg:/source/utils/fileFacts.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
 import "pkg:/source/utils/originalTitle.bs"
@@ -14,8 +15,8 @@ import "pkg:/source/enums/TaskControl.bs"
 
 const STATUS_PAD_H = 12
 const STATUS_PAD_V = 3
-const STATUS_CONTINUING_COLOR = "#2E7D32"
-const STATUS_ENDED_COLOR = "#B71C1C"
+const STATUS_CONTINUING_COLOR = "#008080"
+const STATUS_ENDED_COLOR = "#708090"
 const SEERR_PILL_PAD_H = 15
 const SEERR_PILL_PAD_V = 6
 const SEERR_PILL_GAP = 12
@@ -81,19 +82,19 @@ sub updateStatusBadge(itemData as object)
     bg = m.top.findNode("statusBadgeBg")
     if not isValid(label) or not isValid(bg) then return
 
+    ' The server's status or TMDB's, such as Canceled or In Production, in any letter case
     text = ""
     badgeColor = STATUS_CONTINUING_COLOR
-    if isSeries() and isValidAndNotEmpty(itemData.Status)
-        if isStringEqual(itemData.Status, "Ended")
-            text = tr("Ended")
-            badgeColor = STATUS_ENDED_COLOR
-        else if isStringEqual(itemData.Status, "Continuing")
-            text = tr("Continuing")
-        else if m.statusShowsAnyValue ?? false
-            ' Spotlight shows whatever else the server calls it, Unreleased or a Seerr title's
-            ' Canceled or In Production, as the server wrote it
-            text = itemData.Status
-        end if
+    status = ""
+    if isSeries() then status = LCase(toString(itemData.Status).Trim())
+    if status = "ended" or status = "canceled"
+        text = tr("Ended")
+        badgeColor = STATUS_ENDED_COLOR
+    else if status = "unreleased" or status = "planned" or status = "in production" or status = "pilot"
+        text = tr("Unreleased")
+        badgeColor = themeChrome.Token("statusPending", "#EAB308")
+    else if status <> ""
+        text = tr("Continuing")
     end if
 
     if text = ""
@@ -308,25 +309,35 @@ sub populateSeasonMetadata(itemData as object)
     if isValid(itemData.officialRating)
         setFieldText("officialRating", itemData.officialRating)
     end if
+
+    ' A season's runtime is its episodes added up, so it follows them in
+    populateRuntime(itemData)
 end sub
 
+' Series don't have runtime or an ends at value, so the season count shows instead
 sub populateRuntime(itemData as object)
-    ' Series don't have runtime or an ends at value, so the season count shows instead
-    if isSeries()
-        setFieldText("runtime", "")
-        setFieldText("endsAt", "")
-        return
-    end if
+    ticks = 0
+    if not isSeries() then ticks = detailRuntimeTicks(itemData)
 
-    if isTicks(itemData.RunTimeTicks)
-        setFieldText("runtime", getFormattedRuntime(itemData.RunTimeTicks))
-        endsAtText = tr("Ends at %1").Replace("%1", getEndTimeFromTicks(itemData.RunTimeTicks))
+    if ticks > 0
+        setFieldText("runtime", getFormattedRuntime(ticks))
+        endsAtText = tr("Ends at %1").Replace("%1", getEndTimeFromTicks(fileFacts.TicksLeft(itemData, ticks, detailSeasonEpisodes())))
         setFieldText("endsAt", endsAtText)
     else
         setFieldText("runtime", "")
         setFieldText("endsAt", "")
     end if
 end sub
+
+function detailRuntimeTicks(itemData as object) as dynamic
+    return fileFacts.RuntimeTicks(itemData, fileFacts.PickedSource(itemData, m.top.selectedVideoStreamId), detailSeasonEpisodes())
+end function
+
+' Some screens keep a show's whole run in the same place, so only a season's page reads it
+function detailSeasonEpisodes() as dynamic
+    if isSeason() then return m.seasonEpisodes
+    return invalid
+end function
 
 ' The title as it reads with no logo over it, under the Show Original Title setting
 function shownTitle(title as string, itemData as dynamic) as string
@@ -352,6 +363,18 @@ sub setBackdropImage(itemData as object)
     ' Quick Look keeps one still picture in its frame
     if urls.count() > 1 and m.top.subtype() = "QuickLookItemDetails" then urls = [urls[0]]
     startBackdropCycle(backdropPoster, urls)
+end sub
+
+' A page opened from a card shows only the card's backdrop until the full item lands, and only its
+' empty background when the card can't stand in
+sub showCardBackdrop()
+    if isValid(m.top.itemContent) then return
+    m.cardHeld = m.top.findNode("scrollableContent")
+    if not isValid(m.cardHeld) then m.cardHeld = m.top.findNode("content")
+    if isValid(m.cardHeld) then m.cardHeld.opacity = 0
+    if not isValidAndNotEmpty(m.top.card) then return
+    applyBackdropTreatment()
+    setBackdropImage(m.top.card)
 end sub
 
 function backdropImageUrl(itemData as object, params as object) as dynamic

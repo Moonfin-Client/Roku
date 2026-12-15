@@ -1,4 +1,5 @@
 import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/recordingOwners.bs"
 import "pkg:/source/utils/liveTvGuide.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/serverCompatibility.bs"
@@ -51,6 +52,16 @@ sub runRequest()
         result = loadRecordings()
     else if kind = "deleteItem"
         result = deleteRequest(Substitute("/Items/{0}", request.itemId))
+    else if kind = "ownersLookup"
+        owners = recordingOwners.Lookup(request.timerIds ?? [], request.seriesTimerIds ?? [], request.itemIds ?? [], request.timeoutMs ?? 30000)
+        result = { ok: isValid(owners), owners: owners }
+    else if kind = "ownersClaim"
+        owners = recordingOwners.Claim(request.ownedKind, request.id)
+        result = { ok: isValid(owners), owners: owners }
+    else if kind = "ownersMine"
+        result = loadMine()
+    else if kind = "inProgressRecording"
+        result = inProgressRecording(request.timerId)
     end if
 
     result.kind = kind
@@ -152,6 +163,14 @@ end function
 ' A series timer is only valid fully populated, and a single one then keeps whatever padding the
 ' viewer set on the server.
 function createTimer(programId as string, series as boolean, flags = {} as object) as object
+    ' The plugin's owner endpoint records it as this user when it keeps owners
+    if series
+        owned = recordingOwners.Record("RecordSeries", { "programId": programId, "settings": flags })
+    else
+        owned = recordingOwners.Record("Record", { "programId": programId })
+    end if
+    if isValid(owned) then return owned
+
     defaults = requestResponse(APIRequest("/LiveTv/Timers/Defaults", { ProgramId: programId })).data
     if type(defaults) = "roAssociativeArray"
         payload = defaults
@@ -248,10 +267,31 @@ function loadRecordings() as object
         rows[name] = chainLookupReturn(requestResponse(APIRequest("/LiveTv/Recordings", params)), "data.Items", [])
     end for
 
-    return {
+    result = loadMine()
+    result.append({
         ok: true,
         rows: rows,
         timers: chainLookupReturn(requestResponse(APIRequest("/LiveTv/Timers")), "data.Items", []),
         seriesTimers: chainLookupReturn(requestResponse(APIRequest("/LiveTv/SeriesTimers")), "data.Items", [])
-    }
+    })
+    return result
+end function
+
+' What the user owns and their own recordings, while the plugin keeps owners. No mine hides the Mine
+' view and the owner badges.
+function loadMine() as object
+    mine = recordingOwners.ReadMine()
+    if not isValid(mine) then return { ok: false, mine: invalid, myItems: [] }
+    return { ok: true, mine: mine, myItems: recordingOwners.ReadItems(mine.itemIds, sessionUserId()) }
+end function
+
+' The recording a timer is writing right now, so a channel can be watched from the start of it
+function inProgressRecording(timerId as string) as object
+    params = { UserId: sessionUserId(), IsInProgress: true, EnableImages: false }
+    items = chainLookupReturn(requestResponse(APIRequest("/LiveTv/Recordings", params)), "data.Items", invalid)
+    if type(items) <> "roArray" then return { ok: false }
+    for each item in items
+        if guidKey(item.LookupCI("TimerId")) = guidKey(timerId) then return { ok: true, recording: item }
+    end for
+    return { ok: true, recording: invalid }
 end function

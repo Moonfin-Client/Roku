@@ -90,6 +90,7 @@ namespace itemMenu
         userData = item.UserData
         if type(userData) <> "roAssociativeArray" then userData = {}
         played = itemMenu.IsTrue(userData.Played)
+        hasPosition = (userData.PlaybackPositionTicks ?? 0) > 0
         hasSeries = isValidAndNotEmpty(item.SeriesId)
         serverTools = itemMenu.IsTrue(flags.isJellyfin) and itemMenu.IsTrue(flags.isAdmin)
         isMedia = inArray(itemMenu.MediaTypes(), itemType)
@@ -108,18 +109,13 @@ namespace itemMenu
                 list.push(itemMenu.MakeEntry("viewDetails", tr("View Details"), itemMenu.ICONS + "info.webp"))
             end if
 
-            if played
-                list.push(itemMenu.MakeEntry("watched", tr("Mark as Unwatched"), itemMenu.ICONS + "visibility_off.webp"))
-            else
-                list.push(itemMenu.MakeEntry("watched", tr("Mark as Watched"), itemMenu.ICONS + "visibility.webp"))
-            end if
+            if hasPosition then list.push(itemMenu.MakeEntry("restart", tr("Restart"), itemMenu.DETAIL_ICONS + "detail_restart.webp"))
 
-            ' A watched item with a resume point (a rewatch stopped part way) sits in Continue Watching too.
-            ' Hiding audio clears its play state, which would lose the watched mark
-            audio = itemType = "audio" or itemType = "audiobook" or item.MediaType = "Audio"
-            if (userData.PlaybackPositionTicks ?? 0) > 0 and not (played and audio)
-                list.push(itemMenu.MakeEntry("hideContinueWatching", tr("Hide from Continue Watching"), itemMenu.ICONS + "visibility_off.webp"))
-            end if
+            ' A rewatch stopped part way keeps Played with a resume point, so it can be marked
+            ' either way, and it sits in Continue Watching too
+            if not played or hasPosition then list.push(itemMenu.MakeEntry("markWatched", tr("Mark as Watched"), itemMenu.ICONS + "visibility.webp"))
+            if played then list.push(itemMenu.MakeEntry("markUnwatched", tr("Mark as Unwatched"), itemMenu.ICONS + "visibility_off.webp"))
+            if hasPosition then list.push(itemMenu.MakeEntry("hideContinueWatching", tr("Hide from Continue Watching"), itemMenu.ICONS + "visibility_off.webp"))
 
             if itemType = "episode" and hasSeries
                 list.push(itemMenu.MakeEntry("hideNextUp", tr("Hide from Next Up"), itemMenu.ICONS + "visibility_off.webp"))
@@ -159,6 +155,7 @@ namespace itemMenu
         end if
 
         if itemType = "episode" and hasSeries
+            if isValidAndNotEmpty(item.SeasonId) then list.push(itemMenu.MakeEntry("goToSeason", tr("Go to Season"), itemMenu.DETAIL_ICONS + "video_library_outlined.webp"))
             list.push(itemMenu.MakeEntry("goToSeries", tr("Go to Series"), itemMenu.DETAIL_ICONS + "detail_series.webp"))
         end if
 
@@ -198,10 +195,6 @@ namespace itemMenu
             else if inArray(itemMenu.MyListTypes(), itemType)
                 list.push(itemMenu.LegacyEntry("myList", tr("Add To My List"), "watchlist.webp", {}))
             end if
-        end if
-
-        if itemType = "episode" and isValidAndNotEmpty(item.SeriesId) and isValidAndNotEmpty(item.SeasonId)
-            list.push(itemMenu.LegacyEntry("goToSeason", tr("Go To Season"), "detail_series.webp", { SeriesId: item.SeriesId, SeasonId: item.SeasonId }))
         end if
 
         if itemType = "boxset"
@@ -252,10 +245,9 @@ namespace itemMenu
         return FormatJson(hidden)
     end function
 
-    ' Emby and Plex take an item off resume and keep its progress. Jellyfin can only clear the play
-    ' state, and the audiobook Continue row ignores the server's flag, so audio is always cleared.
-    function KeepsProgressOnHide(json as object, serverHides as boolean) as boolean
-        if not serverHides then return false
+    function KeepsProgressOnHide(json as object, serverType as string) as boolean
+        if serverType = "silo" then return true
+        if serverType <> "emby" and serverType <> "plex" then return false
         return json.Type <> "Audio" and json.Type <> "AudioBook" and json.MediaType <> "Audio"
     end function
 

@@ -69,7 +69,9 @@ sub Main (args as dynamic) as void
         fallbackFont: string.EMPTY,
         pendingUserSwitch: string.EMPTY,
         ' When Moonbase last had no poster labels to give or didn't answer, which every row's task reads
-        posterLabelsPausedAt: 0.0
+        posterLabelsPausedAt: 0.0,
+        ' The admin's default label look, which the anime pill takes on Home cards that show labels
+        posterLabelLook: {}
     })
 
     runtimeContext = GetGlobalAA()
@@ -129,11 +131,21 @@ sub Main (args as dynamic) as void
 
     parentalControls.Activate()
     pinGate = RunPinGate()
+    switchedFrom = m.previousUser
+    m.previousUser = invalid
     if pinGate = "closed" then return
     if pinGate = "forgot"
         ' The account stays saved, so it can be picked again, but only its sign in clears the PIN
         unset_setting("active_user")
         session.user.Logout()
+        m.global.sceneManager.callFunc("clearScenes")
+        goto app_start
+    end if
+    ' Back signs in the account that was switched away from, and otherwise does what Switch User
+    ' does: the account stays saved and the list of users shows
+    if pinGate = "back" or pinGate = "switch"
+        if pinGate = "back" and isValid(switchedFrom) then SwitchToSavedUser(switchedFrom) else SignOut(false)
+        setUserColors()
         m.global.sceneManager.callFunc("clearScenes")
         goto app_start
     end if
@@ -241,6 +253,8 @@ sub Main (args as dynamic) as void
             onQuickPlayEvent(msg)
         else if isNodeEvent(msg, "detailsRedraw")
             onDetailsRedrawEvent(msg)
+        else if isNodeEvent(msg, "detailItemRead")
+            onDetailItemRead(msg)
         else if isNodeEvent(msg, "refreshSeasonDetailsData")
             onRefreshSeasonDetailsDataEvent()
         else if isNodeEvent(msg, "refreshMovieDetailsData")
@@ -292,7 +306,7 @@ sub Main (args as dynamic) as void
             else
                 onPlaylistPlayAllEvent(msg)
             end if
-        else if isNodeEvent(msg, "shufflePlay") and (msg.getRoSGNode().isSubType("PlaylistDetails") or msg.getRoSGNode().isSubType("MusicTrackListView") or msg.getRoSGNode().isSubType("ModernItemDetails"))
+        else if isNodeEvent(msg, "shufflePlay") and (msg.getRoSGNode().isSubType("PlaylistDetails") or msg.getRoSGNode().isSubType("MusicTrackListView") or msg.getRoSGNode().isSubType("ModernItemDetails") or (msg.getRoSGNode().isSubType("MarqueeItemDetails") and msg.getRoSGNode().itemType = "playlist"))
             onPlaylistShuffleEvent(msg)
         else if isNodeEvent(msg, "playArtistSelected")
             onPlayArtistSelectedEvent(msg)
@@ -344,6 +358,9 @@ sub Main (args as dynamic) as void
                 SignOutCurrentUser()
             else if isStringEqual(action, "sign_out_all")
                 SignOutAllUsers()
+            else if isStringEqual(action, "choose_avatar")
+                restartApp = false
+                sceneManager.callFunc("pushScene", CreateObject("roSGNode", "AvatarPicker"))
             else
                 restartApp = false
                 returnFocus = accountDialog.returnFocus
@@ -367,6 +384,9 @@ sub Main (args as dynamic) as void
             end if
         else if isNodeEvent(msg, "switchToUser")
             accountDialog.visible = false
+            ' Back from the next account's PIN comes back to this one
+            currentId = chainLookupReturn(m.global.session, "user.id", "")
+            if currentId <> "" and isValid(registry_read("token", currentId)) then m.previousUser = { id: currentId, serverUrl: chainLookupReturn(m.global.session, "server.url", "") }
             SwitchToSavedUser(msg.getData())
             setUserColors()
             sceneManager.callFunc("clearScenes")
@@ -652,11 +672,11 @@ sub MigrateSettings()
     end if
 
     ' Same case for the detail style: the server profile is shared with clients that
-    ' name the styles v1-v4, so a synced token is one this client has no screen for.
-    ' Repaired at launch so the picker shows a real option instead of the raw token.
+    ' name the styles v1-v4, so a synced token is put back to the name this client stores.
+    ' A style this app has no screen for keeps its name, so a profile saved from here keeps it too.
     storedStyle = get_user_setting("ui.itemdetail.style")
     if isValid(storedStyle)
-        drawableStyle = normalizeDetailScreenStyleToken(storedStyle)
+        drawableStyle = settingsSync.SyncedDetailStyle(storedStyle)
         if not isStringEqual(storedStyle.toStr(), drawableStyle)
             set_user_setting("ui.itemdetail.style", drawableStyle)
         end if
@@ -675,6 +695,11 @@ sub MigrateSettings()
     for each key in ["playback.timeAboveCenter", "playback.timeBelowCenter"]
         if isStringEqual(get_user_setting(key), "remaining") then set_user_setting(key, "timeRemaining")
     end for
+
+    ' The media bar used to follow the screens switch, so it starts from that until it has its own value
+    if not isValid(get_user_setting(screenLayout.MEDIA_BAR_SWITCH_SETTING))
+        set_user_setting(screenLayout.MEDIA_BAR_SWITCH_SETTING, get_user_setting_bool(screenLayout.SWITCH_SETTING, false) ? "true" : "false")
+    end if
 
     ' The media bar's Libraries and Collections sources were folded into Random
     storedSource = get_user_setting("ui.home.mediaBarSourceType")

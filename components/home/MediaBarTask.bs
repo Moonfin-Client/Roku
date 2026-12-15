@@ -264,8 +264,19 @@ function readDatedSources(parentIds as object, sourceType as string, includeType
     if sourceType = "recentlyadded"
         ' Filter each source batch before interleaving so unusable items cannot consume a library's turns.
         filtered = []
-        for each batch in readSources(parentIds, query, excludedGenreNames, "/Items/Latest", true, true)
-            filtered.push(withoutWatchedIfHidden(withArt(batch)))
+        if includeTypes = "Movie"
+            for each batch in readSources(parentIds, query, excludedGenreNames, "/Items/Latest", true, true)
+                filtered.push(withoutWatchedIfHidden(withArt(batch)))
+            end for
+            return interleaveBatches(filtered)
+        end if
+        ' Jellyfin answers a Series filter here with nothing, so each episode or season stands in for its series
+        query.Delete("includeItemTypes")
+        tvOnly = includeTypes = "Series"
+        for each batch in readSources(parentIds, query, [], "/Items/Latest", true, true, false)
+            usable = fetchInOrder(seriesIdsOf(batch), excludedGenreNames)
+            if not tvOnly then keepFetched(batch, usable, {}, excludedGenreNames)
+            filtered.push(withoutWatchedIfHidden(withArt(swapInSeries(batch, usable, tvOnly))))
         end for
         return interleaveBatches(filtered)
     end if
@@ -427,6 +438,34 @@ function seriesIdsOf(children as object) as object
         end if
     end for
     return ids
+end function
+
+' Recently Added with each episode or season swapped for its series, in the server's order and
+' each title once. Only the usable movies and series stay, and only series when tvOnly is set.
+function swapInSeries(items as object, usable as object, tvOnly as boolean) as object
+    byId = {}
+    for each entry in usable
+        byId[toString(entry.LookupCI("Id"))] = entry
+    end for
+    seen = {}
+    swapped = []
+    for each item in items
+        itemType = toString(item.LookupCI("Type"))
+        entry = invalid
+        if itemType = "Movie" and not tvOnly
+            entry = byId[toString(item.LookupCI("Id"))]
+        else if itemType = "Series" or itemType = "Season" or itemType = "Episode"
+            entry = byId[seriesIdOf(item)]
+        end if
+        if isValid(entry)
+            entryId = toString(entry.LookupCI("Id"))
+            if not seen.DoesExist(entryId)
+                seen[entryId] = true
+                swapped.push(entry)
+            end if
+        end if
+    end for
+    return swapped
 end function
 
 ' The series with these ids in their order, each carrying the newest air and added dates of its

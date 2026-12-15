@@ -2758,5 +2758,33 @@
         <source>New issues, replies, and resolutions</source>
         <translation>المشكلات الجديدة والردود والحلول</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>لم يتم تحديد أي شيء</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>دائماً</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>أبداً</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>اذهب إلى الألبوم</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>اذهب إلى الفنان</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>التشغيل الآن</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>تتبع {number}</translation>
+    </message>
 </context>
 </TS>

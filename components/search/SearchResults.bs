@@ -11,6 +11,7 @@ import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/tvKeyboard.bs"
 import "pkg:/source/utils/screenPicker.bs"
+import "pkg:/source/utils/SeerrUtils.bs"
 
 sub init()
     m.loadItemsTask1 = createObject("roSGNode", "LoadItemsTask")
@@ -36,6 +37,13 @@ sub init()
 
     m.searchHelpText = m.top.findNode("SearchHelpText")
     m.searchHelpText.text = tr("You can search for Titles, People, Live TV Channels and more")
+
+    m.stillSearching = m.top.findNode("stillSearching")
+    m.stillSpinner = m.top.findNode("stillSpinner")
+    m.stillSpinner.poster.width = 36
+    m.stillSpinner.poster.height = 36
+    m.stillSpinner.translation = [0, 13]
+    m.stillText = m.top.findNode("stillText")
 
     m.loadStatus = ViewLoadStatus.INIT
     m.searchRow.observeFieldScoped("selectedItem", "onSearchRowItemSelected")
@@ -145,10 +153,12 @@ sub searchMedias()
         m.searchRow.itemData = invalid
         m.searchRow.content = CreateObject("roSGNode", "ContentNode")
         m.searchHelpText.visible = true
+        showStillSearching(false)
         startSmartSearch(query)
         return
     end if
 
+    showStillSearching(false)
     m.searchRequestId = m.searchRequestId + 1
     m.activeSearchToken = m.searchRequestId.toStr() + ":" + query
     m.searchRow.activeGroup = ""
@@ -198,12 +208,14 @@ sub loadResults()
         return
     end if
 
-    stopLoadingSpinner()
+    ' An empty first answer only means the library had nothing, so the spinner stays while Seerr is out
+    if results.isComplete or isValidAndNotEmpty(chainLookup(results, "items")) then stopLoadingSpinner()
 
     m.searchRow.itemData = results
     m.top.selectedItem = invalid
     m.searchRow.selectedItem = invalid
     m.searchHelpText.visible = false
+    showStillSearching(results.seerrPending = true)
 
     if not isValidAndNotEmpty(chainLookup(results, "items"))
         if m.searchRow.isinFocusChain()
@@ -211,6 +223,30 @@ sub loadResults()
             m.top.lastFocus = m.searchBox
         end if
         return
+    end if
+end sub
+
+' Says Seerr is still being searched, beside the tabs once there are results, or under the
+' screen's spinner while there are none
+sub showStillSearching(pending as boolean)
+    m.stillSearching.visible = pending
+    if not pending then return
+
+    m.stillText.text = tr("Still searching {sources}").Replace("{sources}", GetSeerrDisplayName())
+    if hasResults()
+        m.stillSpinner.visible = true
+        m.stillText.width = 0
+        m.stillText.horizAlign = "left"
+        m.stillText.translation = [46, 0]
+        lineLeft = 96
+        if m.searchTabs.visible then lineLeft += m.searchTabs.clippingRect.width + 24
+        m.stillSearching.translation = [lineLeft, 220]
+    else
+        m.stillSpinner.visible = false
+        m.stillText.width = 1920
+        m.stillText.horizAlign = "center"
+        m.stillText.translation = [0, 0]
+        m.stillSearching.translation = [0, 610]
     end if
 end sub
 
@@ -394,6 +430,9 @@ sub onGroupSummaryChanged()
 
     ' A fresh set of results always starts on everything at once
     if m.searchRow.activeGroup = "" then m.searchTabs.selectedIndex = allIndex
+
+    ' The Still searching line sits beside the tabs, so it moves with their width
+    if m.stillSearching.visible then showStillSearching(true)
 end sub
 
 sub onSearchTabSelected()

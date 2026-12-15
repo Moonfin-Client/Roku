@@ -1,0 +1,199 @@
+' Which tabs Marquee shows, what each one holds, and the words over its title
+sub testMarqueeRules()
+    assertEqual(marqueeRules.BUTTON_CAP, 6, "Marquee's row holds six buttons, Play and More included")
+    assertEqual(FormatJson(marqueeRules.TabsFor("Movie", false)), FormatJson(["main", "extras", "similar", "details"]), "A film gets its own tab, then extras, similar titles and details")
+    assertEqual(FormatJson(marqueeRules.TabsFor("MusicVideo", false)), FormatJson(["main", "extras", "similar", "details"]), "and so does a music video")
+    assertEqual(FormatJson(marqueeRules.TabsFor("BoxSet", false)), FormatJson(["main", "people", "details"]), "A collection gets its films, its people and details")
+    assertEqual(FormatJson(marqueeRules.TabsFor("Series", false)), FormatJson(["main"]), "A show has one fixed tab, with its seasons after it")
+    assertEqual(FormatJson(marqueeRules.TabsFor("Episode", false)), FormatJson(["main"]), "and so does an episode")
+    assertEqual(FormatJson(marqueeRules.TabsFor("Series", true)), FormatJson(["main", "similar", "details"]), "A title only Seerr has gets similar titles and details")
+
+    tabs = marqueeRules.TabsFor("Movie", false)
+    seen = {}
+    parts = { extras: [{ on: true, has: false }], similar: [{ on: true, has: true }], details: [{ on: true, has: false }] }
+    assertEqual(FormatJson(marqueeRules.VisibleTabs(tabs, parts, seen)), FormatJson(["main", "similar"]), "A tab shows once it has something")
+    parts.similar = [{ on: true, has: false }]
+    parts.details = [{ on: true, has: true }]
+    assertEqual(FormatJson(marqueeRules.VisibleTabs(tabs, parts, seen)), FormatJson(["main", "similar", "details"]), "and stays after it empties, so the tabs don't jump about")
+    parts.similar = [{ on: false, has: true }]
+    assertEqual(FormatJson(marqueeRules.VisibleTabs(tabs, parts, seen)), FormatJson(["main", "details"]), "A tab whose parts are all switched off goes")
+    parts.extras = [{ on: false, has: true }, { on: true, has: true }]
+    assertEqual(FormatJson(marqueeRules.VisibleTabs(tabs, parts, seen)), FormatJson(["main", "extras", "details"]), "One part on with something in it is enough")
+
+    assertEqual(marqueeRules.TabLabel("main", "Movie"), "Movie", "A film's first tab is named for it")
+    assertEqual(marqueeRules.TabLabel("main", "BoxSet"), "Collection", "and a collection's")
+    assertEqual(marqueeRules.TabLabel("main", "Episode"), "Overview", "Anything else reads Overview")
+    assertEqual(marqueeRules.TabLabel("people", "BoxSet"), "Cast & Crew", "The people tab")
+    assertEqual(marqueeRules.TabLabel("nothing", "Movie"), "", "A tab it doesn't know has no name")
+
+    assertEqual(FormatJson(marqueeRules.SectionsFor("main", "Movie", false)), FormatJson(["chapters", "cast", "crew", "fallback"]), "A film's first tab is its chapters and people")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("main", "Series", false)), FormatJson(["seasons", "cast", "crew", "extras", "similar", "facts", "seerr"]), "A show's first tab holds everything")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("main", "Episode", false)), FormatJson(["chapters", "episodes", "cast", "crew", "extras", "fallback"]), "An episode keeps its extras on its one tab")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("main", "BoxSet", false)), FormatJson(["collection"]), "A collection's first tab is its films")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("main", "Movie", true)), FormatJson(["seerrSeasons", "cast"]), "A Seerr title's is its seasons and cast")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("season:abc", "Series", false)), FormatJson(["seasonEpisodes", "seasonExtras"]), "A season's tab is its episodes and its own extras")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("details", "Movie", false)), FormatJson(["facts", "seerr", "reviews"]), "Details is the facts, Seerr and the reviews")
+
+    assertEqual(marqueeRules.IsCompact(tabs, "main"), false, "The first tab draws the title full size")
+    assertEqual(marqueeRules.IsCompact(tabs, "similar"), true, "Every other fixed tab draws it small")
+    assertEqual(marqueeRules.IsCompact(tabs, "season:abc"), false, "A season's tab keeps the full header")
+    assertEqual(marqueeRules.IsSeasonTab("season:abc"), true, "A season's tab is told apart by its id")
+    assertEqual(marqueeRules.IsSeasonTab("similar"), false, "and a fixed tab isn't one")
+    assertEqual(marqueeRules.SeasonTabId({ json: { Id: "s1" } }), "season:s1", "A season's tab carries its id")
+
+    seasons = [{ json: { Id: "s1", ChildCount: 3 } }, { json: { Id: "s2", ChildCount: 0 } }, { json: { Id: "s3" } }]
+    kept = marqueeRules.SeasonTabs(seasons)
+    assertEqual(kept.count(), 2, "A season the server says is empty gets no tab")
+    assertEqual(kept[1].json.Id, "s3", "while one that doesn't say keeps its tab")
+
+    allEpisodes = [
+        { json: { Id: "e1", SeasonId: "s1", ParentIndexNumber: 1, IndexNumber: 1, UserData: { Played: true } } },
+        { json: { Id: "e2", SeasonId: "s1", ParentIndexNumber: 1, IndexNumber: 2, UserData: { Played: false, PlaybackPositionTicks: 0 } } },
+        { json: { Id: "e3", SeasonId: "s1", ParentIndexNumber: 1, IndexNumber: 3, UserData: { Played: false, PlaybackPositionTicks: 500 } } },
+        { json: { Id: "e4", ParentIndexNumber: 2, IndexNumber: 1 } },
+        { json: { Id: "e5", SeasonId: "s9", ParentIndexNumber: 2, IndexNumber: 2 } },
+        { json: { Id: "e6" } }
+    ]
+    first = marqueeRules.SeasonEpisodes(allEpisodes, { json: { Id: "s1", IndexNumber: 1 } })
+    assertEqual(first.count(), 3, "A season's episodes are matched by its id")
+    second = marqueeRules.SeasonEpisodes(allEpisodes, { json: { Id: "s2", IndexNumber: 2 } })
+    assertEqual(second.count(), 1, "An episode filed without a season id is matched by number, and one filed under another season isn't")
+    assertEqual(second[0].json.Id, "e4", "so the second season holds only the one filed by number")
+
+    assertEqual(marqueeRules.DefaultPick(first), 2, "A season opens on the episode stopped part way")
+    assertEqual(marqueeRules.DefaultPick([allEpisodes[0], allEpisodes[1]]), 1, "else the first one not watched")
+    assertEqual(marqueeRules.DefaultPick([allEpisodes[0]]), 0, "else the first")
+    assertEqual(marqueeRules.DefaultPick([]), -1, "and nothing with no episodes")
+
+    assertEqual(marqueeRules.EpisodeLine(allEpisodes[2], "·"), "S1:E3", "An episode with no name still shows its number")
+    assertEqual(marqueeRules.EpisodeLine({ json: { Name: "Pilot", ParentIndexNumber: 1, IndexNumber: 1 } }, "·"), "S1:E1 · Pilot", "An episode's line is its number and its name")
+    assertEqual(marqueeRules.EpisodeLine({ json: { Name: "Pilot" } }, "·"), "Pilot", "and just its name without a number")
+
+    nowIso = "2026-12-13T10:00:00Z"
+    assertEqual(marqueeRules.Kicker({ PremiereDate: "2027-02-01T00:00:00.0000000Z" }, nowIso), "Coming soon", "A title that isn't out yet is coming soon")
+    assertEqual(marqueeRules.Kicker({ PremiereDate: "2019-02-01T00:00:00.0000000Z" }, nowIso), "Now showing", "One that's out is now showing")
+    assertEqual(marqueeRules.Kicker({ PremiereDate: "2026-12-13" }, nowIso), "Now showing", "and so is one out today")
+    assertEqual(marqueeRules.Kicker({}, nowIso), "Now showing", "and one with no date")
+    assertEqual(marqueeRules.KickerNote("BoxSet", 1), "1 film", "A collection counts its films")
+    assertEqual(marqueeRules.KickerNote("BoxSet", 4), "4 films", "in the plural past one")
+    assertEqual(marqueeRules.KickerNote("BoxSet", 0), "", "and says nothing when it has none")
+    assertEqual(marqueeRules.KickerNote("Movie", 4), "", "Nothing else has a count")
+
+    assertEqual(FormatJson(marqueeRules.TabsFor("Person", false)), FormatJson(["main", "movies", "shows", "crew", "musicVideos", "details"]), "A person's titles split across tabs by kind")
+    assertEqual(FormatJson(marqueeRules.TabsFor("Person", true)), FormatJson(["main", "movies", "shows", "crew", "musicVideos", "details"]), "and so do the titles of one only Seerr knows")
+    assertEqual(FormatJson(marqueeRules.TabsFor("AudioBook", false)), FormatJson(["main", "similar", "details"]), "A book, an audiobook or an artist gets similar titles and details")
+    assertEqual(FormatJson(marqueeRules.TabsFor("MusicAlbum", false)), FormatJson(["main", "artist", "details"]), "An album gets its artist and details")
+    assertEqual(FormatJson(marqueeRules.TabsFor("Playlist", false)), FormatJson(["main", "details"]), "A playlist gets details")
+    assertEqual(marqueeRules.TabLabel("main", "AudioBook"), "Audiobook", "An audiobook's first tab is named for it")
+    assertEqual(marqueeRules.TabLabel("main", "Person"), "Person", "and a person's")
+    assertEqual(marqueeRules.TabLabel("musicVideos", "Person"), "Music Videos", "A person's music videos tab")
+    assertEqual(marqueeRules.TabLabel("shows", "Person"), "Series", "and their shows tab")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("main", "Person", false)), FormatJson(["filmography"]), "A person's first tab is their filmography")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("shows", "Person", false)), FormatJson(["series", "guestAppearances", "seerrShows"]), "Their shows tab holds shows, guest spots and Seerr's shows")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("details", "Person", false)), FormatJson(["biography"]), "Their details tab is the biography")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("main", "MusicAlbum", false)), FormatJson(["tracks"]), "An album's first tab is its tracks")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("artist", "MusicAlbum", false)), FormatJson(["albumArtist"]), "and its artist tab the artist and their albums")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("main", "Playlist", false)), FormatJson(["entries"]), "A playlist's first tab is its entries")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("main", "Book", false)), FormatJson(["seriesBooks", "fallback"]), "A book's first tab is its series")
+    assertEqual(FormatJson(marqueeRules.SectionsFor("details", "MusicArtist", false)), FormatJson(["facts", "seerr", "reviews"]), "Music keeps the usual details")
+    assertEqual(marqueeRules.HasCover("MusicArtist"), true, "Music, books, playlists and people show a cover")
+    assertEqual(marqueeRules.HasCover("Movie"), false, "while a film shows its name")
+
+    assertEqual(marqueeRules.Kicker({ Type: "Book" }, nowIso), "Now reading", "A book is now reading")
+    assertEqual(marqueeRules.Kicker({ Type: "MusicAlbum", PremiereDate: "2099-01-01" }, nowIso), "Now Playing", "and music is now playing, whatever its date")
+    assertEqual(marqueeRules.Kicker({ Type: "Person" }, nowIso), "", "A person has no kicker")
+    assertEqual(marqueeRules.KickerNote("MusicArtist", 3), "3 albums", "An artist counts their albums")
+    assertEqual(marqueeRules.KickerNote("Playlist", 1), "1 item", "a playlist its items")
+    assertEqual(marqueeRules.KickerNote("Person", 12), "In 12 titles", "and a person the titles they're in")
+
+    album = { Type: "MusicAlbum", AlbumArtists: [{ Id: "a1", Name: " " }, { Id: "a2", Name: "Nina " }] }
+    assertEqual(marqueeRules.Byline(album), "Nina", "An album names its first album artist with a name")
+    assertEqual(FormatJson(marqueeRules.AlbumArtist({ ArtistItems: [{ Id: "a3", Name: "Duo" }] })), FormatJson({ id: "a3", name: "Duo" }), "else its first artist")
+    assertEqual(FormatJson(marqueeRules.AlbumArtist({ Artists: ["Solo"] })), FormatJson({ id: "", name: "Solo" }), "else a name with no page")
+    assertEqual(marqueeRules.AlbumArtist({}), invalid, "and nothing when it names none")
+    assertEqual(marqueeRules.Byline({ Type: "MusicArtist", ProductionLocations: ["Leeds"], PremiereDate: "1994-03-01T00:00:00Z", EndDate: "2004-01-01T00:00:00Z" }), "Leeds · 1994-2004", "An artist shows where they're from and their years")
+    assertEqual(marqueeRules.Byline({ Type: "MusicArtist", ProductionYear: 2010 }), "2010", "or the year they started")
+    assertEqual(marqueeRules.Byline({ Type: "Playlist" }), "Playlist", "A playlist says so")
+    book = { Type: "Book", People: [{ Name: "Editor", Type: "Editor" }, { Name: "Frank Herbert", Type: "Author" }], SeriesName: "Dune", IndexNumber: 2 }
+    assertEqual(marqueeRules.Byline(book), "Frank Herbert · Dune #2", "A book names its author and its place in its series")
+    assertEqual(marqueeRules.Byline({ Type: "AudioBook", AlbumArtist: "Reader", SeriesName: "Dune" }), "Reader", "An audiobook names only its author")
+
+    tracks = [
+        { Id: "t1", UserData: { Played: true, PlaybackPositionTicks: 0 } },
+        { Id: "t2", UserData: { Played: false, PlaybackPositionTicks: 0, PlayedPercentage: 40 } },
+        { Id: "t3", UserData: { Played: false, PlaybackPositionTicks: 900 } }
+    ]
+    assertEqual(marqueeRules.AlbumResumeIndex(tracks), 1, "An album resumes on the first track started and not finished")
+    assertEqual(marqueeRules.AlbumResumeIndex([tracks[0]]), -1, "and on none when nothing is part way")
+    started = { Type: "MusicAlbum", UserData: { PlaybackPositionTicks: 5 } }
+    assertEqual(marqueeRules.AlbumCurrent(started, tracks), 1, "A started album marks that track")
+    assertEqual(marqueeRules.AlbumCurrent({ Type: "MusicAlbum", UserData: {} }, tracks), -1, "and one never started marks none")
+
+    entries = [{ Type: "Movie", ProductionYear: 1999 }, { Type: "Audio" }, { Type: "Audio" }, { Type: "Photo" }]
+    assertEqual(FormatJson(marqueeRules.PlaylistKinds(entries)), FormatJson(["1 film", "2 tracks"]), "A playlist counts what it holds by kind")
+    assertEqual(marqueeRules.EntryLine(entries[0]), "Movie · 1999", "A film's line is its year")
+    assertEqual(marqueeRules.EntryLine({ Type: "Episode", SeriesName: "Lost", ParentIndexNumber: 1, IndexNumber: 4 }), "Lost · S1:E4", "an episode's its show and number")
+    assertEqual(marqueeRules.EntryLine({ Type: "Audio", AlbumArtist: "Nina", Album: "Blue" }), "Nina · Blue", "and a track's its artist and album")
+    assertEqual(FormatJson(marqueeRules.EntryThumb({ Id: "e1", ImageTags: { Primary: "p" }, AlbumId: "al", AlbumPrimaryImageTag: "c" })), FormatJson({ id: "e1", tag: "p" }), "An entry shows its own art")
+    assertEqual(FormatJson(marqueeRules.EntryThumb({ Id: "e2", AlbumId: "al", AlbumPrimaryImageTag: "c" })), FormatJson({ id: "al", tag: "c" }), "else its album's cover")
+    assertEqual(marqueeRules.EntryThumb({ Id: "e3" }), invalid, "else nothing")
+    assertEqual(FormatJson(marqueeRules.ColumnOrder(5)), FormatJson([0, 3, 1, 4, 2]), "Five tracks read down two columns of three and two")
+    assertEqual(FormatJson(marqueeRules.ColumnOrder(4)), FormatJson([0, 2, 1, 3]), "and four down two of two")
+
+    credits = [{ json: { Type: "Movie" } }, { json: { Type: "Episode", SeriesId: "s1" } }, { json: { Type: "MusicVideo" } }, { json: { Type: "Series" } }]
+    assertEqual(marqueeRules.PersonTitles(credits, false).count(), 2, "A person's first tab leaves out guest episodes and, when off, music videos")
+    assertEqual(marqueeRules.PersonTitles(credits, true).count(), 3, "and keeps the music videos when they're on")
+    guests = [{ json: { SeriesId: "s1" } }, { json: { SeriesId: "s1" } }, { json: { SeriesId: "s2" } }]
+    assertEqual(marqueeRules.PersonTitleCount(credits, guests, false), 4, "A show they only guest on counts once")
+    seerrCards = [{ json: { SeerrMediaType: "movie", SeerrStatus: 5 } }, { json: { SeerrMediaType: "movie", SeerrStatus: 2 } }, { json: { SeerrMediaType: "tv" } }]
+    assertEqual(marqueeRules.SeerrCredits(seerrCards, "movie").count(), 1, "Seerr's films leave out the ones the library has")
+    assertEqual(marqueeRules.SeerrCredits(seerrCards, "tv").count(), 1, "and its shows are kept apart")
+
+    listed = [
+        { Id: "b3", Type: "Book", SeriesName: "Dune ", IndexNumber: 3 },
+        { Id: "x", Type: "Folder", SeriesName: "Dune" },
+        { Id: "b0", Type: "Book", SeriesName: "Dune", Name: "zeta" },
+        { Id: "b1", Type: "AudioBook", SeriesName: "Dune", IndexNumber: 1 },
+        { Id: "o", Type: "Book", SeriesName: "Other", IndexNumber: 1 },
+        { Id: "b9", Type: "Book", SeriesName: "Dune", Name: "Alpha" }
+    ]
+    assertEqual(marqueeRules.SeriesBooks(listed, "Dune").count(), 4, "A series is the books carrying its name")
+    assertEqual(marqueeRules.SeriesBooks(listed, "").count(), 5, "and every book under the series when it's listed by id")
+    readOrder = []
+    for each book in marqueeRules.ReadingOrder(marqueeRules.SeriesBooks(listed, "Dune"))
+        readOrder.push(book.Id)
+    end for
+    assertEqual(readOrder.Join(" "), "b1 b3 b9 b0", "A series reads by number, then by name for any without one")
+
+    hour = 36000000000&
+    assertEqual(marqueeRules.Stub({ Type: "Movie", RunTimeTicks: hour * 2 + hour / 4 }, {}), "2h 15m", "A film's ticket shows its runtime")
+    assertEqual(marqueeRules.Stub({ Type: "Movie" }, {}), "", "and nothing when it has none")
+    assertEqual(marqueeRules.Stub({ Type: "Episode", ParentIndexNumber: 2, IndexNumber: 5, RunTimeTicks: hour }, {}), "S2:E5", "An episode's shows its number")
+    assertEqual(marqueeRules.Stub({ Type: "Episode", RunTimeTicks: hour }, {}), "1h", "or its runtime without one")
+    assertEqual(marqueeRules.Stub({ Type: "Series" }, { next: { ParentIndexNumber: 1, IndexNumber: 3 } }), "S1:E3", "A show's shows the episode up next")
+    assertEqual(marqueeRules.Stub({ Type: "Series" }, {}), "", "and nothing with none up next")
+    assertEqual(marqueeRules.Stub({ Type: "Season" }, { next: { ParentIndexNumber: 1, IndexNumber: 1 } }), "S1:E1", "A season's shows the episode it starts on")
+
+    films = [{ UserData: { Played: true } }, { UserData: { Played: false } }, { UserData: { Played: false } }]
+    assertEqual(marqueeRules.Stub({ Type: "BoxSet" }, { films: films }), "2 of 3", "A collection part way through shows where Play carries on")
+    assertEqual(marqueeRules.Stub({ Type: "BoxSet" }, { films: [{ UserData: { Played: false } }, { UserData: { Played: false } }] }), "2 films", "one not started shows how many films it holds")
+    assertEqual(marqueeRules.Stub({ Type: "BoxSet" }, { films: [{ UserData: { Played: true } }] }), "1 film", "and so does one watched through")
+    assertEqual(marqueeRules.Stub({ Type: "BoxSet" }, { films: [] }), "", "An empty one shows nothing")
+
+    assertEqual(marqueeRules.Stub(started, { tracks: tracks }), "Track 2", "A started album shows the track it resumes on")
+    assertEqual(marqueeRules.Stub({ Type: "MusicAlbum", UserData: {} }, { tracks: tracks }), "3 tracks", "else how many tracks it has")
+    assertEqual(marqueeRules.Stub({ Type: "MusicAlbum" }, { tracks: [] }), "", "and nothing before they load")
+    assertEqual(marqueeRules.Stub({ Type: "MusicArtist" }, { count: 4 }), "4 albums", "An artist's counts their albums")
+    assertEqual(marqueeRules.Stub({ Type: "Playlist" }, { count: 1 }), "1 item", "and a playlist's its items")
+    assertEqual(marqueeRules.Stub({ Type: "Playlist" }, {}), "", "with nothing before they load")
+
+    seerrMovie = { Type: "Movie", RunTimeTicks: hour }
+    assertEqual(marqueeRules.Stub(seerrMovie, { requests: [{ status: 3, is4k: true }, { status: 2, is4k: true }] }), "4K", "A Seerr title asked for shows the quality its active request wants")
+    assertEqual(marqueeRules.Stub(seerrMovie, { requests: [{ status: 1, is4k: false }] }), "HD", "in HD too")
+    assertEqual(marqueeRules.Stub(seerrMovie, { requests: [{ status: 3 }] }), "1h", "and its runtime with no request still open")
+
+    assertEqual(marqueeRules.EpisodeCode({ ParentIndexNumber: 3, IndexNumber: 7 }), "S3:E7", "An episode's number reads season then episode")
+    assertEqual(marqueeRules.EpisodeCode({ IndexNumber: 7 }), "", "and is empty without a season")
+    assertEqual(marqueeRules.EpisodeCode(invalid), "", "or without an episode")
+    assertEqual(marqueeRules.EntryLine({ Type: "Episode", SeriesName: "Lost", IndexNumber: 4 }), "Lost · E4", "A playlist episode with no season shows its episode number alone")
+end sub

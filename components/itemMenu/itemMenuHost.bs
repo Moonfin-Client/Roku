@@ -233,18 +233,20 @@ sub runItemMenuEntry(entryId as string)
     if not isValid(subject) then return
     menuJson = subject.json
 
-    if entryId = "play" and isValid(subject.options.playlist)
-        ' From a playlist row, Play means the playlist from that row on
+    fromStart = entryId = "restart"
+    if (entryId = "play" or fromStart) and isValid(subject.options.playlist)
+        ' From a playlist row, Play means the playlist from that row on. A started video resumes there,
+        ' so Restart takes the row's resume point away first.
+        if fromStart and type(subject.card.json) = "roAssociativeArray" then subject.card.json = itemMenuFromStart(subject.card.json)
         m.top.playlistItemSelected = playlistRowIndex(subject.card)
-    else if entryId = "play"
-        itemMenuPlay(subject)
+    else if entryId = "play" or fromStart
+        itemMenuPlay(subject, fromStart)
     else if entryId = "viewDetails"
         m.global.sceneManager.itemMenuRequest = { action: "openItem", item: menuJson }
     else if entryId = "removeFromPlaylist" or entryId = "moveUp" or entryId = "moveDown"
         itemMenuChangePlaylist(subject, entryId)
-    else if entryId = "watched"
-        played = itemMenu.IsTrue(chainLookupReturn(menuJson, "UserData.Played", false))
-        runItemMenuTask(itemMenuRequest(subject, "played", { value: not played }), "onItemMenuPlayedSaved")
+    else if entryId = "markWatched" or entryId = "markUnwatched"
+        runItemMenuTask(itemMenuRequest(subject, "played", { value: entryId = "markWatched" }), "onItemMenuPlayedSaved")
     else if entryId = "hideContinueWatching"
         itemMenuHide(subject, false)
     else if entryId = "hideNextUp"
@@ -264,10 +266,11 @@ sub runItemMenuEntry(entryId as string)
         itemMenuShowIdentify(subject)
     else if entryId = "changeArtwork"
         itemMenuShowArtwork(subject)
-    else if entryId = "goToSeries"
+    else if entryId = "goToSeries" or entryId = "goToSeason"
         m.global.sceneManager.itemMenuRequest = {
-            action: "goToSeries",
+            action: entryId,
             seriesId: menuJson.SeriesId,
+            seasonId: menuJson.SeasonId,
             serverData: getServerInfoFromItem(menuJson)
         }
     else
@@ -286,21 +289,37 @@ sub runItemMenuEntry(entryId as string)
     end if
 end sub
 
-' Playing goes the way the play key does, which resumes from wherever the item was left
-sub itemMenuPlay(subject as object)
+' Playing goes the way the play key does, which resumes from wherever the item was left.
+' Restart hands over the item with no resume point, since every player reads it from there.
+sub itemMenuPlay(subject as object, fromStart = false as boolean)
+    playJson = subject.json
+    if fromStart then playJson = itemMenuFromStart(subject.json)
+
     menuCard = subject.card
     if type(menuCard) = "roSGNode" and menuCard.hasField("json")
         playNode = menuCard.clone(false)
-        playNode.json = subject.json
+        playNode.json = playJson
     else
         playNode = CreateObject("roSGNode", "ContentNode")
-        playNode.addFields({ type: itemMenu.TypeOf(subject.json), json: subject.json, selectedAudioStreamIndex: 0 })
+        playNode.addFields({ type: itemMenu.TypeOf(playJson), json: playJson, selectedAudioStreamIndex: 0 })
         playNode.addField("startingPoint", "longinteger", false)
-        playNode.id = subject.json.Id
+        playNode.id = playJson.Id
     end if
+    if fromStart and playNode.hasField("startingPoint") then playNode.startingPoint = 0
 
     m.global.sceneManager.quickPlayNode = playNode
 end sub
+
+' A copy of the item with no resume point
+function itemMenuFromStart(json as object) as object
+    copy = {}
+    copy.append(json)
+    userData = {}
+    if type(json.UserData) = "roAssociativeArray" then userData.append(json.UserData)
+    userData.PlaybackPositionTicks = 0
+    copy.UserData = userData
+    return copy
+end function
 
 sub onItemMenuPlayedSaved(event as object)
     response = event.getData()
@@ -372,14 +391,12 @@ sub itemMenuHide(subject as object, nextUp as boolean)
     end if
 
     hideAction = nextUp ? "hideNextUp" : "hideContinueWatching"
-    serverUrl = chainLookupReturn(itemMenuServer(menuJson), "serverUrl", "")
-    if itemMenu.KeepsProgressOnHide(menuJson, isEmbyServer(serverUrl) or isPlexServer(serverUrl))
-        runItemMenuTask(itemMenuRequest(subject, "hideFromResume", { hideAction: hideAction }), "onItemMenuHidden")
+    serverType = serverTypeOf(chainLookupReturn(itemMenuServer(menuJson), "serverUrl", ""))
+    if itemMenu.KeepsProgressOnHide(menuJson, serverType)
+        runItemMenuTask(itemMenuRequest(subject, "hideFromResume", { hideAction: hideAction, siloHide: serverType = "silo" }), "onItemMenuHidden")
     else if itemMenu.IsTrue(chainLookupReturn(menuJson, "UserData.Played", false))
-        ' Clearing the play state would lose the watched mark, so the app's own hide is all a watched item gets
         itemMenuNotify(hideAction, subject)
     else
-        ' Clearing the play state is what takes the resume point away with it
         runItemMenuTask(itemMenuRequest(subject, "played", { value: false, hideAction: hideAction }), "onItemMenuHidden")
     end if
 end sub

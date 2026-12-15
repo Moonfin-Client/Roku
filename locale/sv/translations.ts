@@ -10393,5 +10393,333 @@
         <source>Failed to send test notification</source>
         <translation>Det gick inte att skicka testmeddelandet</translation>
     </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Nya utgåvor</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Markera nya serier, säsonger, avsnitt och filmer.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Hur länge avsnitt räknas som nya</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiketter</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Ingen vald</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Hur länge filmer räknas som nya</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Hur länge en film förblir ny efter premiären. Biofilmer läggs ofta upp på servrarna en tid efter premiären, så räkna med en längre tid än för tv-avsnitt.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Visa slogan</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Under ”Ny film” visas filmens slogan. Om det inte finns någon slogan visas endast rubriken.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Följda serier först</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Serier som du har börjat titta på eller markerat som favoriter visas först.</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Ny film</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 dygn</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 dygn</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Alltid</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Endast blandade rader</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Aldrig</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>Det gick inte att uppdatera profilbilden</translation>
+    </message>
+    <message>
+        <source>How should the sidebar look?</source>
+        <translation>Hur ska sidomenyn se ut?</translation>
+    </message>
+    <message>
+        <source>How should the top bar look?</source>
+        <translation>Hur ska den övre menyraden se ut?</translation>
+    </message>
+    <message>
+        <source>Marquee</source>
+        <translation>Marquee</translation>
+    </message>
+    <message>
+        <source>All rows</source>
+        <translation>Alla rader</translation>
+    </message>
+    <message>
+        <source>Rows set to Follow All rows use this</source>
+        <translation>Används för rader där du har valt Följ inställningen för alla rader</translation>
+    </message>
+    <message>
+        <source>Follow All rows</source>
+        <translation>Följ inställningen för alla rader</translation>
+    </message>
+    <message>
+        <source>Details on</source>
+        <translation>Detaljer visas</translation>
+    </message>
+    <message>
+        <source>Details off</source>
+        <translation>Detaljer dolda</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details in the panel under the row</source>
+        <translation>Visa information om det markerade objektet i panelen under raden</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s ratings and overview under its card</source>
+        <translation>Visa betyg och beskrivning under det markerade kortet</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details at the top of Home</source>
+        <translation>Visa information om det markerade objektet högst upp på startsidan</translation>
+    </message>
+    <message>
+        <source>Card image for rows set to Follow All rows</source>
+        <translation>Bild på korten i rader där du har valt Följ inställningen för alla rader</translation>
+    </message>
+    <message>
+        <source>Card image for this row</source>
+        <translation>Bild på korten i den här raden</translation>
+    </message>
+    <message>
+        <source>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>Musikrader har alltid kvadratiska omslag och visar inga detaljer. Därför kan du inte välja karusell, bildtyp eller detaljer här.</translation>
+    </message>
+    <message>
+        <source>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>Mina medier visar biblioteksrutorna utan detaljer. Därför kan du inte välja karusell, bildtyp eller detaljer här.</translation>
+    </message>
+    <message>
+        <source>The standard bar</source>
+        <translation>Standardfältet</translation>
+    </message>
+    <message>
+        <source>Text tabs with an underline, no pill</source>
+        <translation>Textflikar med understrykning, utan rundad bakgrund</translation>
+    </message>
+    <message>
+        <source>Tabs open a panel with shortcuts and artwork</source>
+        <translation>Flikarna öppnar en panel med genvägar och illustrationer</translation>
+    </message>
+    <message>
+        <source>The standard sidebar</source>
+        <translation>Standardsidofältet</translation>
+    </message>
+    <message>
+        <source>A wheel that turns through the destinations</source>
+        <translation>Ett hjul där du bläddrar mellan menyalternativen</translation>
+    </message>
+    <message>
+        <source>A panel of tiles with library artwork</source>
+        <translation>En panel med rutor som visar bilder från biblioteken</translation>
+    </message>
+    <message>
+        <source>Still searching {sources}</source>
+        <translation>Söker fortfarande i {sources}</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>Kontot för {name} är tillfälligt otillgängligt.</translation>
+    </message>
+    <message>
+        <source>Watch from the start</source>
+        <translation>Titta från början</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <translation>Det här programmet spelas in, så du kan titta på det från början.</translation>
+    </message>
+    <message>
+        <source>Add to My Recordings</source>
+        <translation>Lägg till i Mina inspelningar</translation>
+    </message>
+    <message>
+        <source>Add Series to My Recordings</source>
+        <translation>Lägg till serien i Mina inspelningar</translation>
+    </message>
+    <message>
+        <source>{name} is recording this</source>
+        <translation>{name} spelar in detta</translation>
+    </message>
+    <message>
+        <source>{first} and {second} are recording this</source>
+        <translation>{first} och {second} spelar in detta</translation>
+    </message>
+    <message>
+        <source>{count} other users are recording this</source>
+        <translation>{count} andra användare spelar in det här</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{name} har också detta under Mina inspelningar. Om du avbryter inspelningen stoppas den för alla.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>Både {first} och {second} har detta under Mina inspelningar. Om du avbryter inspelningen stoppas den för alla.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{count} andra användare har också detta under Mina inspelningar. Om du avbryter inspelningen stoppas den för alla.</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{name} har också programmet i Mina inspelningar. Om du tar bort inspelningen försvinner den för alla.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{first} och {second} har också programmet i Mina inspelningar. Om du tar bort inspelningen försvinner den för alla.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{count} andra användare har också detta under Mina inspelningar. Om du tar bort inspelningen försvinner den för alla.</translation>
+    </message>
+    <message>
+        <source>Other users also record this series. Changes apply to everyone.</source>
+        <translation>Även andra användare spelar in den här serien. Ändringarna gäller alla.</translation>
+    </message>
+    <message>
+        <source>Cancel for Everyone</source>
+        <translation>Avbryt för alla</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <translation>Ta bort för alla</translation>
+    </message>
+    <message>
+        <source>Change for Everyone</source>
+        <translation>Ändra för alla</translation>
+    </message>
+    <message>
+        <source>Keep As Is</source>
+        <translation>Behåll som det är</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>Mina</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>Alla</translation>
+    </message>
+    <message>
+        <source>My Recordings</source>
+        <translation>Mina inspelningar</translation>
+    </message>
+    <message>
+        <source>Recordings you schedule will show up here.</source>
+        <translation>De inspelningar du bokar kommer att visas här.</translation>
+    </message>
+    <message>
+        <source>Subtitles on Short Rewind</source>
+        <translation>Visa undertexter vid kort tillbakaspolning</translation>
+    </message>
+    <message>
+        <source>With subtitles off, going back 30 seconds or less shows them until playback catches up.</source>
+        <translation>Om undertexterna är avstängda visas de när man spolar tillbaka 30 sekunder eller mindre, tills uppspelningen hinner ikapp.</translation>
+    </message>
+    <message>
+        <source>Playback queue</source>
+        <translation>Uppspelningskö</translation>
+    </message>
+    <message>
+        <source>Show Playback Stats</source>
+        <translation>Visa uppspelningsstatistik</translation>
+    </message>
+    <message>
+        <source>Hide Playback Stats</source>
+        <translation>Dölj uppspelningsstatistik</translation>
+    </message>
+    <message>
+        <source>Network Activity</source>
+        <translation>Nätverksaktivitet</translation>
+    </message>
+    <message>
+        <source>Buffer Health</source>
+        <translation>Buffertstatus</translation>
+    </message>
+    <message>
+        <source>Not reported by this device&apos;s player</source>
+        <translation>Enhetens spelare lämnar ingen uppgift</translation>
+    </message>
+    <message>
+        <source>Rebuffers</source>
+        <translation>Antal ombuffringar</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Gå till albumet</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Gå till artisten</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <translation>Gå till albumet eller artisten</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Ej släppt</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Person</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Spelar nu</translation>
+    </message>
+    <message>
+        <source>Now reading</source>
+        <translation>Läser nu</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>Kommer snart</translation>
+    </message>
+    <message>
+        <source>Now showing</source>
+        <translation>Visas nu</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Spår {number}</translation>
+    </message>
 </context>
 </TS>

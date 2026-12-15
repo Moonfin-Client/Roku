@@ -57,7 +57,12 @@ namespace playbackFacts
             playbackFacts.AddRow(rows, tr("Program"), facts.program ?? "")
         end if
         playbackFacts.AddRow(rows, tr("Play Method"), playbackFacts.MethodLabel(played), true)
-        rows.push({ note: playbackFacts.NoteText(played) })
+        ' Converting only to fit a bitrate cap isn't about what this device can play
+        bitrateOnly = facts.forced <> true and reasons.count() > 0
+        for each reason in reasons
+            if not playbackFacts.IsBitrateReason(reason) then bitrateOnly = false
+        end for
+        rows.push({ note: playbackFacts.NoteText(played, bitrateOnly) })
         if served
             limit = qualityLimit
             if limit = 0 then limit = playbackFacts.StreamingTarget(url)
@@ -216,9 +221,15 @@ namespace playbackFacts
         return tr("Transcoding")
     end function
 
-    function NoteText(played as object) as string
+    function NoteText(played as object, bitrateOnly as boolean) as string
         if played.kind = "direct" then return tr("Playing the original file as is.")
         if played.kind = "stream" then return tr("The server is repackaging the file without converting it.")
+        if bitrateOnly
+            if played.video and played.audio then return tr("The server is converting the video and audio to stay under the streaming limit.")
+            if played.video then return tr("The server is converting the video to stay under the streaming limit.")
+            if played.audio then return tr("The server is converting the audio to stay under the streaming limit.")
+            return tr("The server is converting this file to stay under the streaming limit.")
+        end if
         if played.video and played.audio then return tr("The server is converting the video and audio so this device can play it.")
         if played.video then return tr("The server is converting the video so this device can play it.")
         if played.audio then return tr("The server is converting the audio so this device can play it.")
@@ -296,12 +307,11 @@ namespace playbackFacts
         end for
         if forced then ordered[1].push(tr("Transcoding is forced in settings"))
 
-        bitrateReasons = ",containerbitrateexceedslimit,videobitratenotsupported,audiobitratenotsupported,videobitrateexceedslimit,bitratelimitexceeded,containerbitratenotsupported,"
         for each reason in reasons
             key = LCase(reason)
             group = 23
             text = tr("The file couldn't be played directly")
-            if Instr(1, bitrateReasons, "," + key + ",") > 0
+            if playbackFacts.IsBitrateReason(reason)
                 group = 2
                 text = tr("The bitrate is above the streaming limit")
                 ' Rounded down, so the limit never reads above the bitrate, and a cap under 1 Mbps
@@ -404,6 +414,10 @@ namespace playbackFacts
             end for
         end for
         return lines
+    end function
+
+    function IsBitrateReason(reason as string) as boolean
+        return Instr(1, ",containerbitrateexceedslimit,videobitratenotsupported,audiobitratenotsupported,videobitrateexceedslimit,bitratelimitexceeded,containerbitratenotsupported,", "," + LCase(reason) + ",") > 0
     end function
 
     ' H.264 writes level 5.1 as 51 and HEVC as 153
@@ -707,6 +721,20 @@ namespace playbackFacts
             if part.Trim() = "mp4" then return "MP4"
         end for
         return UCase(parts[0].Trim())
+    end function
+
+    ' A version as the version picker lists it: its name, then what it's wrapped in, its bitrate,
+    ' how long it runs and how big it is
+    function VersionLine(mediaSource as object, separator as string) as string
+        ticks = mediaSource.RunTimeTicks
+        runtime = ""
+        if fileFacts.IsNumber(ticks) and ticks > 0 then runtime = getFormattedRuntime(ticks)
+
+        parts = []
+        for each part in [trackLabels.Field(mediaSource, "Name"), playbackFacts.ContainerText(mediaSource), playbackFacts.BitrateText(mediaSource.Bitrate), runtime, playbackFacts.SizeText(mediaSource.Size)]
+            if part <> "" then parts.push(part)
+        end for
+        return parts.Join(` ${separator} `)
     end function
 
     function SizeText(bytes as dynamic) as string
