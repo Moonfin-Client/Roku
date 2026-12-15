@@ -11405,5 +11405,25 @@
         <source>Track {number}</source>
         <translation>Seguiment {number}</translation>
     </message>
+    <message>
+        <source>Tabs over the title, with each part of the page behind its own tab.</source>
+        <translation>Pestanyes sobre el títol i cada part de la pàgina darrere la seva pròpia pestanya.</translation>
+    </message>
+    <message>
+        <source>Carousel, Modern or Classic for all rows or each row, with its details and image type</source>
+        <translation>Carrusel, Modern o Clàssic per a totes les files o per a cada fila, amb els seus detalls i tipus d&apos;imatge</translation>
+    </message>
+    <message>
+        <source>{0} right now</source>
+        <translation>{0} ara mateix</translation>
+    </message>
+    <message>
+        <source>Follow All rows ({0})</source>
+        <translation>Segueix «Totes les files» ({0})</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
+        <translation>Les teves biblioteques apareixen en aquest ordre a «La meva biblioteca», a les files d&apos;afegits recentment i a la barra de navegació. Plex no conserva aquest ordre, de manera que només es desa en aquest dispositiu.</translation>
+    </message>
 </context>
 </TS>
