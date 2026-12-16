@@ -46,7 +46,7 @@ namespace seerrDetailItem
             },
             MediaSources: [],
             MediaStreams: [],
-            RemoteTrailers: [],
+            RemoteTrailers: seerrDetailItem.Trailers(details),
             Studios: seerrDetailItem.Studios(details, isTv),
             Chapters: []
         }
@@ -209,6 +209,32 @@ namespace seerrDetailItem
         return total * seerrDetailItem.TICKS_PER_MINUTE
     end function
 
+    ' The one trailer Seerr lists that plays best: a YouTube trailer, then any trailer, then any
+    ' YouTube video, then whatever comes first
+    function Trailers(details as object) as object
+        videos = details.relatedVideos
+        if type(videos) <> "roArray" or videos.count() = 0 then return []
+        best = [invalid, invalid, invalid, videos[0]]
+        for each video in videos
+            if type(video) <> "roAssociativeArray" then continue for
+            youTube = LCase(toString(video.site)) = "youtube"
+            trailer = LCase(toString(video.type)) = "trailer"
+            rank = 3
+            if youTube and trailer
+                rank = 0
+            else if trailer
+                rank = 1
+            else if youTube
+                rank = 2
+            end if
+            if not isValid(best[rank]) then best[rank] = video
+        end for
+        for each video in best
+            if type(video) = "roAssociativeArray" and isValidAndNotEmpty(video.url) then return [{ Url: video.url, Name: toString(video.name) }]
+        end for
+        return []
+    end function
+
     function GenreNames(details as object) as object
         names = []
         if not isValidAndNotEmpty(details.genres) then return names
@@ -234,11 +260,20 @@ namespace seerrDetailItem
             end for
         end if
 
+        ' TMDB files most writers under Screenplay, Story or Novel, all in the Writing department
         if isValidAndNotEmpty(credits.crew)
+            seen = {}
             for each member in credits.crew
-                job = member.job ?? ""
-                if not isStringEqual(job, "Director") and not isStringEqual(job, "Writer") then continue for
-                credited.push(seerrDetailItem.Person(member, job, job))
+                personType = ""
+                if isStringEqual(member.job, "Director")
+                    personType = "Director"
+                else if isStringEqual(member.department, "Writing")
+                    personType = "Writer"
+                end if
+                key = `${personType}:${member.id}`
+                if personType = "" or seen.DoesExist(key) then continue for
+                seen[key] = true
+                credited.push(seerrDetailItem.Person(member, personType, member.job))
             end for
         end if
 

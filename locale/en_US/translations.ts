@@ -13045,5 +13045,10 @@
         <extracomment>Details screen - The track a started album picks up on, beside Play in Marquee. Keep {number}</extracomment>
         <translation>Track {number}</translation>
     </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <extracomment>Details screen - A Seerr title or person that Seerr had nothing for, before the page closes</extracomment>
+        <translation>Media not found on Seerr</translation>
+    </message>
 </context>
 </TS>

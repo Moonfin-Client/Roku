@@ -2099,6 +2099,16 @@ const seerrButtonsWiring = await readFile('source/utils/seerrButtons.bs', 'utf8'
 assert.match(seerrButtonsWiring, /offersHd = seerrButtons\.Requestable\(hdStatus\) and CanRequestHd\(permissions, mediaType\)/, 'HD is only offered to a viewer who may ask for it');
 assert.match(seerrButtonsWiring, /return CanRequestHd\(permissions, mediaType\) and CanRequest4K\(permissions, mediaType\)/, 'and the switch between tracks needs both');
 assert.match(requestController, /if CanRequestHd\(permissions, m\.top\.mediaType\)\s+ShowRequestDialog\(false, [^\n]+\)\s+else if CanRequest4K\(permissions, m\.top\.mediaType\)\s+ShowRequestDialog\(true, false\)/, 'A season defaults to HD and only falls back to a track the viewer may use');
+const seerrHostWiring = await readFile('source/utils/seerrLookup.bs', 'utf8');
+assert.match(await readFile('components/PersonDetails.bs', 'utf8'), /sub loadSeerrPerson\(\)[^]*?m\.favoriteButtonGroup\.visible = false[^]*?onSeerrTargetChanged\(\)/, 'Classic uses the same lookup and hides the unavailable favorite action');
+assert.match(seerrHostWiring, /askLibrary\(\{ path: `Items\/\$\{libraryId\}`/, 'A Seerr title the library has is looked up there');
+assert.match(seerrHostWiring, /askLibrary\(\{ path: "Persons", params: \{ searchTerm: name/, 'and a Seerr person by name');
+assert.match(seerrHostWiring, /item\._seerrPageTmdbId = tmdbId[^]*?m\.top\.selectedItem = node/, 'and either opens as the library\'s own page');
+assert.match(await readFile('source/MainEventHandlers.bs', 'utf8'), /seerrPageTmdbId = chainLookupReturn\(selectedItem, "json\._seerrPageTmdbId", ""\)[^]*?removeScene", activeScene\)/, 'which takes the Seerr page\'s place');
+assert.match(seerrHostWiring, /sub showSeerrNotFound\(\)[^]*?tr\("Media not found on Seerr"\)[^]*?observeField\("wasClosed", "onSeerrNotFoundClosed"\)/, 'A Seerr page that fails to load says so and closes');
+assert.match(await readFile('source/utils/screenPicker.bs', 'utf8'), /detailsScreen\.observeFieldScoped\("studioSelected", "onSeerrStudioPicked"\)/, 'A studio on a Seerr page opens Seerr\'s browse from any screen');
+assert.match(await readFile('components/details/QuickLookItemDetails.bs', 'utf8'), /ShowSeerrDetails\(m\.top\.seerrTarget, "ModernItemDetails"\)/, 'Quick Look\'s full Seerr page is listened to like any other');
+assert.match(await readFile('components/details/detailButtonHost.bs', 'utf8'), /and config\.action <> "personDisplay" and config\.action <> "trailer" then return/, 'A Seerr page keeps Display and the trailer');
 process.stdout.write('PASS: Seerr request wiring\n');
 
 assert.match(await readFile('source/utils/themeChrome.bs', 'utf8'), /sub GlowTitle\([^]*?for each field in \["translation", "clippingRect"\]\s+title\.unobserveFieldScoped\(field\)\s+title\.observeFieldScoped\(field, "onGlowTitleMoved"\)/, 'The title glow watches where its title goes');
@@ -2116,7 +2126,7 @@ assert.match(await readFile('components/ItemGrid/LoadVideoContentTask.bs', 'utf8
 const pickerSource = await readFile('source/utils/screenPicker.bs', 'utf8');
 assert.match(pickerSource, /if kind = "playlist" then return "ModernItemDetails"/, 'A playlist opens in Modern under every style but Classic');
 assert.match(pickerSource, /stages = \{ "stage": "StageItemDetails", "premiere": "PremiereItemDetails", "frost": "FrostItemDetails" \}\s+if stages\.DoesExist\(style\) then return titleKind \? stages\[style\] : "ModernItemDetails"/, 'Stage, Premiere and Frost draw the video and collection pages and hand the rest to Modern');
-assert.match(pickerSource, /CreateObject\("roSGNode", screenPicker\.ScreenFor\(kind\)\)/, 'A title only in Seerr goes through the same pick');
+assert.match(pickerSource, /if screen = "" then screen = screenPicker\.ScreenFor\(kind\)\s+detailsScreen = CreateObject\("roSGNode", screen\)/, 'A title only in Seerr goes through the same pick');
 for (const file of ['NouveauItemDetails', 'StageItemDetails', 'PremiereItemDetails']) {
   const details = await readFile(`components/details/${file}.bs`, 'utf8');
   // Stage builds its parts in addSections
@@ -2155,7 +2165,6 @@ assert.match(personShowScenes.match(/function pushDetailsPage\([^]*?end function
 assert.match(personShowScenes, /function CreateSeerrPersonView\([^]*?ShowSeerrDetails\(\{ tmdbId: tmdbId, mediaType: "person" \}\)/, 'and a Seerr person goes through the same pick');
 const personButtonHost = await readFile('components/details/detailButtonHost.bs', 'utf8');
 assert.match(personButtonHost, /= "person" and \(personDisplayForKids or not kidsMode\.Enabled\(\)\)\s+arranged = withPersonDisplay\(arranged\)/, 'A person page puts Display beside Favorite, outside Kids Mode except on Nouveau');
-assert.match(personButtonHost, /m\.top\.seerrOnly and Left\(config\.id, 5\) <> "seerr" and config\.id <> "personDisplayButton" then return/, 'A Seerr person keeps Display, with no heart');
 assert.match(personButtonHost, /if buttonAction = "personDisplay"\s+handleScreenButtonAction\(buttonAction\)\s+return/, 'and Display opens without the page reloading after');
 assert.match(await readFile('components/details/NouveauItemDetails.bs', 'utf8'), /addArrangedButtons\(\[favoriteCandidate\([^\n]*\)\], true\)/, 'Nouveau keeps Display in Kids Mode');
 const personHost = await readFile('components/personCreditsHost.bs', 'utf8');
