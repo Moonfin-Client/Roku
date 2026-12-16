@@ -86,7 +86,8 @@ const selections = {
     'source/utils/fileFacts.bs': null,
     'components/personCreditsHost.bs': ['formatPersonDate', 'personAge'],
     'source/utils/detailImages.bs': null,
-    'components/details/SpotlightCards.bs': ['spotlightEpisodeSeason', 'spotlightEpisodeOrder', 'spotlightEpisodeFirst', 'spotlightBuilderPersonBackdrops', 'spotlightFirstUnused', 'spotlightBackdropOnlyUrl', 'spotlightExtraCategory', 'spotlightExtraCategoryLabel', 'spotlightExtraSections'],
+    'components/details/SpotlightCards.bs': ['spotlightEpisodeSeason', 'spotlightEpisodeOrder', 'spotlightEpisodeFirst', 'spotlightBuilderPersonBackdrops', 'spotlightFirstUnused', 'spotlightBackdropOnlyUrl', 'spotlightExtraSections'],
+    'source/utils/extraKinds.bs': null,
     'source/utils/playbackFacts.bs': null,
     'source/utils/mediaBadges.bs': null,
     'source/utils/themeChrome.bs': null,
@@ -184,7 +185,6 @@ for (const [file, names] of Object.entries(selections)) {
 }
 source += '\n' + (await readFile('source/ShowScenes.bs', 'utf8')).match(/^const minimumServerVersion = .+$/m)[0];
 source += '\n' + (await readFile('components/details/QuickLookItemDetails.bs', 'utf8')).match(/^const QL_MAX_BUTTONS = .+$/m)[0];
-source += '\n' + (await readFile('components/details/SpotlightCards.bs', 'utf8')).match(/^const SPOTLIGHT_EXTRA_ORDER = .+$/m)[0];
 source += '\n' + (await readFile('components/settings/SettingsPlayerPreview.bs', 'utf8')).match(/^const \w+ = .+$/gm).join('\n');
 source += '\n' + (await readFile('source/api/EmbyConnect.bs', 'utf8')).replace(/^import .*$/gm, '').replace(/    function Request\([^]*?    end function/, await readFile('test/emby-connect-transport.bs', 'utf8'));
 source += '\n' + await readFile('test/emby-connect.bs', 'utf8');
@@ -2022,6 +2022,10 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
   assert.match(routine(minimalist, 'onKeyEvent'), /if m\.seasonBar\.visible and m\.seasonNumbers\.count\(\) > 1\s+focusSeasonBar\(\)/, 'as does Minimalist from its buttons');
   const quickLook = await readFile('components/details/QuickLookItemDetails.bs', 'utf8');
   assert.match(routine(quickLook, 'seerrDot'), /color = seerrStatusPills\.DotColor\(status\)/, 'Quick Look takes its Seerr dots from the theme');
+  assert.match(routine(await readFile('components/extras/ExtrasRowList.bs', 'utf8'), 'addExtrasRows'), /for each group in extraKinds\.Groups\(extras\)/, 'Classic gives each kind of extra its own row');
+  const modern = await readFile('components/details/ModernItemDetails.bs', 'utf8');
+  assert.match(routine(modern, 'showExtrasTabs'), /for each group in extraKinds\.Groups\(extras\)/, 'and Modern its own tab');
+  assert.match(routine(modern, 'buildSeasonTabs'), /for each group in extraKinds\.Groups\(extras\)/, 'on a season too');
 }
 {
   const keys = mediaBarWiring.match(/function onKeyEvent\([^]*?end function/)[0];

@@ -21,6 +21,7 @@ import "pkg:/source/utils/detailButtons.bs"
 import "pkg:/source/utils/detailCompatibility.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
 import "pkg:/source/utils/episodeLabels.bs"
+import "pkg:/source/utils/extraKinds.bs"
 import "pkg:/source/utils/fileFacts.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/mediaBadges.bs"
@@ -339,6 +340,11 @@ sub buildTabsFromContent(content as object)
             items.push(row.getChild(j))
         end for
 
+        if extraKinds.OfRow(row) <> ""
+            m.showExtras.Append(items)
+            continue for
+        end if
+
         ' An episode lists the whole season it sits in as rows, the way a season does
         if row.hasField("seasonRun")
             m.seasonEpisodes = row.seasonRun
@@ -375,11 +381,6 @@ sub buildTabsFromContent(content as object)
         else if isStringEqual(rowTitle, tr("Seasons"))
             rank = TAB_RANK_SEASONS
             m.seriesSeasons = items
-        else if isStringEqual(rowTitle, tr("Special Features"))
-            label = tr("Extras")
-            rank = TAB_RANK_EXTRAS
-            m.showExtras = items
-            sz = extrasTabCardSize()
         end if
         pushSection(items, sz, label, "section", rank)
         ' A show lists its whole run next to its seasons, fetched the first time the tab opens
@@ -405,7 +406,7 @@ sub buildTabsFromContent(content as object)
     if isCollection() and detailSectionLayout.Shows("playlistOrder") and collectionQueue().count() > 0
         m.sectionTabs.push({ label: tr("Playlist"), kind: "collectionPlaylist", index: -1, rank: TAB_RANK_PLAYLIST })
     end if
-    if isSeries() then showSeriesExtras()
+    showExtrasTabs()
 
     ' The tabs run in a fixed order, whatever order the loader handed its rows over in. The sort
     ' is stable, so tabs of one rank keep theirs.
@@ -822,7 +823,9 @@ sub buildSeasonTabs()
     if people.cast.count() > 0 then pushSection(people.cast, [160, 265], tr("Cast"), "cast", TAB_RANK_CAST)
     if people.crew.count() > 0 then pushSection(people.crew, [160, 265], tr("Crew"), "cast", TAB_RANK_CREW)
     extras = seasonExtras(chainLookupReturn(m.top.itemContent, "json", invalid))
-    if extras.count() > 0 then pushSection(extras, extrasTabCardSize(), tr("Extras"), "section", TAB_RANK_EXTRAS)
+    for each group in extraKinds.Groups(extras)
+        pushSection(group.items, extrasTabCardSize(), group.title, "section", TAB_RANK_EXTRAS)
+    end for
     if hasDetailsInfo()
         m.sectionTabs.push({ label: tr("Details"), kind: "details", index: -1 })
     end if
@@ -853,35 +856,44 @@ sub seasonExtrasArrived()
         buildSeasonTabs()
         return
     end if
-    showSeriesExtras()
+    showExtrasTabs()
     buildTabBar()
-    ' The bar keeps a viewer already on Extras there, so the grid takes in the season's too
+    ' The bar keeps a viewer already on an extras tab there, so the grid takes in the season's too
     selected = m.tabBar.selectedIndex
-    if selected >= 0 and selected < m.sectionTabs.count() and m.sectionTabs[selected].label = tr("Extras") then onTabSelected()
+    if selected >= 0 and selected < m.sectionTabs.count() and isValid(m.sectionTabs[selected].extraKind) then onTabSelected()
 end sub
 
-' A show's Extras tab lists its own extras, then those of the season up next, else its first that
-' isn't Specials. Tabs past Extras keep their place when the season's land after the bar is up.
-sub showSeriesExtras()
-    extras = showThenSeasonExtras(m.showExtras, m.seriesSeasons, upNextSeasonNumber(m.seriesSeasons, m.upNextItem))
+' Each kind of extra gets its own tab. A show's tabs list its own extras, then those of the season
+' up next, else its first that isn't Specials. Tabs past them keep their place when the season's
+' land after the bar is up.
+sub showExtrasTabs()
+    extras = m.showExtras
+    if isSeries() then extras = showThenSeasonExtras(m.showExtras, m.seriesSeasons, upNextSeasonNumber(m.seriesSeasons, m.upNextItem))
+    placed = {}
+    tabs = []
     for each tabDef in m.sectionTabs
-        if tabDef.label = tr("Extras")
-            m.sectionItems[tabDef.index] = extras
-            return
-        end if
+        if isValid(tabDef.extraKind) then placed[tabDef.extraKind] = tabDef.index else tabs.push(tabDef)
     end for
-    if extras.count() = 0 then return
-
-    m.sectionItems.push(extras)
-    m.sectionSize.push(extrasTabCardSize())
-    at = m.sectionTabs.count()
-    for i = 0 to m.sectionTabs.count() - 1
-        if (m.sectionTabs[i].rank ?? TAB_RANK_OTHER) > TAB_RANK_EXTRAS
+    at = tabs.count()
+    for i = 0 to tabs.count() - 1
+        if (tabs[i].rank ?? TAB_RANK_OTHER) > TAB_RANK_EXTRAS
             at = i
             exit for
         end if
     end for
-    m.sectionTabs = tmdbReviews.InsertAt(m.sectionTabs, at, { label: tr("Extras"), kind: "section", index: m.sectionItems.count() - 1, rank: TAB_RANK_EXTRAS })
+    for each group in extraKinds.Groups(extras)
+        index = placed[group.kind]
+        if isValid(index)
+            m.sectionItems[index] = group.items
+        else
+            m.sectionItems.push(group.items)
+            m.sectionSize.push(extrasTabCardSize())
+            index = m.sectionItems.count() - 1
+        end if
+        tabs = tmdbReviews.InsertAt(tabs, at, { label: group.title, kind: "section", index: index, rank: TAB_RANK_EXTRAS, extraKind: group.kind })
+        at += 1
+    end for
+    m.sectionTabs = tabs
 end sub
 
 ' The grid cuts a card off at its cell, so an extra's cell reaches down past its title and kind
