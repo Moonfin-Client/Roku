@@ -2155,17 +2155,15 @@ assert.match(await readFile('components/details/NouveauItemDetails.bs', 'utf8'),
 const personHost = await readFile('components/personCreditsHost.bs', 'utf8');
 assert.match(personHost, /entries = personCredits\.SortCards\(entries, personCredits\.SortOption\(\)\)/, 'The library filmography follows the Display sort');
 assert.match(personHost, /personCredits\.SortCredits\(personCredits\.Shaped\(usable, isCrew, group\), option\)/, 'and Seerr credits are grouped and sorted the same way');
-assert.match(personHost, /if followsDisplay\s+option = personCredits\.SortOption\(\)\s+group = personCredits\.GroupsRoles\(\)/, 'A person drawn from Seerr alone keeps every credit by title');
-assert.match(await readFile('components/PersonDetails.bs', 'utf8'), /personCreditRails\(m\.personEntries, m\.personSeerrData, m\.seerrPerson, true\)/, 'and the Classic screen tells the two apart');
-assert.match(personHost, /lists\.Append\(shownSeerrCredits\(seerrData, not seerrOnly\)\)/, 'through the shared rails');
-for (const file of ['components/details/ModernItemDetails.bs', 'components/details/NouveauItemDetails.bs', 'components/details/SpotlightItemDetails.bs']) {
-    assert.match(await readFile(file, 'utf8'), /personCreditRails\(m\.personEntries, m\.personSeerrData, m\.top\.seerrOnly/, `${file} does too`);
-}
+assert.match(personHost, /function shownSeerrCredits\(credits as object\) as object\s+option = personCredits\.SortOption\(\)\s+group = personCredits\.GroupsRoles\(\)/, 'A person drawn from Seerr alone follows the Display options too');
+assert.match(personHost, /lists\.Append\(shownSeerrCredits\(seerrData\)\)/, 'through the shared rails');
+assert.match(personHost, /if IsItemBlacklisted\(credit\) then continue for/, 'and leaves out titles Seerr blocklisted');
 const modernPerson = await readFile('components/details/ModernItemDetails.bs', 'utf8');
 assert.match(modernPerson, /if isPerson\(\)\s+renderPersonContent\(itemData\)\s+return/, 'A person on the Modern page skips everything a playable title loads');
 assert.match(modernPerson, /if isPerson\(\)\s+addArrangedButtons\(\[favoriteCandidate\(m\.top\.itemContent\.json\)\]\)\s+return true/, 'and its row is Favorite and Display');
 assert.match(modernPerson, /for each rail in personCreditRails\([^\n]*\)[^]*?pushSection\(rail\.items, [^\n]*rail\.title/, 'Its tabs are the person\'s credit rails');
-assert.match(modernPerson, /if rail\.key = "appearances" or rail\.key = "crew"[^]*?entry\.imageWidth = 180/, 'and Seerr\'s credits get poster cards with titles');
+assert.match(modernPerson, /for each entry in rail\.items\s+prepareCreditCard\(entry\)/, 'Modern uses the same role and guest captions on every credit rail');
+assert.match(personHost, /caption = json\.PersonRole \?\? ""\s+if caption = "" then caption = json\.SeerrCredit/, 'Library and Seerr roles both appear before years');
 assert.match(personHost, /movies: tr\("Movies"\),\s+series: tr\("Series"\)/, 'led by Movies and Series');
 for (const file of ['ModernItemDetails', 'SpotlightItemDetails', 'NouveauItemDetails', '../PersonDetails']) {
     assert.match(await readFile(`components/details/${file}.bs`, 'utf8'), /if personDisplayOpen\(\) then return true/, `${file} leaves the keys to the Display dialog while it's up`);
