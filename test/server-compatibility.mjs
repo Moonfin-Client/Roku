@@ -1294,6 +1294,8 @@ assert.match(reloadSettings.match(/sub dismissPanel\([^]*?end sub/)[0], /commitO
 // A refresh skips a row that was switched off without taking it away, so Settings over another screen asks for a reload
 assert.match(reloadSettings.match(/sub dismissPanel\([^]*?end sub/)[0], /if m\.homeRowsSwitched = true[^]*?behind\.callFunc\("reload"\)\s+else[^]*?m\.global\.homeNeedsReload = true\s+end if/, 'Closing Settings over another screen has Home build its rows again once it shows');
 assert.match(await readFile('source/Main.bs', 'utf8'), /homeNeedsReload: false,/, 'The pending Home reload starts off');
+assert.match(reloadSettings.match(/sub dismissPanel\([^]*?end sub/)[0], /or m\.global\.homeNeedsReload = true\s+m\.homeRowsSwitched = false[^]*?m\.global\.homeNeedsReload = false\s+behind\.callFunc\("reload"\)/, 'A reload a theme pick asked for runs as Settings closes, once');
+assert.match(themeApplyFile.match(/sub ApplyTheme\([^]*?end sub/)[0], /m\.global\.homeNeedsReload = true/, 'A theme pick has Home build its rows again in its colors');
 const homeShown = (await readFile('components/home/Home.bs', 'utf8')).match(/sub OnScreenShown\([^]*?^end sub/m)[0];
 assert.match(homeShown, /needsRowReload = chainLookupReturn\(m\.global, "homeNeedsReload", false\)\s+if needsRowReload then m\.global\.homeNeedsReload = false\s+if not m\.isFirstRun/, 'Home clears the pending reload when it shows, first run included');
 assert.match(homeShown, /if needsRowReload[^]*?reload\(\)\s+else if needsPlaybackRefresh[^]*?refresh\(\)/, 'Home builds its rows from scratch for the pending reload instead of refreshing them');
