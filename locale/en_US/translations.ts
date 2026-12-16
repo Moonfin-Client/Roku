@@ -8806,9 +8806,9 @@
         <translation>The descriptions differ, so this may be a different program.</translation>
     </message>
     <message>
-        <source>Same episode (S{season}E{episode})</source>
-        <extracomment>Record prompt note when the future showing is the same episode</extracomment>
-        <translation>Same episode (S{season}E{episode})</translation>
+        <source>Same episode ({episode})</source>
+        <extracomment>Record prompt note when the future showing is the same episode, like Same episode (S1:E3). Keep {episode}</extracomment>
+        <translation>Same episode ({episode})</translation>
     </message>
     <message>
         <source>Also record the future showing to get a complete recording?</source>
@@ -9611,9 +9611,14 @@
         <translation>Request</translation>
     </message>
     <message>
-        <source>S{season} E{episode}</source>
-        <extracomment>Season and episode number on a calendar entry, like S1 E2. Keep {season} and {episode}</extracomment>
-        <translation>S{season} E{episode}</translation>
+        <source>S{season}:E{episode}</source>
+        <extracomment>Season and episode number everywhere an episode is named, like S1:E2, or S1:E2-3 for a file holding two episodes. Keep {season} and {episode}</extracomment>
+        <translation>S{season}:E{episode}</translation>
+    </message>
+    <message>
+        <source>E{episode}</source>
+        <extracomment>An episode number where the season isn&apos;t named, like E2, or E2-3 for a file holding two episodes. Keep {episode}</extracomment>
+        <translation>E{episode}</translation>
     </message>
     <message>
         <source>In {days} days ({date})</source>
