@@ -1,5 +1,7 @@
 import "pkg:/components/posterLabels/posterLabelsDraw.bs"
 import "pkg:/source/enums/ColorPalette.bs"
+import "pkg:/source/utils/fontApply.bs"
+import "pkg:/source/utils/fontRegistry.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/playbackOverlay.bs"
 import "pkg:/source/utils/themeChrome.bs"
@@ -36,6 +38,14 @@ namespace setupPreviewDraw
         }
     end function
 
+    ' Labels drawn after this take the theme's fonts. They're read once a redraw, since reading the
+    ' settings for every label is slow.
+    sub TakeThemeFonts()
+        m.previewFaces = invalid
+        faces = fontApply.ThemeFaces()
+        if fontRegistry.HasFamily(faces.title) or fontRegistry.HasFamily(faces.body) then m.previewFaces = faces
+    end sub
+
     function Rect(parent as object, x as float, y as float, width as float, height as float, color as string) as object
         node = parent.createChild("Rectangle")
         node.translation = [x, y]
@@ -56,19 +66,26 @@ namespace setupPreviewDraw
         return node
     end function
 
-    ' System font text at a pixel size, where bold stands in for the semibold the other clients use
-    function TextLabel(parent as object, value as string, x as float, y as float, size as integer, color as string, bold as boolean) as object
+    ' Text at a pixel size. Home's row titles and the Roku's own captions never take a theme's font, so
+    ' those pass themed as false.
+    function TextLabel(parent as object, value as string, x as float, y as float, size as integer, color as string, bold as boolean, themed = true as boolean) as object
         label = parent.createChild("Label")
-        label.font = "font:SmallSystemFont"
-        if bold then label.font = "font:SmallBoldSystemFont"
-        label.font.size = size
+        setupPreviewDraw.SetFont(label, size, bold, themed)
         label.color = color
         label.text = value
         label.translation = [x, y]
         return label
     end function
 
-    ' Text in a fixed width that wraps to a few lines at the line height the other clients use
+    sub SetFont(label as object, size as integer, bold as boolean, themed = true as boolean)
+        playbackOverlay.SetFont(label, size, bold)
+        if not themed or not isValid(m.previewFaces) then return
+        ' A font set a second time is the one the theme's face is sized from
+        if label.hasField("themeBaseFont") then label.themeBaseFont = label.font
+        fontApply.ApplyToNode(label, m.previewFaces)
+    end sub
+
+    ' Text in a fixed width that wraps to a few lines with a quarter of its size between them
     function Paragraph(parent as object, value as string, x as float, y as float, width as float, size as integer, lines as integer, color as string) as object
         label = setupPreviewDraw.TextLabel(parent, value, x, y, size, color, false)
         label.width = width
@@ -279,7 +296,7 @@ namespace setupPreviewDraw
     ' A row header and its rounded cards with the title and year under each, the way the real
     ' rows draw them. The field picks posters or the wide backdrop art.
     sub CardRow(parent as object, items as object, title as string, x as float, y as float, cardWidth as float, cardHeight as float, count as integer, pal as object, startAt = 0 as integer, field = "posterUrl" as string)
-        setupPreviewDraw.TextLabel(parent, title, x, y, 32, pal.onSurface, true)
+        setupPreviewDraw.TextLabel(parent, title, x, y, 32, pal.onSurface, true, false)
         cardTop = y + 52
         for i = 0 to count - 1
             cardX = x + i * (cardWidth + 24)
@@ -299,7 +316,7 @@ namespace setupPreviewDraw
     sub HomeRow(parent as object, row as object, x as float, pal as object, ink as object, focused as boolean)
         group = parent.createChild("Group")
         group.translation = [x, row.y]
-        setupPreviewDraw.TextLabel(group, row.title, 0, 0, 32, ink.header ?? pal.onSurface, true)
+        setupPreviewDraw.TextLabel(group, row.title, 0, 0, 32, ink.header ?? pal.onSurface, true, false)
         top = row.top
         faded = playbackOverlay.WithAlpha(ink.title, 166)
         for i = 0 to row.cards.Count() - 1
@@ -309,7 +326,17 @@ namespace setupPreviewDraw
                 setupPreviewDraw.Round(group, card.x - 6, top - 6, card.w + 12, card.h + 12, 14, pal.cursor)
                 ringGround = pal.cursor
             end if
-            setupPreviewDraw.RoundArt(group, card.x, top, card.w, card.h, card.uri, ink.card, 8, ringGround)
+            poster = setupPreviewDraw.RoundArt(group, card.x, top, card.w, card.h, card.uri, ink.card, 8, ringGround)
+            if isValid(card.library)
+                tile = group.createChild("LibraryTile")
+                tile.translation = [card.x, top]
+                tile.tile = { name: card.library.name, collectionType: card.library.collectionType, starColor: ink.icon, width: card.w, height: card.h }
+                setupPreviewDraw.Corners(group, card.x, top, card.w, card.h, 8, ringGround)
+            else if isValid(card.band)
+                poster.blendColor = "0x808080FF"
+                bandHeight = Int(card.w * 9 / 16 + 0.5)
+                setupPreviewDraw.Art(group, card.x, top + Int((card.h - bandHeight) / 2), card.w, bandHeight, card.band, "0x00000000")
+            end if
             if isValid(card.icon) then setupPreviewDraw.Icon(group, card.icon, card.x + (card.w - 80) / 2, top + (card.h - 80) / 2, 80, ink.icon)
             seerrMark = invalid
             if isValid(card.seerr)

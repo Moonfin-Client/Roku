@@ -1,10 +1,12 @@
 import "pkg:/components/setup/setupPreviewDraw.bs"
+import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/utils/achievementsModel.bs"
 import "pkg:/source/utils/buttonLayout.bs"
 import "pkg:/source/utils/calendarEntries.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
 import "pkg:/source/utils/detailSectionLayout.bs"
+import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/homeCards.bs"
 import "pkg:/source/utils/homeRowLayout.bs"
 import "pkg:/source/utils/homeRowsPreview.bs"
@@ -14,10 +16,12 @@ import "pkg:/source/utils/libraryOrder.bs"
 import "pkg:/source/utils/libraryPreview.bs"
 import "pkg:/source/utils/mediaBarNewRelease.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/multiserver.bs"
 import "pkg:/source/utils/parentalControls.bs"
 import "pkg:/source/utils/playbackOverlay.bs"
 import "pkg:/source/utils/playedState.bs"
 import "pkg:/source/utils/ratingsRow.bs"
+import "pkg:/source/utils/recentRows.bs"
 import "pkg:/source/utils/serverMessages.bs"
 import "pkg:/source/utils/themeChrome.bs"
 import "pkg:/source/utils/themeTrees.bs"
@@ -51,6 +55,8 @@ sub init()
     m.libraryTask = invalid
     m.effect = invalid
     m.homeRowCache = {}
+    m.triedRows = {}
+    m.rowTask = invalid
 
     m.inspector.translation = [0, INSPECTOR_TOP]
     m.holder.translation = [0, STAGE_TOP]
@@ -105,14 +111,15 @@ sub redraw()
     state = m.top.state
     if not isValid(state) or not isValid(state.values) then return
     pal = setupPreviewDraw.Palette()
-    ' Rectangles ignore masks on Roku, so the stage's corners are painted in the page color
+    ' Rectangles ignore masks on Roku, so the stage's corners are painted in the page color. It's solid
+    ' even under a see-through theme, or bright art would show in them.
     strokeInk = playbackOverlay.WithAlpha(pal.onSurface, 51)
     for i = 0 to m.covers.count() - 1
-        m.covers[i].blendColor = state.pageColor
+        m.covers[i].blendColor = playbackOverlay.WithAlpha(state.pageColor, 255)
         m.strokes[i].blendColor = strokeInk
     end for
     drawHeader(state, pal)
-    drawScene(state)
+    drawScene(state, pal)
     drawInspector(state, pal)
     ' Something just moved on the remote, so the effect holds still until it goes quiet, which keeps
     ' the list and the picker at full rate
@@ -188,10 +195,11 @@ function headerLayout(chipWidths as object, gap as float, stageWidth as float, l
 end function
 
 ' The scene is built again only when what it draws changed, since a preview is a few dozen nodes
-sub drawScene(state as object)
+sub drawScene(state as object, pal as object)
     config = sceneConfig(state)
     dialog = dialogColors(state)
-    key = config.component + FormatJson(config.fields) + config.variant + FormatJson(dialog)
+    ' The palette and the fonts are in there for a theme picked while settings is open
+    key = config.component + FormatJson([config.fields, dialog, pal, fontApply.ThemeFaces()]) + config.variant
     if key = m.sceneKey then return
     m.sceneKey = key
 
@@ -300,7 +308,7 @@ function sceneConfig(state as object) as object
         ' With the logo off the page shows the title in its place
         noLogo = layout.hiddenSections.DoesExist("logo")
         if noLogo then shown = withoutField(shown, "logoUrl")
-        fields = { variant: style, ratings: ratingsFields("", sampleItem(not episode), episode), pageLayout: layout }
+        fields = { variant: style, ratings: ratingsFields(values, "", sampleItem(not episode), episode), pageLayout: layout }
         if tree <> ""
             fields.variant = "layout"
             fields.tree = tree
@@ -327,6 +335,9 @@ function sceneConfig(state as object) as object
             tried[key] = values[key]
         end for
         saves = state.saves ?? 0
+        ' The request button is on titles Sonarr and Radarr don't monitor
+        tried.sampleUnmonitored = focusKey = "calendar.requestButton"
+        tried.sampleTitles = items
         return { component: "SetupNavbarPreview", fields: navbarFields(values, state.avatar ?? "", false, "calendar"), items: items, screen: view, calendarValues: tried, variant: view + saves.ToStr() + FormatJson(tried) }
     end if
     if state.scene = "library" then return libraryConfig(state)
@@ -334,28 +345,34 @@ function sceneConfig(state as object) as object
     hideHome = values["ui.home.hideMediaDescription"] = "true"
     if hideHome then items = withoutField(items, "overview")
     variant = hideHome.ToStr()
-    if focusKey = "ui.home.mediaBarMode" or focusKey = "ui.overlayColor" or focusKey = "ui.overlayOpacity" or Left(focusKey, 20) = "ui.mediaBar.ratings." or focusKey = "ui.home.mediaBarNewReleaseBanner" or focusKey = "ui.home.mediaBarNewReleaseKinds" or focusKey = "ui.home.mediaBarNewReleaseDays" or focusKey = "ui.home.mediaBarRowPeek" or focusKey = "ui.home.featuredMediaItems" or focusKey = "ui.home.mediaBarSortOrder"
+    barKeys = [
+        "ui.home.mediaBarMode", "ui.theme.mediaBarLayout", "ui.overlayColor", "ui.overlayOpacity",
+        "ui.home.mediaBarNewReleaseBanner", "ui.home.mediaBarNewReleaseKinds", "ui.home.mediaBarNewReleaseDays",
+        "ui.home.mediaBarRowPeek", "ui.home.featuredMediaItems", "ui.home.mediaBarSortOrder"
+    ]
+    if Left(focusKey, 20) = "ui.mediaBar.ratings." or inArray(barKeys, focusKey)
         opacity = -1.0
         if values["ui.overlayOpacity"] <> "" then opacity = Val(values["ui.overlayOpacity"])
         mode = values["ui.home.mediaBarMode"] ?? "moonfin"
         pages = (values["ui.home.featuredMediaItems"] ?? "").ToInt()
         if pages <= 0 then pages = 10
         sortOrder = values["ui.home.mediaBarSortOrder"] ?? "default"
-        fields = { mode: mode, overlayColor: values["ui.overlayColor"] ?? "", overlayOpacity: opacity, ratings: ratingsFields("mediaBar", sampleItem(false), false), pages: pages }
+        fields = { mode: mode, overlayColor: values["ui.overlayColor"] ?? "", overlayOpacity: opacity, ratings: ratingsFields(values, "mediaBar", sampleItem(true), false), pages: pages }
         ' Peek Home Rows leaves the banner and no bar alone, as on Home
         fields.rowPeek = values["ui.home.mediaBarRowPeek"] = "true" and not inArray(["banner", "off"], mode)
         peek = invalid
         if fields.rowPeek then peek = homePeekFields(values)
         if isValid(peek) then fields.peek = peek
         days = (values["ui.home.mediaBarNewReleaseDays"] ?? "30").ToInt()
-        kinds = mediaBarNewRelease.KindsOf(values["ui.home.mediaBarNewReleaseKinds"] ?? mediaBarNewRelease.ALL_KINDS)
-        banner = values["ui.home.mediaBarNewReleaseBanner"] <> "false" and kinds.DoesExist("newSeason") and sampleReleaseShows(days, CreateObject("roDateTime").AsSeconds())
+        release = sampleRelease(mediaBarNewRelease.KindsOf(values["ui.home.mediaBarNewReleaseKinds"] ?? mediaBarNewRelease.ALL_KINDS))
+        banner = values["ui.home.mediaBarNewReleaseBanner"] <> "false" and isValid(release) and sampleReleaseShows(days, CreateObject("roDateTime").AsSeconds())
         rowItems = invalid
         if focusKey = "ui.home.mediaBarSortOrder"
             rowItems = items
             items = sortPreviewItems(items, sortOrder)
         else if banner
-            items = withNewReleaseSample(items)
+            items = withNewReleaseSample(items, release)
+            variant += release.kind
         end if
         return { component: "SetupMediaBarPreview", fields: fields, items: items, rowItems: rowItems, variant: variant + banner.ToStr() + (focusKey = "ui.home.mediaBarSortOrder" ? sortOrder : "") }
     end if
@@ -369,7 +386,7 @@ function sceneConfig(state as object) as object
         ' The modern card shows only the plugin's scores, and the Carousel panel the server's too
         onItem = sampleItem(not episode)
         if modern and not carousel then onItem = {}
-        fields = { modern: modern, carousel: carousel, hideOverview: values["ui.home.hideMediaDescription"] = "true", infoArea: values["ui.home.rowInfoOverlay"] <> "false", ratings: ratingsFields("home", onItem, episode), backdrop: getHomeBackdropStyle(values), cursor: values["colorCursor"] ?? "", focusCard: focusKey = "colorCursor" or ownRows, pageColor: values["colorBackground"] ?? "", blur: homeBlur(values) }
+        fields = { modern: modern, carousel: carousel, hideOverview: values["ui.home.hideMediaDescription"] = "true", infoArea: values["ui.home.rowInfoOverlay"] <> "false", ratings: ratingsFields(values, "home", onItem, episode), backdrop: getHomeBackdropStyle(values), cursor: values["colorCursor"] ?? "", focusCard: focusKey = "colorCursor" or ownRows, pageColor: values["colorBackground"] ?? "", blur: homeBlur(values) }
         ' Opened from anywhere but Home there are no rows to draw, so the sample rows stand in
         home = invalid
         if ownRows then home = homeRowsFields(values, focusKey)
@@ -408,7 +425,7 @@ function playerMoment(focusKey as string) as string
     if Left(focusKey, 19) = "playback.trickplay." then return "seek"
     if focusKey = "playback.showDescriptionOnPause" then return "paused"
     ' A subtitle's look is judged as it plays, so the controls step out of the way
-    if Left(focusKey, 20) = "playback.subs.style." or focusKey = "playback.subs.custom" or focusKey = "playback.subs.secondary.enabled" then return "playing"
+    if Left(focusKey, 20) = "playback.subs.style." or focusKey = "playback.subs.custom" or Left(focusKey, 24) = "playback.subs.secondary." then return "playing"
     return "middle"
 end function
 
@@ -426,7 +443,7 @@ function drawsHomeRows(focusKey as string) as boolean
         "ui.home.modernRowsPadding", "ui.posterSize", "ui.home.modernCardsOnMyMediaRow", "libraries.order",
         "seerr.showAvailabilityBadges", "seerr.badgeStyle", "colorHomeRowItemBackground", "colorHomeRowItemProgress",
         "colorHomeRowItemProgressBackground", "colorHomeRowItemTitle", "colorHomeMyListIcon", "colorHomeRowHeaders",
-        "colorBackground", "ui.backdrop.homeBlurAmount", "seasonal.follower"
+        "colorPlayedCheckmarkBackground", "colorUnplayedCountTextColor", "colorPlayedCheckmarkIcon", "colorBackground", "ui.backdrop.homeBlurAmount", "seasonal.follower"
     ], focusKey)
 end function
 
@@ -436,11 +453,8 @@ end function
 function homeRowsFields(values as object, focusKey as string) as dynamic
     rows = arrangedHomeRows(values)
     if not isValid(rows) then return invalid
+    rows = homeRowsPreview.WithSample(withTriedRows(rows, values, focusKey), focusKey)
     if rows.Count() = 0 then return { rows: [], ink: homeCardInk(values) }
-    genresSort = values["ui.home.genresRowSortBy"] ?? "name"
-    if focusKey = "ui.home.genresRowSortBy" and genresSort <> (get_user_setting("ui.home.genresRowSortBy") ?? "name")
-        rows = homeRowsPreview.WithGenresSort(rows, genresSort)
-    end if
 
     rt = homeRowTypes.Current()
     choice = homeRowTypes.ChoiceOf(focusKey)
@@ -472,7 +486,10 @@ function homeRowsFields(values as object, focusKey as string) as dynamic
 
     focused = rows[focusAt].items[0]
     text = homeRowsPreview.CardText(focused, false)
-    fields = { rows: shown, ink: homeCardInk(values), backdropUrl: focused.backdrop }
+    ' Most cards leave their backdrop to the details Home loads once they have focus
+    backdropUrl = focused.backdrop
+    if backdropUrl = "" and isValid(focused.node) and isValid(focused.node.json) then backdropUrl = homeBackdropUrl(focused.node.json)
+    fields = { rows: shown, ink: homeCardInk(values), backdropUrl: backdropUrl }
     if band then fields.info = { title: text[0], year: focused.year, officialRating: focused.officialRating, genres: focused.genres, overview: focused.overview }
     return fields
 end function
@@ -505,6 +522,102 @@ function arrangedHomeRows(values as object) as dynamic
     end for
     return arranged
 end function
+
+' Home built its rows before Settings opened, so a setting that changes which titles a row holds gets
+' that row loaded again here
+function withTriedRows(rows as object, values as object, focusKey as string) as object
+    list = homeRowsPreview.ListOf(focusKey)
+    if list <> ""
+        gate = homeRowLayout.RowToggles()[list]
+        if values[gate] <> "true" then return rows
+        at = -1
+        for i = 0 to rows.Count() - 1
+            if at < 0 and homeRowsPreview.Shows(rows[i], focusKey) and homeRowLayout.IsOwnServer(rows[i].id) then at = i
+        end for
+        ' Home already has the row in the order it's saved in
+        if at >= 0 and focusKey = gate then return rows
+
+        trying = {}
+        for each key in ["ui.home.rewatchSortBy", "ui.home.genresRowSortBy", "ui.home.collectionsRowSortBy", "ui.home.collectionsRowSortOrder", "ui.home.audioRowsSortBy", "ui.home.audioRowsSortOrder"]
+            if homeRowsPreview.ListOf(key) = list then trying[key] = values[key]
+        end for
+        titles = { rewatch: tr("Rewatch"), favorites: tr("Favorites"), collections: tr("Collections"), genres: tr("Genres"), studios: tr("Studios"), playlists: tr("Playlists"), audio: tr("Audio") }
+        row = { id: list, title: titles[list] }
+        if at >= 0 then row = { id: rows[at].id, title: rows[at].title }
+        load = { itemsToLoad: row.id }
+        ' The plain playlists task feeds the playlist picker
+        if row.id = "playlists" then load.itemsToLoad = "homeplaylists"
+        row.items = triedRowItems(load, trying)
+        if not isValid(row.items) then return rows
+        return homeRowsPreview.WithRow(rows, at, row)
+    end if
+
+    if focusKey = recentRows.HIDE_WATCHED_SETTING
+        at = homeRowsPreview.RecentWithWatched(rows)
+        if at < 0 then return rows
+        for each request in recentRowRequests(rows[at].id, values["ui.home.mergeRecentRowsByType"] = "true")
+            if request.title = rows[at].title
+                items = triedRowItems(request.load, { "ui.home.hideWatchedInRecentRows": values[focusKey] })
+                if isValid(items) then return homeRowsPreview.WithRow(rows, at, { id: rows[at].id, title: request.title, items: items })
+            end if
+        end for
+        return rows
+    end if
+
+    if focusKey = "ui.home.mergeRecentRowsByType"
+        byTitle = {}
+        for each row in rows
+            if row.id = "latestmedia" then byTitle[row.title] = row
+        end for
+        recent = []
+        for each request in recentRowRequests("latestmedia", values[focusKey] = "true")
+            row = byTitle[request.title]
+            ' Three rows fill the stage
+            if not isValid(row) and recent.Count() < 3
+                items = triedRowItems(request.load, {})
+                if isValidAndNotEmpty(items) then row = { id: "latestmedia", title: request.title, items: items }
+            end if
+            if isValid(row) then recent.push(row)
+        end for
+        if recent.Count() > 0 then return homeRowsPreview.WithRecent(rows, recent)
+    end if
+    return rows
+end function
+
+' The Recently Added or Released rows Home would build, or none when they come from several servers
+function recentRowRequests(rowId as string, mergeByType as boolean) as object
+    if isMultiServerEnabled() then return []
+    behind = m.global.sceneManager.callFunc("getActiveScene")
+    return behind.findNode("homeRows").callFunc("recentRowRequests", rowId, mergeByType) ?? []
+end function
+
+' A Home row's cards, loaded by Home's own task with the settings being tried in place of the saved
+' ones. Each is asked for once while settings is open and one at a time, and the preview draws again
+' when it lands. Invalid until then.
+function triedRowItems(load as object, trying as object) as dynamic
+    key = FormatJson([load, trying])
+    items = m.triedRows[key]
+    if isValid(items) or isValid(m.rowTask) then return items
+    m.rowTask = CreateObject("roSGNode", "LoadItemsTask")
+    m.rowTask.setFields(load)
+    m.rowTask.trying = trying
+    m.rowTaskKey = key
+    m.rowTask.observeField("content", "onTriedRowLoaded")
+    m.rowTask.control = "RUN"
+    return invalid
+end function
+
+sub onTriedRowLoaded()
+    task = m.rowTask
+    task.unobserveField("content")
+    m.rowTask = invalid
+    items = []
+    for each card in task.content ?? []
+        if items.Count() < homeRowsPreview.MAX_CARDS then items.push(homeCardFacts(card))
+    end for
+    m.triedRows[m.rowTaskKey] = items
+    redraw()
+end sub
 
 ' The libraries in the order the Library Order screen holds, with any it doesn't name after them in
 ' the order they had
@@ -559,10 +672,7 @@ function homeRowsBehind() as dynamic
             row = m.homeRowCache[key]
             if not isValid(row)
                 row = { id: node.id, title: node.title, items: [] }
-                ' The Genres row is read whole, so a sort being tried can reorder all of it
-                limit = homeRowsPreview.MAX_CARDS
-                if node.id = "genres" then limit = count
-                for each child in node.getChildren(limit, 0)
+                for each child in node.getChildren(homeRowsPreview.MAX_CARDS, 0)
                     row.items.push(homeCardFacts(child))
                 end for
             end if
@@ -618,17 +728,25 @@ function homeCardFacts(node as object) as object
         overview: toString(json.Overview),
         labels: node.LookupCI("posterLabels"),
         seerr: seerrCardStatus(node),
-        icon: toString(node.LookupCI("iconUrl"))
+        icon: toString(node.LookupCI("iconUrl")),
+        ' My Media draws a library with no art as a tile, and lays wide art across a poster card
+        noArt: not isValidAndNotEmpty(chainLookupReturn(json, "ImageTags.Primary", "")),
+        wideArt: chainLookupReturn(json, "PrimaryImageAspectRatio", 0) >= 1,
+        collectionType: toString(json.CollectionType)
     }
 end function
 
-' The marks over the cards as the values show them: the watched mark's mode, whether the unwatched
-' count is hidden, Prefer Thumbnails, the poster labels, which only show where Home asked for them,
-' and the Seerr status style
+' The marks over the cards as the values show them. Poster labels only show where Home asked for them.
 function homeCardMarks(values as object) as object
     return {
         indicatorMode: values["ui.watchedIndicator"] ?? "always",
         hideUnplayedCount: values["ui.tvshows.disableUnwatchedEpisodeCount"] = "true",
+        colors: {
+            watched: formatSceneGraphColor(values["ui.theme.badgeWatched"], values.colorPlayedCheckmarkBackground),
+            unplayed: formatSceneGraphColor(values["ui.theme.badgeUnplayed"], values.colorPlayedCheckmarkBackground),
+            unplayedText: values.colorUnplayedCountTextColor,
+            checkmark: values.colorPlayedCheckmarkIcon
+        },
         preferThumbs: values["ui.home.preferThumbnails"] = "true",
         labels: values["ui.posterLabels"] = "true",
         seerrStyle: seerrStyleOf(values)
@@ -648,7 +766,7 @@ end function
 function homeCardInk(values as object) as object
     return {
         header: formatSceneGraphColor(values.colorHomeRowHeaders, ColorPalette.WHITE),
-        card: formatSceneGraphColor(values.colorHomeRowItemBackground, ColorPalette.ELEMENTBACKGROUND),
+        card: formatSceneGraphColor(values["ui.theme.card"], formatSceneGraphColor(values.colorHomeRowItemBackground, ColorPalette.ELEMENTBACKGROUND)),
         icon: formatSceneGraphColor(values.colorHomeMyListIcon, ColorPalette.WHITE),
         title: formatSceneGraphColor(values.colorHomeRowItemTitle, ColorPalette.WHITE),
         progress: formatSceneGraphColor(values.colorHomeRowItemProgress, ColorPalette.TRIADBLUE),
@@ -707,7 +825,8 @@ function libraryConfig(state as object) as object
         cardTitles: values["ui.library.cardTitles"] <> "false",
         showBackdrops: values["ui.library.showBackdrops"] <> "false",
         orientation: values["libraryPosterOrientation"],
-        music: showMusic
+        music: showMusic,
+        textColor: values.colorText
     }
     if showMusic then look.musicStyle = musicStyle
     ' Quick Access and Immersive keep the navigation bar on screen, drawn the way Home's is
@@ -889,14 +1008,24 @@ function sampleReleaseShows(days as integer, now as integer) as boolean
     return mediaBarNewRelease.IsRecentlyAired({ PremiereDate: aired.ToISOString() }, now, days)
 end function
 
-' The bar only labels a series when something aired lately, so while the banner is on the first
-' series stands in with a sample, moved to the front where every style draws it
-function withNewReleaseSample(items as object) as object
+' The sample release for the first label that's on, or invalid with none
+function sampleRelease(kinds as object) as dynamic
+    for each release in [{ kind: "newSeason", season: 2 }, { kind: "newSeries", season: 1 }, { kind: "newEpisodes", season: 2, firstEpisode: 3, episode: 4, episodeCount: 2 }, { kind: "newMovie" }]
+        if kinds.DoesExist(release.kind) then return release
+    end for
+    return invalid
+end function
+
+' The bar only labels a title that came out lately, so the first series, or the first movie for the
+' movie label, gets a sample release and moves to the front, where every style draws it
+function withNewReleaseSample(items as object, release as object) as object
+    wanted = "Series"
+    if release.kind = "newMovie" then wanted = "Movie"
     for i = 0 to items.count() - 1
-        if isStringEqual(items[i].type ?? "", "Series")
+        if isStringEqual(items[i].type ?? "", wanted)
             sample = {}
             sample.Append(items[i])
-            sample.newRelease = { kind: "newSeason", season: 2 }
+            sample.newRelease = release
             shown = [sample]
             for j = 0 to items.count() - 1
                 if j <> i then shown.push(items[j])
@@ -995,19 +1124,37 @@ end function
 
 ' The scores one surface draws for the sample title, through the rules the real screens follow.
 ' Home rows ("home") and the media bar ("mediaBar") keep their own settings, the details page
-' reads the plugin's. They're all switches and editors, so the saved values are what they draw.
-function ratingsFields(scope as string, onItem as object, episode as boolean) as object
+' reads the plugin's. The switches are saved as they're flipped, and the Rating Sources editor's
+' draft stands in for the saved list.
+function ratingsFields(values as object, scope as string, onItem as object, episode as boolean) as object
+    holdSession()
+    sourcesKey = moonfinPlugin.RatingsSetting(scope, "ratingSources")
+    if isValidAndNotEmpty(values[sourcesKey])
+        held = sessionNow()
+        held.user.settings[sourcesKey] = values[sourcesKey]
+    end if
     fromPlugin = []
     if episode
         if moonfinPlugin.IsEpisodeRatingsEnabled(scope) and moonfinPlugin.IsRatingSourceEnabled("tmdb", scope) then fromPlugin = moonfinPlugin.BuildDisplayRatings([{ source: "tmdb_episode", value: 7.6 }], scope)
     else if moonfinPlugin.IsRatingsEnabled(scope)
         fromPlugin = moonfinPlugin.BuildDisplayRatings(samplePluginRatings(), scope)
     end if
-    return {
-        data: ratingsRow.Merge(ratingsRow.ServerEntries(onItem, scope), fromPlugin),
+    if scope = "mediaBar"
+        ' The bar's own scores follow its sources too
+        shown = {}
+        if moonfinPlugin.IsRatingSourceEnabled("stars", scope) then shown.communityRatingDisplay = moonfinPlugin.formatDecimal(onItem.CommunityRating, 1)
+        if moonfinPlugin.IsRatingSourceEnabled("tomatoes", scope) then shown.criticScore = onItem.CriticRating
+        data = ratingsRow.WithPlugin(ratingsRow.TitleScores(shown), fromPlugin)
+    else
+        data = ratingsRow.Merge(ratingsRow.ServerEntries(onItem, scope), fromPlugin)
+    end if
+    fields = {
+        data: data,
         showNames: moonfinPlugin.RatingsBool(scope, "showRatingNames", false),
         showBadges: moonfinPlugin.RatingsBool(scope, "showRatingBadges", true)
     }
+    releaseSession()
+    return fields
 end function
 
 ' The theme's details tree while Use the Theme's Layout is on, or "" for the picked style. Kids Mode keeps

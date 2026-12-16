@@ -115,11 +115,11 @@ const selections = {
     'source/utils/watchPartyModel.bs': null,
     'source/utils/recentRows.bs': null,
     'source/utils/homeCache.bs': null,
-    'components/settings/SettingsLivePreview.bs': ['headerLayout', 'navbarButtons', 'librariesIndividually', 'inLibraryOrder', 'optionRange', 'optionsFit', 'playerMoment', 'drawsHomeRows', 'sampleReleaseShows', 'seerrStyleOf', 'homeBlur', 'followerTarget', 'withDetailDates'],
+    'components/settings/SettingsLivePreview.bs': ['headerLayout', 'navbarButtons', 'librariesIndividually', 'inLibraryOrder', 'optionRange', 'optionsFit', 'playerMoment', 'drawsHomeRows', 'sampleReleaseShows', 'sampleRelease', 'seerrStyleOf', 'homeBlur', 'followerTarget', 'withDetailDates'],
     'components/settings/SettingsPlayerPreview.bs': ['arrangedOsdButtons', 'osdTimeText', 'clockAt', 'subtitleBottom', 'seekBarY', 'timeRowShows', 'promptAt', 'segmentSpan', 'scrubPauses'],
     'components/calendar/calendarHost.bs': ['calendarUsePrefs'],
     'components/settings/settingsEditors.bs': ['editorArrangement'],
-    'components/settings/settings.bs': ['settingPath', 'previewSceneTable'],
+    'components/settings/settings.bs': ['settingPath', 'previewSceneTable', 'themeColorsOver'],
     'components/settings/settingsStyle.bs': ['settingsLook', 'settingsTitleGlow', 'settingsArgb', 'settingsColor', 'settingsTint', 'settingsImages'],
     'components/setup/SetupNavbarPreview.bs': ['previewMarkedButton'],
     'components/details/stage/StageChipRow.bs': ['columnShares'],
@@ -162,7 +162,7 @@ const selections = {
     'components/tasks/MultiServerTask.bs': ['withSortFields', 'withField'],
     'components/home/LoadItemsTask.bs': ['isPlaylistOrder', 'playableMembers', 'normalizeLatestItems', 'oneCardPerSeries', 'seriesCardForLatestItem', 'mergedLatest', 'addedLater', 'latestAddedKey', 'attachSeriesUserData', 'firstItems', 'providerKeys', 'indexByProviderIds', 'getBoolSetting', 'getStringSetting', 'appendRadarrCalendar', 'radarrRowRelease', 'appendSonarrCalendar', 'sonarrRowPicks', 'sonarrEpisodeCode', 'calendarSubtitle', 'sortByCalendarDate', 'rowSortByParam', 'rowSortOrderParam', 'seerrPageCount'],
     'components/home/MediaBarTask.bs': ['pickSlides', 'appendCopy', 'followedFirst', 'isFollowedSeries', 'seriesIdOf', 'seriesIdsOf', 'swapInSeries', 'keepSlide', 'filterAndDedupeItems', 'dedupeKeys', 'externalSlideItem', 'addExternalDetails', 'applyExternalDetails', 'filterItemsByExcludedGenres'],
-    'source/api/Image.bs': ['ImageURL', 'metadataPosterURL', 'chapterImageURL'],
+    'source/api/Image.bs': ['ImageURL', 'metadataPosterURL', 'chapterImageURL', 'getBlurredImageURL', 'itemBackdropUrl', 'homeBackdropUrl'],
     'components/account/AccountDialog.bs': ['accountImageURL'],
     'components/config/SigninScene.bs': ['showsQuickConnect'],
     'source/utils/parsedUrl.bs': ['ParsedUrl', '__ParsedUrl_ToString'],
@@ -419,7 +419,7 @@ source += '\n' + await readFile('test/home-row-types.bs', 'utf8');
 // Home's rows in the settings preview, without Look, which reads the saved settings
 const homeRowsPreviewFile = await readFile('source/utils/homeRowsPreview.bs', 'utf8');
 source += '\nnamespace homeRowsPreview\n' + homeRowsPreviewFile.match(/^    const .+$/gm).join('\n') + '\n';
-for (const name of ['Arrange', 'Merged', 'WithGenresSort', 'FocusIndex', 'Shows', 'ItemShows', 'SeerrMark', 'Laid', 'CardArt', 'FirstOf', 'CardText']) {
+for (const name of ['Arrange', 'Merged', 'ListOf', 'WithRow', 'WithRecent', 'WithSample', 'RecentWithWatched', 'FocusIndex', 'Shows', 'ItemShows', 'SeerrMark', 'Laid', 'CardArt', 'FirstOf', 'CardText']) {
     const match = homeRowsPreviewFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'));
     assert.ok(match, `Missing homeRowsPreview.${name}`);
     source += '\n' + match[0];
@@ -1517,6 +1517,7 @@ assert.match(homeSource.match(/sub onSettingsOpen\([^]*?end sub/)[0], /settingsO
 assert.match(homeSource.match(/sub onSettingsOpen\([^]*?end sub/)[0], /isSameNode\(m\.top\)[^]*?m\.homeRows\.focusBitmapBlendColor = coreFocusColor\(\)\s+end if/, 'Settings closing over Home gives the cursor the focus color back after a theme recolored it');
 // The stage's frame shows only along its edges, so it's clipped to bands there rather than redrawn over the whole stage on every frame of an effect
 assert.doesNotMatch(await readFile('components/settings/SettingsLivePreview.xml', 'utf8'), /stage24/, 'No stage frame image spans the whole stage');
+assert.doesNotMatch(await readFile('components/home/homeRowStack.bs', 'utf8'), /clippingRect = .*\[0, 0, 0, 0\]/, 'An empty clip would hide Home\'s backdrop');
 assert.match(effectPreview, /clip\.clippingRect = band[^]*?stage24cover[^]*?stage24s2/, 'The stage corners and line are drawn in clipped bands');
 // The preview's particles hold still while the remote is in use, through the same hold home uses on a low end device
 assert.match(effectRunner.match(/sub preview\([^]*?end sub/)[0], /m\.holdsOnAnyTier = true/, 'The preview effect holds on any device');
@@ -1989,14 +1990,16 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
   assert.match(routine(mediaBarWiring, 'onAutoAdvance'), /if m\.trailerHolding or trailerStillResolving\(\) then return/, 'Auto advance holds while the trailer is on its way');
   assert.match(routine(mediaBarWiring, 'atFirstSlide'), /if m\.mediaBarMode = "gallery" then return m\.galleryCurrentPage = 0 and m\.galleryActiveIndex = 0\s+return m\.currentIndex = 0/, 'The gallery\'s first slide is the first panel on its first page');
   assert.match(routine(mediaBarWiring, 'onKeyEvent'), /if isValid\(sidebar\) and \(buttonsShown or atStart\)\s+sidebar\.setFocus\(true\)\s+return true\s+end if\s+if atStart and not buttonsShown then return true\s+advanceSlide\(-1\)/, 'Left only reaches the sidebar from the first slide and never turns back round, except past MakD\'s first button');
+  const ratingsRowFile = await readFile('source/utils/ratingsRow.bs', 'utf8');
   assert.match(routine(mediaBarWiring, 'processItem'), /item\.criticRating <= 100 and moonfinPlugin\.IsRatingSourceEnabled\("tomatoes", "mediaBar"\)\s+processed\.criticScore = Int\(item\.criticRating\)/, 'The critic score is kept when it is in range and its source is picked');
-  assert.match(routine(mediaBarWiring, 'ownRatings'), /source: "tomatoes"[^\n]*GetIconPath\("tomatoes", \{ score: item\.criticScore \}\)/, 'The critic score sits beside the community rating');
-  assert.match(routine(mediaBarWiring, 'withPluginRatings'), /if mine\.source = source then shared = true\s+end for\s+if not shared then entries\.push\(rating\)/, 'The title\'s own score wins over the plugin\'s for the same source');
+  assert.match(ratingsRowFile, /source: "tomatoes"[^\n]*GetIconPath\("tomatoes", \{ score: item\.criticScore \}\)/, 'The critic score sits beside the community rating');
+  assert.match(ratingsRowFile, /if mine\.source = source then shared = true\s+end for\s+if not shared then entries\.push\(rating\)/, 'The title\'s own score wins over the plugin\'s for the same source');
   for (const [render, own] of [['renderFeaturedRatings', 'featuredOwnRatings'], ['renderBannerRatings', 'bannerOwnRatings']]) {
-    assert.match(routine(mediaBarWiring, render), new RegExp(`withPluginRatings\\(m\\.${own} \\?\\? \\[\\], pluginRatings\\)`), `${render} shows the critic score`);
+    assert.match(routine(mediaBarWiring, render), new RegExp(`ratingsRow\\.WithPlugin\\(m\\.${own} \\?\\? \\[\\], pluginRatings\\)`), `${render} shows the critic score`);
   }
-  assert.match(routine(mediaBarWiring, 'setupGalleryPages'), /ownRatings: ownRatings\(item\)/, 'Each gallery panel carries the title\'s own scores');
+  assert.match(routine(mediaBarWiring, 'setupGalleryPages'), /ownRatings: ratingsRow\.TitleScores\(item\)/, 'Each gallery panel carries the title\'s own scores');
   assert.match(await readFile('components/home/GalleryItem.bs', 'utf8'), /m\.galleryRatings\.ratingsData = \{ data: data\.ownRatings \?\? \[\] \}/, 'The gallery shows the critic score');
+  assert.match(routine(await readFile('components/settings/SettingsLivePreview.bs', 'utf8'), 'ratingsFields'), /IsRatingSourceEnabled\("stars", scope\) then[^]*?IsRatingSourceEnabled\("tomatoes", scope\) then/, 'The preview drops a score whose source is off, as the bar does');
   assert.match(routine(mediaBarWiring, 'makdFactList'), /hasCritic = isValid\(item\.criticScore\)/, 'MakD reads the same critic score');
   assert.match(routine(mediaBarWiring, 'setupBookshelfPages'), /blendColor: galleryGlow\.ForGenres\(item\.genres\)/, 'Each book takes its color from its genres, as the gallery does');
   assert.doesNotMatch(routine(mediaBarWiring, 'setupBookshelfPages'), /Rnd\(/, 'A book\'s color never changes from one set to the next');
@@ -2058,7 +2061,7 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
 }
 const homeRowsWiring = await readFile('components/home/HomeRows.bs', 'utf8');
 assert.match(homeRowsWiring, /m\.emptySections\[sectionTitle\] = true/, 'A section that comes back empty is remembered');
-assert.equal((homeRowsWiring.match(/if not sectionExists\(sectionName\) and not knownEmpty\(sectionName\)/g) || []).length, 12, 'Every placeholder skips a section known to be empty');
+assert.equal((homeRowsWiring.match(/if not sectionExists\(sectionName\) and not knownEmpty\(sectionName\)/g) || []).length, 10, 'Every placeholder skips a section known to be empty');
 assert.match(homeRowsWiring, /const EAGER_SECTION_COUNT = 8\s+const NEAR_ROWS_ABOVE = 2\s+const NEAR_ROWS_BELOW = 5\s+const LATE_ROW_LOADS = 3/, 'Picked rows past the first eight wait for focus to come near');
 assert.match(homeRowsWiring, /if holdsBack\(i, sectionName\)\s+holdBack\(sectionName\)/, 'Held back rows only get a placeholder');
 assert.match(homeRowsWiring, /m\.top\.observeField\("rowItemFocused", "loadRowsNearFocus"\)/, 'Held back rows load as focus comes near');
@@ -2072,7 +2075,7 @@ assert.match(homeRowsWiring, /m\.top\.observeField\("rowItemFocused", "loadRowsN
 assert.match(homeRowsWiring, /if task\.state = "run" or task\.rowRunning\s+task\.unobserveField\(field\)\s+task\.rowRerun = true/, 'A row task that stopped but still holds its slot runs again once it frees it, so it is never counted twice');
 assert.match(homeRowsWiring, /sub startLabels\(\)\s+if m\.labelIdsWaiting\.count\(\) = 0 or m\.labelIdsAsked\.count\(\) > 0 then return/, 'A label request waits for the last answer, so the ids still out are never dropped');
 assert.match(homeRowsWiring, /index = getOriginalSettingIndexForNode\(child, matchers\) \* 1000\s+libraryOrder = m\.libraryRowOrder\[child\.title\]/, "Each library's row sorts by the library order the build read, not where its saved copy was painted");
-assert.equal((homeRowsWiring.match(/m\.libraryRowOrder\[sectionName\] = i/g) || []).length, 3, 'Every Recently Added and Recently Released row records its library order');
+assert.match(homeRowsWiring, /m\.libraryRowOrder\[sectionName\] = request\.order/, 'Every Recently Added and Recently Released row records its library order');
 assert.match(homeRowsWiring, /if cached\.cacheSig = "" or fresh\.getChild\(0\)\.cacheSig <> cached\.cacheSig then return false/, 'Cached cards are kept only when the fresh items are the ones they were painted from');
 assert.match(homeRowsWiring, /row\.fromCache = true\s+if isString\(record\.sig\) then row\.cacheSig = record\.sig/, 'A cached row carries the signature of the items it was painted from');
 assert.match(homeRowsWiring, /m\.expectedRowCount \+= started - MULTI_SERVER_LATEST_ROWS/, "A server's Recently Added estimate is corrected to the rows it really started, so the build doesn't wait for rows that never come");

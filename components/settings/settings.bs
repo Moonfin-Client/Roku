@@ -81,6 +81,7 @@ sub init()
     m.pushAnim = m.top.findNode("pushAnim")
     m.popAnim = m.top.findNode("popAnim")
     m.listGroup = m.top.findNode("listGroup")
+    m.listPanel = m.top.findNode("panel")
     m.closing = false
     m.opened = false
     m.titleActionFocused = false
@@ -101,6 +102,7 @@ sub init()
     m.settingsMenu.observeField("itemSelected", "settingSelected")
 
     m.colorgrid.observeField("itemSelected", "onColorSelected")
+    m.colorgrid.observeField("itemFocused", "onColorFocused")
     m.sliderSaveTimer = m.top.findNode("sliderSaveTimer")
     m.sliderSaveTimer.observeField("fire", "flushSliderSave")
     m.closeAnim.observeField("state", "onCloseAnimState")
@@ -153,6 +155,9 @@ sub init()
     m.previewDefaults[homeRowLayout.ORDER_SETTING] = ""
     m.previewDefaults[homeRowLayout.HIDDEN_SETTING] = ""
     m.previewDefaults[DETAIL_SECTIONS_HIDDEN_SETTING] = ""
+    for each key in ["ui.theme.badgeWatched", "ui.theme.badgeUnplayed", "ui.theme.card"]
+        m.previewDefaults[key] = ""
+    end for
     ' The previews draw the library's own art and titles
     m.previewItemsTask = createObject("roSGNode", "SetupPreviewItemsTask")
     m.previewItemsTask.observeField("items", "onPreviewItemsLoaded")
@@ -239,7 +244,11 @@ sub hideEditingControls()
     m.integerSetting.visible = false
     m.integerSetting.textEditBox.secureMode = false
     m.integerSetting.textEditBox.hintText = ""
+    if not m.colorgrid.visible then return
     m.colorgrid.visible = false
+    m.settingsMenu.visible = true
+    m.tryKey = ""
+    m.tryValue = invalid
 end sub
 
 ' The panel's colours and faces, built again whenever the theme changes under it
@@ -513,6 +522,9 @@ function previewSceneTable() as object
         "colorHomeRowItemTitle": "home",
         "colorHomeMyListIcon": "home",
         "colorHomeRowHeaders": "home",
+        "colorPlayedCheckmarkBackground": "home",
+        "colorUnplayedCountTextColor": "home",
+        "colorPlayedCheckmarkIcon": "home",
         "colorText": "library",
         "colorDialogBackground": "dialog",
         "colorDialogBorderLine": "dialog",
@@ -528,6 +540,7 @@ function previewSceneTable() as object
         "playback.mediasegments.commercial": "player",
         "playback.cinemamode.skip": "player",
         "playback.subs.secondary.enabled": "player",
+        "playback.subs.secondary.language": "player",
         "ui.dateFormat": "calendar",
         "calendar.weekStart": "calendar"
     }
@@ -589,6 +602,9 @@ function previewValues() as object
     values.Append(editorPreviewValues(m.editor))
     if isValid(m.libraryOrderIds) then values["libraries.order"] = FormatJson(m.libraryOrderIds)
     if m.tryKey <> "" then values[m.tryKey] = dynamicToDisplayString(m.tryValue)
+    for each key in themeColorsOver(m.tryKey)
+        values[key] = ""
+    end for
     ' A backdrop style is saved with the switch beside it, so a tried one is drawn with its switch too
     if m.tryKey = "ui.home.backdropStyle" then values["ui.home.showBackdrop"] = (values[m.tryKey] <> "off").ToStr()
     ' A slider shows its step before the save, which waits for the presses to stop
@@ -615,6 +631,13 @@ function previewEntryFor(item as object) as object
     if settingName = "" or (sceneId = "" and not inArray([SettingType.BOOL, SettingType.RADIO, SettingType.integer, SettingType.string, SettingType.COLORGRID], rowType)) then return entry
 
     entry.shows = sceneId <> ""
+    if sceneId = "details"
+        style = pickedDetailStyle()
+        if themeTrees.Draws("details") then style = "layout"
+        if detailSectionLayout.StyleSkips(settingName, style) then entry.shows = false
+        ' The details preview only draws the top of the page, so some sections never show
+        if settingName = "ui.itemdetail.section" then entry.shows = detailSectionLayout.PreviewDraws(item.sectionId, style)
+    end if
     entry.status = tr("Not shown in the preview")
     if entry.shows then entry.status = Substitute(tr("Shows on the {0} preview"), previewSceneName(sceneId))
 
@@ -666,6 +689,8 @@ sub updatePreview()
         if isValid(item)
             entry = previewEntryFor(item)
             focusKey = item.settingName ?? ""
+        else if isValid(m.editor)
+            entry = m.editorEntry
         end if
     end if
     ' A row the preview doesn't draw, like one inside an editor, leaves it on the last one that did
@@ -1591,6 +1616,7 @@ end sub
 
 sub closePickerPanel(dialog as object)
     m.top.removeChild(dialog)
+    m.listPanel.visible = true
 end sub
 
 sub saveHomeRowLayout(order as object, hidden as object)
@@ -1702,6 +1728,23 @@ sub flushSliderSave()
     applyRadioChoice(pending.item, pending.item.options[pending.index].id)
 end sub
 
+' The preview draws the color in focus until the grid closes
+sub onColorFocused()
+    item = getFocusedSetting()
+    color = m.colorgrid.content.getChild(m.colorgrid.itemFocused)
+    if not m.colorgrid.visible or not isValid(item) or not isValid(color) then return
+    m.tryKey = item.settingName
+    m.tryValue = color.colorCode
+    updatePreview()
+end sub
+
+' The theme colors that win over a color setting, cleared when a color is picked by hand
+function themeColorsOver(settingName as string) as object
+    if settingName = "colorPlayedCheckmarkBackground" then return ["ui.theme.badgeWatched", "ui.theme.badgeUnplayed"]
+    if settingName = "colorHomeRowItemBackground" then return ["ui.theme.card"]
+    return []
+end function
+
 sub onColorSelected()
     selectedColor = m.colorgrid.content.getChild(m.colorgrid.itemSelected).colorCode
     m.colorgrid.selectedColor = selectedColor
@@ -1710,6 +1753,9 @@ sub onColorSelected()
     if not isValid(selectedSetting) then return
 
     set_user_setting(selectedSetting.settingName, selectedColor ?? ColorPalette.VIEWBACKGROUND)
+    for each key in themeColorsOver(selectedSetting.settingName)
+        set_user_setting(key, "")
+    end for
     if homeRowLayout.ReloadsHome(selectedSetting.settingName) then m.homeRowsSwitched = true
 
     scene = m.top.getScene()
@@ -3671,6 +3717,7 @@ sub settingSelected()
 
         if isStringEqual(selectedItem.type, SettingType.COLORGRID)
             m.colorgrid.setting = selectedItem
+            m.settingsMenu.visible = false
             m.colorgrid.visible = true
             m.colorgrid.setFocus(true)
             return
@@ -4132,6 +4179,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if isFormInFocus()
             hideEditingControls()
             m.settingsMenu.setFocus(true)
+            updatePreview()
             return true
         end if
 
@@ -4292,6 +4340,8 @@ end sub
 ' A settings screen drawn as a panel of its own takes the list column's place, so the preview
 ' beside it stays in view
 sub fitToListColumn(screen as object)
+    ' A theme's panel can be see-through, and the list would show behind this one
+    m.listPanel.visible = false
     screen.findNode("panel").translation = [LIST_X, BODY_Y]
     fill = screen.findNode("panelFill")
     fill.width = settingsMetrics.PANEL_WIDTH
@@ -4343,8 +4393,8 @@ sub showSettingsSyncPanel()
 end sub
 
 sub onSettingsSyncPanelClosed()
-    m.settingsMenu.setFocus(true)
     closePickerPanel(m.settingsSyncPanel)
+    m.settingsMenu.setFocus(true)
     hideEditingControls()
     ' The entry shows the profile in use, which the panel can have changed
     refreshCurrentItemValue()

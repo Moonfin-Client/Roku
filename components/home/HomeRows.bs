@@ -1744,132 +1744,84 @@ sub createLatestInRows()
         return
     end if
 
-
-    ' create a Recently Added row for each library (or merged by type)
-    if get_user_setting_bool("ui.home.mergeRecentRowsByType", false)
-        groupedLibs = {}
-        groupKeys = []
-        for each lib in m.filteredLatest
-            if not isStringEqual(lib.collectionType, "boxsets") and not isStringEqual(lib.collectionType, "livetv") and not isStringEqual(lib.json.CollectionType, "Program")
-                colType = LCase(toNormalizedString(lib.json.CollectionType ?? lib.collectionType ?? "other"))
-                if not groupedLibs.DoesExist(colType)
-                    groupedLibs[colType] = []
-                    groupKeys.push(colType)
-                end if
-                groupedLibs[colType].push(lib)
-            end if
-        end for
-
-        for i = 0 to groupKeys.count() - 1
-            colType = groupKeys[i]
-            libsInGroup = groupedLibs[colType]
-            libIds = []
-            for each lib in libsInGroup
-                libIds.push(lib.id)
-            end for
-
-            firstLib = libsInGroup[0]
-            sectionName = ""
-            if colType = "movies"
-                sectionName = `${tr("Recently Added")} ${tr("Movies")}`
-            else if colType = "tvshows"
-                sectionName = `${tr("Recently Added")} ${tr("TV Shows")}`
-            else if colType = "music"
-                sectionName = `${tr("Recently Added")} ${tr("Music")}`
-            else if libsInGroup.Count() = 1
-                sectionName = `${tr("Recently Added in")} ${firstLib.name}`
-            else
-                sectionName = `${tr("Recently Added")} ${colType}`
-            end if
-
-            if not sectionExists(sectionName) and not knownEmpty(sectionName)
-                row = m.top.content.CreateChild("HomeRow")
-                row.title = sectionName
-            end if
-
-            try
-                loadLatest = createObject("roSGNode", "LoadItemsTask")
-                loadLatest.itemsToLoad = "latest"
-                loadLatest.itemIds = libIds
-                loadLatest.itemId = firstLib.id
-
-                metadata = { "title": firstLib.name, "contentType": colType, "sectionName": sectionName }
-                loadLatest.metadata = metadata
-                m.latestRequests[sectionName] = { itemIds: libIds, itemId: firstLib.id, metadata: metadata }
-
-                m.libraryRowOrder[sectionName] = i
-                loadLatest.cacheRow = cacheRowFor("latestmedia", sectionName, i)
-                runRowTask(loadLatest, "content", "updateLatestItems")
-            catch e
-                removeHomeSection(sectionName)
-                m.global.sceneManager.callFunc("standardDialog", `Error creating Recently Added rows`, { data: ["<p>" + `Error Message: ${e.message}` + "</p>"] })
-            end try
-        end for
-        return
-    end if
-
-    for i = 0 to m.filteredLatest.count() - 1
-        lib = m.filteredLatest[i]
-        if not isStringEqual(lib.collectionType, "boxsets") and not isStringEqual(lib.collectionType, "livetv") and not isStringEqual(lib.json.CollectionType, "Program")
-            sectionName = `${tr("Recently Added in")} ${lib.name}`
-
-            if not sectionExists(sectionName) and not knownEmpty(sectionName)
-                row = m.top.content.CreateChild("HomeRow")
-                row.title = sectionName
-            end if
-
-            try
-                loadLatest = createObject("roSGNode", "LoadItemsTask")
-                loadLatest.itemsToLoad = "latest"
-                loadLatest.itemId = lib.id
-
-                metadata = { "title": lib.name }
-                metadata.Append({ "contentType": lib.json.CollectionType, "sectionName": sectionName })
-                loadLatest.metadata = metadata
-                m.latestRequests[sectionName] = { itemIds: [], itemId: lib.id, metadata: metadata }
-
-                m.libraryRowOrder[sectionName] = i
-                loadLatest.cacheRow = cacheRowFor("latestmedia", sectionName, i)
-                runRowTask(loadLatest, "content", "updateLatestItems")
-            catch e
-                removeHomeSection(sectionName)
-                m.global.sceneManager.callFunc("standardDialog", `Error creating Recently Added rows`, { data: ["<p>" + `Error Message: ${e.message}` + "</p>"] })
-            end try
-        end if
-    end for
+    startRecentRows("latestmedia", "updateLatestItems", recentRowRequests("latestmedia", get_user_setting_bool("ui.home.mergeRecentRowsByType", false)))
 end sub
 
 ' createRecentlyReleasedRow: Creates a row displaying recently released items sorted by premiere date
 '
 sub createRecentlyReleasedRow()
-    ' create a Recently Added in row for each library
+    startRecentRows("recentlyreleased", "updateRecentlyReleasedItems", recentRowRequests("recentlyreleased", false))
+end sub
+
+' The Recently Added or Recently Released rows the libraries get, each with its title, its place and
+' what its task loads. mergeByType makes one Recently Added row for all the libraries of a type. The
+' settings preview asks for them too.
+function recentRowRequests(rowId as string, mergeByType as boolean) as object
+    groups = []
+    groupAt = {}
     for i = 0 to m.filteredLatest.count() - 1
         lib = m.filteredLatest[i]
-        if not isStringEqual(lib.collectionType, "boxsets") and not isStringEqual(lib.collectionType, "livetv") and not isStringEqual(lib.json.CollectionType, "Program")
-            sectionName = `${tr("Recently Released in")} ${lib.name}`
-
-            if not sectionExists(sectionName) and not knownEmpty(sectionName)
-                row = m.top.content.CreateChild("HomeRow")
-                row.title = sectionName
+        if isStringEqual(lib.collectionType, "boxsets") or isStringEqual(lib.collectionType, "livetv") or isStringEqual(lib.json.CollectionType, "Program") then continue for
+        if not mergeByType
+            groups.push({ order: i, contentType: lib.json.CollectionType, libs: [lib] })
+        else
+            colType = LCase(toNormalizedString(lib.json.CollectionType ?? lib.collectionType ?? "other"))
+            if not groupAt.DoesExist(colType)
+                groupAt[colType] = groups.count()
+                groups.push({ order: groups.count(), contentType: colType, libs: [] })
             end if
-
-            try
-                loadLatest = createObject("roSGNode", "LoadItemsTask")
-                loadLatest.itemsToLoad = "recentlyReleased"
-                loadLatest.itemId = lib.id
-
-                metadata = { "title": lib.name }
-                metadata.Append({ "contentType": lib.json.CollectionType })
-                loadLatest.metadata = metadata
-
-                m.libraryRowOrder[sectionName] = i
-                loadLatest.cacheRow = cacheRowFor("recentlyreleased", sectionName, i)
-                runRowTask(loadLatest, "content", "updateRecentlyReleasedItems")
-            catch e
-                removeHomeSection(sectionName)
-                m.global.sceneManager.callFunc("standardDialog", `Error creating Recently Released rows`, { data: ["<p>" + `Error Message: ${e.message}` + "</p>"] })
-            end try
+            groups[groupAt[colType]].libs.push(lib)
         end if
+    end for
+
+    kinds = { movies: tr("Movies"), tvshows: tr("TV Shows"), music: tr("Music") }
+    requests = []
+    for each group in groups
+        firstLib = group.libs[0]
+        if rowId = "recentlyreleased"
+            requests.push({ title: `${tr("Recently Released in")} ${firstLib.name}`, order: group.order, load: { itemsToLoad: "recentlyReleased", itemId: firstLib.id, metadata: { "title": firstLib.name, "contentType": group.contentType } } })
+        else
+            libIds = []
+            sectionName = `${tr("Recently Added in")} ${firstLib.name}`
+            if mergeByType
+                for each lib in group.libs
+                    libIds.push(lib.id)
+                end for
+                kind = kinds[group.contentType]
+                if isValid(kind)
+                    sectionName = `${tr("Recently Added")} ${kind}`
+                else if libIds.Count() > 1
+                    sectionName = `${tr("Recently Added")} ${group.contentType}`
+                end if
+            end if
+            requests.push({ title: sectionName, order: group.order, load: { itemsToLoad: "latest", itemIds: libIds, itemId: firstLib.id, metadata: { "title": firstLib.name, "contentType": group.contentType, "sectionName": sectionName } } })
+        end if
+    end for
+    return requests
+end function
+
+sub startRecentRows(rowId as string, handler as string, requests as object)
+    for each request in requests
+        sectionName = request.title
+
+        if not sectionExists(sectionName) and not knownEmpty(sectionName)
+            row = m.top.content.CreateChild("HomeRow")
+            row.title = sectionName
+        end if
+
+        try
+            loadRecent = createObject("roSGNode", "LoadItemsTask")
+            loadRecent.setFields(request.load)
+            if rowId = "latestmedia" then m.latestRequests[sectionName] = request.load
+
+            m.libraryRowOrder[sectionName] = request.order
+            loadRecent.cacheRow = cacheRowFor(rowId, sectionName, request.order)
+            runRowTask(loadRecent, "content", handler)
+        catch e
+            removeHomeSection(sectionName)
+            rowName = rowId = "latestmedia" ? "Recently Added" : "Recently Released"
+            m.global.sceneManager.callFunc("standardDialog", `Error creating ${rowName} rows`, { data: ["<p>" + `Error Message: ${e.message}` + "</p>"] })
+        end try
     end for
 end sub
 
@@ -2915,10 +2867,7 @@ sub loadMoreNearRowEnd()
 
     m.latestLoadingMore[sectionName] = true
     task = createObject("roSGNode", "LoadItemsTask")
-    task.itemsToLoad = "latest"
-    task.itemIds = request.itemIds
-    task.itemId = request.itemId
-    task.metadata = request.metadata
+    task.setFields(request)
     limit = count + LATEST_MORE_STEP
     if limit > LATEST_MORE_MAX then limit = LATEST_MORE_MAX
     task.limit = limit

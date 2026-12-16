@@ -127,34 +127,110 @@ namespace homeRowsPreview
         return out
     end function
 
-    ' The Genres row in [sortBy]. Home loads every genre into it, so its cards are the ones either
-    ' sort shows, by name or shuffled.
-    function WithGenresSort(rows as object, sortBy as string) as object
+    ' The list whose row a setting turns on or sorts, or "" for any other setting
+    function ListOf(focusKey as string) as string
+        lists = {
+            "ui.home.displayrewatchrow": "rewatch",
+            "ui.home.rewatchsortby": "rewatch",
+            "ui.home.displayfavoritesrows": "favorites",
+            "ui.home.displaycollectionsrows": "collections",
+            "ui.home.collectionsrowsortby": "collections",
+            "ui.home.collectionsrowsortorder": "collections",
+            "ui.home.displaygenresrows": "genres",
+            "ui.home.genresrowsortby": "genres",
+            "ui.home.displaystudiosrows": "studios",
+            "ui.home.displayplaylistsrows": "playlists",
+            "ui.home.displayaudiorows": "audio",
+            "ui.home.audiorowssortby": "audio",
+            "ui.home.audiorowssortorder": "audio"
+        }
+        return lists[LCase(focusKey)] ?? ""
+    end function
+
+    ' The rows with a newly loaded one at the given place, or at the top when that's -1. It takes the
+    ' focus, and it's left out when it's empty, as on Home.
+    function WithRow(rows as object, at as integer, row as object) as object
         out = []
-        for each row in rows
-            if row.id = "genres"
-                items = []
-                items.Append(row.items)
-                if sortBy = "random"
-                    for i = items.Count() - 1 to 1 step -1
-                        j = Rnd(i + 1) - 1
-                        held = items[i]
-                        items[i] = items[j]
-                        items[j] = held
-                    end for
-                else
-                    items.SortBy("name", "i")
-                end if
-                row = { id: row.id, title: row.title, items: items }
+        lead = { id: row.id, title: row.title, items: row.items, lead: true }
+        if at < 0 and row.items.Count() > 0 then out.push(lead)
+        for i = 0 to rows.Count() - 1
+            if i <> at
+                out.push(rows[i])
+            else if row.items.Count() > 0
+                out.push(lead)
             end if
-            out.push(row)
         end for
         return out
     end function
 
-    ' The row the preview brings into focus: the first that shows what the setting changes, or the
-    ' first row for a setting every row shows
+    ' Swaps the Recently Added rows for the given ones, starting where the first one was
+    function WithRecent(rows as object, recent as object) as object
+        out = []
+        placed = false
+        for each row in rows
+            if row.id <> "latestmedia"
+                out.push(row)
+            else if not placed
+                placed = true
+                out.Append(recent)
+            end if
+        end for
+        return out
+    end function
+
+    ' The recent row that shows Hide Watched best, which is the first with a watched title. With the
+    ' switch on no row has one, so it's the first with movies or shows, else the first, or -1.
+    function RecentWithWatched(rows as object) as integer
+        first = -1
+        video = -1
+        for i = 0 to rows.Count() - 1
+            if rows[i].id = "latestmedia" or rows[i].id = "recentlyreleased"
+                if first < 0 then first = i
+                for each item in rows[i].items
+                    if item.played then return i
+                    if video < 0 and (isStringEqual(item.type, "Movie") or isStringEqual(item.type, "Series")) then video = i
+                end for
+            end if
+        end for
+        if video >= 0 then return video
+        return first
+    end function
+
+    ' Adds a sample when nothing Home loaded shows the setting: My List at the front of My Media for
+    ' its icon, or an available title in a Seerr row for the Seerr badges
+    function WithSample(rows as object, focusKey as string) as object
+        badges = inArray(["seerr.showAvailabilityBadges", "seerr.badgeStyle"], focusKey)
+        if not badges and focusKey <> "colorHomeMyListIcon" then return rows
+        at = -1
+        for i = 0 to rows.Count() - 1
+            for each item in rows[i].items
+                if badges and isValid(homeRowsPreview.SeerrMark(item)) then return rows
+                if not badges and isStringEqual(item.collectionType, "mylist") then return rows
+                if at < 0 and ((badges and (item.seerr ?? -1) >= 0) or (not badges and rows[i].id = "smalllibrarytiles")) then at = i
+            end for
+        end for
+        if at < 0 then return rows
+
+        items = []
+        items.Append(rows[at].items)
+        sample = {}
+        sample.Append(items[0])
+        if badges
+            sample.seerr = 5
+            items[0] = sample
+        else
+            sample.Append({ id: "", name: `My List`, collectionType: "mylist", noArt: true })
+            items.Unshift(sample)
+        end if
+        return homeRowsPreview.WithRow(rows, at, { id: rows[at].id, title: rows[at].title, items: items })
+    end function
+
+    ' The row the preview brings into focus: the one loaded for it, else the first that shows the
+    ' setting, else the first row
     function FocusIndex(rows as object, focusKey as string) as integer
+        for i = 0 to rows.Count() - 1
+            if rows[i].lead = true then return i
+        end for
         for i = 0 to rows.Count() - 1
             if homeRowsPreview.Shows(rows[i], focusKey) then return i
         end for
@@ -171,11 +247,10 @@ namespace homeRowsPreview
         if key = "ui.home.mergecontinuewatchingnextup" then return rowId = "resume" or rowId = "nextup"
         if key = "ui.home.mergerecentrowsbytype" then return rowId = "latestmedia"
         if key = "ui.home.hidewatchedinrecentrows" then return rowId = "latestmedia" or rowId = "recentlyreleased"
-        if key = "ui.home.moderncardsonmymediarow" or key = "libraries.order" then return rowId = "smalllibrarytiles"
-        ' A sort reaches the list's own row and the rows picked from that list
-        lists = { "ui.home.genresrowsortby": "genres", "ui.home.collectionsrowsortby": "collections", "ui.home.collectionsrowsortorder": "collections", "ui.home.audiorowssortby": "audio", "ui.home.audiorowssortorder": "audio", "ui.home.rewatchsortby": "rewatch" }
-        list = lists[key]
-        if isValid(list) then return rowId = list or Left(rowId, Len(list) + 15) = "plugindynamic:" + list + ":"
+        if key = "ui.home.moderncardsonmymediarow" or key = "libraries.order" or key = "colorhomemylisticon" then return rowId = "smalllibrarytiles"
+        ' A switch or a sort reaches the list's own row and the rows picked from that list
+        list = homeRowsPreview.ListOf(key)
+        if list <> "" then return rowId = list or Left(rowId, Len(list) + 15) = "plugindynamic:" + list + ":"
 
         for each item in row.items
             if homeRowsPreview.ItemShows(item, key) then return true
@@ -184,12 +259,12 @@ namespace homeRowsPreview
     end function
 
     function ItemShows(item as object, key as string) as boolean
-        if key = "ui.watchedindicator" then return item.played or item.unplayed > 0
-        if key = "ui.tvshows.disableunwatchedepisodecount" then return item.unplayed > 0
+        if key = "ui.watchedindicator" or key = "colorplayedcheckmarkbackground" then return item.played or item.unplayed > 0
+        if key = "ui.tvshows.disableunwatchedepisodecount" or key = "colorunplayedcounttextcolor" then return item.unplayed > 0
+        if key = "colorplayedcheckmarkicon" then return item.played
         if key = "ui.home.preferthumbnails" then return isStringEqual(item.type, "Episode")
         if key = "ui.posterlabels" then return isValidAndNotEmpty(item.labels)
         if key = "colorhomerowitemprogress" or key = "colorhomerowitemprogressbackground" then return item.percent > 0
-        if key = "colorhomemylisticon" then return isValidAndNotEmpty(item.icon)
         if key = "seerr.showavailabilitybadges" or key = "seerr.badgestyle" then return isValid(homeRowsPreview.SeerrMark(item))
         return false
     end function
@@ -264,12 +339,20 @@ namespace homeRowsPreview
             card.uri = homeCards.SizedImageUrl(uri, cardBox[0], cardBox[1])
             if item.percent > 0 and inArray(["movie", "musicvideo", "video", "episode", "recording", "audiobook"], item.type) then card.percent = item.percent
             if item.played or item.unplayed > 0 or item.favorite
-                card.check = { played: item.played, favorite: item.favorite, unplayedCount: item.unplayed, itemType: item.type, indicatorMode: marks.indicatorMode, hideUnplayedCount: marks.hideUnplayedCount }
+                card.check = { played: item.played, favorite: item.favorite, unplayedCount: item.unplayed, itemType: item.type, indicatorMode: marks.indicatorMode, hideUnplayedCount: marks.hideUnplayedCount, colors: marks.colors }
             end if
             if marks.labels and isValidAndNotEmpty(item.labels) then card.labels = item.labels
             if (marks.seerrStyle ?? "") <> "" then card.seerr = homeRowsPreview.SeerrMark(item)
-            ' A card with no art shows its icon, like My List's star
-            if uri = "" and isValidAndNotEmpty(item.icon) then card.icon = item.icon
+            if row.id = "smalllibrarytiles" and item.noArt = true
+                card.uri = ""
+                card.library = { name: item.name, collectionType: item.collectionType }
+            else if row.id = "smalllibrarytiles" and layout.imageType = "poster" and item.wideArt = true and cardBox[1] > cardBox[0]
+                ' Its name is drawn in the art, so a poster card shows all of it over a blurred copy
+                card.band = homeCards.SizedImageUrl(item.wide, cardBox[0], Int(cardBox[0] * 9 / 16 + 0.5))
+                card.uri = homeCards.SizedImageUrl(item.wide, 160, 90) + "&blur=6"
+            else if uri = "" and isValidAndNotEmpty(item.icon)
+                card.icon = item.icon
+            end if
             cards.push(card)
             if cardBox[1] > cell then cell = cardBox[1]
             x += cardBox[0] + homeRowsPreview.CARD_GAP
