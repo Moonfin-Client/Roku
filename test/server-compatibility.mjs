@@ -330,6 +330,8 @@ for (const [file, test] of [['source/utils/heldSeek.bs', 'test/held-seek.bs'], [
 source += '\n' + await readFile('test/server-date.bs', 'utf8');
 source += '\n' + await readFile('test/special-features.bs', 'utf8');
 source += '\n' + await readFile('test/spotlight-episodes.bs', 'utf8');
+const buttonRules = await readFile('source/utils/detailButtons.bs', 'utf8');
+source += '\nnamespace detailButtons\n' + buttonRules.match(/^    function keptIndex\([^]*?^    end function/m)[0] + '\nend namespace\n';
 // The rest of the Minimalist rules reach for the server and the session, which these tests don't have
 const minimalistRulesFile = await readFile('source/utils/minimalistRules.bs', 'utf8');
 source += '\n' + minimalistRulesFile.match(/^const MINIMALIST_(?:TYPES|EPISODE_TYPES) = .+$/gm).join('\n') + '\nnamespace minimalistRules\n';
@@ -2111,6 +2113,24 @@ assert.match(await readFile('components/details/QuickLookItemDetails.bs', 'utf8'
 assert.match(await readFile('components/details/detailButtonHost.bs', 'utf8'), /and config\.action <> "personDisplay" and config\.action <> "trailer" then return/, 'A Seerr page keeps Display and the trailer');
 process.stdout.write('PASS: Seerr request wiring\n');
 
+const modernWiring = await readFile('components/details/ModernItemDetails.bs', 'utf8');
+assert.match(modernWiring, /else if not m\.extrasTabsBuilt\n(?:\s*'.*\n)*\s*m\.rowlessTabs = true\n\s*buildTabsFromContent\(CreateObject\("roSGNode", "ContentNode"\)\)/, 'Modern puts up the tabs a title fills itself when no rows come');
+assert.match(modernWiring, /sub onExtrasContentReady\(\)\n    if m\.tabsBuilt and not m\.rowlessTabs then return/, 'and rows that come late still add theirs');
+assert.match(await readFile('components/details/StageItemDetails.bs', 'utf8'), /if m\.currentScrollY < 0 and m\.focusZone <> "buttons" and m\.buttonGroups\.count\(\) > 0\n\s*toActions\(\)/, 'Back leaves a scrolled page with no actions');
+for (const file of ['components/details/StageItemDetails.bs', 'components/details/MarqueeItemDetails.bs']) {
+    assert.match(await readFile(file, 'utf8'), /if m\.overflowMenu\.visible then return false\n    if personDisplayOpen\(\) then return true/, `${file} keeps keys from the page behind an open Display dialog`);
+}
+const screenHostWiring = await readFile('components/details/detailScreenHost.bs', 'utf8');
+assert.doesNotMatch(screenHostWiring.match(/sub OnScreenShown[^]*?\nend sub/)[0], /scrollContentTo\(0\)/, 'A details page comes back scrolled where it was left');
+assert.match(await readFile('components/userDataHost.bs', 'utf8'), /m\.global\.observeFieldScoped\("userDataChanged", "onUserDataChanged"\)[^]*?m\.global\.unobserveFieldScoped\("userDataChanged"\)/, 'A screen watches watched and favorite changes through a scoped observer it can let go');
+for (const file of ['components/details/detailScreenHost.bs', 'components/PersonDetails.bs', 'components/tvshows/SeasonDetails.bs']) {
+    assert.match(await readFile(file, 'utf8'), /sub OnScreenClosed\(\)\n    releaseUserData\(\)/, `${file} lets go of it once closed`);
+}
+assert.match(await readFile('source/MainEventHandlers.bs', 'utf8'), /refreshed = ItemMetaDataForServer\(serverData, seriesID\)[^]*?if isValid\(refreshed\) then currentScene\.itemContent = refreshed/, 'A show is refreshed from its own server and a failed refresh keeps the page');
+assert.match(await readFile('components/details/ItemDetails.bs', 'utf8'), /else if key = KeyCode\.DOWN\n\s*if extrasRowCount\(\) > 0\n\s*focusExtrasGrid\(\)/, 'Classic never moves the remote into an empty extras grid');
+process.stdout.write('PASS: details focus and lifecycle wiring\n');
+
+assert.match(await readFile('components/details/FrostItemDetails.bs', 'utf8'), /sub enterContent\(\)[^]*?if isValid\(spot\)\s+focusSpot\(spot\)\s+else\n(?:\s*'.*\n)*\s*frostToActions\(\)/, 'Frost keeps the remote on the toolbar when the tab has nothing to focus');
 assert.match(await readFile('source/utils/themeChrome.bs', 'utf8'), /sub GlowTitle\([^]*?for each field in \["translation", "clippingRect"\]\s+title\.unobserveFieldScoped\(field\)\s+title\.observeFieldScoped\(field, "onGlowTitleMoved"\)/, 'The title glow watches where its title goes');
 process.stdout.write('PASS: details style wiring\n');
 
