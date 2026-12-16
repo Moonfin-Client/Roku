@@ -106,6 +106,7 @@ sub makeTreeBackdrop()
     backdrop = m.placed.backdrop
     drawn = screenLayout.MakeBackdrop(m.treeBackdrop, backdrop.options.scrim ?? "flat")
     m.treeArt = drawn.art
+    m.treeArtSize = [0, 0]
     m.treeArt.observeField("loadStatus", "onTreeArtLoaded")
     m.treeScrim = drawn.scrim
     if m.treeBackdropWatched <> true then m.backdrop.observeField("uri", "onTreeBackdropChanged")
@@ -362,6 +363,7 @@ end function
 
 sub layoutPage()
     if not isValid(m.treeRoot) then return
+    actionsTop = m.actionsRect.top
     laid = screenLayout.Arrange(m.treeRoot, m.inset, STAGE_TOP, m.pageWidth, measureTreeBlock, m.railShift, screenLayout.DETAILS_SCALE)
     for each path in m.cardNodes
         m.cardNodes[path].visible = false
@@ -381,6 +383,8 @@ sub layoutPage()
         clipBlock(id, spot.clip)
     end for
     m.pageHeight = STAGE_TOP + laid.size[1] + STAGE_PAGE_TAIL
+    ' The buttons move as the page fills in around them, and the scroll follows while focus is there
+    if m.actionsRect.top <> actionsTop and m.focusZone = "buttons" and m.buttonRow.isInFocusChain() then showActions()
 end sub
 
 ' A block's size in the width it gets, placed anywhere for now
@@ -447,13 +451,13 @@ sub placeTreeBackdrop(x as float, y as float, width as float, height as float)
     m.treeBackdrop.visible = true
     m.treeBackdrop.translation = [x, y]
     screenLayout.SizeLayers(m.treeBackdrop, width, height)
-    m.treeBackdrop.clippingRect = [0, 0, width, height]
+    m.treeArtSize = [width, height]
     onTreeArtLoaded()
 end sub
 
 ' The art crops to keep the part of it the tree names in view, once its size is known
 sub onTreeArtLoaded()
-    if isValid(m.treeArt) then screenLayout.CoverToClip(m.treeArt, m.placed.backdrop.options.position ?? "")
+    if isValid(m.treeArt) then screenLayout.CoverAt(m.treeArt, m.treeArtSize[0], m.treeArtSize[1], m.placed.backdrop.options.position ?? "")
 end sub
 
 ' A card the backdrop sits in goes under it
@@ -474,6 +478,10 @@ sub placeTreeCard(path as string, rect as object)
 end sub
 
 sub clipBlock(id as string, clip as object)
+    if id = "backdrop"
+        m.treeBackdrop.clippingRect = screenLayout.BoxClip(m.treeArtSize[0], m.treeArtSize[1], clip, m.treeBackdrop.translation[0])
+        return
+    end if
     for each node in blockNodes(id)
         screenLayout.ClipToCell(node, clip, node.translation[0], node.scale[0])
     end for
@@ -484,7 +492,6 @@ function blockNodes(id as string) as object
     if id = "overview" then return [m.overview]
     if id = "actions" then return [m.buttonRowContainer]
     if id = "poster" then return [m.posterColumn]
-    if id = "backdrop" then return [m.treeBackdrop]
     nodes = []
     for each part in m.blockParts[id] ?? []
         nodes.push(part.node)
@@ -691,7 +698,6 @@ function moveDown() as boolean
     return true
 end function
 
-' Play, with the page brought back to its top when Play sits on the first screen
 sub toActions()
     if m.buttonGroups.count() = 0 then return
     clearZoneFocus()
@@ -699,6 +705,19 @@ sub toActions()
     m.focusRail = -1
     focusButton(0)
     noteTreeFocus("actions")
+    showActions()
+end sub
+
+' The first button of a page that just opened can sit below the first screen too
+sub focusFirstButton()
+    if m.focusZone <> "buttons" or m.buttonGroups.count() = 0 then return
+    m.buttonGroups[0].setFocus(true)
+    highlightButton(0)
+    showActions()
+end sub
+
+' The page back at its top when the buttons fit on the first screen, or else scrolled to them
+sub showActions()
     if m.actionsRect.bottom + STAGE_SCROLL_BOTTOM <= 1080
         if m.currentScrollY <> 0 then scrollContentTo(0)
     else

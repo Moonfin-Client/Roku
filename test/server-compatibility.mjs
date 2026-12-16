@@ -2146,6 +2146,7 @@ assert.match(personHost, /movies: tr\("Movies"\),\s+series: tr\("Series"\)/, 'le
 for (const file of ['ModernItemDetails', 'SpotlightItemDetails', 'NouveauItemDetails', '../PersonDetails']) {
     assert.match(await readFile(`components/details/${file}.bs`, 'utf8'), /if personDisplayOpen\(\) then return true/, `${file} leaves the keys to the Display dialog while it's up`);
 }
+assert.match(await readFile('components/details/NouveauItemDetails.bs', 'utf8'), /sub personDisplayChanged\(\)\s+if m\.top\.subtype\(\) = "LayoutItemDetails" then borrowPersonBackdrop\(\)[^]*?sub borrowPersonBackdrop\(\)\s+if m\.personBackdropPicked = true/, 'A person on a theme layout borrows a title\'s backdrop once');
 const spotlightPerson = await readFile('components/details/SpotlightItemDetails.bs', 'utf8');
 assert.match(await readFile('components/details/SpotlightCards.bs', 'utf8'), /else if itemType = "person"\s+return \["filmography", "appearances", "crew"\]/, 'A Spotlight person gets Filmography, Appearances and Crew cards');
 assert.match(spotlightPerson, /if isPerson\(\)\s+addArrangedButtons\(\[favoriteCandidate\(m\.top\.itemContent\.json\)\]\)\s+return true/, 'with Favorite and Display beside it');
