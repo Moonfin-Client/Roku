@@ -1,11 +1,14 @@
 sub testThemeSpec()
-    theme = themeSpec.ParseTheme(themeSpecSample({ schemaVersion: 2, id: "Sample_Theme" }))
+    theme = themeSpec.ParseTheme(themeSpecSample({ schemaVersion: 2 }))
     assertEqual(isValid(theme), true, "A version 2 theme reads")
-    assertEqual(theme.id, "sample_theme", "and its id reads in lowercase")
-    assertEqual(isValid(themeSpec.ParseTheme(themeSpecSample({ schemaVersion: "2" }))), true, "A version written as text reads too")
-    assertEqual(themeSpec.ParseTheme(themeSpecSample({ schemaVersion: 3 })), invalid, "A version that may take fields away doesn't")
+    assertEqual(themeSpec.ParseTheme(themeSpecSample({ schemaVersion: "2" })), invalid, "A version written as text doesn't")
+    assertEqual(themeSpec.ParseTheme(themeSpecSample({ schemaVersion: 3 })), invalid, "and neither does one that may take fields away")
+    assertEqual(themeSpec.ParseTheme(themeSpecSample({ id: "Sample_Theme" })), invalid, "An id in capitals is refused")
+    assertEqual(themeSpec.ParseTheme(themeSpecSample({ id: "s" })), invalid, "as is one shorter than two letters")
+    assertEqual(themeSpec.ParseTheme(themeSpecSample({ displayName: " " })), invalid, "and a theme with no name")
 
-    assertEqual(theme.colors.surface, "#131A2E", "The settings that always took a color opaque still get it that way")
+    assertEqual(theme.colors.surface, "#11182B", "A translucent color is blended over the background for the settings that always took a color")
+    assertEqual(theme.colors.accent, "#FF2E92", "and an opaque one is kept as it is")
     assertEqual(theme.tokens.surface, "0x131A2ECC", "and the theme's own settings keep its alpha in SceneGraph order")
     assertEqual(theme.tokens.onSurface, "0xFFFFFFFF", "A short color reads as itself")
     assertEqual(theme.tokens.accentSecondary, theme.tokens.accent, "The second accent is the accent unless the theme names one")
@@ -20,13 +23,42 @@ sub testThemeSpec()
     assertEqual(theme.tokens.cardFocusScale, "1.08", "A focus scale in range reads")
     assertEqual(theme.tokens.cardFocusEffect, "glow", "and so does the focus effect")
     assertEqual(theme.layout.global.detailScreenStyle, "premiere", "The layout comes along for a pick to use")
+    shown = {}
+    themeApply.WriteTheme(theme, shown, "")
+    assertEqual(themeChrome.Token("card", shown.colorHomeRowItemBackground, shown), "0x11182BFF", "Home cards of a theme without a card color fill with its surface")
+    assertEqual(shown.colorDialogBorderLine + " " + shown.colorHomeRowItemProgressBackground, "#33405C #33405C", "An opaque line or track is kept the way Settings ticks its swatch")
+    shown = {}
+    themeApply.WriteTheme(themeSpec.ParseTheme(ParseJson(builtInThemeFiles()["glass"])), shown, "")
+    assertEqual(shown.colorHomeRowItemProgressBackground + " " + shown.colorDialogBorderLine, "0xFFFFFF33 0xFFFFFF33", "Glass draws a faint progress track and dialog line, not solid white ones")
+    assertEqual(shown.colorBackground + " " + shown.colorDialogBackground, "#07090F #0D1016", "while its translucent background and surface stay solid, so nothing shows through a page")
 
-    lenient = themeSpec.ParseTheme(themeSpecSample({ navSurface: "neon", transparentNavbarSurface: true, borders: "wide", book: 4, card: { focusScale: 3, focusEffect: "spin" }, textGlow: "soft" }))
+    lenient = themeSpec.ParseTheme(themeSpecSample({ navSurface: "neon", transparentNavbarSurface: true, book: 4, card: { focusScale: 3, focusEffect: "spin" }, textGlow: "soft" }))
     assertEqual(isValid(lenient), true, "Optional fields of the wrong kind never drop a theme")
     assertEqual(lenient.tokens.navSurface, "transparent", "A version 1 transparent nav reads as transparent")
-    assertEqual(lenient.tokens.borders, "", "and what can't be read goes as if it weren't there")
+    assertEqual(lenient.tokens.textGlow, "", "and what can't be read goes as if it weren't there")
     assertEqual(lenient.tokens.cardFocusScale, "", "A focus scale out of range leaves the app's own")
     assertEqual(lenient.tokens.cardFocusEffect, "ring", "and an unknown effect is the ring")
+    strict = themeSpec.ParseTheme(themeSpecSample({ navSurface: "Glass", card: { focusScale: "1.1", focusEffect: "Glow" } }))
+    assertEqual(strict.tokens.navSurface + " " + strict.tokens.cardFocusScale + " " + strict.tokens.cardFocusEffect, "solid  ring", "A nav surface, focus scale or effect written another way is skipped")
+    assertEqual(themeSpec.ParseTheme(themeSpecSample({ borders: "wide" })), invalid, "Borders that aren't an object drop the theme")
+    assertEqual(themeSpec.ParseTheme(themeSpecSample({ borders: { chipBackground: "#FF1C2740", cardRadius: 8 } })), invalid, "as do borders without both radii")
+    assertEqual(themeSpec.ParseTheme(themeSpecSample({ borders: { chipBackground: "#FF1C2740", cardRadius: 8, chipRadius: 8, focusBorder: { color: "#FFFF2E92", width: 20 } } })), invalid, "or with an edge wider than 16")
+    badColor = themeSpecSample({})
+    badColor.colors.rangeThumb = "pink"
+    assertEqual(themeSpec.ParseTheme(badColor), invalid, "A required color that can't be read drops the theme")
+    badColor.colors.rangeThumb = "#FFFF2E92"
+    badColor.colors.error = "pink"
+    assertEqual(themeSpec.ParseTheme(badColor), invalid, "A supplied optional color must parse too")
+
+    bad = badThemeFixtures()
+    for each name in ["missing_color", "path_id", "schema_version_3", "uppercase_id"]
+        assertEqual(themeSpec.ParseTheme(ParseJson(bad[name])), invalid, "Bad fixture " + name + " is refused")
+    end for
+    for each name in ["layout_value", "rgb_color", "script_display_name", "reserved_id"]
+        assertEqual(isValid(themeSpec.ParseTheme(ParseJson(bad[name]))), true, "Bad fixture " + name + " still loads, since it can still be drawn")
+    end for
+    skipped = [themeSpec.ParseTheme(ParseJson(bad["focus_scale"])).tokens.cardFocusScale, themeSpec.ParseTheme(ParseJson(bad["nav_surface"])).tokens.navSurface, themeSpec.ParseTheme(ParseJson(bad["string_flag"])).tokens.isGlass]
+    assertEqual(skipped.Join(" "), " solid false", "and a bad optional value is skipped")
     missing = themeSpecSample({})
     missing.colors.Delete("accent")
     assertEqual(themeSpec.ParseTheme(missing), invalid, "A theme without a color Roku needs to draw doesn't read")
@@ -78,13 +110,18 @@ end sub
 function themeSpecSample(fields as object) as object
     sample = {
         id: "sample",
+        displayName: "Sample",
         colors: {
-            background: "#FF0B1020", onBackground: "#FFE8EDF7", surface: "#CC131A2E", onSurface: "#FFF",
-            scrim: "#CC000000", accent: "#FFFF2E92", onAccent: "#FF05080F", inputBorder: "#FF33405C",
-            rangeTrack: "#FF33405C", badgeWatched: "#FF4CAF50", onBadge: "#FF05080F"
+            background: "#FF0B1020", onBackground: "#FFE8EDF7", surface: "#CC131A2E", onSurface: "#FFF", surfaceVariant: "#FF1C2740",
+            scrim: "#CC000000", accent: "#FFFF2E92", onAccent: "#FF05080F", buttonNormal: "#FF1C2740", buttonFocused: "#FFFF2E92",
+            buttonDisabled: "#FF141A2A", buttonActive: "#FF26314D", onButtonNormal: "#FFE8EDF7", onButtonFocused: "#FF05080F",
+            onButtonDisabled: "#FF5B6680", inputBackground: "#FF1C2740", inputFocused: "#FF26314D", inputBorder: "#FF33405C",
+            inputBorderFocused: "#FFFF2E92", rangeTrack: "#FF33405C", rangeProgress: "#FFFF2E92", rangeThumb: "#FFFF2E92",
+            seekbarBuffered: "#80E8EDF7", badgeBackground: "#FFFF2E92", onBadge: "#FF05080F", badgeUnplayed: "#FFFF2E92",
+            badgeWatched: "#FF4CAF50", recordingActive: "#FFEF4444", recordingScheduled: "#FFFF9800"
         },
         semantic: { statusDownloading: "#FF6366F1", mediaTypeBadgeShow: "#FF8B5CF6" },
-        borders: { focusBorder: { color: "#FFFF2E92", width: 2 } },
+        borders: { chipBackground: "#FF1C2740", cardRadius: 8, chipRadius: 8, focusBorder: { color: "#FFFF2E92", width: 2 } },
         edgeGlow: true,
         accentTitles: "true",
         navSurface: "glass",
@@ -199,7 +236,7 @@ sub testThemeGeometry()
         assertEqual(themeChrome.ScrimColor(), scrims[id], id + " tints its detail scrims with its scrim color")
     end for
 
-    community = themeSpecSample({ navSurface: "translucent", borders: { cardRadius: 2, focusGlow: [{ color: "#99FF2E92", blurRadius: 8 }], navBorder: { color: "#CCFF2E92", width: 1 } } })
+    community = themeSpecSample({ navSurface: "translucent", borders: { chipBackground: "#FF1C2740", chipRadius: 8, cardRadius: 2, focusGlow: [{ color: "#99FF2E92", blurRadius: 8 }], navBorder: { color: "#CCFF2E92", width: 1 } } })
     themeDrawGeometry(themeSpec.ParseTheme(community), {})
     cards = themeChrome.CardLook()
     assertEqual(themeHundredths(homeCards.GrowScale()) = 108 and themeHundredths(libraryCard.FocusScale()) = 108, true, "A theme's focus scale replaces every screen's growth")

@@ -367,6 +367,12 @@ for (const name of (await readdir('test/fixtures/themes/bad')).filter((file) => 
     badScreenEntries.push([name, JSON.stringify({ theme: JSON.parse(await readFile(`test/fixtures/themes/bad/${name}`, 'utf8')), field: expected.field })]);
 }
 source += brsThemeTable('badScreenFixtures', badScreenEntries);
+// The other bad fixtures, except the oversized one, which only a validator measures
+const badThemeEntries = [];
+for (const name of (await readdir('test/fixtures/themes/bad')).filter((file) => !file.startsWith('screens_') && file.endsWith('.theme.json') && file !== 'oversized.theme.json').sort()) {
+    badThemeEntries.push([name.replace(/\.theme\.json$/, ''), await readFile(`test/fixtures/themes/bad/${name}`, 'utf8')]);
+}
+source += brsThemeTable('badThemeFixtures', badThemeEntries);
 const builtInThemeEntries = [];
 for (const name of (await readdir('settings/themes')).filter((file) => file.endsWith('.json')).sort()) builtInThemeEntries.push([name.replace(/\.json$/, ''), await readFile(`settings/themes/${name}`, 'utf8')]);
 source += brsThemeTable('builtInThemeFiles', builtInThemeEntries);
