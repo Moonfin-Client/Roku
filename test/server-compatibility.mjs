@@ -236,7 +236,7 @@ source += '\n' + await readFile('test/library-sorts.bs', 'utf8');
 source += '\n' + await readFile('test/item-menu.bs', 'utf8');
 const nouveauLayoutFile = await readFile('source/utils/nouveauLayout.bs', 'utf8');
 source += '\nnamespace nouveauLayout\n';
-for (const name of ['SeasonOf', 'SeasonPage']) {
+for (const name of ['SeasonOf', 'SeasonPage', 'ShowsSeasonTabs']) {
     source += '\n' + nouveauLayoutFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'))[0];
 }
 source += '\nend namespace\n' + await readFile('test/season-page.bs', 'utf8');
@@ -2014,6 +2014,12 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
 }
 {
   const routine = (text, name) => text.match(new RegExp(`^(?:sub|function) ${name}\\([^]*?^end (?:sub|function)`, 'm'))[0];
+  for (const style of ['Minimalist', 'Stage', 'Frost']) {
+    assert.match(await readFile(`components/details/${style}ItemDetails.bs`, 'utf8'), /nouveauLayout\.ShowsSeasonTabs\(m\.seasonNumbers\.count\(\), isSeason\(\)\)/, `${style} shows a tab for a show's only season`);
+  }
+  assert.match(routine(await readFile('components/details/StageItemDetails.bs', 'utf8'), 'focusChainStop'), /if m\.seasonNumbers\.count\(\) = 1 and not onEpisodeRail\(\) then return false/, 'and its remote goes past that tab to the episodes, with Up from them reaching it');
+  const minimalist = await readFile('components/details/MinimalistItemDetails.bs', 'utf8');
+  assert.match(routine(minimalist, 'onKeyEvent'), /if m\.seasonBar\.visible and m\.seasonNumbers\.count\(\) > 1\s+focusSeasonBar\(\)/, 'as does Minimalist from its buttons');
   const quickLook = await readFile('components/details/QuickLookItemDetails.bs', 'utf8');
   assert.match(routine(quickLook, 'seerrDot'), /color = seerrStatusPills\.DotColor\(status\)/, 'Quick Look takes its Seerr dots from the theme');
 }
