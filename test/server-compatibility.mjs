@@ -976,8 +976,9 @@ process.stdout.write(`PASS: subtitle pick lifetime (${Object.keys(chapterPlays).
 const spotlightCards = await readFile('components/details/SpotlightCards.bs', 'utf8');
 assert.match(spotlightCards.match(/^function spotlightBuilderFileDetailsCard\(\)[^]*?^end function/m)[0], /if not detailSectionLayout\.Shows\("mediaInfo"\) then return invalid/, 'Hiding Media info hides the File Details card');
 assert.match(spotlightCards.match(/^function spotlightBuilderPlaylistOrderCard\(\)[^]*?^end function/m)[0], /if not detailSectionLayout\.Shows\("playlistOrder"\) then return invalid/, 'Hiding Playlist Order hides the Playlist Order card');
-assert.match((await readFile('components/details/SpotlightItemDetails.bs', 'utf8')).match(/^sub updateVersionBadge\(\)[^]*?^end sub/m)[0], /detailSectionLayout\.Shows\("versionBadge"\)/, 'Hiding the version badge hides it');
-process.stdout.write('PASS: spotlight sections (3 checks)\n');
+assert.match((await readFile('components/details/detailVersionBadgeHost.bs', 'utf8')).match(/^function versionBadgeLabel\(\)[^]*?^end function/m)[0], /detailSectionLayout\.Shows\("versionBadge"\)/, 'Hiding the version badge hides it');
+assert.match((await readFile('components/details/ModernItemDetails.bs', 'utf8')).match(/^sub layoutContainer\(\)[^]*?^end sub/m)[0], /updateVersionBadge\(\)[^]*?placeVersionBadge\(logoRightEdge\(\)[^]*?placeVersionBadge\(textLineEnd\(m\.titleNode\)/, 'Modern stands the badge beside the logo, or the title without one');
+process.stdout.write('PASS: version badge and spotlight sections (4 checks)\n');
 
 // A card left in a selection field opens again when a favorite or watched change rewrites it, and
 // that rewrite has to leave the card's type alone.
