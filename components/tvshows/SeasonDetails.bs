@@ -4,7 +4,6 @@ import "pkg:/components/details/seriesResumeHost.bs"
 import "pkg:/components/itemMenu/itemMenuHost.bs"
 import "pkg:/components/userDataHost.bs"
 import "pkg:/source/api/Image.bs"
-import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/enums/ColorPalette.bs"
 import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/KeyCode.bs"
@@ -21,6 +20,7 @@ import "pkg:/source/utils/detailsBackdropCycle.bs"
 import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/ratingsRow.bs"
 import "pkg:/source/utils/seerrButtons.bs"
 import "pkg:/source/utils/seerrDetailHost.bs"
 import "pkg:/source/utils/watchPartyPick.bs"
@@ -52,8 +52,11 @@ sub init()
     m.seriesName = m.top.findNode("seriesName")
     m.seasonTitle = m.top.findNode("seasonTitle")
     m.seasonMeta = m.top.findNode("seasonMeta")
+    m.seasonRatings = m.top.findNode("seasonRatings")
     m.seasonTagline = m.top.findNode("seasonTagline")
     m.seasonOverview = m.top.findNode("seasonOverview")
+    m.seasonOverviewFocus = m.top.findNode("seasonOverviewFocus")
+    m.seasonOverview.observeField("focusedChild", "onOverviewFocusChanged")
     m.buttonRow = m.top.findNode("buttonRow")
     m.buttonRowExtra = m.top.findNode("buttonRowExtra")
     m.buttonRowContainer = m.top.findNode("buttonRowContainer")
@@ -182,14 +185,32 @@ sub updateSeason()
     m.seasonTitle.text = isValid(json.name) ? json.name : ""
 
     m.seasonMeta.text = seasonFacts(json).join(" · ")
+    textTop = 112
+    scores = ratingsRow.Merge(ratingsRow.ServerEntries(json), [])
+    m.seasonRatings.showNames = get_user_setting_bool("plugin.mdblist.showRatingNames", true)
+    m.seasonRatings.showBadges = get_user_setting_bool("plugin.mdblist.showRatingBadges", false)
+    m.seasonRatings.ratingsData = { data: scores }
+    m.seasonRatings.visible = scores.count() > 0
+    if m.seasonRatings.visible then textTop += 52
+
     m.seasonTagline.text = taglineText(json)
     m.seasonTagline.visible = m.seasonTagline.text <> ""
+    m.seasonTagline.translation = [0, textTop]
+    if m.seasonTagline.visible then textTop += 40
 
     overview = json.LookupCI("Overview") ?? ""
     if overview <> "" then overview = stripHtmlTags(overview)
     m.seasonOverview.text = overview
     m.seasonOverview.visible = overview <> "" and not mediaDescription.Hidden("Season")
-    m.seasonOverview.translation = [0, m.seasonTagline.visible ? 152 : 120]
+    ' The overview keeps to the room left above the buttons and opens in full when it runs past it
+    overviewTop = textTop < 120 ? 120 : textTop
+    overviewHeight = 352 - overviewTop
+    if overviewHeight > 200 then overviewHeight = 200
+    m.seasonOverview.translation = [0, overviewTop]
+    m.seasonOverview.height = overviewHeight
+    m.seasonOverview.maxLines = Int(overviewHeight / 40)
+    m.seasonOverviewFocus.translation = [-12, overviewTop - 12]
+    m.seasonOverviewFocus.height = overviewHeight + 24
 
     ' A refresh after a toggle or a play keeps focus where it was
     firstLoad = m.loadStatus <> ViewLoadStatus.LOADED
@@ -204,7 +225,7 @@ sub updateSeason()
 end sub
 
 ' The season's facts in the viewer's order: the date, the rating, the episodes with their running
-' time and when the unwatched ones would end, the genres, then the scores
+' time and when the unwatched ones would end, then the genres
 function seasonFacts(json as object) as object
     settings = chainLookupReturn(m.global.session, "user.settings", {})
     facts = detailMetadataLayout.Pieces(settings, { year: ["year"], parentalRating: ["parentalRating"], runtimeAndSeasons: ["runtimeAndSeasons"], genres: ["genres"] })
@@ -226,13 +247,6 @@ function seasonFacts(json as object) as object
             parts.push(genres.join(", "))
         end if
     end for
-
-    if toBoolean(settings["ui.itemdetail.showRatings"] ?? true)
-        community = json.LookupCI("CommunityRating")
-        if isValid(community) and community > 0 and moonfinPlugin.IsRatingSourceEnabled("stars") then parts.push("★ " + str(Int(community * 10) / 10).trim())
-        critic = json.LookupCI("CriticRating")
-        if isValid(critic) and critic > 0 then parts.push(critic.toStr() + "%")
-    end if
 
     shown = []
     for each part in parts
@@ -729,9 +743,29 @@ function onKeyEvent(key as string, press as boolean) as boolean
                 focusButton(column)
                 return true
             end if
+            if overviewOpens()
+                m.seasonOverview.setFocus(true)
+                m.top.lastFocus = m.seasonOverview
+                setLastFocus(m.seasonOverview)
+                unhighlightAllButtons()
+                return true
+            end if
             m.top.lastFocus = m.buttonGroups[index]
             return FocusOverhang(m.top)
         end if
+    end if
+
+    if m.seasonOverview.hasFocus()
+        if key = KeyCode.OK
+            m.global.sceneManager.callFunc("standardDialog", m.seasonTitle.text, { data: ["<p>" + m.seasonOverview.text + "</p>"] })
+        else if key = KeyCode.DOWN or key = KeyCode.BACK
+            focusButton(m.currentButtonIndex)
+        else if key = KeyCode.UP
+            return FocusOverhang(m.top)
+        else if key = KeyCode.LEFT
+            return FocusSidebar(m.top)
+        end if
+        return true
     end if
 
     if isEpisodeListFocused
@@ -790,6 +824,16 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     return false
 end function
+
+' Only an overview cut short by its lines has more to show
+function overviewOpens() as boolean
+    return m.seasonOverview.visible and m.seasonOverview.isTextEllipsized
+end function
+
+sub onOverviewFocusChanged()
+    m.seasonOverviewFocus.blendColor = coreFocusColor()
+    m.seasonOverviewFocus.visible = m.seasonOverview.hasFocus()
+end sub
 
 ' The rows here are read again when the page is next opened, so nothing is redrawn here
 sub itemMenuChanged(_action as string, _card as dynamic, _menuJson as object)

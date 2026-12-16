@@ -1179,8 +1179,9 @@ assert.match(await readFile('components/details/StageItemDetails.bs', 'utf8'), /
 process.stdout.write('PASS: collection people wiring (3 checks)\n');
 
 const episodeCardRules = minimalistRulesFile.match(/function EpisodeCards\([^]*?end function/)[0];
-assert.match(episodeCardRules, /describe = withDetails and not mediaDescription\.Hidden\("Episode", seerrOnly\)[^]*?lines = 0\s+if withDetails then lines = describe \? 2 : 1/, 'An episode card keeps no lines under its title without details, and the description still follows Hide Description with them');
-assert.match(episodeCardRules, /if withDetails and ticks > 0 then info\.push\(getFormattedRuntime\(ticks\)\)[^]*?progress: withDetails \? chainLookupReturn\(json, "UserData\.PlayedPercentage", 0\) : 0,/, 'and leaves out the runtime and progress');
+assert.match(episodeCardRules, /seriesThumbs = UsesSeriesThumbnails\(\)\s+context = activeImageContext\(\)\s+for each episode/, 'A whole season shares one thumbnail and image-context lookup');
+assert.match(episodeCardRules, /describe = withDetails and not mediaDescription\.Hidden\("Episode", seerrOnly\)\s+lines = describe \? 2 : 0/, 'An episode card keeps lines under its title only for a description, which still follows Hide Description');
+assert.match(episodeCardRules, /progress: withDetails \? chainLookupReturn\(json, "UserData\.PlayedPercentage", 0\) : 0,\s+runtime: \(withDetails and ticks > 0\) \? getFormattedRuntime\(ticks\) : "",\s+info: describe \? chainLookupReturn\(json, "Overview", ""\) : "",/, 'Without details it leaves out the runtime and progress, and the runtime rides on the still apart from the description');
 assert.match(minimalistRulesFile, /function ShowsEpisodeDetails\(\) as boolean\s+return moonfinPlugin\.ParseBoolSetting\(chainLookupReturn\(m\.global\.session, "user\.settings\.`ui\.itemdetail\.minimalistEpisodeDetails`", false\), false\)/, 'Minimalist Episode Details is off unless it was turned on');
 assert.match(await readFile('components/details/MinimalistItemDetails.bs', 'utf8'), /minimalistRules\.EpisodeCards\(m\.railCards, MINIMALIST_CARD_WIDTH, currentId, m\.top\.seerrOnly, minimalistRules\.ShowsEpisodeDetails\(\), startId\)/, 'Minimalist shows episode details only with it on');
 assert.match(await readFile('components/details/StageItemDetails.bs', 'utf8'), /minimalistRules\.EpisodeCards\(episodes, card\.width, currentId, m\.top\.seerrOnly, true, startId\)/, 'Stage always shows them');
@@ -2016,18 +2017,36 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
 }
 {
   const routine = (text, name) => text.match(new RegExp(`^(?:sub|function) ${name}\\([^]*?^end (?:sub|function)`, 'm'))[0];
+  const season = await readFile('components/tvshows/SeasonDetails.bs', 'utf8');
+  assert.match(routine(season, 'onKeyEvent'), /if m\.seasonOverview\.hasFocus\(\)\s+if key = KeyCode\.OK\s+m\.global\.sceneManager\.callFunc\("standardDialog"/, 'A Classic season opens a long overview in full');
+  assert.match(routine(season, 'overviewOpens'), /m\.seasonOverview\.visible and m\.seasonOverview\.isTextEllipsized/, 'and only takes focus when the overview runs past its lines');
+  assert.match(season, /ratingsRow\.Merge\(ratingsRow\.ServerEntries\(json\), \[\]\)/, 'A Classic season draws its scores in the ratings row');
+  assert.doesNotMatch(routine(season, 'seasonFacts'), /CommunityRating|CriticRating/, 'and leaves them off its facts line');
   for (const style of ['Minimalist', 'Stage', 'Frost']) {
     assert.match(await readFile(`components/details/${style}ItemDetails.bs`, 'utf8'), /nouveauLayout\.ShowsSeasonTabs\(m\.seasonNumbers\.count\(\), isSeason\(\)\)/, `${style} shows a tab for a show's only season`);
   }
   assert.match(routine(await readFile('components/details/StageItemDetails.bs', 'utf8'), 'focusChainStop'), /if m\.seasonNumbers\.count\(\) = 1 and not onEpisodeRail\(\) then return false/, 'and its remote goes past that tab to the episodes, with Up from them reaching it');
   const minimalist = await readFile('components/details/MinimalistItemDetails.bs', 'utf8');
   assert.match(routine(minimalist, 'onKeyEvent'), /if m\.seasonBar\.visible and m\.seasonNumbers\.count\(\) > 1\s+focusSeasonBar\(\)/, 'as does Minimalist from its buttons');
+  assert.match(minimalist, /m\.top\.observeField\("seerrButtonsStale", "onMinimalistSeerrStale"\)/, 'Minimalist redraws its Seerr buttons when they go stale');
+  assert.match(routine(minimalist, 'showSeerrSeasons'), /seerrStatus: chainLookupReturn\(season, "json\.SeerrStatus", 0\)/, 'and its Seerr season cards carry their status');
   const quickLook = await readFile('components/details/QuickLookItemDetails.bs', 'utf8');
   assert.match(routine(quickLook, 'seerrDot'), /color = seerrStatusPills\.DotColor\(status\)/, 'Quick Look takes its Seerr dots from the theme');
+  assert.match(routine(quickLook, 'buildSeasonCards'), /season\.status >= SEERR_MEDIA_PENDING and season\.status <= SEERR_MEDIA_AVAILABLE/, 'and a season nobody asked for has none');
+  assert.match(routine(await readFile('components/details/ItemDetails.bs', 'utf8'), 'updatePlayedIndicator'), /playedState\.PlaceProgressBar\(/, 'The Classic poster shows how far in the viewer is');
+  assert.match(await readFile('components/extras/ExtrasItem.bs', 'utf8'), /playedState\.PlaceProgressBar\(m\.top\.findNode\("progressTrack"\), m\.top\.findNode\("progressFill"\)/, 'and so do its rows');
   assert.match(routine(await readFile('components/extras/ExtrasRowList.bs', 'utf8'), 'addExtrasRows'), /for each group in extraKinds\.Groups\(extras\)/, 'Classic gives each kind of extra its own row');
   const modern = await readFile('components/details/ModernItemDetails.bs', 'utf8');
   assert.match(routine(modern, 'showExtrasTabs'), /for each group in extraKinds\.Groups\(extras\)/, 'and Modern its own tab');
   assert.match(routine(modern, 'buildSeasonTabs'), /for each group in extraKinds\.Groups\(extras\)/, 'on a season too');
+  assert.match(routine(await readFile('components/details/detailPopulationHost.bs', 'utf8'), 'layoutMetadataRow'), /if dotted then m\.metaSeparators\.removeChildIndex\(m\.metaSeparators\.getChildCount\(\) - 1\)/, 'A facts line that wraps leaves no dot at the end of a line');
+  const frost = await readFile('components/details/FrostItemDetails.bs', 'utf8');
+  assert.match(routine(frost, 'showHeader'), /show = toString\(itemData\.SeriesName\)\.Trim\(\)[^]*episodeLabels\.ItemCode\(itemData\)[^]*showLine\.push\(episodeCode\)/, 'Frost names the show over a season or an episode, with the episode number');
+  assert.match(routine(frost, 'layoutHero'), /if m\.frostShowLine\.visible[^]*m\.titleNode\.translation = \[0, y\]/, 'and puts the title under it');
+  for (const file of ['components/details/detailMetadataHost.bs', 'components/details/NouveauItemDetails.bs']) {
+    const populate = routine(await readFile(file, 'utf8'), file.includes('Nouveau') ? 'populateEpisodeMetadata' : 'populateSeasonMetadata');
+    assert.match(populate, /setFieldText\("tagline", taglineText\(itemData\)\)/, `${file} gives seasons and episodes their tagline`);
+  }
 }
 {
   const keys = mediaBarWiring.match(/function onKeyEvent\([^]*?end function/)[0];
@@ -2131,6 +2150,9 @@ assert.match(await readFile('components/details/ItemDetails.bs', 'utf8'), /else 
 process.stdout.write('PASS: details focus and lifecycle wiring\n');
 
 assert.match(await readFile('components/details/FrostItemDetails.bs', 'utf8'), /sub enterContent\(\)[^]*?if isValid\(spot\)\s+focusSpot\(spot\)\s+else\n(?:\s*'.*\n)*\s*frostToActions\(\)/, 'Frost keeps the remote on the toolbar when the tab has nothing to focus');
+assert.match(modernWiring, /m\.titleNode\.visible = isEpisode\(\) or isSeason\(\) or not hasLogo/, 'Modern spells out a season\'s name under the show logo');
+assert.match(await readFile('components/details/NouveauItemDetails.bs', 'utf8'), /if hasLogo and \(isSeason\(\) or isEpisode\(\)\)\n[^]*?m\.companionTitle\.visible = true/, 'Nouveau puts an episode\'s name beside the show logo');
+assert.match(await readFile('components/details/NouveauItemDetails.xml', 'utf8'), /<Label id="companionTitle"[^>]*wrap="true" maxLines="2"/, 'on up to two lines');
 assert.match(await readFile('source/utils/themeChrome.bs', 'utf8'), /sub GlowTitle\([^]*?for each field in \["translation", "clippingRect"\]\s+title\.unobserveFieldScoped\(field\)\s+title\.observeFieldScoped\(field, "onGlowTitleMoved"\)/, 'The title glow watches where its title goes');
 process.stdout.write('PASS: details style wiring\n');
 
