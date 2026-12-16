@@ -71,9 +71,15 @@ sub testThemeSpec()
 
     builtIns = builtInThemeFiles()
     for each id in themeSpec.ReservedIds()
-        builtIn = themeSpec.ParseTheme(ParseJson(builtIns[id] ?? "{}"))
+        raw = ParseJson(builtIns[id] ?? "{}")
+        builtIn = themeSpec.ParseTheme(raw)
         assertEqual(isValid(builtIn) and builtIn.id = id, true, "Built in theme " + id + " ships and reads")
         if isValid(builtIn) then assertEqual(isValidAndNotEmpty(builtIn.tokens.focusBorder), true, "Built in theme " + id + " has a focus border")
+        if isValid(builtIn) and isValid(raw.semantic)
+            for each semanticToken in ["statusAvailable", "statusRequested", "statusPending", "statusDownloading", "statusError", "mediaTypeBadgeMovie", "mediaTypeBadgeShow"]
+                assertEqual(isValidAndNotEmpty(builtIn.tokens[semanticToken]), true, "Built in theme " + id + " ships the " + semanticToken + " semantic token")
+            end for
+        end if
     end for
     assertEqual(themeSpec.IsReservedId("glass"), true, "Glass is a built in theme")
     assertEqual(themeSpec.FocusColorName("neon_pulse"), "neonPulseMagenta", "A built in pick sets its own focus color")
@@ -187,9 +193,25 @@ sub testThemeLooks()
     assertEqual(fontApply.ActiveFamily(), "ArchivoNarrow", "and one it has draws the body text, read from the session where a preview puts it")
     m.global.session.user.settings["ui.theme.bodyFontFamily"] = "Papyrus"
     m.global.session.user.settings["ui.theme.fontFamily"] = "ArchivoNarrow"
-    assertEqual(fontApply.ActiveFamily(), "ArchivoNarrow", "Archivo Narrow works as the main face too")
+    assertEqual(fontApply.TitleFamily(), "ArchivoNarrow", "Archivo Narrow works as the main face too")
+    assertEqual(fontRegistry.HasFamily(fontApply.ActiveFamily()), false, "while a body face Roku lacks leaves body text in the system font")
     m.global.session.user.settings["ui.theme.fontFamily"] = "Papyrus"
-    assertEqual(fontRegistry.HasFamily(fontApply.ActiveFamily()), false, "and faces Roku doesn't have leave its own font")
+    assertEqual(fontRegistry.HasFamily(fontApply.TitleFamily()), false, "and so does a main face it lacks")
+
+    m.global.session.user.settings["ui.theme.fontFamily"] = "EightBitHero"
+    m.global.session.user.settings["ui.theme.bodyFontFamily"] = "Roboto"
+    families = { title: fontApply.TitleFamily(), body: fontApply.ActiveFamily() }
+    titleFont = fontRegistry.GetFont(fontApply.FamilyFor(45, families), 45)
+    assertEqual(titleFont.uri + " " + titleFont.size.ToStr(), "pkg:/fonts/PressStart2P-Regular.ttf 28", "Headings draw in the pixel face, scaled down")
+    assertEqual(fontRegistry.GetFont(fontApply.FamilyFor(27, families), 27), invalid, "and body text in a face Roku lacks keeps the system font at full size")
+    m.global.session.user.settings["ui.theme.fontFamily"] = "ArchivoNarrow"
+    m.global.session.user.settings["ui.theme.bodyFontFamily"] = "EightBitHero"
+    families = { title: fontApply.TitleFamily(), body: fontApply.ActiveFamily() }
+    assertEqual(fontRegistry.GetFont(fontApply.FamilyFor(45, families), 45).size, 45, "The other way around the headings keep their size")
+    assertEqual(fontRegistry.GetFont(fontApply.FamilyFor(27, families), 27).size, 17, "and only the pixel body text is scaled")
+    m.global.session.user.settings["ui.theme.fontFamily"] = "true"
+    m.global.session.user.settings["ui.theme.bodyFontFamily"] = true
+    assertEqual(fontApply.ActiveFamily(), "true", "A face named true reads as text even after the session turned it into a boolean")
     m.global = savedGlobal
     m.registry = savedRegistry
 end sub
@@ -259,6 +281,9 @@ sub testThemeGeometry()
     assertEqual(themeChrome.NavFill(), 0.0, "A transparent bar has no fill")
     assertEqual(themeChrome.NavFill(invalid, true), 1.0, "but a sidebar keeps its backing")
     assertEqual(cards.square or isValid(cards.glow) or isValid(cards.scale), false, "Rounder corners keep the rounded mask, the ring effect draws no glow, and no scale keeps the app's")
+    community["isPixel"] = true
+    themeDrawGeometry(themeSpec.ParseTheme(community), {})
+    assertEqual(themeChrome.CardLook().square, true, "A pixel theme squares its cards whatever its corners")
 
     neon = ParseJson(builtIns["neon_pulse"])
     neon.id = "neon_purple"
@@ -304,6 +329,21 @@ function themeActiveInk(raw as object) as string
     themeApply.WriteTheme(themeSpec.ParseTheme(raw), shown, "")
     return themeChrome.ActiveInk(themeChrome.Token("buttonActive", "#6366F1", shown), "#FFFFFF", shown)
 end function
+
+' Premiere and the theme layouts move or clip the title after the header is laid out. The observers
+' GlowTitle adds need a component to run in, so this calls what they call.
+sub testGlowFollowsTitle()
+    page = CreateObject("roSGNode", "Group")
+    title = page.createChild("Label")
+    m.displayGlow = { title: title, node: page.createChild("Group") }
+    title.translation = [40, 60]
+    title.clippingRect = [0, 0, 300, 50]
+    onGlowTitleMoved()
+    assertEqual(FormatJson(m.displayGlow.node.translation) + FormatJson(m.displayGlow.node.clippingRect), FormatJson(title.translation) + FormatJson(title.clippingRect), "The glow goes where the title is moved and clipped")
+    m.displayGlow = {}
+    onGlowTitleMoved()
+    m.displayGlow = invalid
+end sub
 
 ' A pull draws the pick, and with no pick the built in visualTheme names
 sub testShowPickedTheme()

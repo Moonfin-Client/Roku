@@ -1999,6 +1999,11 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
   assert.match(routine(barSettings, 'boolSettingChanged'), /if selectedSetting\.settingName = screenLayout\.MEDIA_BAR_SWITCH_SETTING then dependsOn = "ui\.home\.mediaBarMode"\s+refreshDependentRows\(selectedSetting\.settingName, dependsOn\)/, 'Turning the media bar\'s theme layout on or off redraws the rows that follow the drawn style');
 }
 {
+  const routine = (text, name) => text.match(new RegExp(`^(?:sub|function) ${name}\\([^]*?^end (?:sub|function)`, 'm'))[0];
+  const quickLook = await readFile('components/details/QuickLookItemDetails.bs', 'utf8');
+  assert.match(routine(quickLook, 'seerrDot'), /color = seerrStatusPills\.DotColor\(status\)/, 'Quick Look takes its Seerr dots from the theme');
+}
+{
   const keys = mediaBarWiring.match(/function onKeyEvent\([^]*?end function/)[0];
   assert.doesNotMatch(keys, /autoAdvanceTimer\.control/, 'Keys restart auto advance through restartAutoAdvance, so its rules for hidden, covered and paused hold');
   assert.equal((keys.match(/restartAutoAdvance\(\)/g) || []).length, 4, 'Left, Right, the trailer skip and the Play key all restart auto advance the same way');
@@ -2065,6 +2070,9 @@ const requestsWiring = await readFile('components/seerr/SeerrRequestsScreen.bs',
 assert.match(requestsWiring, /if status = SEERR_REQUEST_PENDING and m\.canManageRequests then return \["approve", "decline"\]/, 'A moderator answers a pending request from its poster');
 assert.match(requestsWiring, /chainLookupReturn\(entry, "requestedBy\.id", -1\) = m\.seerrUserId then return \["cancel"\]/, 'and anyone else can take back their own');
 process.stdout.write('PASS: Seerr request wiring\n');
+
+assert.match(await readFile('source/utils/themeChrome.bs', 'utf8'), /sub GlowTitle\([^]*?for each field in \["translation", "clippingRect"\]\s+title\.unobserveFieldScoped\(field\)\s+title\.observeFieldScoped\(field, "onGlowTitleMoved"\)/, 'The title glow watches where its title goes');
+process.stdout.write('PASS: details style wiring\n');
 
 // Details
 const trackHostWiring = await readFile('components/details/detailTrackHost.bs', 'utf8');
