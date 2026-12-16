@@ -1086,7 +1086,7 @@ sub onThemeResolveError(event as object)
     m.settingsMenu.setFocus(true)
 end sub
 
-sub finishThemeApply(theme as dynamic, settingItem as dynamic)
+sub finishThemeApply(theme as dynamic, settingItem as dynamic, treesBefore = invalid as dynamic)
     if not isValid(theme)
         m.pendingThemeSettingItem = invalid
         ShowToast(tr("Could not apply theme."), "error")
@@ -1101,6 +1101,7 @@ sub finishThemeApply(theme as dynamic, settingItem as dynamic)
         return
     end if
 
+    if not isValid(treesBefore) then treesBefore = settingsSync.TreesDrawn(m.global.session.user.settings)
     themeApply.ApplyTheme(theme, m.top.getScene())
     syncSettingToServer("ui.theme.customThemeId", theme.id)
 
@@ -1110,27 +1111,24 @@ sub finishThemeApply(theme as dynamic, settingItem as dynamic)
     applySettingsStyle()
     if isValid(settingItem) then RefreshCurrentMenu()
     m.settingsMenu.setFocus(true)
-    offerThemeLayout(theme)
+    offerThemeLayout(theme, treesBefore)
 end sub
 
 ' A theme with its own layout asks before it changes the layout here
-sub offerThemeLayout(theme as object)
+sub offerThemeLayout(theme as object, treesBefore as object)
     changes = settingsSync.LayoutChanges(theme.layout, m.global.session.user.settings, GetConfigTree())
     labels = []
     for each change in changes
         labels.push(tr(change.label))
     end for
-    ' The theme's own screen layouts are offered until each switch is on, and the answer stays here
+    ' The theme's own screen layouts are asked about, and the answer stays here
+    offers = settingsSync.TreeOffers(theme.screens, treesBefore, m.global.session.user.settings)
     for each key in [screenLayout.SWITCH_SETTING, screenLayout.MEDIA_BAR_SWITCH_SETTING]
-        if not get_user_setting_bool(key, false)
-            screens = []
-            for each screen in screenLayout.ScreenNames()
-                if screenLayout.SwitchOf(screen) = key and screenLayout.TreeJson(theme.screens, screen) <> "" then screens.push(tr(screenLayout.CatalogOf(screen).label))
+        if isValid(offers[key])
+            changes.push({ key: key, value: "true" })
+            for each screenLabel in offers[key]
+                labels.push(tr(screenLabel))
             end for
-            if screens.Count() > 0
-                changes.push({ key: key, value: "true", label: "" })
-                labels.Append(screens)
-            end if
         end if
     end for
     if changes.Count() = 0 then return
@@ -1141,12 +1139,23 @@ sub offerThemeLayout(theme as object)
     m.global.sceneManager.observeFieldScoped("returnData", "onThemeLayoutAnswered")
 end sub
 
-' Back answers as Keep mine does, and leaves everything as it was
+' Back answers as Keep mine does. That leaves everything as it was, except that a tree switch
+' already on would draw the new theme's trees, so it goes off and Restore can turn it back on.
 sub onThemeLayoutAnswered()
     m.global.sceneManager.unobserveFieldScoped("returnData")
     changes = m.themeLayoutChanges
     m.themeLayoutChanges = invalid
-    if not isValid(changes) or chainLookupReturn(m.global.sceneManager.returnData, "indexSelected", -1) <> 0 then return
+    if not isValid(changes) then return
+    if chainLookupReturn(m.global.sceneManager.returnData, "indexSelected", -1) <> 0
+        held = []
+        for each change in changes
+            if inArray([screenLayout.SWITCH_SETTING, screenLayout.MEDIA_BAR_SWITCH_SETTING], change.key) and get_user_setting_bool(change.key, false) then held.push({ key: change.key, value: "false" })
+        end for
+        if held.Count() = 0 then return
+        set_user_setting(LAYOUT_SNAPSHOT_SETTING, settingsSync.HeldSnapshot(held, m.global.session.user.settings))
+        writeLayout(held)
+        return
+    end if
 
     set_user_setting(LAYOUT_SNAPSHOT_SETTING, settingsSync.LayoutSnapshot(changes, m.global.session.user.settings))
     writeLayout(changes)
@@ -1194,6 +1203,8 @@ sub onThemePreviewAnswered()
     if chainLookupReturn(m.global.sceneManager.returnData, "indexSelected", -1) = 0
         ' The dialog hands the remote back as it closes, so the pick and its own prompt wait for that
         m.keptTheme = preview.theme
+        ' The preview already drew the theme's trees, so it's asked about against the ones before it
+        m.keptTrees = settingsSync.TreesDrawn(preview.before)
         m.keepTimer = CreateObject("roSGNode", "Timer")
         m.keepTimer.duration = 0.05
         m.keepTimer.observeField("fire", "onPreviewKept")
@@ -1206,8 +1217,9 @@ end sub
 
 sub onPreviewKept()
     m.keepTimer = invalid
-    finishThemeApply(m.keptTheme, invalid)
+    finishThemeApply(m.keptTheme, invalid, m.keptTrees)
     m.keptTheme = invalid
+    m.keptTrees = invalid
     RefreshCurrentMenu()
 end sub
 
@@ -1218,6 +1230,12 @@ sub redrawTheme()
     RefreshCurrentMenu()
     m.settingsMenu.setFocus(true)
 end sub
+
+function drawnThemeName() as string
+    drawnName = toString(settingsSync.StoredValue("ui.theme.drawnThemeName", m.global.session.user.settings))
+    if drawnName <> "" then return drawnName
+    return getThemeDisplayName(themeChrome.DrawnThemeId())
+end function
 
 function getThemeDisplayName(id as dynamic) as string
     if not isValidAndNotEmpty(id) then return "Moonfin"
@@ -1322,9 +1340,8 @@ function getSettingCurrentValueLabel(settingItem as dynamic) as string
         return tr("Disabled")
     end if
 
-    if isStringEqual(settingItem.settingName, "ui.theme.picker")
-        return getThemeDisplayName(get_user_setting("ui.theme.customThemeId"))
-    end if
+    ' The theme on screen, which is a stand in when the pick can't be found
+    if isStringEqual(settingItem.settingName, "ui.theme.picker") then return drawnThemeName()
 
     if isStringEqual(settingItem.settingName, "plugin.syncProfiles")
         if not settingsSync.IsSyncEnabled() then return ""

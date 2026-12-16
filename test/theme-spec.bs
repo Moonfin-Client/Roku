@@ -31,6 +31,7 @@ sub testThemeSpec()
     themeApply.WriteTheme(themeSpec.ParseTheme(ParseJson(builtInThemeFiles()["glass"])), shown, "")
     assertEqual(shown.colorHomeRowItemProgressBackground + " " + shown.colorDialogBorderLine, "0xFFFFFF33 0xFFFFFF33", "Glass draws a faint progress track and dialog line, not solid white ones")
     assertEqual(shown.colorBackground + " " + shown.colorDialogBackground, "#07090F #0D1016", "while its translucent background and surface stay solid, so nothing shows through a page")
+    assertEqual(shown["ui.theme.drawnThemeName"], "Glass", "and Settings names the theme it draws")
 
     lenient = themeSpec.ParseTheme(themeSpecSample({ navSurface: "neon", transparentNavbarSurface: true, book: 4, card: { focusScale: 3, focusEffect: "spin" }, textGlow: "soft" }))
     assertEqual(isValid(lenient), true, "Optional fields of the wrong kind never drop a theme")
@@ -321,15 +322,80 @@ sub testShowPickedTheme()
     shown = { "ui.theme.customThemeId": "8bit_hero", "ui.theme.visualTheme": "glass" }
     settingsSync.ShowPickedTheme(shown, "moonfin")
     assertEqual(shown["ui.theme.drawnThemeId"], "8bit_hero", "A pick that's found is drawn")
+    hero = themeRegistry.ReadBundledTheme("8bit_hero")
+    shown = { "ui.theme.customThemeId": "8bit_hero", "colorBackground": "#123456" }
+    settingsSync.ShowPickedTheme(shown, "8bit_hero")
+    assertEqual(shown["colorBackground"], hero.colors.background, "A built in picked before revisions were kept is drawn once")
+    shown["colorBackground"] = "#123456"
+    settingsSync.ShowPickedTheme(shown, "8bit_hero")
+    assertEqual(shown["colorBackground"], "#123456", "and then keeps manual colors on sign in")
+    shown["ui.theme.drawnRevision"] = "an older one"
+    settingsSync.ShowPickedTheme(shown, "8bit_hero")
+    assertEqual(shown["colorBackground"], hero.colors.background, "until the app ships it changed")
+
+    shown = { "ui.theme.customThemeId": "", "colorBackground": "#123456" }
+    settingsSync.ShowPickedTheme(shown, "")
+    assertEqual(shown["colorBackground"], "#123456", "With no pick at all the colors set in Settings stay")
+    shown = { "ui.theme.customThemeId": "", "ui.theme.visualTheme": "dracula", "colorBackground": "#123456" }
+    settingsSync.ShowPickedTheme(shown, "")
+    assertEqual(shown["colorBackground"], "#123456", "as they do with a visualTheme no built in has")
+    shown = { "ui.theme.customThemeId": "", "ui.theme.visualTheme": "moonfin", "colorBackground": "#123456" }
+    settingsSync.ShowPickedTheme(shown, "")
+    assertEqual(shown["colorBackground"], "#123456", "or with Moonfin named where no theme was ever drawn")
+    shown = { "ui.theme.customThemeId": "", "ui.theme.visualTheme": "glass", "colorBackground": "#123456", "ui.theme.drawnRevision": themeApply.Revision(themeRegistry.ReadBundledTheme("glass")) }
+    settingsSync.ShowPickedTheme(shown, "glass")
+    assertEqual(shown["colorBackground"], "#123456", "and with the built in visualTheme names already drawn")
+
+    ' With no revision stored, the theme's colors and the ones picked from the grid are in the same settings
+    neon = themeRegistry.ReadBundledTheme("neon_pulse")
+    m.global.session.user.id = "upgrade-user"
+    m.registry["upgrade-user"] = { colorCursor: "#FF0000", colorDialogText: "#000018", colorBackground: "#010203" }
+    shown = { "ui.theme.customThemeId": "neon_pulse" }
+    shown.Append(m.registry["upgrade-user"])
+    for signIn = 1 to 2
+        settingsSync.ShowPickedTheme(shown, "neon_pulse")
+        assertEqual(shown.colorCursor + " " + shown.colorDialogText, "#FF0000 #000018", "Colors picked from the grid outlive the first draw that stores a revision")
+        assertEqual(shown.colorBackground, neon.colors.background, "while the colors its theme wrote move to the new ones")
+        assertEqual(registry_read("colorCursor", "upgrade-user") + " " + registry_read("colorBackground", "upgrade-user"), "#FF0000 " + neon.colors.background, "and both are saved")
+    end for
+    m.registry.Delete("upgrade-user")
+    m.global.session.user.id = ""
+
+    m.fixtureTheme = ParseJson(themeFixtures()["good/dracula.theme.json"])
+    m.fixtureTheme.description = String(9000, "a")
+    m.fixtureThemeIndex = [{ id: "dracula", file: "themes/dracula.theme.json" }]
+    loaded = themeRegistry.GetThemeById("dracula")
+    assertEqual(loaded.id, "dracula", "A catalog theme is fetched through the production resolver")
+    m.fixtureThemeIndex = invalid
+    other = ParseJson(themeFixtures()["good/midnight.theme.json"])
+    themeRegistry.SaveCatalogTheme(other.id, other)
+    assertEqual(themeRegistry.GetThemeById("midnight").id, "midnight", "The preview is kept by id")
+    assertEqual(Len(themeRegistry.GetThemeById("dracula").description), 9000, "An offline picker can still resolve the larger previous pick")
+    m.fixtureServerTheme = other
+    shown = { "ui.theme.customThemeId": other.id }
+    settingsSync.ShowPickedTheme(shown, "glass")
+    shown.colorBackground = "#123456"
+    settingsSync.ShowPickedTheme(shown, other.id)
+    assertEqual(shown.colorBackground, "#123456", "An unchanged server theme keeps manual colors")
+    shown["ui.theme.screenLayouts"] = true
+    m.fixtureServerTheme.screens = { details: { tv: { type: "column", children: ["actions"] } } }
+    settingsSync.ShowPickedTheme(shown, other.id)
+    assertEqual(shown["ui.theme.screenLayouts"], false, "A tree edited in place doesn't inherit the yes given to the old one")
+    m.fixtureServerTheme = invalid
     m.global = savedGlobal
 end sub
 
-' The built ins stand in for the registry, which reads the package's theme files
-namespace themeRegistry
-    function GetThemeById(themeId as dynamic) as dynamic
-        return themeRegistry.ReadBundledTheme(toString(themeId))
-    end function
+function readCatalogFixture(path as string) as dynamic
+    if not isValid(m.fixtureFiles) then return invalid
+    return m.fixtureFiles[path]
+end function
 
+sub writeCatalogFixture(path as string, contents as string)
+    if not isValid(m.fixtureFiles) then m.fixtureFiles = {}
+    m.fixtureFiles[path] = contents
+end sub
+
+namespace themeRegistry
     function ReadBundledTheme(id as string) as dynamic
         raw = builtInThemeFiles()[LCase(id)]
         if not isValid(raw) then return invalid

@@ -342,10 +342,10 @@ source += '\nend namespace\n';
 source += '\n' + await readFile('test/minimalist-extras.bs', 'utf8');
 const settingsSyncFile = await readFile('source/utils/settingsSync.bs', 'utf8');
 source += '\nnamespace settingsSync\n' + settingsSyncFile.match(/^    const .+$/gm).join('\n') + '\n';
-for (const name of ['SubtitleModes', 'MediaBarSource', 'NavStyle', 'NavbarPosition', 'SyncedDetailStyle', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'ApplyHomeSections', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'IsActiveServerRow', 'OtherServerKeys', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue', 'VisualThemeId', 'VisualThemeName', 'GetMappings', 'FindMappingByRokuKey', 'StoredValue', 'IsSyncEnabled', 'PreparePush', 'LayoutKeys', 'LayoutChanges', 'LayoutValue', 'LayoutSnapshot', 'LayoutPush']) {
+for (const name of ['SubtitleModes', 'MediaBarSource', 'NavStyle', 'NavbarPosition', 'SyncedDetailStyle', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'ApplyHomeSections', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'IsActiveServerRow', 'OtherServerKeys', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue', 'VisualThemeId', 'VisualThemeName', 'GetMappings', 'FindMappingByRokuKey', 'StoredValue', 'IsSyncEnabled', 'PreparePush', 'LayoutKeys', 'LayoutChanges', 'LayoutValue', 'LayoutSnapshot', 'HeldSnapshot', 'HandSetColors', 'LayoutPush', 'TreesDrawn', 'TreeOffers']) {
     source += '\n' + settingsSyncFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'))[0];
 }
-for (const name of ['ShowPickedTheme', 'SeedDescriptionSwitches']) {
+for (const name of ['ShowPickedTheme', 'SeedDescriptionSwitches', 'HoldNewTrees']) {
     source += '\n' + settingsSyncFile.match(new RegExp(`^    sub ${name}\\([^]*?^    end sub`, 'm'))[0];
 }
 source += '\nend namespace\n';
@@ -376,12 +376,24 @@ source += brsThemeTable('badThemeFixtures', badThemeEntries);
 const builtInThemeEntries = [];
 for (const name of (await readdir('settings/themes')).filter((file) => file.endsWith('.json')).sort()) builtInThemeEntries.push([name.replace(/\.json$/, ''), await readFile(`settings/themes/${name}`, 'utf8')]);
 source += brsThemeTable('builtInThemeFiles', builtInThemeEntries);
+// The production catalog resolver, with only its file and network calls swapped out
+const registrySource = await readFile('source/utils/themeRegistry.bs', 'utf8');
+source += '\nnamespace themeRegistry';
+for (const name of ['IsBuiltIn', 'GetThemeById', 'CachePath', 'SaveCatalogTheme']) {
+    source += '\n' + registrySource.match(new RegExp(`^    (?:function|sub) ${name}\\([^]*?^    end (?:function|sub)`, 'm'))[0]
+        .replaceAll('ReadAsciiFile(', 'readCatalogFixture(')
+        .replaceAll('WriteAsciiFile(', 'writeCatalogFixture(')
+        .replaceAll('moonfinPlugin.GetTheme(id)', 'm.fixtureServerTheme')
+        .replaceAll('themeStore.GetIndex()', 'm.fixtureThemeIndex')
+        .replaceAll('themeStore.GetTheme(entry.file)', 'm.fixtureTheme');
+}
+source += '\nend namespace\n';
 source += '\n' + await readFile('test/theme-spec.bs', 'utf8');
 source += '\n' + await readFile('test/screen-layout.bs', 'utf8');
 // A theme's layout, with the settings it reaches as settings.json offers them and the theme drawing the session can preview
 const themeApplyFile = await readFile('source/utils/themeApply.bs', 'utf8');
 source += '\nnamespace themeApply\n';
-for (const name of ['TokenMappings', 'DirectTokens', 'WriteTheme', 'Store', 'NavColorCycleJson']) {
+for (const name of ['TokenMappings', 'DirectTokens', 'WriteTheme', 'Revision', 'Store', 'NavColorCycleJson']) {
     const match = themeApplyFile.match(new RegExp(`^    (?:function|sub) ${name}\\([^]*?^    end (?:function|sub)`, 'm'));
     assert.ok(match, `Missing themeApply.${name}`);
     source += '\n' + match[0];
@@ -1603,7 +1615,7 @@ const sessionSource = await readFile('source/utils/session.bs', 'utf8');
 const signInPing = sessionSource.match(/sub CheckPluginStatus\(\)[^]*?end sub/)[0];
 assert.match(signInPing, /pluginInfo = moonfinPlugin\.InfoFromPing\(result, displayName\)/, 'Sign in builds the plugin record with the shared builder');
 // Sign in reaches Seerr through the plugin's Quick Connect bridge once the synced settings are in
-assert.match(sessionSource, /settingsSync\.PullFromServer\(\)\s+session\.user\.SignInToSeerr\(\)/, 'Sign in tries Seerr after the settings sync');
+assert.match(sessionSource, /if not settingsSync\.PullFromServer\(\) then settingsSync\.ShowBuiltInPick\(\)\s+session\.user\.SignInToSeerr\(\)/, 'Sign in draws a built in theme even with sync off, and tries Seerr after the settings sync');
 assert.match(sessionSource.match(/sub SignInToSeerr\(\)[^]*?end sub/)[0], /status\.authenticated <> false then return[^]*?"authType": "quickconnect"/, 'Only an account without a Seerr session goes through Quick Connect');
 const settingsPing = settingsSource.match(/sub onPluginPingComplete\(\)[^]*?end sub/)[0];
 assert.match(settingsPing, /pluginInfo = moonfinPlugin\.InfoFromPing\(result, displayName\)/, 'The connection test builds the same plugin record');

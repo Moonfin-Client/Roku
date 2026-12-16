@@ -6,6 +6,7 @@ import "pkg:/source/utils/homeRowLayout.bs"
 import "pkg:/source/utils/homeRowTypes.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/plexServers.bs"
+import "pkg:/source/utils/screenLayout.bs"
 import "pkg:/source/utils/seasonalEffects.bs"
 import "pkg:/source/utils/seerrSliders.bs"
 import "pkg:/source/utils/themeApply.bs"
@@ -591,11 +592,12 @@ namespace settingsSync
         end for
     end sub
 
-    ' Draws the picked theme. One that can't be found from here keeps the colors already drawn for
-    ' it, and a pick this device has never drawn shows visualTheme instead, as does no pick at all.
-    ' The pick itself is never changed or pushed because of that.
+    ' Draws the picked theme when it's new here or was edited, and writes nothing otherwise, so colors
+    ' set in Settings stay. A pick that can't be found keeps the colors already drawn for it, and one
+    ' never drawn here shows the built in theme visualTheme names. The pick itself is never changed or
+    ' pushed.
     sub ShowPickedTheme(tmpSettings as object, drawnThemeId as dynamic)
-        pickedId = tmpSettings["ui.theme.customThemeId"]
+        pickedId = toString(tmpSettings["ui.theme.customThemeId"])
         theme = invalid
         if isValidAndNotEmpty(pickedId)
             theme = themeRegistry.GetThemeById(pickedId)
@@ -603,9 +605,89 @@ namespace settingsSync
         end if
         if not isValid(theme)
             fallbackId = settingsSync.VisualThemeId(tmpSettings["ui.theme.visualTheme"])
-            theme = themeRegistry.ReadBundledTheme(fallbackId ?? "moonfin")
+            if not isValid(fallbackId) or (fallbackId = "moonfin" and toString(drawnThemeId) = "") then return
+            theme = themeRegistry.ReadBundledTheme(fallbackId)
         end if
-        if isValid(theme) then themeApply.WriteTheme(theme, tmpSettings, m.global.session.user.id)
+        if not isValid(theme) then return
+        if isStringEqual(drawnThemeId, theme.id) and tmpSettings["ui.theme.drawnRevision"] = themeApply.Revision(theme) then return
+        userId = m.global.session.user.id
+        handSet = []
+        if toString(tmpSettings["ui.theme.drawnRevision"]) = "" then handSet = settingsSync.HandSetColors(userId)
+        treesBefore = settingsSync.TreesDrawn(tmpSettings)
+        themeApply.WriteTheme(theme, tmpSettings, userId)
+        kept = {}
+        for each entry in handSet
+            kept[entry.key] = entry.value
+        end for
+        if kept.Count() > 0 then themeApply.Store(tmpSettings, userId, kept)
+        settingsSync.HoldNewTrees(theme.screens, treesBefore, tmpSettings, userId)
+    end sub
+
+    ' Without a sync nothing redraws the pick at sign in, and a built in theme changes with the app
+    sub ShowBuiltInPick()
+        tmpSettings = m.global.session.user.settings
+        if not themeSpec.IsReservedId(tmpSettings["ui.theme.customThemeId"]) then return
+        settingsSync.ShowPickedTheme(tmpSettings, themeChrome.DrawnThemeId(tmpSettings))
+        session.user.Update("settings", tmpSettings)
+    end sub
+
+    ' The colors someone picked in Settings before drawn themes were tracked. Every color on that grid
+    ' doubles its hex digits, except one navy, and white is the only one of those a theme wrote then.
+    function HandSetColors(userId as dynamic) as object
+        picked = []
+        if not isValidAndNotEmpty(userId) then return picked
+        gridColor = CreateObject("roRegex", "^#(([0-9a-f])\2){3}$|^#000018$", "i")
+        mappings = themeApply.TokenMappings()
+        for each token in mappings
+            for each rokuKey in mappings[token]
+                stored = toString(registry_read(rokuKey, userId))
+                if gridColor.IsMatch(stored) then picked.push({ key: rokuKey, value: stored })
+            end for
+        end for
+        return picked
+    end function
+
+    ' The tree kept for each screen, to tell whether a theme brings different ones
+    function TreesDrawn(userSettings as dynamic) as object
+        drawn = {}
+        for each screen in screenLayout.ScreenNames()
+            drawn[screen] = toString(settingsSync.StoredValue(screenLayout.CatalogOf(screen).setting, userSettings))
+        end for
+        return drawn
+    end function
+
+    ' The tree switches a picked theme asks about, each with the pages it would lay out. One that's
+    ' already on is asked about again only when the theme's tree isn't the one drawn.
+    function TreeOffers(themeScreens as dynamic, treesBefore as object, userSettings as dynamic) as object
+        offers = {}
+        for each screen in screenLayout.ScreenNames()
+            switchKey = screenLayout.SwitchOf(screen)
+            tree = screenLayout.TreeJson(themeScreens, screen)
+            switchOn = toString(settingsSync.StoredValue(switchKey, userSettings)) = "true"
+            if tree <> "" and (not switchOn or tree <> toString(treesBefore[screen]))
+                if not isValid(offers[switchKey]) then offers[switchKey] = []
+                offers[switchKey].push(screenLayout.CatalogOf(screen).label)
+            end if
+        end for
+        return offers
+    end function
+
+    ' A pick made on another device can't ask here, so a switch that would draw its different trees
+    ' goes off until it's turned on in Settings or the theme is picked here. Restore turns it back on.
+    sub HoldNewTrees(themeScreens as dynamic, treesBefore as object, tmpSettings as object, userId as dynamic)
+        held = []
+        offers = settingsSync.TreeOffers(themeScreens, treesBefore, tmpSettings)
+        for each switchKey in offers
+            if toString(settingsSync.StoredValue(switchKey, tmpSettings)) = "true" then held.push({ key: switchKey, value: "false" })
+        end for
+        if held.Count() = 0 then return
+        snapshot = settingsSync.HeldSnapshot(held, tmpSettings)
+        tmpSettings["ui.theme.layoutSnapshot"] = snapshot
+        if isValidAndNotEmpty(userId) then registry_write("ui.theme.layoutSnapshot", snapshot, userId)
+        for each entry in held
+            tmpSettings[entry.key] = false
+            if isValidAndNotEmpty(userId) then registry_write(entry.key, "false", userId)
+        end for
     end sub
 
     ' The built in theme a visualTheme value names, whichever way it was written: Core's camelCase,
@@ -717,6 +799,14 @@ namespace settingsSync
             previous.push({ key: change.key, value: toString(settingsSync.StoredValue(change.key, userSettings)).Trim() })
         end for
         return FormatJson(previous)
+    end function
+
+    ' What Restore puts back once declined tree switches go off: the layout already saved, which holds
+    ' the settings from before an earlier theme's, or else the switches alone
+    function HeldSnapshot(held as object, userSettings as dynamic) as string
+        saved = toString(settingsSync.StoredValue("ui.theme.layoutSnapshot", userSettings))
+        if saved <> "" and saved <> "[]" then return saved
+        return settingsSync.LayoutSnapshot(held, userSettings)
     end function
 
     ' Layout values in one push, each through the mapping it takes when changed on its own
