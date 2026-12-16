@@ -64,6 +64,7 @@ sub init()
     page = m.sectionsGroup.getParent()
     m.posterColumn.visible = false
     m.hero.visible = false
+    m.seerrBlock.showCollection = true
 
     parts = m.top.findNode("marqueeParts")
     parts.reparent(page, false)
@@ -303,6 +304,10 @@ end function
 
 ' Whether a section the tab would draw has anything in it
 function marqueeSectionHas(section as string) as boolean
+    if section = "mediaInfo"
+        item = m.top.itemContent.json
+        return not m.top.seerrOnly and detailSectionLayout.Shows(section) and fileFacts.HasInfo(item, fileFacts.PickedSource(item, m.top.selectedVideoStreamId))
+    end if
     if section = "cast" then return m.sectionData.cast.count() > 0
     if section = "crew" then return m.sectionData.crew.count() > 0
     if section = "extras" then return shownExtras(m.activeSeason).count() > 0
@@ -311,6 +316,7 @@ function marqueeSectionHas(section as string) as boolean
     if section = "seerr" then return m.seerrBlock.hasContent
     if section = "reviews" then return m.sectionData.reviews.count() > 0
     if section = "collection" then return m.sectionData.collection.count() > 0
+    if section = "collections" then return m.sectionData.parentCollections.count() > 0
     if section = "chapters" then return m.sectionData.chapters.count() > 0
     if section = "seasons" then return marqueeRules.SeasonTabs(m.sectionData.seasons ?? []).count() > 0
     if section = "episodes" then return m.sectionData.episodes.count() > 0
@@ -504,6 +510,10 @@ sub rebuildSections()
     ' The kicker, the tabs, the cover and the status line can all change with what landed
     layoutContainer()
     buildChain()
+    if held.zone = "footer" and m.footer.visible
+        focusFooter(m.footerIndex)
+        return
+    end if
     ' The track list or the biography keeps the remote while it's still on the page
     if held.zone = "section" and isValid(held.node)
         for each piece in m.pieces
@@ -522,6 +532,7 @@ sub buildMarqueeSections()
     m.seasonBar.visible = false
     m.marqueeList.visible = false
     m.marqueeBio.visible = false
+    m.footer.visible = false
     ' The chips and Seerr's block stay where the last tab put them unless this one draws them
     m.factChoices = []
     m.factChips.visible = false
@@ -570,6 +581,20 @@ sub addMarqueeSection(section as string)
         for each group in collectionGroups(m.sectionData.collection)
             addPosterRail(group.title, group.items)
         end for
+        addPlaylistOrderRail()
+    else if section = "mediaInfo"
+        buildFooter(true)
+        if m.footer.visible
+            m.pieces.push({ zone: "footer", rail: -1, beside: false, holder: m.footer, height: m.footer.footerHeight })
+            item = m.top.itemContent.json
+            probeKey = FormatJson([item.Id, m.top.selectedVideoStreamId, m.top.selectedAudioStreamIndex, detailSubtitlePick()])
+            if m.marqueeProbeKey <> probeKey
+                m.marqueeProbeKey = probeKey
+                probeDirectPlay()
+            end if
+        end if
+    else if section = "collections"
+        addPartOfRail()
     else if section = "seasons"
         addSeasonRail()
     else if section = "episodes"
@@ -616,6 +641,19 @@ sub addMarqueeSection(section as string)
     else if section = "seriesBooks"
         addSeriesBooks()
     end if
+end sub
+
+' The collections the title is in, each as its own card, since the loader leads each with the collection
+sub addPartOfRail()
+    collections = []
+    for each collection in m.sectionData.parentCollections
+        if collection.items.count() > 0 then collections.push(collection.items[0])
+    end for
+    addPosterRail(tr("Part of"), collections)
+end sub
+
+sub drawPlaylistOrder(label as string, items as object)
+    addPosterRail(label, items)
 end sub
 
 ' The people behind the camera and the studios, as chips the way Stage writes them beside the poster
@@ -938,7 +976,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     ' Left off the first tab with no sidebar to take it stays on the tabs
     if key = KeyCode.LEFT and m.marqueeTabs.hasFocus() then return true
 
-    if key = KeyCode.OPTIONS and (openRailItemMenu() or openTrackMenu()) then return true
+    if key = KeyCode.OPTIONS and (openRailSort() or openRailItemMenu() or openTrackMenu()) then return true
 
     if m.focusZone = "buttons"
         if key = KeyCode.UP and focusMarqueeTabs() then return true
@@ -951,6 +989,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
     else if m.focusZone = "chips" or m.focusZone = "facts"
         if chipKey(key) then return true
+    else if m.focusZone = "footer"
+        if key = KeyCode.UP then return stopUp()
+        if footerKey(key) then return true
     else if m.focusZone = "section" or m.focusZone = "seerr"
         ' The track list, the biography and Seerr's block walk their own stops and hand back only the
         ' presses past their edges

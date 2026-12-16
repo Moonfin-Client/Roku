@@ -13050,5 +13050,20 @@
         <extracomment>Details screen - A Seerr title or person that Seerr had nothing for, before the page closes</extracomment>
         <translation>Media not found on Seerr</translation>
     </message>
+    <message>
+        <source>Part of</source>
+        <extracomment>Details screen - Marquee's row of the collections a title is in</extracomment>
+        <translation>Part of</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <extracomment>Details screen - The name of the collection a title is in. {0} is the collection</extracomment>
+        <translation>Part of {0}</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <extracomment>Details screen - Under the title of Spotlight's card when the services streaming a title are all it holds</extracomment>
+        <translation>Streaming</translation>
+    </message>
 </context>
 </TS>

@@ -86,7 +86,7 @@ const selections = {
     'source/utils/fileFacts.bs': null,
     'components/personCreditsHost.bs': ['formatPersonDate', 'personAge'],
     'source/utils/detailImages.bs': null,
-    'components/details/SpotlightCards.bs': ['spotlightEpisodeSeason', 'spotlightEpisodeOrder', 'spotlightEpisodeFirst', 'spotlightBuilderPersonBackdrops', 'spotlightFirstUnused', 'spotlightBackdropOnlyUrl', 'spotlightExtraSections'],
+    'components/details/SpotlightCards.bs': ['spotlightBuilderSimilarCard', 'spotlightBuilderSeerrDetailsCard', 'spotlightSeerrFactsSubtitle', 'spotlightCountLabel', 'spotlightJoinSubtitle', 'spotlightLandscapeImageUrl', 'spotlightFirstLandscapeUrl', 'spotlightEpisodeSeason', 'spotlightEpisodeOrder', 'spotlightEpisodeFirst', 'spotlightBuilderPersonBackdrops', 'spotlightFirstUnused', 'spotlightBackdropOnlyUrl', 'spotlightExtraSections'],
     'source/utils/extraKinds.bs': null,
     'source/utils/playbackFacts.bs': null,
     'source/utils/mediaBadges.bs': null,
@@ -2033,6 +2033,7 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
   const quickLook = await readFile('components/details/QuickLookItemDetails.bs', 'utf8');
   assert.match(routine(quickLook, 'seerrDot'), /color = seerrStatusPills\.DotColor\(status\)/, 'Quick Look takes its Seerr dots from the theme');
   assert.match(routine(quickLook, 'buildSeasonCards'), /season\.status >= SEERR_MEDIA_PENDING and season\.status <= SEERR_MEDIA_AVAILABLE/, 'and a season nobody asked for has none');
+  assert.doesNotMatch(await readFile('components/details/SpotlightItemDetails.xml', 'utf8'), /UpNextCard/, 'Spotlight carries no up next card it never shows');
   assert.match(routine(await readFile('components/details/ItemDetails.bs', 'utf8'), 'updatePlayedIndicator'), /playedState\.PlaceProgressBar\(/, 'The Classic poster shows how far in the viewer is');
   assert.match(await readFile('components/extras/ExtrasItem.bs', 'utf8'), /playedState\.PlaceProgressBar\(m\.top\.findNode\("progressTrack"\), m\.top\.findNode\("progressFill"\)/, 'and so do its rows');
   assert.match(routine(await readFile('components/extras/ExtrasRowList.bs', 'utf8'), 'addExtrasRows'), /for each group in extraKinds\.Groups\(extras\)/, 'Classic gives each kind of extra its own row');
@@ -2153,6 +2154,10 @@ assert.match(await readFile('components/details/FrostItemDetails.bs', 'utf8'), /
 assert.match(modernWiring, /m\.titleNode\.visible = isEpisode\(\) or isSeason\(\) or not hasLogo/, 'Modern spells out a season\'s name under the show logo');
 assert.match(await readFile('components/details/NouveauItemDetails.bs', 'utf8'), /if hasLogo and \(isSeason\(\) or isEpisode\(\)\)\n[^]*?m\.companionTitle\.visible = true/, 'Nouveau puts an episode\'s name beside the show logo');
 assert.match(await readFile('components/details/NouveauItemDetails.xml', 'utf8'), /<Label id="companionTitle"[^>]*wrap="true" maxLines="2"/, 'on up to two lines');
+const marqueeWiring = await readFile('components/details/MarqueeItemDetails.bs', 'utf8');
+assert.match(marqueeWiring, /if section = "collections" then return m\.sectionData\.parentCollections\.count\(\) > 0/, 'Marquee knows when a title is in a collection');
+assert.match(marqueeWiring, /else if section = "collections"\n\s*addPartOfRail\(\)/, 'and draws the collections it is in');
+assert.match(marqueeWiring, /sub addPartOfRail\(\)[^]*?collections\.push\(collection\.items\[0\]\)[^]*?addPosterRail\(tr\("Part of"\), collections\)/, 'as one card each');
 assert.match(await readFile('source/utils/themeChrome.bs', 'utf8'), /sub GlowTitle\([^]*?for each field in \["translation", "clippingRect"\]\s+title\.unobserveFieldScoped\(field\)\s+title\.observeFieldScoped\(field, "onGlowTitleMoved"\)/, 'The title glow watches where its title goes');
 process.stdout.write('PASS: details style wiring\n');
 
