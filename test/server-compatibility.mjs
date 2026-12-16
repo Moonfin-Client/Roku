@@ -1996,7 +1996,20 @@ assert.match((await readFile('components/home/mediaBarTrailer.bs', 'utf8')).matc
   assert.doesNotMatch(routine(mediaBarWiring, 'setupBookshelfPages'), /Rnd\(/, 'A book\'s color never changes from one set to the next');
   const barSettings = await readFile('components/settings/settings.bs', 'utf8');
   assert.match(routine(barSettings, 'settingConditionMet'), /if key = "ui\.home\.mediaBarMode"\s+value = LCase\(themeTrees\.DrawnMediaBarMode\(settings\)\)/, 'The media bar\'s rows follow the style it is drawn in');
-  assert.match(routine(barSettings, 'boolSettingChanged'), /if selectedSetting\.settingName = screenLayout\.MEDIA_BAR_SWITCH_SETTING then dependsOn = "ui\.home\.mediaBarMode"\s+refreshDependentRows\(selectedSetting\.settingName, dependsOn\)/, 'Turning the media bar\'s theme layout on or off redraws the rows that follow the drawn style');
+  assert.match(routine(barSettings, 'boolSettingChanged'), /if selectedSetting\.settingName = screenLayout\.MEDIA_BAR_SWITCH_SETTING then dependsOn = "ui\.home\.mediaBarMode"\s+if selectedSetting\.settingName = screenLayout\.SWITCH_SETTING then dependsOn = "ui\.itemdetail\.style"\s+refreshDependentRows\(selectedSetting\.settingName, dependsOn\)/, 'Turning a theme layout on or off redraws the rows that follow the drawn style');
+  assert.match(routine(barSettings, 'settingConditionMet'), /else if key = "ui\.itemdetail\.style"\s+value = LCase\(detailSettingsStyle\(\)\)/, 'The Details rows follow the style their settings do');
+  const detailRowGates = await readFile('settings/settings.json', 'utf8');
+  for (const [name, gate, why] of [
+    ['ui.backdrop.detailBlurAmount', 'setting:ui.itemdetail.style!=frost&&setting:ui.itemdetail.style!=quickLook', 'Background Blur hides on the styles that ignore it'],
+    ['ui.itemdetail.expandedTabs', 'setting:ui.itemdetail.pickedStyle!=classic&&setting:ui.itemdetail.pickedStyle!=marquee', 'Expanded Tabs follows the picked style even under a layout tree'],
+    ['ui.itemdetail.useSeriesThumbnails', 'setting:ui.itemdetail.style!=spotlight', 'Use Series Thumbnails hides on Spotlight'],
+    ['ui.itemdetail.minimalistEpisodeDetails', 'setting:ui.itemdetail.style=minimalist', 'Minimalist Episode Details shows only on Minimalist']
+  ]) {
+    assert.match(detailRowGates, new RegExp(`"settingName": "${name.replace(/\./g, '\\.')}",[^}]*"requires": "${gate.replace(/\./g, '\\.')}"`), why);
+  }
+  assert.match(routine(barSettings, 'detailSectionRows'), /detailSectionLayout\.Offered\(pickedDetailStyle\(\), GetSeerrConfig\(\)\.enabled, themeTrees\.Draws\("details"\), themeTrees\.Draws\("person"\)\)/, 'With a theme tree on, the section switches list both the tree\'s and the picked style\'s');
+  assert.match(routine(barSettings, 'settingDescription'), /settingItem\.settingName = "ui\.itemdetail\.style" and themeTrees\.Draws\("details"\)/, 'The style picker says what it still draws while a tree is on');
+  assert.match(routine(barSettings, 'showSection'), /not settingRequirementMet\(item\.requires\) then continue for\s+' [^\n]+\s+adjustDetailsBackdropBlurItem\(item\)\s+adjustDetailButtonsCapItem\(item\)/, 'The blur and button rows reword themselves each time the page redraws');
 }
 {
   const routine = (text, name) => text.match(new RegExp(`^(?:sub|function) ${name}\\([^]*?^end (?:sub|function)`, 'm'))[0];

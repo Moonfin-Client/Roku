@@ -604,7 +604,7 @@ end function
 function previewEntryFor(item as object) as object
     settingName = item.settingName ?? ""
     rowType = item.type ?? ""
-    entry = previewEntry(tr(item.title ?? ""), tr(item.description ?? ""))
+    entry = previewEntry(tr(item.title ?? ""), settingDescription(item))
     screens = [m.categoryEntry.title]
     for i = 1 to m.userLocation.Count() - 1
         screens.push(tr(m.userLocation[i].pathTitle ?? m.userLocation[i].title ?? ""))
@@ -1461,6 +1461,14 @@ sub refreshRow(index as integer)
     updatePreview()
 end sub
 
+' A theme's tree draws titles in place of the picked Details style, which then only draws the rest
+function settingDescription(settingItem as object) as string
+    if settingItem.settingName = "ui.itemdetail.style" and themeTrees.Draws("details")
+        return Substitute(tr("Used for music, books and playlists while {0}'s layout is on"), drawnThemeName())
+    end if
+    return tr(settingItem.description ?? "")
+end function
+
 ' What an entry shows as a row: its kind, the line under its title and what sits on the end
 function settingsRowSpec(settingItem as object) as object
     rowType = settingItem.type ?? ""
@@ -1469,19 +1477,8 @@ function settingsRowSpec(settingItem as object) as object
     if rowType = "about" then return { band: "about", text: Substitute(tr("Version {0}"), settingItem.title) }
 
     settingName = settingItem.settingName ?? ""
-    description = tr(settingItem.description ?? "")
+    description = settingDescription(settingItem)
     if settingName = SIGN_IN_PIN_ENABLED_KEY and signInPinRecord().server = true then description = tr("PIN synced")
-    ' With the details tree on the picked style only draws music, books and playlists, so the row says so
-    if settingName = "ui.itemdetail.style"
-        if themeTrees.DrawsDetails()
-            theme = themeRegistry.GetThemeById(chainLookupReturn(m.global.session, "user.settings.`ui.theme.customThemeId`", invalid))
-            if not isValid(theme)
-                fallbackId = settingsSync.VisualThemeId(chainLookupReturn(m.global.session, "user.settings.`ui.theme.visualTheme`", invalid))
-                theme = themeRegistry.ReadBundledTheme(fallbackId ?? "moonfin")
-            end if
-            description = Substitute(tr("Used for music, books and playlists while {0}'s layout is on"), chainLookupReturn(theme, "displayName", tr("Moonfin")))
-        end if
-    end if
     spec = { id: settingName, title: tr(settingItem.title ?? ""), glyph: settingItem.glyph ?? "tune", logo: settingItem.logo ?? "" }
     if settingName = "kids.ask" then spec.title = Substitute(spec.title, kidsMode.GrownUpNames(kidsAskTitles()))
     if isNotificationRow(settingName)
@@ -1890,8 +1887,7 @@ end sub
 ' layout draw. The hidden list is shared, so a section switched off under one style stays off after
 ' switching to another
 function detailSectionRows() as object
-    style = normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))
-    offered = detailSectionLayout.Offered(style, GetSeerrConfig().enabled, themeTrees.DrawsDetails())
+    offered = detailSectionLayout.Offered(pickedDetailStyle(), GetSeerrConfig().enabled, themeTrees.Draws("details"), themeTrees.Draws("person"))
 
     rows = [{ title: "Only the sections the current Details screen style can show are listed. Hiding one hides it in every style that has it.", type: SettingType.NOTE }]
     for each group in detailSectionLayout.Groups()
@@ -1905,6 +1901,15 @@ function detailSectionRows() as object
         end if
     end for
     return rows
+end function
+
+function pickedDetailStyle() as string
+    return normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))
+end function
+
+' The style the Details settings follow, which is Stage's while a theme's tree draws titles
+function detailSettingsStyle() as string
+    return themeTrees.DetailSettingsStyle(pickedDetailStyle())
 end function
 
 ' The All rows look, then Core's list of the Home rows that are on, in Home's order, each opening a
@@ -3339,16 +3344,6 @@ sub LoadMenu(configSection, appendPath = true as boolean)
         m.userLocation.pop()
         configSection = m.userLocation.peek()
     else
-        settingsArray = []
-
-        for each item in configSection.children
-            adjustDetailsBackdropBlurItem(item)
-            adjustDetailButtonsCapItem(item)
-            settingsArray.push(item)
-        end for
-
-        configSection.children = settingsArray
-
         if appendPath
             if m.userLocation.Count() > 0 then m.userLocation.peek().selectedIndex = m.settingsMenu.itemFocused
             m.userLocation.push(configSection)
@@ -3383,6 +3378,9 @@ sub showSection(configSection as object)
             if isValid(item.visible) and not item.visible and not m.showSecretMenu then continue for
             ' An entry that only exists where a server plugin answered
             if isValid(item.requires) and not settingRequirementMet(item.requires) then continue for
+            ' These follow the Details style, which can change while the page is open
+            adjustDetailsBackdropBlurItem(item)
+            adjustDetailButtonsCapItem(item)
             spec = settingsRowSpec(item)
             spec.item = item
             specs.push(spec)
@@ -3879,9 +3877,10 @@ sub boolSettingChanged(selectedSetting as object)
     refreshCurrentItemValue(selectedSetting)
     hideEditingControls()
     m.settingsMenu.setFocus(true)
-    ' The media bar's layout switch changes the style the bar is drawn in, which the bar's rows follow
+    ' A layout switch changes the style the bar or a details page is drawn in, which their rows follow
     dependsOn = ""
     if selectedSetting.settingName = screenLayout.MEDIA_BAR_SWITCH_SETTING then dependsOn = "ui.home.mediaBarMode"
+    if selectedSetting.settingName = screenLayout.SWITCH_SETTING then dependsOn = "ui.itemdetail.style"
     refreshDependentRows(selectedSetting.settingName, dependsOn)
 end sub
 
@@ -4219,7 +4218,7 @@ sub adjustDetailsBackdropBlurItem(item as dynamic)
         }
     end if
 
-    if themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))) = "classic"
+    if detailSettingsStyle() = "classic"
         item.title = m.detailBlurItemDefaults.title
         item.description = m.detailBlurItemDefaults.description
         item.options = m.detailBlurItemDefaults.options
@@ -4244,7 +4243,7 @@ sub adjustDetailButtonsCapItem(item as dynamic)
 
     if not isValid(m.detailButtonsCapDescription) then m.detailButtonsCapDescription = item.description
     item.description = m.detailButtonsCapDescription
-    style = themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")))
+    style = detailSettingsStyle()
     if inArray(["stage", "quickLook", "frost"], style)
         item.description = "Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More."
     else if style = "marquee"
@@ -4638,12 +4637,15 @@ function settingConditionMet(condition as string) as boolean
     end if
 
     settings = m.global.session.user.settings
-    ' A theme's tree draws the bar as Moonfin, so the bar's rows follow the style it's drawn in
+    ' A theme's tree draws the bar as Moonfin, so the bar's rows follow the style it's drawn in, and
+    ' the Details rows follow Stage's while a tree draws titles
     if key = "ui.home.mediaBarMode"
         value = LCase(themeTrees.DrawnMediaBarMode(settings))
-    ' The style may have synced as a version token, so the rows that follow it read the name it draws as
+    else if key = "ui.itemdetail.pickedStyle"
+        ' The style may have synced as a version token, so the rows that follow it read the name it draws as
+        value = LCase(pickedDetailStyle())
     else if key = "ui.itemdetail.style"
-        value = LCase(normalizeDetailScreenStyleToken(settings[key]))
+        value = LCase(detailSettingsStyle())
     else
         value = LCase(dynamicToDisplayString(settings[key]))
     end if
