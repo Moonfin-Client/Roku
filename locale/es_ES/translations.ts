@@ -7744,5 +7744,9 @@
         <source>Track {number}</source>
         <translation>Pista {number}</translation>
     </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>Estilo de la Barra Superior</translation>
+    </message>
 </context>
 </TS>
