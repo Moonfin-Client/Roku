@@ -115,11 +115,10 @@ namespace themeChrome
     ' which drops the rounded mask and rings the card square. Cards ask on every frame of a focus
     ' move, so this is read again only after the session changes.
     function CardLook(themeSettings = invalid as dynamic) as object
-        version = themeChrome.SessionVersion()
-        cached = m.themeCardLook
-        if isValid(version) and isValid(cached) and cached.version = version then return cached
+        looks = sharedLooks()
+        if isValid(looks.card) then return looks.card
 
-        parts = { version: version, scale: invalid, glow: invalid, panel: invalid, chip: invalid, square: false, ring: "pkg:/images/posterFocus.9.png" }
+        parts = { scale: invalid, glow: invalid, panel: invalid, chip: invalid, square: false, ring: "pkg:/images/posterFocus.9.png" }
         if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
         if isValid(themeSettings)
             named = toString(themeSettings["ui.theme.cardFocusScale"])
@@ -142,7 +141,7 @@ namespace themeChrome
                 if glows.count() > 0 and type(glows[0]) = "roAssociativeArray" and isValidAndNotEmpty(glows[0].color) then parts.glow = glows[0].color
             end if
         end if
-        m.themeCardLook = parts
+        looks.card = parts
         return parts
     end function
 
@@ -293,23 +292,37 @@ namespace themeChrome
     sub ApplyThemeChrome(root as dynamic, restore = false as boolean, themeSettings = invalid as dynamic)
         if not isValid(root) then return
 
-        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
-        active = themeChrome.IsActive(themeSettings)
-        if not active and not restore then return
+        ctx = themeChrome.ChromeColors(themeSettings)
+        if not ctx.active and not restore then return
+        themeChrome.WalkAndApply(root, ctx, 0)
+    end sub
 
-        ctx = { active: active }
-        if active
+    ' The colors the walk below puts on. The session's are worked out once, and a preview's every time.
+    function ChromeColors(themeSettings = invalid as dynamic) as object
+        looks = {}
+        if not isValid(themeSettings)
+            looks = sharedLooks()
+            if isValid(looks.chrome) then return looks.chrome
+            themeSettings = themeChrome.UserSettings()
+        end if
+
+        ctx = { active: themeChrome.IsActive(themeSettings), remapped: {} }
+        if ctx.active
             ctx.accent = themeChrome.Accent(themeSettings)
             ctx.onAccent = themeChrome.OnAccent(themeSettings)
             ctx.textRgb = themeChrome.RgbParts(themeChrome.OnBackground(themeSettings))
             ctx.backgroundRgb = themeChrome.RgbParts(themeChrome.Background(themeSettings))
         end if
-        themeChrome.WalkAndApply(root, ctx, 0)
-    end sub
+        looks.chrome = ctx
+        return ctx
+    end function
 
     sub WalkAndApply(node as dynamic, ctx as object, depth as integer)
         if depth > 40 or type(node) <> "roSGNode" then return
-        if not themeChrome.InertType(node.subtype()) then themeChrome.ApplyToNode(node, ctx)
+        kind = node.subtype()
+        if not themeChrome.InertType(kind) then themeChrome.ApplyToNode(node, ctx)
+        ' A scrolling label hands its color on to the two labels inside it
+        if kind = "ScrollingText" or kind = "ScrollingLabel" then return
         childCount = node.getChildCount()
         for i = 0 to childCount - 1
             themeChrome.WalkAndApply(node.getChild(i), ctx, depth + 1)
@@ -340,11 +353,13 @@ namespace themeChrome
 
         if node.hasField("color") and node.hasField("text")
             if ctx.active
-                themeChrome.CaptureBaseColor(node, "color", "themeBaseTextColor")
-                baseColor = node.color
-                if node.hasField("themeBaseTextColor") then baseColor = node.getField("themeBaseTextColor")
-                remapped = themeChrome.RemapNeutralText(baseColor, ctx.textRgb, ctx.backgroundRgb)
-                if isValidAndNotEmpty(remapped) then node.color = remapped
+                captured = node.hasField("themeBaseTextColor")
+                baseColor = captured ? node.getField("themeBaseTextColor") : node.color
+                remapped = themeChrome.RemappedText(baseColor, ctx)
+                ' Text the theme leaves as it is needs no note of the color it came with
+                if not captured and not remapped.changes then return
+                if not captured then themeChrome.CaptureBaseColor(node, "color", "themeBaseTextColor")
+                if remapped.color <> "" then node.color = remapped.color
             else
                 themeChrome.RestoreColorField(node, "color", "themeBaseTextColor")
             end if
@@ -485,6 +500,23 @@ namespace themeChrome
         end while
 
         return "#" + themeChrome.ByteToHex(Int(parts.r)) + themeChrome.ByteToHex(Int(parts.g)) + themeChrome.ByteToHex(Int(parts.b)) + "FF"
+    end function
+
+    ' What the theme makes of one text color, worked out the first time it comes up
+    function RemappedText(colorInt as dynamic, ctx as object) as object
+        key = toString(colorInt)
+        known = ctx.remapped[key]
+        if isValid(known) then return known
+
+        color = themeChrome.RemapNeutralText(colorInt, ctx.textRgb, ctx.backgroundRgb) ?? ""
+        known = { color: color, changes: false }
+        if color <> ""
+            was = themeChrome.IntParts(colorInt)
+            now = themeChrome.RgbParts(color)
+            known.changes = was.r <> now.r or was.g <> now.g or was.b <> now.b
+        end if
+        ctx.remapped[key] = known
+        return known
     end function
 
     ' Neutral text keeps its original brightness when it takes on the theme color.

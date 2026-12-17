@@ -130,6 +130,7 @@ const selections = {
     'components/music/musicCategoryHost.bs': ['landingCell', 'enteredCell'],
     'components/extras/collectionLookup.bs': ['findParents', 'namedCollection', 'namedFirst', 'membership', 'collectionPage'],
     'components/extras/LoadExtrasTask.bs': ['personRoleIn', 'sortedFeatures', 'featureComesFirst'],
+    'components/details/detailScreenHost.bs': ['pageScrollTo'],
     'components/details/detailTrackHost.bs': ['SetUpVideoOptions', 'SetUpAudioOptions', 'detailSubtitlePick', 'detailServerSubtitleIndex', 'audioOrdinal', 'audioStreamPosition'],
     'source/enums/VideoType.bs': null,
     'source/enums/MediaStreamType.bs': null,
@@ -147,7 +148,7 @@ const selections = {
     'components/ItemGrid/LoadItemsTask2.bs': ['getTargetImageURL', 'getTargetServerUrl', 'isUsingRemoteServer'],
     'source/api/userauth.bs': ['passwordLoginRequest', 'validPasswordLogin', 'passwordLoginError', 'signInRefusedMessage', 'AuthenticateViaQuickConnect', 'sessionLoginOf'],
     'source/utils/config.bs': ['current_user_id', 'get_user_setting', 'settingOr', 'getSavedUsers', 'savedUserFirst', 'findConfigTreeKey'],
-    'source/utils/misc.bs': ['normalizeDetailScreenStyleToken', 'coreFocusColor', 'focusColorIn', 'formatSceneGraphColor', 'normalizeSceneGraphColorString', 'sessionNow', 'storeSession', 'serverIdentityNow', 'reusableOnTask', 'onTaskThread', 'startupPrefetchAnswer', 'isLocalhost', 'isSupportedMediaServer', 'isSiloSystemInfo', 'urlCandidates', 'isValid', 'isAllValid', 'isStringEqual', 'isChainValid', 'chainLookupReturn', 'chainLookup', 'isValidAndNotEmpty', 'serverVersionMeetsMinimumRequirements', 'playlistRenumbersAfterDelete', 'toString', 'isSeerrFilterRow', 'getHomeBackdropBlurAmount', 'getHomeBackdropStyle', 'inArray', 'guidKey', 'isString', 'toBoolean', 'leftPad', 'secondsToHuman', 'isServerDate', 'releaseDay', 'ratingIntervalsFor', 'stableSorted', 'arrangeByStoredOrder', 'collectionPlaylist', 'collectionGroups', 'collectionLabel', 'itemCountText', 'nearsCollectionEnd', 'collectionPeople', 'shuffleArray', 'mediaTypeBadgeKind', 'showsMediaTypeBadges', 'getFormattedRuntime', 'roundNumber'],
+    'source/utils/misc.bs': ['normalizeDetailScreenStyleToken', 'coreFocusColor', 'focusColorIn', 'formatSceneGraphColor', 'normalizeSceneGraphColorString', 'sessionNow', 'sharedLooks', 'storeSession', 'serverIdentityNow', 'reusableOnTask', 'onTaskThread', 'startupPrefetchAnswer', 'isLocalhost', 'isSupportedMediaServer', 'isSiloSystemInfo', 'urlCandidates', 'isValid', 'isAllValid', 'isStringEqual', 'isChainValid', 'chainLookupReturn', 'chainLookup', 'isValidAndNotEmpty', 'serverVersionMeetsMinimumRequirements', 'playlistRenumbersAfterDelete', 'toString', 'isSeerrFilterRow', 'getHomeBackdropBlurAmount', 'getHomeBackdropStyle', 'inArray', 'guidKey', 'isString', 'toBoolean', 'leftPad', 'secondsToHuman', 'isServerDate', 'releaseDay', 'ratingIntervalsFor', 'stableSorted', 'arrangeByStoredOrder', 'collectionPlaylist', 'collectionGroups', 'collectionLabel', 'itemCountText', 'nearsCollectionEnd', 'collectionPeople', 'shuffleArray', 'mediaTypeBadgeKind', 'showsMediaTypeBadges', 'getFormattedRuntime', 'roundNumber'],
     'source/ShowScenes.bs': ['ServerVersionCheck', 'startDetailExtras', 'isSeerrCastMember'],
     'source/utils/multiserver.bs': ['buildURLForSession', 'buildImageURLForServer', 'librariesByServer', 'oneAccountPerServer', 'accountForServer'],
     'source/utils/detailsBackdropCycle.bs': ['backdropCycleUrls', 'backdropCycleOrder'],
@@ -655,6 +656,8 @@ assert.match(refreshDetails, /startDetailExtras\(currentScene, itemData\.json, s
 
 const screenHost = await readFile('components/details/detailScreenHost.bs', 'utf8');
 assert.match(screenHost, /selectedPartId = chainLookupReturn\(m\.top, "selectedPart\.id", ""\)[^]*?if not isValidAndNotEmpty\(selectedPartId\) then return/, 'Clearing multipart selection is safe');
+assert.match(await readFile('components/details/ItemDetails.bs', 'utf8'), /yPos = placePoster\(yPos\) \+ 23\s+buttonRowContainer = /, 'Classic\'s buttons start under the poster as well as the text');
+assert.match(await readFile('components/extras/ExtrasRowList.bs', 'utf8'), /addRowSize\(\[400, 280 \+ 32 \* describeLines\]\)/, 'The ring around a Classic episode takes in its description');
 const showScenes = await readFile('source/ShowScenes.bs', 'utf8');
 assert.match(showScenes, /if not group\.hasField\("detailExtrasTask"\) then group\.addField/, 'Detail extras task can be restarted on one screen');
 assert.match(showScenes.match(/sub fillDetailsPage\([^]*?end sub/)[0], /if load\.task\.blocked\s+ShowBlockedTitle\(\)\s+if isValid\(group\) then m\.global\.sceneManager\.callFunc\("removeScene", group\)/, 'A title that turns out blocked takes its page and the card\'s backdrop down behind the lock');
@@ -1182,7 +1185,7 @@ const episodeCardRules = minimalistRulesFile.match(/function EpisodeCards\([^]*?
 assert.match(episodeCardRules, /seriesThumbs = UsesSeriesThumbnails\(\)\s+context = activeImageContext\(\)\s+for each episode/, 'A whole season shares one thumbnail and image-context lookup');
 assert.match(episodeCardRules, /describe = withDetails and not mediaDescription\.Hidden\("Episode", seerrOnly\)\s+lines = describe \? 2 : 0/, 'An episode card keeps lines under its title only for a description, which still follows Hide Description');
 assert.match(episodeCardRules, /progress: withDetails \? chainLookupReturn\(json, "UserData\.PlayedPercentage", 0\) : 0,\s+runtime: \(withDetails and ticks > 0\) \? getFormattedRuntime\(ticks\) : "",\s+info: describe \? chainLookupReturn\(json, "Overview", ""\) : "",/, 'Without details it leaves out the runtime and progress, and the runtime rides on the still apart from the description');
-assert.match(minimalistRulesFile, /function ShowsEpisodeDetails\(\) as boolean\s+return moonfinPlugin\.ParseBoolSetting\(chainLookupReturn\(m\.global\.session, "user\.settings\.`ui\.itemdetail\.minimalistEpisodeDetails`", false\), false\)/, 'Minimalist Episode Details is off unless it was turned on');
+assert.match(minimalistRulesFile, /function ShowsEpisodeDetails\(\) as boolean\s+return moonfinPlugin\.ParseBoolSetting\(chainLookupReturn\(sessionNow\(\), "user\.settings\.`ui\.itemdetail\.minimalistEpisodeDetails`", false\), false\)/, 'Minimalist Episode Details is off unless it was turned on');
 assert.match(await readFile('components/details/MinimalistItemDetails.bs', 'utf8'), /minimalistRules\.EpisodeCards\(m\.railCards, MINIMALIST_CARD_WIDTH, currentId, m\.top\.seerrOnly, minimalistRules\.ShowsEpisodeDetails\(\), startId\)/, 'Minimalist shows episode details only with it on');
 assert.match(await readFile('components/details/StageItemDetails.bs', 'utf8'), /minimalistRules\.EpisodeCards\(episodes, card\.width, currentId, m\.top\.seerrOnly, true, startId\)/, 'Stage always shows them');
 for (const [file, parent] of [['PremiereItemDetails', 'StageItemDetails'], ['QuickLookItemDetails', 'PremiereItemDetails'], ['FrostItemDetails', 'StageItemDetails'], ['LayoutItemDetails', 'StageItemDetails']]) {
@@ -1365,7 +1368,7 @@ for (const nav of ['components/Sidebar.bs', 'components/JFOverhang.bs']) {
     assert.match(navSource, /for each lib in librariesByServer\(allLibs\)/, `${nav} keeps each server's library order`);
     assert.doesNotMatch(navSource, /sortLibrariesAlphabetically/, `${nav} no longer sorts libraries A to Z`);
 }
-assert.match(await readFile('components/Sidebar.bs', 'utf8'), /if isEmbyServer\(\) then views = withoutHiddenViews\(views, chainLookupReturn\(m\.global, "session\.user\.configuration\.MyMediaExcludes", \[\]\)\)/, 'The nav list drops the libraries an Emby user hid');
+assert.match(await readFile('components/Sidebar.bs', 'utf8'), /if isEmbyServer\(\) then views = withoutHiddenViews\(views, chainLookupReturn\(sessionNow\(\), "user\.configuration\.MyMediaExcludes", \[\]\)\)/, 'The nav list drops the libraries an Emby user hid');
 process.stdout.write('PASS: library order wiring (6 checks)\n');
 
 // A list joined from several servers is sorted again, with each server asked for the values it sorts on
@@ -1705,7 +1708,7 @@ assert.match(previewController.match(/sub onPreviewSettingsOpen\([^]*?end sub/)[
 assert.match(previewController.match(/sub onHomeRowsQuickPlay\([^]*?end sub/)[0], /stopPreview\(\)\s+stopHomeThemeMusic\(\)/, 'The Play key stops the preview and the theme song before the player comes');
 assert.match(previewController.match(/sub playPreview\([^]*?end sub/)[0], /^\s+stopHomeThemeMusic\(\)\s+content = CreateObject/m, 'The theme song lets go of the media pipeline before a preview makes its Video');
 assert.doesNotMatch(previewController, /playstateTask|Sessions\/Playing/, 'A preview never reports playback');
-assert.match(previewController.match(/sub previewOnFocus\([^]*?end sub/)[0], /mode = homePreview\.Mode\(m\.global\.session\.user\.settings\)\s+if itemId = "" or itemId = m\.previewUnavailableId or mode = "off"/, 'A card asks the mode helper whether anything plays');
+assert.match(previewController.match(/sub previewOnFocus\([^]*?end sub/)[0], /mode = homePreview\.Mode\(sessionNow\(\)\.user\.settings\)\s+if itemId = "" or itemId = m\.previewUnavailableId or mode = "off"/, 'A card asks the mode helper whether anything plays');
 assert.doesNotMatch(previewController + previewHome + previewStack, /episodePreviewEnabled/, 'Nothing reads the old switch on its own');
 assert.match(previewController.match(/sub onPreviewAnswer\([^]*?end sub/)[0], /else if isValidAndNotEmpty\(answer\.videoId\)\s+lookUpTrailer\(answer\.videoId\)/, 'An answer naming a YouTube trailer looks it up');
 assert.match(previewController.match(/sub lookUpTrailer\([^]*?end sub/)[0], /m\.previewTask = CreateObject\("roSGNode", "TrailerPreviewTask"\)\s+m\.previewTask\.request = \{ requestId: m\.previewRequestId, videoId: videoId, index: 0, captions: false \}/, 'A YouTube trailer is resolved by the media bar\'s trailer task');
@@ -1899,6 +1902,7 @@ assert.match(homeRowsSource.match(/sub setRowItemSize\(\)[^]*?end sub/)[0], /if 
 assert.match(await readFile('source/utils/homeCards.bs', 'utf8'), /return settingsSync\.ImageTypeName\(homeRowTypes\.ImageTypeFor\(rt, rowId\), homeRowTypes\.DefaultImageType\(rowId\)\)/, 'A row\'s image type comes from its row type');
 assert.match(await readFile('components/home/HomeItem.bs', 'utf8'), /if isValid\(parentRow\) and parentRow\.hasField\("modern"\) then m\.modernEnabled = parentRow\.modern/, 'A card draws the captions of its own row\'s type');
 assert.match(classicStackSource.match(/^sub showRowFocus\(\)[^]*?^end sub/m)[0], /m\.modernFocusCard\.showDetails = focusedRow\.details <> false[^]*?followBand\(focusedRow\)/, 'The focus card and the info area follow the focused row\'s Details');
+assert.match(classicStackSource.match(/^sub showRowFocus\(\)[^]*?^end sub/m)[0], /if homeBackdropUrl\(focusedItem\.json \?\? \{\}\) = "" then clearFocusedItemBackdrop\(\)/, 'A card with no art takes the last card\'s backdrop down');
 assert.match(classicStackSource.match(/^sub followBand\([^]*?^end sub/m)[0], /band = row\.details = true and row\.modern <> true/, 'Only a Classic row with Details on shows the info area');
 assert.match(classicStackSource.match(/^sub applyRowKinds\(\)[^]*?^end sub/m)[0], /kinds = homeRowTypes\.DrawnKinds\(homeRowTypes\.Current\(\)\)/, 'The focus card and Carousel panels are set up while any row draws them');
 const rowTypesScreen = await readFile('components/settings/settings.bs', 'utf8');

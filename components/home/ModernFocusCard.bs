@@ -5,6 +5,9 @@ import "pkg:/components/seerr/mediaTypeBadgeDraw.bs"
 import "pkg:/source/utils/homeCards.bs"
 import "pkg:/source/utils/misc.bs"
 
+' How many cards past the focused one make room for it, which is more than any card size fits on screen
+const REFLOW_AHEAD = 30
+
 sub init()
     m.mfImageA = m.top.findNode("mfImageA")
     m.mfImageB = m.top.findNode("mfImageB")
@@ -571,8 +574,9 @@ function posterLabelSpots() as object
 end function
 
 ' Slides the items after the focused one to the right so the focused landscape card has room
-' and nothing is hidden behind it. RowList doesnt clip cells to their slots, so a translated
-' cell shows in the gap it opens. The cells watch modernShift on their content.
+' and nothing is hidden behind it. Only the cards near it slide, since a row can hold hundreds.
+' RowList doesn't clip cells to their slots, so a translated cell shows in the gap it opens. The cells
+' watch modernShift on their content.
 sub reflow(params as object)
     content = params.content
     rowIndex = params.row
@@ -585,18 +589,36 @@ sub reflow(params as object)
 
     ' Holds the row node rather than its index, since a row that loads late moves the ones below it,
     ' and keeps its card count, since a new page of cards needs shifting too
+    count = row.getChildCount()
     if isValid(m.reflowRow)
-        if m.reflowRow.isSameNode(row) and m.prevReflowCol = focusedCol and m.reflowCount = row.getChildCount() then return
+        if m.reflowRow.isSameNode(row) and m.prevReflowCol = focusedCol and m.reflowCount = count then return
         if not m.reflowRow.isSameNode(row) then resetRowReflow()
     end if
 
+    ' The cards the last move slid are covered too, so they go back. A row whose cards changed is gone
+    ' over whole.
+    lastShifted = focusedCol + REFLOW_AHEAD
+    first = focusedCol
+    last = lastShifted
+    if isValid(m.reflowRow)
+        if m.reflowCount <> count
+            first = 0
+            last = count
+        else if m.prevReflowCol < focusedCol
+            first = m.prevReflowCol
+        else
+            last = m.prevReflowCol + REFLOW_AHEAD
+        end if
+    end if
+
     shiftAmount = m.top.shiftAmount
-    items = row.getChildren(-1, 0)
+    items = row.getChildren(last - first + 1, first)
     for i = 0 to items.count() - 1
+        col = first + i
         shift = 0
-        if i = focusedCol
+        if col = focusedCol
             shift = -1
-        else if i > focusedCol
+        else if col > focusedCol and col <= lastShifted
             shift = shiftAmount
         end if
         setItemShift(items[i], shift)
@@ -604,12 +626,17 @@ sub reflow(params as object)
 
     m.reflowRow = row
     m.prevReflowCol = focusedCol
-    m.reflowCount = items.count()
+    m.reflowCount = count
 end sub
 
 sub resetRowReflow()
     if not isValid(m.reflowRow) then return
-    for each item in m.reflowRow.getChildren(-1, 0)
+    if m.reflowRow.getChildCount() = m.reflowCount
+        items = m.reflowRow.getChildren(REFLOW_AHEAD + 1, m.prevReflowCol)
+    else
+        items = m.reflowRow.getChildren(-1, 0)
+    end if
+    for each item in items
         setItemShift(item, 0)
     end for
     m.reflowRow = invalid
