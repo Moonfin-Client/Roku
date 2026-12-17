@@ -345,7 +345,7 @@ source += '\nend namespace\n';
 source += '\n' + await readFile('test/minimalist-extras.bs', 'utf8');
 const settingsSyncFile = await readFile('source/utils/settingsSync.bs', 'utf8');
 source += '\nnamespace settingsSync\n' + settingsSyncFile.match(/^    const .+$/gm).join('\n') + '\n';
-for (const name of ['SubtitleModes', 'MediaBarSource', 'NavStyle', 'NavbarPosition', 'SyncedDetailStyle', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'ApplyHomeSections', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'IsActiveServerRow', 'OtherServerKeys', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue', 'VisualThemeId', 'VisualThemeName', 'GetMappings', 'FindMappingByRokuKey', 'StoredValue', 'IsSyncEnabled', 'PreparePush', 'LayoutKeys', 'LayoutChanges', 'LayoutValue', 'LayoutSnapshot', 'HeldSnapshot', 'HandSetColors', 'LayoutPush', 'TreesDrawn', 'TreeOffers']) {
+for (const name of ['SubtitleModes', 'FavoritesSortFields', 'MediaBarSource', 'NavStyle', 'NavbarPosition', 'SyncedDetailStyle', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'ApplyHomeSections', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'IsActiveServerRow', 'OtherServerKeys', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue', 'VisualThemeId', 'VisualThemeName', 'GetMappings', 'FindMappingByRokuKey', 'StoredValue', 'IsSyncEnabled', 'PreparePush', 'LayoutKeys', 'LayoutChanges', 'LayoutValue', 'LayoutSnapshot', 'HeldSnapshot', 'HandSetColors', 'LayoutPush', 'TreesDrawn', 'TreeOffers']) {
     source += '\n' + settingsSyncFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'))[0];
 }
 for (const name of ['ShowPickedTheme', 'SeedDescriptionSwitches', 'HoldNewTrees']) {
@@ -1538,6 +1538,10 @@ assert.match(syncFunction('ProfileBody'), /FormatJson\(\{ "profile": profileData
 const siloRatingWrites = (await readFile('source/api/silo/SiloActions.bs', 'utf8')).match(/silo\.Write\(r, "PUT", ratingPath, [^)]*\)/g);
 assert.deepEqual(siloRatingWrites, Array(2).fill('silo.Write(r, "PUT", ratingPath, { "rating": score })'), 'Both Silo rating writes keep their key\'s case on the device');
 assert.doesNotMatch(syncFunction('GetMappings'), /plugin\.syncProfile/, 'The picked profile never syncs');
+assert.doesNotMatch(syncSource, /pluginKey: "seerrBlockNsfw"/, 'The NSFW value older apps stored without anyone picking it is never read');
+assert.match(syncFunction('PullFromServer'), /SetSeerrBlockNsfw\(settingsSync\.ToBooleanValue\(profile\.seerrHideNsfw, true\)\)/, 'A pulled NSFW choice reaches the filter itself');
+assert.match(syncFunction('FullProfile'), /profileData\["seerrHideNsfw"\] = seerrBlocksNsfw\(\)/, 'and a save sends what the filter does');
+assert.match(syncFunction('RestoreLocalDefaults'), /SetSeerrBlockNsfw\(true\)/, 'A reset turns the filter back on');
 assert.match(syncSource, /pluginKey: "tmdbApiKey"[^}]*receiveOnly: true/, 'The TMDB key is never saved back or reset');
 assert.match(syncFunction('FullProfile'), /profileData\["seerrRows"\][^]*profileData\["homeSections"\][^]*profileData\["homeRowOrder"\]/, 'A save carries the Seerr rows and the whole home layout');
 const syncTask = await readFile('components/settings/SettingsSyncTask.bs', 'utf8');
