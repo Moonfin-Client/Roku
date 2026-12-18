@@ -11646,5 +11646,69 @@
         <source>Streaming</source>
         <translation>Streaming</translation>
     </message>
+    <message>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
+        <translation>Lege fest, welche Titel die Medienleiste aus ihren Quellbibliotheken und Sammlungen auswählt: zufällige, die neuesten oder kürzlich veröffentlichte.</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <translation>120 Tage</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <translation>Medientyp-Abzeichen</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Profilbild</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>FILM-/SERIE-Labels auf externen Startseiten-Karten anzeigen</translation>
+    </message>
+    <message>
+        <source>Go to Season</source>
+        <translation>Zur Staffel gehen</translation>
+    </message>
+    <message>
+        <source>Tabs over the title, with each part of the page behind its own tab.</source>
+        <translation>Tabs über dem Titel, wobei jeder Bereich der Seite hinter einem eigenen Tab liegt.</translation>
+    </message>
+    <message>
+        <source>Carousel, Modern or Classic for all rows or each row, with its details and image type</source>
+        <translation>Karussell, Modern oder Classic für alle Zeilen oder pro Zeile, mit Details und Bildtyp</translation>
+    </message>
+    <message>
+        <source>{0} right now</source>
+        <translation>Derzeit: {0}</translation>
+    </message>
+    <message>
+        <source>Used for music, books and playlists while {0}&apos;s layout is on</source>
+        <translation>Wird für Musik, Bücher und Wiedergabelisten verwendet, solange das Layout von {0} aktiv ist</translation>
+    </message>
+    <message>
+        <source>Follow All rows ({0})</source>
+        <translation>Wie „Alle Zeilen“ ({0})</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
+        <translation>Deine Bibliotheken erscheinen in dieser Reihenfolge unter „Meine Medien“, in den Zeilen für kürzlich hinzugefügte Inhalte und in der Navigationsleiste. Plex speichert diese Reihenfolge nicht, daher wird sie nur auf diesem Gerät gespeichert.</translation>
+    </message>
+    <message>
+        <source>Same episode ({episode})</source>
+        <translation>Gleiche Episode ({episode})</translation>
+    </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <translation>Medium auf Seerr nicht gefunden</translation>
+    </message>
+    <message>
+        <source>S{season}:E{episode}</source>
+        <translation>S{season}:E{episode}</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <translation>Teil von {0}</translation>
+    </message>
 </context>
 </TS>
