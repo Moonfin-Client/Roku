@@ -7712,5 +7712,17 @@
         <source>Track {number}</source>
         <translation>Parça {number}</translation>
     </message>
+    <message>
+        <source>E{episode}</source>
+        <translation>B{episode}</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>Dahil olduğu koleksiyonlar</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Akış</translation>
+    </message>
 </context>
 </TS>
