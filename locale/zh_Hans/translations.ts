@@ -7965,5 +7965,9 @@
         <source>Track {number}</source>
         <translation>曲目 {number}</translation>
     </message>
+    <message>
+        <source>Streaming</source>
+        <translation>串流</translation>
+    </message>
 </context>
 </TS>
