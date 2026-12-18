@@ -2786,5 +2786,9 @@
         <source>Track {number}</source>
         <translation>تتبع {number}</translation>
     </message>
+    <message>
+        <source>Streaming</source>
+        <translation>جاري</translation>
+    </message>
 </context>
 </TS>
