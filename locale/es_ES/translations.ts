@@ -6674,7 +6674,7 @@
     </message>
     <message>
         <source>Open Watch Parties</source>
-        <translation>Fiestas de visionado abiertas</translation>
+        <translation>Fiestas de Visualización Abiertas</translation>
     </message>
     <message>
         <source>Show a banner when someone on this server starts one</source>
