@@ -7748,5 +7748,113 @@
         <source>Top Bar Style</source>
         <translation>Estilo de la Barra Superior</translation>
     </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Transmisión</translation>
+    </message>
+    <message>
+        <source>Include Collections</source>
+        <translation>Incluir Colecciones</translation>
+    </message>
+    <message>
+        <source>Max days in Next Up</source>
+        <translation>Días máximos en Siguiente</translation>
+    </message>
+    <message>
+        <source>Moonfin scores your own library, Server takes the picks from your media server, TMDb uses Seerr, and Hybrid leads with the server then tops up locally</source>
+        <translation>Moonfin califica tu propia biblioteca, Server toma las selecciones de tu servidor multimedia, TMDb usa Seerr, e Hybrid comienza con el servidor y luego completa localmente</translation>
+    </message>
+    <message>
+        <source>Show Libraries Individually</source>
+        <translation>Mostrar Bibliotecas Individualmente</translation>
+    </message>
+    <message>
+        <source>How you compare with other users on this server</source>
+        <translation>Cómo te comparas con otros usuarios en este servidor</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mensajes</translation>
+    </message>
+    <message>
+        <source>Month</source>
+        <translation>Mes</translation>
+    </message>
+    <message>
+        <source>Most common badge</source>
+        <translation>Insignia más común</translation>
+    </message>
+    <message>
+        <source>Most episodes in a day</source>
+        <translation>Mas episodios en un día</translation>
+    </message>
+    <message>
+        <source>Most films in a day</source>
+        <translation>Mas películas en un día</translation>
+    </message>
+    <message>
+        <source>No messages from your server yet</source>
+        <translation>Aún no hay mensajes de tu servidor</translation>
+    </message>
+    <message>
+        <source>None held</source>
+        <translation>No se celebró ninguna</translation>
+    </message>
+    <message>
+        <source>Mark where each chapter starts on the seek bar</source>
+        <translation>Marca en la barra de búsqueda dónde comienza cada capítulo</translation>
+    </message>
+    <message>
+        <source>Middle-Left</source>
+        <translation>Centro-Izquierda</translation>
+    </message>
+    <message>
+        <source>Middle-Right</source>
+        <translation>Centro-Derecha</translation>
+    </message>
+    <message>
+        <source>Moderate</source>
+        <translation>Moderado</translation>
+    </message>
+    <message>
+        <source>No subtitle provider is set up on the server</source>
+        <translation>No hay ningún proveedor de subtítulos configurado en el servidor</translation>
+    </message>
+    <message>
+        <source>Music Video Playlists</source>
+        <translation>Listas de Reproducción de Vídeos Músicales</translation>
+    </message>
+    <message>
+        <source>Mixed Playlists</source>
+        <translation>Listas de Reproducción Variadas</translation>
+    </message>
+    <message>
+        <source>Mute Trailer Audio</source>
+        <translation>Silenciar el audio del Trailer</translation>
+    </message>
+    <message>
+        <source>Mute trailer previews in the featured media bar</source>
+        <translation>Silenciar los avances de los tráilers en la barra de medios destacados</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies or shows are listed.</source>
+        <translation>Solo se muestran las bibliotecas con películas o programas de televisión.</translation>
+    </message>
+    <message>
+        <source>Only libraries with shows are listed.</source>
+        <translation>Solo se muestran las bibliotecas con programas.</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>Mostrar las etiquetas PELÍCULA / SERIES en las tarjetas de la fila principal externa</translation>
+    </message>
+    <message>
+        <source>In Progress</source>
+        <translation>En Progreso</translation>
+    </message>
+    <message>
+        <source>Watching on MDBList</source>
+        <translation>Viéndolo en MDBList</translation>
+    </message>
 </context>
 </TS>
