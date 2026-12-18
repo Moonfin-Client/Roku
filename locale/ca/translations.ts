@@ -11425,5 +11425,21 @@
         <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
         <translation>Les teves biblioteques apareixen en aquest ordre a «La meva biblioteca», a les files d&apos;afegits recentment i a la barra de navegació. Plex no conserva aquest ordre, de manera que només es desa en aquest dispositiu.</translation>
     </message>
+    <message>
+        <source>S{season}:E{episode}</source>
+        <translation>T{season}:E{episode}</translation>
+    </message>
+    <message>
+        <source>E{episode}</source>
+        <translation>E{episode}</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>Forma part de</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Transmissió en continu</translation>
+    </message>
 </context>
 </TS>
