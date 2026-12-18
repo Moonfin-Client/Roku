@@ -10721,5 +10721,45 @@
         <source>Track {number}</source>
         <translation>Spår {number}</translation>
     </message>
+    <message>
+        <source>New</source>
+        <translation>Ny</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Välj en profilbild</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Djur</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>Din bild nu</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Använd den här profilbilden</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Behåll din nuvarande bild</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Profilbild uppdaterad</translation>
+    </message>
+    <message>
+        <source>E{episode}</source>
+        <translation>A{episode}</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>Del av</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Strömning</translation>
+    </message>
 </context>
 </TS>
