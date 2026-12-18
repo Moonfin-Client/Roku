@@ -11131,5 +11131,21 @@
         <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
         <translation>Tus bibliotecas aparecen en este orden en Mis medios, en las filas de agregados recientemente y en la barra de navegación. Plex no guarda este orden, por lo que se guarda solo en este dispositivo.</translation>
     </message>
+    <message>
+        <source>S{season}:E{episode}</source>
+        <translation>T{season}:E{episode}</translation>
+    </message>
+    <message>
+        <source>E{episode}</source>
+        <translation>E{episode}</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>Parte de</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Transmisión</translation>
+    </message>
 </context>
 </TS>
