@@ -11634,5 +11634,17 @@
         <source>Track {number}</source>
         <translation>Titel {number}</translation>
     </message>
+    <message>
+        <source>E{episode}</source>
+        <translation>E{episode}</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>Teil von</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Streaming</translation>
+    </message>
 </context>
 </TS>
