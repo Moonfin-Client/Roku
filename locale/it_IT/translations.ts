@@ -8044,5 +8044,9 @@
         <source>Track {number}</source>
         <translation>Traccia {number}</translation>
     </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Streaming</translation>
+    </message>
 </context>
 </TS>
