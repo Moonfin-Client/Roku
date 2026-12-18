@@ -8737,5 +8737,9 @@
         <source>Track {number}</source>
         <translation>Suivre {number}</translation>
     </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Streaming</translation>
+    </message>
 </context>
 </TS>
