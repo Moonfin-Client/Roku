@@ -5522,5 +5522,9 @@
         <source>Track {number}</source>
         <translation>Faixa {number}</translation>
     </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Transmissão</translation>
+    </message>
 </context>
 </TS>
