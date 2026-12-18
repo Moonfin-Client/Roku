@@ -7099,5 +7099,9 @@
         <source>No featured area. Home opens straight onto your rows.</source>
         <translation>Sem área de destaque. A tela inicial abre direto nas suas linhas.</translation>
     </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Transmissão</translation>
+    </message>
 </context>
 </TS>
