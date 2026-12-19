@@ -11441,5 +11441,21 @@
         <source>Streaming</source>
         <translation>Transmissió en continu</translation>
     </message>
+    <message>
+        <source>Used for music, books and playlists while {0}&apos;s layout is on</source>
+        <translation>S&apos;utilitza per a la música, els llibres i les llistes de reproducció mentre el disseny de {0} està activat</translation>
+    </message>
+    <message>
+        <source>Same episode ({episode})</source>
+        <translation>Mateix episodi ({episode})</translation>
+    </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <translation type="unfinished">No s&apos;ha trobat el contingut a Seerr</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <translation>Forma part de {0}</translation>
+    </message>
 </context>
 </TS>
