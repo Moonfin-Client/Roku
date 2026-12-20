@@ -5934,7 +5934,7 @@
     </message>
     <message>
         <source>Show the Seerr request button on missing movies and seasons</source>
-        <translation>Mostrar el botón de solicitud de Seerr en las películas y temporadas faltantes</translation>
+        <translation>Mostrar el botón de solicitud de Seerr en las películas y temporadas que faltan</translation>
     </message>
     <message>
         <source>Custom themes</source>
@@ -7855,6 +7855,10 @@
     <message>
         <source>Watching on MDBList</source>
         <translation>Viéndolo en MDBList</translation>
+    </message>
+    <message>
+        <source>Show Missing Collection Items</source>
+        <translation>Mostrar elementos que faltan de la colección</translation>
     </message>
 </context>
 </TS>
