@@ -11140,5 +11140,73 @@
         <source>Media type badges</source>
         <translation>Mediatypbrickor</translation>
     </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>Visa FLM / SERIE-etiketter på externa startskärmskortn korteilla</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Profilbild</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <translation>Tillbaka om 1 minut</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <translation>Tillbaka om {minutes} minuter</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
+        <translation>Dina bibliotek visas i den här ordningen under Mina media, Nyligen tillagt-raderna och i navigeringsfältet. Plex synkroniserar inte den här ordningen, så den sparas endast på den här enheten.</translation>
+    </message>
+    <message>
+        <source>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</source>
+        <translation>Filens bithastighet ({fileBitrate}) överskrider strömningsgränsen som har angetts på servern ({maxBitrate}).</translation>
+    </message>
+    <message>
+        <source>File bitrate exceeds the streaming limit.</source>
+        <translation>Filens biterate överskrider strömningsgränsen.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video and audio to stay under the streaming limit.</source>
+        <translation>Servern konverterar videon och ljudet för att hålla sig inom strömningsgränsen.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video to stay under the streaming limit.</source>
+        <translation>Servern konverterar videon för att hålla sig under strömningsgränsen.</translation>
+    </message>
+    <message>
+        <source>The server is converting the audio to stay under the streaming limit.</source>
+        <translation>Servern konverterar ljudet för att hålla sig inom strömningsgränsen.</translation>
+    </message>
+    <message>
+        <source>The server is converting this file to stay under the streaming limit.</source>
+        <translation>Servern konverterar den här filen för att hålla sig under strömningsgränsen.</translation>
+    </message>
+    <message>
+        <source>In 1 title</source>
+        <translation>På 1 titel</translation>
+    </message>
+    <message>
+        <source>In {count} titles</source>
+        <translation>I {count} titlar</translation>
+    </message>
+    <message>
+        <source>1 film</source>
+        <translation>1 rulle</translation>
+    </message>
+    <message>
+        <source>{count} films</source>
+        <translation>{count} filmer</translation>
+    </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <translation>Media saknas på Seerr</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <translation>En del av {0}</translation>
+    </message>
 </context>
 </TS>
