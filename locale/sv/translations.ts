@@ -5949,7 +5949,7 @@
     </message>
     <message>
         <source>No way</source>
-        <translation>Är det sant?</translation>
+        <translation>Icke då</translation>
     </message>
     <message>
         <source>Pause please</source>
@@ -8495,7 +8495,7 @@
     </message>
     <message>
         <source>Enter the server name or ip address</source>
-        <translation>Ange servernamn eller IP adress</translation>
+        <translation>Ange servernamn eller ip adress</translation>
     </message>
     <message>
         <source>Checking {0}</source>
