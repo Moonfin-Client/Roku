@@ -224,6 +224,7 @@ namespace plexItems
         end if
         sectionKey = plexMapper.KeyOf(parent, PLEX_SECTION_PREFIX)
         path = ""
+        isMetadataParent = false
         ' Playlists sit outside the libraries, filed by where their items live
         if parent = PLEX_PLAYLISTS_VIEW_ID or (includeItemTypes.Count() = 1 and includeItemTypes[0] = "Playlist")
             path = "/playlists"
@@ -233,6 +234,7 @@ namespace plexItems
         else if sectionKey <> invalid
             path = "/library/sections/" + sectionKey + "/all"
         else
+            isMetadataParent = true
             leaves = plexItems.Flag(q.LookupCI("Recursive")) = true and (inArray(types, numbers.Episode) or inArray(types, numbers.Audio))
             if leaves
                 path = "/library/metadata/" + parent + "/allLeaves"
@@ -296,11 +298,65 @@ namespace plexItems
             query["resolution"] = "sd,480,576"
         end if
         if isFavorite then query["userRating"] = PLEX_FAVORITE_RATING.toStr()
-        query.Append(plexItems.Paging(startIndex, limit))
+        ' A collection's own list takes no filters, so a filtered request stays with the item. Unplayed
+        ' alone is told from the items themselves.
+        hasFilter = false
+        unplayedOnly = false
+        if isMetadataParent
+            for each key in query
+                if query[key] <> invalid
+                    name = LCase(key)
+                    if name <> "sort" and name <> "includeguids"
+                        if name = "unwatched" and query[key] = "1"
+                            unplayedOnly = true
+                        else
+                            hasFilter = true
+                        end if
+                    end if
+                end if
+            end for
+            if hasFilter then unplayedOnly = false
+        end if
 
-        result = plexHttp.Container(ctx, path, query)
+        fromCollection = isMetadataParent and not hasFilter and plexItems.IsCollectionPath(ctx, path)
+        if not (fromCollection and unplayedOnly) then query.Append(plexItems.Paging(startIndex, limit))
+
+        if fromCollection
+            result = plexHttp.Container(ctx, "/library/collections/" + parent + "/children", query)
+        else if isMetadataParent and not hasFilter
+            reply = plexHttp.Send(ctx, path, query)
+            ok = reply.status >= 200 and reply.status < 300
+            result = {}
+            if ok then result = plexHttp.MediaContainer(reply.data)
+            totalSize = result.LookupCI("totalSize")
+            ' Smart collections answer empty under /library/metadata
+            if ok and plexMapper.List(result.LookupCI("Metadata")).Count() = 0 and (totalSize = invalid or (plexMapper.IsNumber(totalSize) and totalSize <= 0))
+                if unplayedOnly
+                    query.Delete("X-Plex-Container-Start")
+                    query.Delete("X-Plex-Container-Size")
+                end if
+                retry = plexHttp.Send(ctx, "/library/collections/" + parent + "/children", query)
+                if retry.status >= 200 and retry.status < 300
+                    ' With everything watched, unplayed alone empties a regular collection too, and
+                    ' only its item path sorts
+                    if not unplayedOnly then plexItems.RememberCollectionPath(ctx, path)
+                    result = plexHttp.MediaContainer(retry.data)
+                    fromCollection = true
+                end if
+            end if
+        else
+            result = plexHttp.Container(ctx, path, query)
+        end if
         ' Children and leaves come back unfiltered, so the type check happens here
         found = plexItems.OfTypes(plexMapper.Items(result.LookupCI("Metadata")), includeItemTypes)
+        if fromCollection and unplayedOnly
+            unplayed = []
+            for each item in found
+                userData = item.LookupCI("UserData")
+                if type(userData) <> "roAssociativeArray" or userData.LookupCI("Played") <> true then unplayed.push(item)
+            end for
+            return plexItems.Page(plexItems.Done(unplayed, excludeItemTypes, invalid, 0).Items, startIndex, limit)
+        end if
         total = result.LookupCI("totalSize")
         ' The My List lookup finds its playlist by name, which Plex may not filter its playlists by
         if path = "/playlists" and startsWith <> ""
@@ -313,6 +369,19 @@ namespace plexItems
         end if
         return plexItems.Done(found, excludeItemTypes, total, startIndex)
     end function
+
+    function IsCollectionPath(ctx as object, itemPath as string) as boolean
+        known = m.global.plexCollections
+        if type(known) <> "roAssociativeArray" then return false
+        return known.LookupCI(ctx.base + "|" + ctx.token + "|" + itemPath) = true
+    end function
+
+    sub RememberCollectionPath(ctx as object, itemPath as string)
+        known = m.global.plexCollections
+        if type(known) <> "roAssociativeArray" or known.Count() > 500 then known = {}
+        known[ctx.base + "|" + ctx.token + "|" + itemPath] = true
+        m.global.plexCollections = known
+    end sub
 
     ' One level of a library's folders on disk, subfolders ahead of files as Plex lists them. Plex
     ' can't look a folder up by its id, so the folders listed are kept for GetItem. Plex pages nothing

@@ -95,6 +95,65 @@ sub testPlexBridge()
     assertEqual(refused.data.ErrorCode + " " + refused.data.Message, "NoCompatibleStream " + general + " " + why, "A play turned down without a burn says so in full")
     assertEqual(m.testPlexPuts.Join(","), "102", "and leaves the picked subtitle stored")
 
+    ' Smart collections answer empty under /library/metadata and live under /library/collections
+    m.testPlexAnswers["/library/metadata/10010/children"] = {}
+    m.testPlexAnswers["/library/collections/10010/children"] = { Metadata: [{ ratingKey: "201", type: "movie", title: "Arrival" }, { ratingKey: "202", type: "movie", title: "Contact" }], totalSize: 2 }
+    m.testPlexAsked = []
+    assertEqual(plexNames(plexItems.GetItems(ctx, { ParentId: "10010" })), "Arrival,Contact", "A smart collection retries under /library/collections and lists its members")
+    assertEqual(m.testPlexAsked.Join(","), "/library/metadata/10010/children,/library/collections/10010/children", "checking /library/metadata first")
+    m.testPlexAsked = []
+    assertEqual(plexNames(plexItems.GetItems(ctx, { ParentId: "10010" })), "Arrival,Contact", "and still lists its members the second time")
+    assertEqual(m.testPlexAsked.Join(","), "/library/collections/10010/children", "going straight to /library/collections once known")
+
+    ' Regular collections and shows answer from /library/metadata in one request
+    m.testPlexAnswers["/library/metadata/10011/children"] = { Metadata: [{ ratingKey: "203", type: "movie", title: "Heat" }], totalSize: 1 }
+    m.testPlexAnswers["/library/metadata/8716/children"] = { Metadata: [{ ratingKey: "8717", type: "season", title: "Season 1" }], totalSize: 1 }
+    m.testPlexAsked = []
+    assertEqual(plexNames(plexItems.GetItems(ctx, { ParentId: "10011" })), "Heat", "A regular collection lists its members")
+    assertEqual(plexNames(plexItems.GetItems(ctx, { ParentId: "8716" })), "Season 1", "A show lists its seasons")
+    assertEqual(m.testPlexAsked.Join(","), "/library/metadata/10011/children,/library/metadata/8716/children", "each in a single request")
+
+    ' An empty non-collection, an empty page past the end, and a failed request stay empty
+    m.testPlexAnswers["/library/metadata/9001/children"] = {}
+    m.testPlexAsked = []
+    assertEqual(plexItems.GetItems(ctx, { ParentId: "9001" }).Items.Count(), 0, "An empty non-collection stays empty")
+    assertEqual(m.testPlexAsked.Join(","), "/library/metadata/9001/children,/library/collections/9001/children", "after /library/collections turns it away")
+    m.testPlexAnswers["/library/metadata/9002/children"] = { totalSize: 5 }
+    m.testPlexAsked = []
+    pastEnd = plexItems.GetItems(ctx, { ParentId: "9002", StartIndex: "10", Limit: "5" })
+    assertEqual(pastEnd.Items.Count().ToStr() + " " + pastEnd.TotalRecordCount.ToStr(), "0 5", "An empty page past the end keeps its total")
+    assertEqual(m.testPlexAsked.Join(","), "/library/metadata/9002/children", "without retrying /library/collections")
+    m.testPlexAsked = []
+    assertEqual(plexItems.GetItems(ctx, { ParentId: "9003" }).Items.Count(), 0, "A failed first request stays empty")
+    assertEqual(m.testPlexAsked.Join(","), "/library/metadata/9003/children", "without retrying /library/collections")
+
+    ' Filtered requests stay on the item path; unplayed alone filters the collection locally
+    m.testPlexAnswers["/library/metadata/10015/children"] = {}
+    m.testPlexAnswers["/library/collections/10015/children"] = { Metadata: [{ ratingKey: "205", type: "movie", title: "Dune" }], totalSize: 1 }
+    m.testPlexAsked = []
+    assertEqual(plexItems.GetItems(ctx, { ParentId: "10015", Years: "1999" }).Items.Count(), 0, "A filter matching nothing stays empty")
+    assertEqual(m.testPlexAsked.Join(","), "/library/metadata/10015/children", "making only one request")
+    m.testPlexAsked = []
+    assertEqual(plexItems.GetItems(ctx, { ParentId: "10010", Genres: "Drama" }).Items.Count(), 0, "A remembered collection with a filter stays on the item path")
+    assertEqual(m.testPlexAsked.Join(","), "/library/metadata/10010/children", "without asking /library/collections")
+    m.testPlexAnswers["/library/collections/10010/children"] = { Metadata: [
+        { ratingKey: "201", type: "movie", title: "Arrival", viewCount: 1 },
+        { ratingKey: "202", type: "movie", title: "Contact" },
+        { ratingKey: "204", type: "movie", title: "Solaris" }
+    ], totalSize: 3 }
+    m.testPlexAsked = []
+    unplayed = plexItems.GetItems(ctx, { ParentId: "10010", Filters: "IsUnplayed", StartIndex: "1", Limit: "1" })
+    assertEqual(unplayed.TotalRecordCount.ToStr() + " " + unplayed.StartIndex.ToStr() + " " + plexNames(unplayed), "2 1 Solaris", "Unplayed drops played items with the right total")
+    assertEqual(m.testPlexAsked.Join(","), "/library/collections/10010/children", "reading the collection path")
+
+    ' A fully watched regular collection has nothing unplayed, and its own list still sorts afterwards
+    m.testPlexAnswers["/library/metadata/10021/children"] = {}
+    m.testPlexAnswers["/library/collections/10021/children"] = { Metadata: [{ ratingKey: "401", type: "movie", title: "Seen", viewCount: 1 }] }
+    assertEqual(plexItems.GetItems(ctx, { ParentId: "10021", Filters: "IsUnplayed" }).Items.Count(), 0, "Nothing is unplayed in a fully watched collection")
+    m.testPlexAsked = []
+    plexItems.GetItems(ctx, { ParentId: "10021", SortBy: "SortName" })
+    assertEqual(m.testPlexAsked[0], "/library/metadata/10021/children", "An unplayed read doesn't mark the collection")
+
     m.testPlexPuts = invalid
     m.testPlexAnswers = invalid
     m.testPlexAsked = invalid
@@ -113,9 +172,26 @@ function testPlexContainer(_ctx as object, path as string, query = {} as object,
     return answer
 end function
 
+namespace plexHttp
+    function MediaContainer(data as dynamic) as object
+        if type(data) <> "roAssociativeArray" then return {}
+        found = data.LookupCI("MediaContainer")
+        if type(found) <> "roAssociativeArray" then return {}
+        return found
+    end function
+end namespace
+
 ' Only the owner may read the account, and these tests sign in as someone else. A subtitle stored on a part is noted.
-function testPlexSend(_ctx as object, _path as string, query = {} as object, method = "GET" as string, _timeoutMs = 0 as integer, _headers = {} as object, _body = "" as string) as object
+function testPlexSend(_ctx as object, path as string, query = {} as object, method = "GET" as string, _timeoutMs = 0 as integer, _headers = {} as object, _body = "" as string) as object
     if method = "PUT" and type(m.testPlexPuts) = "roArray" then m.testPlexPuts.Push(FormatJson(query.LookupCI("subtitleStreamID")))
+    if method = "GET" and path <> "/myplex/account"
+        asked = path
+        if query.DoesExist("parent") then asked = path + "?parent=" + query.parent.ToStr()
+        m.testPlexAsked.Push(asked)
+        answer = m.testPlexAnswers[asked]
+        if answer = invalid then return { status: 404, data: {} }
+        return { status: 200, data: { MediaContainer: answer } }
+    end if
     return { status: 403, data: invalid }
 end function
 
