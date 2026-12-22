@@ -113,6 +113,10 @@ sub testPlexBridge()
     assertEqual(plexNames(plexItems.GetItems(ctx, { ParentId: "8716" })), "Season 1", "A show lists its seasons")
     assertEqual(m.testPlexAsked.Join(","), "/library/metadata/10011/children,/library/metadata/8716/children", "each in a single request")
 
+    ' Plex ignores a start without a size, so the rest of a collection asks for both
+    plexItems.GetItems(ctx, { ParentId: "10011", StartIndex: "5" })
+    assertEqual(m.testPlexQuery["X-Plex-Container-Start"].ToStr() + " " + (m.testPlexQuery["X-Plex-Container-Size"] > 1000).ToStr(), "5 true", "The rest of a collection starts where the last page ended")
+
     ' An empty non-collection, an empty page past the end, and a failed request stay empty
     m.testPlexAnswers["/library/metadata/9001/children"] = {}
     m.testPlexAsked = []
@@ -147,9 +151,12 @@ sub testPlexBridge()
     assertEqual(m.testPlexAsked.Join(","), "/library/collections/10010/children", "reading the collection path")
 
     ' A fully watched regular collection has nothing unplayed, and its own list still sorts afterwards
-    m.testPlexAnswers["/library/metadata/10021/children"] = {}
-    m.testPlexAnswers["/library/collections/10021/children"] = { Metadata: [{ ratingKey: "401", type: "movie", title: "Seen", viewCount: 1 }] }
-    assertEqual(plexItems.GetItems(ctx, { ParentId: "10021", Filters: "IsUnplayed" }).Items.Count(), 0, "Nothing is unplayed in a fully watched collection")
+    m.testPlexAnswers["/library/metadata/10021/children"] = { Metadata: [{ ratingKey: "401", type: "movie", title: "Seen", viewCount: 1 }] }
+    m.testPlexAnswers["/library/metadata/10021/children?unwatched"] = {}
+    m.testPlexAsked = []
+    assertEqual(plexItems.GetItems(ctx, { ParentId: "10021", Filters: "IsUnplayed", Limit: "1" }).TotalRecordCount, 0, "Nothing is unplayed in a fully watched collection")
+    assertEqual(m.testPlexAsked.Join(","), "/library/metadata/10021/children,/library/metadata/10021/children", "without reading the whole collection")
+    assertEqual(m.testPlexQuery["X-Plex-Container-Size"], 1, "one item telling it from a smart one")
     m.testPlexAsked = []
     plexItems.GetItems(ctx, { ParentId: "10021", SortBy: "SortName" })
     assertEqual(m.testPlexAsked[0], "/library/metadata/10021/children", "An unplayed read doesn't mark the collection")
@@ -194,7 +201,9 @@ function testPlexSend(_ctx as object, path as string, query = {} as object, meth
         asked = path
         if query.DoesExist("parent") then asked = path + "?parent=" + query.parent.ToStr()
         m.testPlexAsked.Push(asked)
+        m.testPlexQuery = query
         answer = m.testPlexAnswers[asked]
+        if query.DoesExist("unwatched") and m.testPlexAnswers[asked + "?unwatched"] <> invalid then answer = m.testPlexAnswers[asked + "?unwatched"]
         if answer = invalid then return { status: 404, data: {} }
         return { status: 200, data: { MediaContainer: answer } }
     end if

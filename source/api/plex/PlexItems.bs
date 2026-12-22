@@ -48,8 +48,12 @@ namespace plexItems
     end function
 
     function Paging(startIndex as dynamic, limit as dynamic) as object
-        if limit = invalid then return {}
         if startIndex = invalid then startIndex = 0
+        if limit = invalid
+            if startIndex <= 0 then return {}
+            ' Plex ignores a start sent without a size, so the rest of a list asks for more than any holds
+            limit = 100000
+        end if
         return { "X-Plex-Container-Start": startIndex, "X-Plex-Container-Size": limit }
     end function
 
@@ -332,6 +336,12 @@ namespace plexItems
             ' Smart collections answer empty under /library/metadata
             if ok and plexMapper.List(result.LookupCI("Metadata")).Count() = 0 and (totalSize = invalid or (plexMapper.IsNumber(totalSize) and totalSize <= 0))
                 if unplayedOnly
+                    ' A regular collection with everything watched is empty here too. One item asked for
+                    ' without the filter tells it from a smart one, whose whole list is read below.
+                    probe = plexHttp.Send(ctx, path, plexItems.Paging(0, 1))
+                    if probe.status >= 200 and probe.status < 300 and plexMapper.List(plexHttp.MediaContainer(probe.data).LookupCI("Metadata")).Count() > 0
+                        return plexItems.Done([], excludeItemTypes, 0, startIndex)
+                    end if
                     query.Delete("X-Plex-Container-Start")
                     query.Delete("X-Plex-Container-Size")
                 end if
