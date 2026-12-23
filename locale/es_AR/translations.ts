@@ -11147,5 +11147,21 @@
         <source>Streaming</source>
         <translation>Transmisión</translation>
     </message>
+    <message>
+        <source>Used for music, books and playlists while {0}&apos;s layout is on</source>
+        <translation>Se usa para música, libros y listas de reproducción mientras el diseño de {0} está activado</translation>
+    </message>
+    <message>
+        <source>Same episode ({episode})</source>
+        <translation>Mismo episodio ({episode})</translation>
+    </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <translation>Contenido no encontrado en Seerr</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <translation>Parte de {0}</translation>
+    </message>
 </context>
 </TS>
