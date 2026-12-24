@@ -153,7 +153,8 @@ const selections = {
     'source/utils/multiserver.bs': ['buildURLForSession', 'buildImageURLForServer', 'librariesByServer', 'oneAccountPerServer', 'accountForServer'],
     'source/utils/detailsBackdropCycle.bs': ['backdropCycleUrls', 'backdropCycleOrder'],
     'source/api/Items.bs': ['ItemMetaData', 'playbackDeviceProfile', 'asksForServerStream', 'asksToEncodeVideo', 'audioQualityLabel'],
-    'components/video/VideoPlayerView.bs': ['startEmbyPreview', 'nextTranscodeStep', 'retryAction', 'retryFrom', 'streamSummary', 'liveFallbackMethod', 'liveReResolveRequest', 'rewindStartupStall', 'liveHoldback', 'noteLivePoint', 'liveReconnectingLabel', 'rokuAudioTrack'],
+    'components/video/VideoPlayerView.bs': ['startEmbyPreview', 'nextTranscodeStep', 'retryAction', 'retryFrom', 'streamSummary', 'liveFallbackMethod', 'liveReResolveRequest', 'rewindStartupStall', 'liveHoldback', 'noteLivePoint', 'liveReconnectingLabel', 'rokuAudioTrack', 'nearsEnd'],
+    'components/manager/QueueManager.bs': ['getCurrentItem', 'getItemByIndex', 'setTopStartingPoint'],
     'components/itemMenu/ItemMenuTask.bs': ['playlistRenumbered'],
     'components/home/homeRowStack.bs': ['blurMatchingLoadWidth'],
     'components/home/HomeItem.bs': ['onPosterLoadStatusChanged', 'retryPoster', 'fitPosterMask'],
@@ -215,6 +216,7 @@ source += '\n' + await readFile('test/caption-download.bs', 'utf8');
 source += '\n' + await readFile('test/subtitle-profiles.bs', 'utf8');
 source += '\n' + (await readFile('components/extras/collectionLookup.bs', 'utf8')).match(/^const MAX_COLLECTIONS = .+$/m)[0];
 source += '\n' + (await readFile('source/utils/misc.bs', 'utf8')).match(/^const COLLECTION_NEAR_END = .+$/m)[0];
+source += '\n' + (await readFile('components/video/VideoPlayerView.bs', 'utf8')).match(/^const END_WATCH_SECONDS = .+$/m)[0];
 source += '\n' + (await readFile('components/home/LoadItemsTask.bs', 'utf8')).match(/^const LATEST_MEDIA_LIMIT = .+$/m)[0];
 source += '\n' + await readFile('test/recent-rows.bs', 'utf8');
 source += '\n' + await readFile('test/collection-lookup.bs', 'utf8');
@@ -1015,6 +1017,14 @@ assert.equal(playerView.match(/m\.LoadMetaDataTask\.control = TaskControl\.RUN/g
 assert.match(playerView, /isValid\(m\.liveChannel\) and isStringEqual\(m\.liveChannel\.id, m\.channelSwitch\.target\.Id\)/, 'A channel switch succeeds on the channel that came back');
 assert.match(videoLoader, /if m\.top\.abandoned\s+releaseAbandonedLiveStream\(loaded\)\s+if m\.top\.releaseSession then releaseAbandonedSiloSession\(loaded\)[^]*?holder\.removeChild\(m\.top\)\s+end if/, 'A load the player set aside closes its stream instead of handing it over');
 process.stdout.write('PASS: live load wiring (3 checks)\n');
+
+// A title that runs out early ends like any other, and one being retried keeps its place in the queue
+const viewCreator = await readFile('components/manager/ViewCreator.bs', 'utf8');
+assert.match(playerView, /if m\.closed or m\.top\.state <> MediaPlaybackState\.PLAYING or not endIsNear\(\) then return[^]*?m\.top\.endReached = true\s+m\.top\.control = VideoControl\.STOP/, 'Only a title still playing near its end is stopped there');
+assert.match(viewCreator, /state = MediaPlaybackState\.STOPPED and m\.view\.endReached = true/, 'That stop counts as finished');
+assert.match(viewCreator, /if m\.view\.recovering = true then return\s+m\.global\.queueManager\.callFunc\("clear"\)/, 'An error clears the queue only when nothing retries');
+assert.match(playerView, /m\.top\.recovering = isValid\(m\.liveChannel\)[^]*?if action <> "fail"\s+m\.top\.recovering = true/, 'A retry says so before it stops the player');
+process.stdout.write('PASS: early end and retry wiring (4 checks)\n');
 
 // Back sets aside a load still out, and one held by the start delay, so neither plays behind the
 // closed player; only a closing player's load stops the Silo playing it opened

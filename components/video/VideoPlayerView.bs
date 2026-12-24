@@ -67,6 +67,8 @@ const SKIP_LANDING_LIMIT_MS = 10000
 const SKIP_BACK_HOLD_MS = 500
 ' The pre-roll Skip button stays up for this much of the pre-roll, so only a longer one gets it
 const CINEMA_SKIP_SECONDS = 10
+' A title this close to its end is over once its position stops moving
+const END_WATCH_SECONDS = 5
 
 sub init()
     m.timelineOffset = 0
@@ -306,6 +308,9 @@ sub init()
     m.nextUpTimer.observeField("fire", "onNextUpTick")
     m.nextUpDismissed = false
     m.nextUpElapsedMs = 0
+
+    m.endWatchTimer = m.top.findNode("endWatchTimer")
+    m.endWatchTimer.observeField("fire", "onEndWatchTimer")
 
     'Play Next Episode button
     m.nextupbuttonseconds = (m.global.session.user.settings["playback.nextupbuttonseconds"] ?? "30").ToInt()
@@ -2116,6 +2121,8 @@ sub abandonLoad(closing = false as boolean)
         m.closed = true
         m.startDelayTimer.control = "stop"
         m.startHeld = false
+        ' A title that ends as the viewer leaves would close the screen behind it too
+        m.top.endReached = false
         ' A load replaced earlier counted on the newer one to take over its playing
         for each replaced in m.abandonedLoads
             releaseLoadOnClose(replaced)
@@ -2330,6 +2337,7 @@ sub onVideoContentLoaded(event as object)
         videoContent[0].content.SubtitleTracks = []
     end if
 
+    m.top.endReached = false
     m.top.content = videoContent[0].content
     ' A recording still being written runs to its program's end, and goes back to where it was asked
     ' to open once it plays, since the player can open it at its newest part
@@ -3207,6 +3215,7 @@ sub onPositionChanged()
     if isValid(m.secondaryTask) then m.secondaryTask.currentPos = Int(m.top.position * 1000) - m.top.secondarySubtitleDelay
 
     noteSkipPromptLanding()
+    watchForEnd()
 
     ' Check if dialog is open
     m.dialog = m.top.getScene().findNode("dialogBackground")
@@ -3219,6 +3228,38 @@ sub onPositionChanged()
             checkNextUp()
         end if
     end if
+end sub
+
+' Some streams run out before the length they give, and the player then sits on the last frame, still
+' "playing". It only reports a position that moves, so near the end silence means the title is over.
+sub watchForEnd()
+    if not endIsNear() then return
+    m.endWatchTimer.control = TimerControl.STOP
+    m.endWatchTimer.control = TimerControl.START
+end sub
+
+' Live TV and a recording still being written always play near the end of what they have so far
+function endIsNear() as boolean
+    if isLiveContent() or m.growingLength > 0 then return false
+    return nearsEnd(mediaPosition(), mediaDuration())
+end function
+
+function nearsEnd(position as float, duration as float) as boolean
+    return duration > 0 and position > 0 and duration - position < END_WATCH_SECONDS
+end function
+
+sub onEndWatchTimer()
+    if m.closed or m.top.state <> MediaPlaybackState.PLAYING or not endIsNear() then return
+    ' A seek is still on its way, so check again once it lands
+    if isValid(m.pendingSeek)
+        watchForEnd()
+        return
+    end if
+
+    diagnostics.Playback(`The stream ran out at ${mediaPosition()}s of ${mediaDuration()}s, ending the title there`, diagnostics.LEVEL_WARN)
+    m.subtitleSyncPanel.stop = true
+    m.top.endReached = true
+    m.top.control = VideoControl.STOP
 end sub
 
 ' The card comes up as the item runs out
@@ -3325,6 +3366,8 @@ sub onState()
     else if isStringEqual(m.top.state, MediaPlaybackState.ERROR)
         errorInfo = FormatJson(m.top.errorInfo ?? {})
         diagnostics.Playback(`Player error ${m.top.errorCode} ${m.top.errorMsg}, ${m.top.errorStr}, ${errorInfo}, during ${m.streamSummary}`, diagnostics.LEVEL_WARN)
+        ' A channel always comes back or offers Retry, anything else only while it has retries left
+        m.top.recovering = isValid(m.liveChannel)
 
         ' A user whose hours have just ended is refused the stream too, and the player does not say
         ' why, so a failure is a cue to look at the schedule
@@ -3345,6 +3388,7 @@ sub onState()
                 m.playbackRetries = m.playbackRetries + 1
                 m.global.queueManager.callFunc("setForceTranscode", PlaybackMethod.FORCELIVETVREMUX)
 
+                m.top.recovering = true
                 m.top.control = VideoControl.STOP
 
                 m.LoadMetaDataTask.itemId = m.top.id
@@ -3376,6 +3420,7 @@ sub onState()
             ' Stopping a Silo stream ends its session, so the same address can't be started again
             if action = "restart" and playsFromSilo() then action = "server"
             if action <> "fail"
+                m.top.recovering = true
                 m.playbackRetries = m.playbackRetries + 1
                 m.lastBufferError = currentTime
                 ' A Silo stream answering 410 may be a session an administrator ended. Its retry replans
@@ -3401,6 +3446,8 @@ sub onState()
         end if
     else if isStringEqual(m.top.state, MediaPlaybackState.PLAYING)
         m.hasPlayed = true
+        ' Play that resumes on the last frame reports no new position to start this
+        watchForEnd()
 
         ' The retries count on until the stream plays a while past its last error, or one that fails
         ' again seconds after each retry would never run out of them
