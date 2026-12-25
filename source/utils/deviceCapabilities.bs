@@ -186,6 +186,47 @@ function GetDirectPlayProfiles(ignoreForceTranscode = false as boolean) as objec
     return directPlayProfiles
 end function
 
+' The audio codecs the direct play profile offers the server for a file in this container (its
+' Container field, which can list several names), each with the most channels it plays, so a track
+' can be checked before the server is asked: the viewer's Transcode Audio Codecs left out, as the
+' profile sent to the server leaves them. Empty when nothing plays directly.
+function directPlayAudioCodecs(container as dynamic) as object
+    for each profile in GetDirectPlayProfiles()
+        if isStringEqual(profile.Type, "Video")
+            served = profile.Container.Split(",")
+            for each name in LCase(toString(container)).Split(",")
+                if name.Trim() <> "" and inArray(served, name.Trim())
+                    settings = m.global.session.user.settings
+                    kept = keptAudioCodecs(profile.AudioCodec, transcodeAudioCodecPicks(settings))
+                    if kept = "" then return {}
+                    return audioChannelLimits(kept.Split(","), settings)
+                end if
+            end for
+        end if
+    end for
+    return {}
+end function
+
+' The most channels the Roku plays for each codec within the Max Audio Channels setting, the limit
+' its codec profile gives the server. 0 when the Roku reports none, which sends no limit.
+function audioChannelLimits(codecs as object, settings as object) as object
+    tiers = [8, 6, 2]
+    if settings["playback.media.maxAudioChannels"] = "6" then tiers = [6, 2]
+    if settings["playback.media.maxAudioChannels"] = "2" then tiers = [2]
+    di = CreateObject("roDeviceInfo")
+    limits = {}
+    for each codec in codecs
+        limits[codec] = 0
+        for each channels in tiers
+            if di.CanDecodeAudio({ Codec: codec, ChCnt: channels }).Result
+                limits[codec] = channels
+                exit for
+            end if
+        end for
+    end for
+    return limits
+end function
+
 function getTranscodingProfiles(videoCodec = string.EMPTY as string) as object
     globalUserSettings = m.global.session.user.settings
     transcodingProfiles = []
@@ -542,64 +583,46 @@ function getCodecProfiles(videoCodec = string.EMPTY as string) as object
     ' test each codec to see how many channels are supported
     audioCodecs = ["aac", "mp3", "mp2", "opus", "pcm", "lpcm", "wav", "flac", "alac", "ac3", "ac4", "aiff", "dts", "wmapro", "vorbis", "eac3", "mpg123"]
 
-    ' get maximum audio channels
-    maxAudioChannelsSetting = globalUserSettings["playback.media.maxAudioChannels"]
-    audioChannels = [8, 6, 2] ' highest first
-
-    if maxAudioChannelsSetting = "6"
-        audioChannels = [6, 2] ' highest first
-    end if
-    if maxAudioChannelsSetting = "2"
-        audioChannels = [2]
-    end if
+    audioLimits = audioChannelLimits(audioCodecs, globalUserSettings)
 
     for each audioCodec in audioCodecs
-        for each audioChannel in audioChannels
-            channelSupportFound = false
-            if di.CanDecodeAudio({ Codec: audioCodec, ChCnt: audioChannel }).Result
-                channelSupportFound = true
-                for each codecType in ["VideoAudio", "Audio"]
-                    if audioCodec = "opus" and codecType = "Audio"
-                        ' opus audio files not supported by roku
-                    else if audioCodec = "aac"
-                        codecProfiles.push({
-                            "Type": codecType,
-                            "Codec": audioCodec,
-                            "Conditions": [
-                                {
-                                    "Condition": "LessThanEqual",
-                                    "Property": "AudioChannels",
-                                    "Value": audioChannel,
-                                    "IsRequired": true
-                                },
-                                {
-                                    "Condition": "NotEquals",
-                                    "Property": "AudioProfile",
-                                    "Value": "Main",
-                                    "IsRequired": true
-                                }
-                            ]
-                        })
-                    else
-                        codecProfiles.push({
-                            "Type": codecType,
-                            "Codec": audioCodec,
-                            "Conditions": [
-                                {
-                                    "Condition": "LessThanEqual",
-                                    "Property": "AudioChannels",
-                                    "Value": audioChannel,
-                                    "IsRequired": true
-                                }
-                            ]
-                        })
-                    end if
-                end for
-            end if
-            if channelSupportFound
-                ' if 8 channels are supported we don't need to test for 6 or 2
-                ' if 6 channels are supported we don't need to test 2
-                exit for
+        audioChannel = audioLimits[audioCodec]
+        if audioChannel = 0 then continue for
+        for each codecType in ["VideoAudio", "Audio"]
+            if audioCodec = "opus" and codecType = "Audio"
+                ' opus audio files not supported by roku
+            else if audioCodec = "aac"
+                codecProfiles.push({
+                    "Type": codecType,
+                    "Codec": audioCodec,
+                    "Conditions": [
+                        {
+                            "Condition": "LessThanEqual",
+                            "Property": "AudioChannels",
+                            "Value": audioChannel,
+                            "IsRequired": true
+                        },
+                        {
+                            "Condition": "NotEquals",
+                            "Property": "AudioProfile",
+                            "Value": "Main",
+                            "IsRequired": true
+                        }
+                    ]
+                })
+            else
+                codecProfiles.push({
+                    "Type": codecType,
+                    "Codec": audioCodec,
+                    "Conditions": [
+                        {
+                            "Condition": "LessThanEqual",
+                            "Property": "AudioChannels",
+                            "Value": audioChannel,
+                            "IsRequired": true
+                        }
+                    ]
+                })
             end if
         end for
     end for
