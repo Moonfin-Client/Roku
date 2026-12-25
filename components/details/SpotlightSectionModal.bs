@@ -3,6 +3,7 @@ import "pkg:/components/details/SpotlightSummaryCard.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/SubtitleSelection.bs"
 import "pkg:/source/enums/TaskControl.bs"
+import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/seerrFacts.bs"
 import "pkg:/source/utils/themeChrome.bs"
@@ -67,8 +68,11 @@ function sectionGridSpec(kind as string, aspect as string) as object
     if kind = "reviews" then return { component: "ReviewCard", width: tmdbReviews.CARD_WIDTH, height: tmdbReviews.CARD_HEIGHT, gap: 30 }
 
     ' Episodes run wide, and stay above the width where the card spells out the
-    ' episode number and its runtime rather than a name and a role
-    if aspect = "landscape" then return { component: "ExtrasItem", width: 450, height: 320, gap: 30, posterWidth: 450 }
+    ' episode number and its runtime rather than a name and a role. An episode's description
+    ' takes two lines under its name, unless the viewer hides them.
+    described = aspect = "episode" and not mediaDescription.Hidden("Episode")
+    if described then return { component: "ExtrasItem", width: 450, height: 390, gap: 30, posterWidth: 450, describe: true }
+    if aspect = "landscape" or aspect = "episode" then return { component: "ExtrasItem", width: 450, height: 320, gap: 30, posterWidth: 450 }
     if aspect = "square" then return { component: "ExtrasItem", width: 240, height: 330, gap: 30, posterWidth: 240, square: true }
 
     return { component: "ExtrasItem", width: 200, height: 380, gap: 30, posterWidth: 200 }
@@ -153,6 +157,11 @@ sub buildSections(sections as object, focusOpening = true as boolean)
         kind = chainLookupReturn(section, "kind", "media")
         items = chainLookupReturn(section, "items", [])
 
+        if kind = "seerrCollection"
+            y = addCollectionBanner(section, y) + MODAL_SECTION_GAP
+            continue for
+        end if
+
         if kind = "seerrChips"
             y = addHeading(section, y)
             y = addTagsChip(section, y) + MODAL_SECTION_GAP
@@ -220,7 +229,10 @@ end function
 
 function addGrid(section as object, kind as string, items as object, y as float, headingTop as float) as float
     spec = sectionGridSpec(kind, chainLookupReturn(section, "aspect", "portrait"))
-    columns = int((MODAL_BODY_WIDTH + spec.gap) / (spec.width + spec.gap))
+    ' Titles sit as far apart across a row as Home's cards
+    gapX = spec.gap
+    if (kind = "media" or kind = "seerr") and not chainLookupReturn(section, "isExtras", false) then gapX = 20
+    columns = int((MODAL_BODY_WIDTH + gapX) / (spec.width + gapX))
     if columns < 1 then columns = 1
     rows = int((items.count() + columns - 1) / columns)
     if rows < 1 then rows = 1
@@ -231,11 +243,11 @@ function addGrid(section as object, kind as string, items as object, y as float,
     grid.numRows = rows
     grid.itemSize = [spec.width, spec.height]
     grid.rowHeights = [spec.height]
-    grid.itemSpacing = [spec.gap, spec.gap]
+    grid.itemSpacing = [gapX, spec.gap]
     grid.vertFocusAnimationStyle = "fixedFocus"
     grid.drawFocusFeedback = false
     grid.translation = [0, y]
-    grid.content = spotlightContentFromItems(items, chainLookupReturn(spec, "posterWidth", 0), chainLookupReturn(spec, "square", false))
+    grid.content = spotlightContentFromItems(items, chainLookupReturn(spec, "posterWidth", 0), chainLookupReturn(spec, "square", false), chainLookupReturn(spec, "describe", false))
     grid.observeField("itemSelected", "onGridItemSelected")
     grid.observeField("itemFocused", "onGridItemFocused")
 
@@ -310,6 +322,34 @@ function addFoldHeader(section as object, expanded as boolean, y as float) as fl
     return y + MODAL_FOLD_HEIGHT + MODAL_SECTION_GAP / 2
 end function
 
+function addCollectionBanner(section as object, y as float) as float
+    height = 132
+    backdrop = m.body.createChild("Poster")
+    backdrop.translation = [0, y]
+    backdrop.width = MODAL_BODY_WIDTH
+    backdrop.height = height
+    backdrop.loadDisplayMode = "scaleToZoom"
+    backdrop.opacity = 0.45
+    backdrop.uri = section.backdrop
+    button = m.body.createChild("StandardButton")
+    themeChrome.StyleDetailChip(button)
+    button.translation = [0, y]
+    button.width = MODAL_BODY_WIDTH
+    button.height = height
+    button.text = Substitute(tr("Part of {0}"), section.name)
+    button.observeField("buttonSelected", "onCollectionBannerSelected")
+    m.sections.push({ node: button, isGrid: false, top: y, bottom: y + height, columns: 1, rows: 1, kind: section.kind, tmdbId: section.tmdbId })
+    return y + height
+end function
+
+sub onCollectionBannerSelected()
+    entry = m.sections[m.focusedSection]
+    item = CreateObject("roSGNode", "ContentNode")
+    item.addFields({ tmdbId: entry.tmdbId, mediaType: "collection" })
+    m.top.seerrChosen = item
+    m.top.seerrChosen = invalid
+end sub
+
 ' Seerr's genres, networks and keywords behind one chip, which opens them as a dialog
 function addTagsChip(section as object, y as float) as float
     chip = m.body.createChild("StandardButton")
@@ -341,11 +381,17 @@ function addFacts(facts as object, y as float) as float
     return y + height
 end function
 
-' Unlike the facts, the logos are never a stop, so the section above them is what brings them into view
+' Unlike the facts, the logos are only a stop when nothing is above them, which gives the remote
+' somewhere to be. Otherwise the section above is what brings them into view.
 function addStreaming(providers as object, y as float) as float
     block = m.body.createChild("Group")
     block.translation = [0, y]
-    return y + seerrFacts.DrawStreaming(block, providers, MODAL_BODY_WIDTH)
+    height = seerrFacts.DrawStreaming(block, providers, MODAL_BODY_WIDTH)
+    if m.sections.count() = 0
+        block.focusable = true
+        m.sections.push({ node: block, isGrid: false, top: y, bottom: y + height, columns: 1, rows: 1, kind: "seerrStreaming" })
+    end if
+    return y + height
 end function
 
 sub onTagsChipSelected(event as object)
@@ -498,7 +544,7 @@ sub toggleFold(entry as object)
     end for
 end sub
 
-function spotlightContentFromItems(items as object, posterWidth = 0 as integer, square = false as boolean) as object
+function spotlightContentFromItems(items as object, posterWidth = 0 as integer, square = false as boolean, describe = false as boolean) as object
     content = CreateObject("roSGNode", "ContentNode")
     for each item in items
         if isValid(item)
@@ -515,6 +561,10 @@ function spotlightContentFromItems(items as object, posterWidth = 0 as integer, 
                 if not item.hasField("squareArt") then item.addFields({ squareArt: true })
                 item.squareArt = true
             end if
+            ' These are the page's own episode nodes, so a grid that doesn't describe them turns the
+            ' lines back off
+            if describe and not item.hasField("describeLines") then item.addFields({ describeLines: 0 })
+            if item.hasField("describeLines") then item.describeLines = describe ? 2 : 0
             ' The grids here draw no feedback of their own, so each card rings its own
             ' poster instead of the cell around it
             if not item.hasField("ownFocusRing") then item.addFields({ ownFocusRing: true })

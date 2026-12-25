@@ -26,12 +26,59 @@ const CLASSIC_FAVORITE_INK = "#FF4757"
 
 namespace detailButtons
 
-    ' The caller observes focusedChild and appends the button to the row and its
-    ' own tracking array
+    ' The button the remote was on before a rebuild, or else the one that does the same, or More when
+    ' it moved behind that. -1 when there's none.
+    function keptIndex(buttonGroups as object, overflowActions as dynamic, id as string, action as string) as integer
+        ' Play stands in while the resume point loads, so Resume takes its place rather than Restart
+        if id = "playButton" and buttonGroups.count() > 0 and buttonGroups[0].id = "resumeButton" then return 0
+        for i = 0 to buttonGroups.count() - 1
+            if buttonGroups[i].id = id then return i
+        end for
+        for i = 0 to buttonGroups.count() - 1
+            if buttonGroups[i].buttonAction = action then return i
+        end for
+        ' A button that moved behind More Actions leaves the remote on More, so a press can't land on Resume
+        if not isValid(overflowActions) then return -1
+        for each entry in overflowActions
+            if entry.id = id
+                for i = 0 to buttonGroups.count() - 1
+                    if buttonGroups[i].id = "moreActionsButton" then return i
+                end for
+            end if
+        end for
+        return -1
+    end function
+
+    ' The caller appends the button to the row and its own tracking array. A row is drawn again
+    ' whenever Seerr answers or a resume point turns up, so the screen keeps the buttons it made, and
+    ' only makes one again when its second line comes or goes.
     function createButton(config as object, buttonIndex as integer) as object
+        if not isValid(m.keptButtons) then m.keptButtons = {}
+        buttonGroup = m.keptButtons[config.id]
+        hasDetail = isValidAndNotEmpty(config.detail)
+        if not isValid(buttonGroup) or isValid(buttonGroup.getParent()) or isValid(detailButtons.parts(buttonGroup).detail) <> hasDetail
+            buttonGroup = detailButtons.buildButton(config.id, hasDetail)
+            m.keptButtons[config.id] = buttonGroup
+        end if
+
+        nodes = detailButtons.parts(buttonGroup)
+        nodes.icon.uri = config.icon
+        nodes.label.text = config.label
+        if hasDetail then nodes.detail.text = config.detail
+        ' Carried on the button so the focus handlers can read it back
+        buttonGroup.setFields({ activeInk: config.activeInk ?? "", buttonAction: config.action, buttonIndex: buttonIndex })
+        detailButtons.rest(buttonGroup)
+        return buttonGroup
+    end function
+
+    function buildButton(id as string, hasDetail as boolean) as object
         buttonGroup = CreateObject("roSGNode", "Group")
-        buttonGroup.id = config.id
+        buttonGroup.id = id
         buttonGroup.focusable = true
+        buttonGroup.addField("activeInk", "string", false)
+        buttonGroup.addField("buttonAction", "string", false)
+        buttonGroup.addField("buttonIndex", "integer", false)
+        buttonGroup.observeField("focusedChild", "onButtonFocusChanged")
 
         layoutGroup = CreateObject("roSGNode", "LayoutGroup")
         layoutGroup.layoutDirection = "vert"
@@ -39,7 +86,6 @@ namespace detailButtons
         layoutGroup.itemSpacings = [CLASSIC_LABEL_GAP, CLASSIC_DETAIL_GAP]
 
         iconContainer = CreateObject("roSGNode", "Group")
-        iconContainer.id = config.id + "IconContainer"
 
         ' Only the box grows on focus, so the label under it stays where it is
         iconContainer.scaleRotateCenter = [CLASSIC_BOX / 2, CLASSIC_BOX / 2]
@@ -48,7 +94,6 @@ namespace detailButtons
         bgRect.uri = "pkg:/images/details/btnaction22.9.png"
         bgRect.width = CLASSIC_BOX
         bgRect.height = CLASSIC_BOX
-        bgRect.id = config.id + "Background"
         iconContainer.appendChild(bgRect)
 
         borderRect = CreateObject("roSGNode", "Poster")
@@ -56,21 +101,18 @@ namespace detailButtons
         borderRect.width = CLASSIC_BOX
         borderRect.height = CLASSIC_BOX
         borderRect.blendColor = "#FFFFFF"
-        borderRect.id = config.id + "Border"
         iconContainer.appendChild(borderRect)
 
         icon = CreateObject("roSGNode", "Poster")
-        icon.uri = config.icon
         icon.width = CLASSIC_ICON
         icon.height = CLASSIC_ICON
         icon.translation = [(CLASSIC_BOX - CLASSIC_ICON) / 2, (CLASSIC_BOX - CLASSIC_ICON) / 2]
-        icon.id = config.id + "Icon"
+        icon.id = id + "Icon"
         iconContainer.appendChild(icon)
 
         layoutGroup.appendChild(iconContainer)
 
         label = CreateObject("roSGNode", "Label")
-        label.text = config.label
         label.font = "font:SmallestBoldSystemFont"
         label.font.size = CLASSIC_LABEL_SIZE
         label.horizAlign = "center"
@@ -78,35 +120,35 @@ namespace detailButtons
         label.width = CLASSIC_LABEL_WIDTH
         label.wrap = true
         label.maxLines = 2
-        label.id = config.id + "Text"
+        label.id = id + "Text"
         layoutGroup.appendChild(label)
 
         ' A second, quieter line for things like where a resume point sits
-        if isValidAndNotEmpty(config.detail)
+        if hasDetail
             detailLabel = CreateObject("roSGNode", "Label")
-            detailLabel.text = config.detail
             detailLabel.font = "font:SmallestSystemFont"
             detailLabel.font.size = CLASSIC_DETAIL_SIZE
             detailLabel.horizAlign = "center"
             detailLabel.width = CLASSIC_LABEL_WIDTH
-            detailLabel.id = config.id + "Detail"
             layoutGroup.appendChild(detailLabel)
         end if
 
         buttonGroup.appendChild(layoutGroup)
-
-        ' Carried on the button so the focus handlers can read it back
-        buttonGroup.addField("activeInk", "string", false)
-        buttonGroup.activeInk = config.activeInk ?? ""
-
-        buttonGroup.addField("buttonAction", "string", false)
-        buttonGroup.buttonAction = config.action
-        buttonGroup.addField("buttonIndex", "integer", false)
-        buttonGroup.buttonIndex = buttonIndex
-
-        detailButtons.rest(buttonGroup)
-
         return buttonGroup
+    end function
+
+    ' The nodes buildButton put in a button. findNode can't find them until the button is on a screen.
+    function parts(buttonGroup as object) as object
+        column = buttonGroup.getChild(0)
+        iconContainer = column.getChild(0)
+        return {
+            iconContainer: iconContainer,
+            background: iconContainer.getChild(0),
+            border: iconContainer.getChild(1),
+            icon: iconContainer.getChild(2),
+            label: column.getChild(1),
+            detail: column.getChild(2)
+        }
     end function
 
     ' Creates a modern pill button that expands to reveal its label when focused.
@@ -162,24 +204,16 @@ namespace detailButtons
             if buttonGroup = invalid then continue for
 
             if i = index
-                bgRect = buttonGroup.findNode(buttonGroup.id + "Background")
-                borderRect = buttonGroup.findNode(buttonGroup.id + "Border")
-                icon = buttonGroup.findNode(buttonGroup.id + "Icon")
+                nodes = detailButtons.parts(buttonGroup)
                 themed = themeChrome.IsActive()
-                if bgRect <> invalid
-                    bgRect.blendColor = themed ? themeChrome.Accent() : "#FFFFFF"
-                    bgRect.opacity = CLASSIC_FOCUS_OPACITY
-                end if
-                if borderRect <> invalid
-                    borderRect.blendColor = themeChrome.Token("inputBorderFocused", "#FFFFFF")
-                    borderRect.opacity = 1
-                end if
-                if icon <> invalid
-                    icon.blendColor = detailButtons.iconInk(buttonGroup.activeInk, themed ? themeChrome.OnAccent() : CLASSIC_FOCUS_INK)
-                end if
-                detailButtons.inkDetail(buttonGroup, CLASSIC_DETAIL_FOCUS_INK)
-                detailButtons.scaleBox(buttonGroup, CLASSIC_FOCUS_SCALE)
-            else
+                nodes.background.blendColor = themed ? themeChrome.Accent() : "#FFFFFF"
+                nodes.background.opacity = CLASSIC_FOCUS_OPACITY
+                nodes.border.blendColor = themeChrome.Token("inputBorderFocused", "#FFFFFF")
+                nodes.border.opacity = 1
+                nodes.icon.blendColor = detailButtons.iconInk(buttonGroup.activeInk, themed ? themeChrome.OnAccent() : CLASSIC_FOCUS_INK)
+                if isValid(nodes.detail) then nodes.detail.color = CLASSIC_DETAIL_FOCUS_INK
+                nodes.iconContainer.scale = [CLASSIC_FOCUS_SCALE, CLASSIC_FOCUS_SCALE]
+            else if detailButtons.isLit(buttonGroup)
                 detailButtons.rest(buttonGroup)
             end if
         end for
@@ -191,31 +225,27 @@ namespace detailButtons
             buttonGroup = buttonGroups[i]
             if buttonGroup = invalid then continue for
 
-            detailButtons.rest(buttonGroup)
+            if detailButtons.isLit(buttonGroup) then detailButtons.rest(buttonGroup)
         end for
     end sub
 
+    ' Only the focused button's box is grown
+    function isLit(buttonGroup as object) as boolean
+        return detailButtons.parts(buttonGroup).iconContainer.scale[0] > 1
+    end function
+
     ' The look a button that has given up focus goes back to
     sub rest(buttonGroup as object)
-        bgRect = buttonGroup.findNode(buttonGroup.id + "Background")
-        borderRect = buttonGroup.findNode(buttonGroup.id + "Border")
-        icon = buttonGroup.findNode(buttonGroup.id + "Icon")
-        textNode = buttonGroup.findNode(buttonGroup.id + "Text")
-
-        if isValid(bgRect)
-            bgRect.blendColor = "#FFFFFF"
-            bgRect.opacity = CLASSIC_FILL_OPACITY
-        end if
-        if isValid(borderRect) then borderRect.opacity = 0
-        if isValid(icon) then icon.blendColor = detailButtons.iconInk(buttonGroup.activeInk, "#FFFFFFFF")
-        if isValid(textNode) and textNode.hasField("color") then textNode.color = CLASSIC_LABEL_INK
-        detailButtons.inkDetail(buttonGroup, CLASSIC_DETAIL_INK)
-        detailButtons.scaleBox(buttonGroup, 1.0)
-    end sub
-
-    sub inkDetail(buttonGroup as object, ink as string)
-        detailNode = buttonGroup.findNode(buttonGroup.id + "Detail")
-        if isValid(detailNode) then detailNode.color = ink
+        nodes = detailButtons.parts(buttonGroup)
+        outline = themeChrome.CardLook().chip
+        nodes.background.blendColor = "#FFFFFF"
+        nodes.background.opacity = CLASSIC_FILL_OPACITY
+        nodes.border.opacity = isValid(outline) ? 1 : 0
+        if isValid(outline) then nodes.border.blendColor = outline
+        nodes.icon.blendColor = detailButtons.iconInk(buttonGroup.activeInk, "#FFFFFFFF")
+        nodes.label.color = CLASSIC_LABEL_INK
+        if isValid(nodes.detail) then nodes.detail.color = CLASSIC_DETAIL_INK
+        nodes.iconContainer.scale = [1, 1]
     end sub
 
     ' Watched and favourite carry their own colour, focused or not, so it wins
@@ -225,10 +255,5 @@ namespace detailButtons
 
         return fallback
     end function
-
-    sub scaleBox(buttonGroup as object, factor as float)
-        iconBox = buttonGroup.findNode(buttonGroup.id + "IconContainer")
-        if isValid(iconBox) then iconBox.scale = [factor, factor]
-    end sub
 
 end namespace

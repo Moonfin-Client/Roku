@@ -1,0 +1,41 @@
+import "pkg:/source/enums/TaskControl.bs"
+import "pkg:/source/utils/misc.bs"
+
+' The server can take many seconds to say whether a show or a season has an episode to resume, so its
+' page shows without Resume and gets it when the answer comes, through the page's own showResumeAnswer.
+' An answer for a page that moved on to another show or season is dropped, and one that lands while the
+' page is covered is kept until it shows, so its buttons are rebuilt with the remote on them.
+sub onResumeSeriesIdChanged()
+    m.top.unobserveFieldScoped("visible")
+    if isValid(m.seriesResumeTask) then m.seriesResumeTask.unobserveField("hasResume")
+    task = CreateObject("roSGNode", "SeriesResumeTask")
+    task.seriesId = m.top.resumeSeriesId
+    if isStringEqual(chainLookupReturn(m.top.itemContent, "json.Type", ""), "Season") then task.seasonId = m.top.itemContent.id
+    task.observeField("hasResume", "onSeriesResumeAnswered")
+    task.control = TaskControl.RUN
+    m.seriesResumeTask = task
+end sub
+
+sub onSeriesResumeAnswered(event as object)
+    task = event.getRoSGNode()
+    if not isValid(task) or not task.isSameNode(m.seriesResumeTask) then return
+    task.unobserveField("hasResume")
+    m.seriesResumeTask = invalid
+    asked = task.seasonId
+    if asked = "" then asked = task.seriesId
+    if not isStringEqual(asked, chainLookupReturn(m.top.itemContent, "id", "")) then return
+    if not m.top.visible
+        m.heldResume = { id: asked, answer: event.getData() }
+        m.top.observeFieldScoped("visible", "onResumePageShown")
+        return
+    end if
+    showResumeAnswer(event.getData())
+end sub
+
+sub onResumePageShown()
+    if not m.top.visible then return
+    m.top.unobserveFieldScoped("visible")
+    held = m.heldResume
+    m.heldResume = invalid
+    if isValid(held) and isStringEqual(held.id, chainLookupReturn(m.top.itemContent, "id", "")) then showResumeAnswer(held.answer)
+end sub

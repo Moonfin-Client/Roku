@@ -5,6 +5,7 @@ import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/settingsGlyphs.bs"
 import "pkg:/source/utils/themeChrome.bs"
+import "pkg:/source/utils/screenPicker.bs"
 
 ' What the calendar styles and the month grid share: loading the whole window once, filtering it with
 ' the user's calendar settings, the labels and colors each entry gets, and what OK on an entry does.
@@ -65,8 +66,11 @@ sub calendarReadPrefs()
     m.calPrefs.signature = FormatJson(m.calPrefs)
 end sub
 
-' The settings preview hands in the values its pickers show, tried or saved, before it loads
+' The settings preview hands in the values its pickers show before it loads, and titles for a sample
+' calendar when the server has nothing coming up
 sub calendarUsePrefs(values as object)
+    m.calSampleTitles = values.sampleTitles
+    m.calSampleUnmonitored = values.sampleUnmonitored = true
     m.calPrefs.myShows = values["calendar.scope"] = "myShows"
     m.calPrefs.colorBy = values["calendar.colorBy"] ?? m.calPrefs.colorBy
     m.calPrefs.imageType = values["calendar.imageType"] ?? m.calPrefs.imageType
@@ -77,20 +81,14 @@ end sub
 ' Asks the server for the whole window. A screen opened from another can take what that one
 ' already loaded instead, as long as it was asked for the same way.
 sub calendarLoad(shared = invalid as dynamic)
-    if type(shared) = "roAssociativeArray" and isValid(shared.entries) and shared.loadedWith = calendarLoadKey()
-        m.calAll = shared.entries
-        m.calProblem = shared.problem ?? ""
-        m.calProgress = shared.progress ?? {}
-        m.calLoadedWith = shared.loadedWith ?? ""
-        m.calLoading = false
-        calendarApplyFilter()
-        onCalendarChanged()
+    m.calLoadedWith = calendarLoadKey()
+    if type(shared) = "roAssociativeArray" and isValid(shared.entries) and shared.loadedWith = m.calLoadedWith
+        calendarTake(shared)
         return
     end if
 
     if isValid(m.calTask) then m.calTask.unobserveFieldScoped("result")
     m.calLoading = true
-    m.calLoadedWith = calendarLoadKey()
     m.calTask = CreateObject("roSGNode", "CalendarTask")
     m.calTask.observeFieldScoped("result", "onCalendarResult")
     m.calTask.request = {
@@ -106,7 +104,7 @@ end sub
 ' What another screen can draw without asking the server again, or invalid while it's still loading
 function calendarShared() as dynamic
     if m.calLoading then return invalid
-    return { entries: m.calAll, problem: m.calProblem, progress: m.calProgress, loadedWith: m.calLoadedWith }
+    return m.calLoaded
 end function
 
 ' Unmonitored changes what the server sends, and My shows or spoiler safe need watch state
@@ -122,9 +120,20 @@ sub onCalendarResult(event as object)
     result = event.getData()
     m.calTask.unobserveFieldScoped("result")
     m.calTask = invalid
-    m.calAll = result.entries ?? []
-    m.calProblem = result.problem ?? ""
-    m.calProgress = result.progress ?? {}
+    calendarTake({ entries: result.entries ?? [], problem: result.problem, progress: result.progress, loadedWith: m.calLoadedWith })
+end sub
+
+sub calendarTake(loaded as object)
+    m.calLoaded = loaded
+    m.calAll = loaded.entries
+    m.calProblem = loaded.problem ?? ""
+    m.calProgress = loaded.progress ?? {}
+    if isValidAndNotEmpty(m.calSampleTitles) and m.calAll.Count() = 0
+        stand = calendarEntries.Samples(m.calSampleTitles, m.calToday, m.calPrefs.unmonitored or m.calSampleUnmonitored, m.calPrefs.libraryIds)
+        m.calAll = stand.entries
+        m.calProblem = ""
+        m.calProgress = stand.progress
+    end if
     m.calLoading = false
     calendarApplyFilter()
     onCalendarChanged()
@@ -232,7 +241,7 @@ function calendarRowsContent(entries as object, withHeaders as boolean, compact 
         if withHeaders and entry.day <> lastDay
             header = calendarEntries.DayName(entry.day, m.calToday, m.calPrefs.dateOrder)
             ' The date goes beside a name that isn't the date already
-            if header <> calendarEntries.ShortDayName(entry.day, m.calPrefs.dateOrder) then headerDate = calendarEntries.LongDate(entry.day)
+            if header <> calendarEntries.ShortDayName(entry.day, m.calPrefs.dateOrder) then headerDate = calendarEntries.LongDate(entry.day, m.calPrefs.dateOrder)
             band = 85
             if lastDay = -1 then band = 59
             lastDay = entry.day

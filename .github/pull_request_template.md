@@ -37,6 +37,8 @@ List the key changes included in this PR.
 ## Testing
 Describe how this change was tested.
 
+Tested on (Roku model and OS version):
+
 - [ ] Tested on physical Roku device
 - [ ] Tested via sideload
 - [ ] Manual testing completed

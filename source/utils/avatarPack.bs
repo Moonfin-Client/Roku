@@ -1,0 +1,34 @@
+import "pkg:/source/utils/misc.bs"
+
+' The avatar pack Moonbase serves: who may pick from it, and the check a picture passes before it's
+' uploaded
+namespace avatarPack
+    ' Jellyfin and Emby let an admin or a user with preference access change their own picture, and
+    ' Emby doesn't enforce that itself. Silo says whether it takes uploaded avatars. Plex has no user
+    ' pictures
+    function Offered(pluginInfo as dynamic, user as dynamic, serverType as string) as boolean
+        if chainLookupReturn(pluginInfo, "avatarsSupported", false) <> true or type(user) <> "roAssociativeArray" then return false
+        if serverType = "silo" then return user.SiloAvatarUploads = true
+        if serverType <> "jellyfin" and serverType <> "emby" then return false
+        policy = user.Policy
+        if type(policy) <> "roAssociativeArray" then return false
+        return policy.IsAdministrator = true or policy.EnableUserPreferenceAccess = true
+    end function
+
+    ' The picture as bytes when text is a whole WebP in standard base64, else invalid. Jellyfin 10.10
+    ' drops the old picture before it reads the body, and a body that isn't base64 leaves that user
+    ' unable to set or remove a picture again
+    function WebpFromBase64(text as dynamic) as dynamic
+        if not isString(text) or text = "" or text.Len() mod 4 <> 0 then return invalid
+        if not CreateObject("roRegex", "^[A-Za-z0-9+/]+={0,2}$", "").IsMatch(text) then return invalid
+        bytes = CreateObject("roByteArray")
+        bytes.FromBase64String(text)
+        if bytes.Count() <= 12 then return invalid
+        riff = [82, 73, 70, 70]
+        webp = [87, 69, 66, 80]
+        for i = 0 to 3
+            if bytes[i] <> riff[i] or bytes[i + 8] <> webp[i] then return invalid
+        end for
+        return bytes
+    end function
+end namespace

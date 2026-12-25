@@ -3,6 +3,10 @@ sub testPlaybackFallback()
     profile = playbackDeviceProfile({})
     assertEqual(profile.DirectPlayProfiles.Count(), 1, "An ordinary request keeps direct play")
     assertEqual(profile.CodecProfiles.Count(), 0, "An ordinary request keeps the full transcode size")
+    assertEqual(profile.TranscodingProfiles[0].MinSegments, 1, "An ordinary request starts on the first segment")
+    profile = playbackDeviceProfile({ isLiveTV: true })
+    assertEqual(profile.TranscodingProfiles[0].MinSegments, 2, "A channel waits for a second segment before it starts")
+    assertEqual(profile.TranscodingProfiles[1].MinSegments, invalid, "A stream that isn't cut into segments is left alone")
     profile = playbackDeviceProfile({ playbackMethod: PlaybackMethod.FORCETRANSCODEALLOWREMUX, transcodeCodec: "hevc" })
     assertEqual(profile.CodecProfiles.Count(), 0, "A remux retry keeps the file's size")
     assertEqual(profile.DirectPlayProfiles.Count(), 0, "A remux request drops direct play")
@@ -48,6 +52,17 @@ sub testPlaybackFallback()
     assertEqual(video.streamCodecs, "aac", "An audio only source falls back to its first track")
 
     assertEqual(streamSummary({ isTranscoded: false, container: "mkv", streamCodecs: "hevc main, aac lc" }), "direct play, mkv, hevc main, aac lc", "A direct play says what the file is")
+    details = streamDetails({ MediaStreams: [
+        { Type: "Video", Codec: "hevc", Profile: "Main 10", Level: 150, BitDepth: 10, VideoRangeType: "DOVIWithHDR10", DvProfile: 8, Width: 3840, Height: 2160, BitRate: 25300000 },
+        { Type: "Audio", Index: 1, Language: "eng", Codec: "eac3", Channels: 6 },
+        { Type: "Audio", Index: 2, Codec: "aac", Channels: 2 },
+        { Type: "Subtitle", Index: 3, Language: "eng", Codec: "subrip", IsExternal: true, DeliveryUrl: "/Videos/1/Subtitles/3/Stream.srt?api_key=secret" },
+        { Type: "Subtitle", Index: 4, Language: "eng", Codec: "PGSSUB", IsForced: true }
+    ] })
+    assertEqual(details, "video hevc Main 10 150 10bit DOVIWithHDR10 dv8 3840x2160 25300 kbps | audio 1 eng eac3 6ch, 2 aac 2ch | subtitles 3 eng subrip external, 4 eng PGSSUB forced", "The log lists every stream the source holds")
+    assertEqual(Instr(1, details, "api_key"), 0, "and never a subtitle's address")
+    assertEqual(streamDetails({ MediaStreams: [{ Type: "Audio", Index: 0, Codec: "flac" }] }), "audio 0 flac", "A source with only audio lists just that")
+    assertEqual(streamDetails(invalid), "", "No source gives no details")
     assertEqual(streamSummary({ isTranscoded: true, transcodeReasons: ["ContainerNotSupported", "AudioCodecNotSupported"], container: "", streamCodecs: "h264" }), "transcode for ContainerNotSupported,AudioCodecNotSupported, h264", "A transcode says why")
 
     m.LoadMetaDataTask = { playbackMethod: "", transcodeCodec: "" }
@@ -80,6 +95,23 @@ sub testPlaybackFallback()
     assertEqual(retryFrom(981.5, 975), 981.5, "A retry picks up where the stream is")
     assertEqual(retryFrom(0, 980), 980, "A stream that failed before reaching its start picks up where play got to, not from the start")
 
+    m.queue = [{ id: "one" }, { id: "two", startingPoint: 6000000000& }]
+    m.position = 1
+    setTopStartingPoint(6080000000&)
+    assertEqual(m.queue[1].startingPoint, 6080000000&, "A reload starts the playing episode where it got to")
+    assertEqual(m.queue[0].startingPoint, invalid, "and leaves the season's first alone")
+    m.queue = []
+    setTopStartingPoint(6080000000&)
+    assertEqual(m.queue.count(), 0, "An empty queue takes no start")
+    m.queue = invalid
+    m.position = invalid
+
+    assertEqual(nearsEnd(5929.7, 5930), true, "A stream a third of a second short is at its end")
+    assertEqual(nearsEnd(5930.2, 5930), true, "So is one past its length")
+    assertEqual(nearsEnd(5920, 5930), false, "Ten seconds out isn't")
+    assertEqual(nearsEnd(0, 3), false, "A clip that hasn't started isn't at its end")
+    assertEqual(nearsEnd(40, 0), false, "A stream with no length has no end to be near")
+
     savedGlobal = m.global
     m.global = { session: { user: { settings: {} } } }
     assertEqual(liveDirectStreamFormat({ Container: "ts" }), "hls", "Live TV Direct Play is off until it's turned on")
@@ -102,7 +134,7 @@ end function
 
 ' Stands in for the device's real profile, which needs the hardware to answer
 function getDeviceProfile(videoCodec = "" as string) as object
-    return { DirectPlayProfiles: GetDirectPlayProfiles(), CodecProfiles: [], videoCodec: videoCodec }
+    return { DirectPlayProfiles: GetDirectPlayProfiles(), TranscodingProfiles: [{ Protocol: "hls", MinSegments: 1 }, { Protocol: "http" }], CodecProfiles: [], videoCodec: videoCodec }
 end function
 
 ' As the device's: a forced transcode empties the list unless asked to keep it

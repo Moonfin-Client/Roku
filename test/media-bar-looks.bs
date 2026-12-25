@@ -1,0 +1,206 @@
+' Each look's preset tree draws every part where the bar it names draws it, beside a docked sidebar,
+' under the top nav and over a peeking row
+sub Main()
+    m.checks = 0
+    m.failures = 0
+    fixtures = lookFixtures()
+    for each name in ["moonfin", "makd", "aya", "banner"]
+        for each place in ["docked", "top nav", "peek"]
+            checkLook(name, place, fixtures[name])
+        end for
+    end for
+    for each look in [["makd", "bars"], ["aya", "dots"], ["banner", "bars"]]
+        checkLookDots(look[0], look[1], fixtures[look[0]])
+    end for
+    if m.failures = 0 then print "PASS: media bar looks ("; m.checks; " checks)"
+end sub
+
+sub checkLook(name as string, place as string, json as string)
+    setUpLook(name, place)
+    built = lookRects(name)
+
+    m.barTree = screenLayout.TreeFrom(json, "mediaBar")
+    applyBarTreeStyle()
+    layoutBarTree()
+    drawn = lookRects(name)
+    for each part in built
+        check(drawn[part], built[part], `The ${name} look's ${part} sits as its bar's does (${place})`)
+    end for
+end sub
+
+' Dots of the other kind than the look's own draw as the tree's, with the look's own left out
+sub checkLookDots(name as string, style as string, json as string)
+    setUpLook(name, "docked")
+    tree = ParseJson(json)
+    for each child in tree.children
+        if type(child) = "roAssociativeArray" and child.block = "dots" then child.style = style
+    end for
+    m.barTree = screenLayout.TreeFrom(FormatJson(tree), "mediaBar")
+    applyBarTreeStyle()
+    layoutBarTree()
+    own = { makd: m.makdDots, aya: m.ayaIndicators, banner: m.bannerDots }[name]
+    check(own.getParent().visible, false, `The ${name} look leaves its own slide marks out for ${style}`)
+    if style = "bars"
+        check(m.barTreeBars.getChildCount(), 4, `The ${name} look draws the tree's bars`)
+    else
+        check(m.indicatorDots.visible, true, `The ${name} look draws Moonfin's dots`)
+        check(m.indicatorDots.getChildCount(), 4, `The ${name} look makes one of Moonfin's dots per slide`)
+    end if
+end sub
+
+sub setUpLook(name as string, place as string)
+    m.top = CreateObject("roSGNode", "Group")
+    makeMediaBarNodes(m.top)
+    m.barTreeGroup = m.barTree
+    m.barTreeMoved = invalid
+    m.barTreeNodes = invalid
+    m.testDocked = place = "docked"
+    m.mediaBarMode = name
+    m.rowPeek = place = "peek" and name <> "banner"
+    m.barBottom = 1080
+    if m.rowPeek then m.barBottom = ROW_PEEK_LINE
+    m.makdColumnBottom = m.barBottom - (MAKD_ROWS_TOP - MAKD_COLUMN_BOTTOM)
+    m.mediaBarItems = [{}, {}, {}, {}]
+    m.currentIndex = 1
+    ' Already laid out once, so the theme's fonts aren't reached for
+    m.featuredDocked = false
+    m.featuredPeek = invalid
+    m.bannerCardLeft = invalid
+    m.makdActiveDot = invalid
+
+    if name = "moonfin" then fillMoonfin()
+    if name = "makd" then fillMakd()
+    if name = "aya" then fillAya()
+    if name = "banner" then fillBanner()
+end sub
+
+' Where each part the look moves is drawn on the screen, as x y width height
+function lookRects(name as string) as object
+    parts = {
+        moonfin: ["logoImage", "logoShadow", "featuredRelease", "metadataRow", "ratingsRow", "overviewLabel", "dotsBackground", "indicatorDots", "leftArrow", "rightArrow"],
+        makd: ["makdTitle", "makdRelease", "makdInfo", "makdGenres", "makdOverview", "makdButtons", "makdDots", "makdArrows", "makdShade", "makdWash", "makdFade"],
+        aya: ["ayaLogo", "ayaRelease", "ayaIndicators"],
+        banner: ["bannerLogo", "bannerRelease", "bannerMeta", "bannerRatings", "bannerDots"]
+    }[name]
+    rects = {}
+    for each id in parts
+        rects[id] = rectText(m[id])
+    end for
+    if name = "moonfin"
+        card = m.infoBackground
+        if barTreeShown()
+            for each path in m.barTreeCards
+                card = m.barTreeCards[path]
+            end for
+        end if
+        rects["infoBox"] = rectText(card)
+    end if
+    return rects
+end function
+
+function rectText(node as object) as string
+    rect = node.sceneBoundingRect()
+    return `${CInt(rect.x)} ${CInt(rect.y)} ${CInt(rect.width)} ${CInt(rect.height)}`
+end function
+
+sub fillRelease(label as object)
+    label.labelHeight = 30
+    label.visible = true
+    tag = label.createChild("Rectangle")
+    tag.width = 180
+    tag.height = 30
+end sub
+
+sub fillMoonfin()
+    showFeaturedLogo(true)
+    fillRelease(m.featuredRelease)
+    fact = m.metadataRow.createChild("Label")
+    fact.text = "2024"
+    scores = m.ratingsRow.createChild("LayoutGroup")
+    scores.layoutDirection = "horiz"
+    star = scores.createChild("Poster")
+    star.width = 28
+    star.height = 28
+    m.ratingsRow.visible = true
+    m.overviewLabel.text = "A heist crew takes one last job across three cities, and every plan they made comes apart in the first hour."
+    layoutFeatured()
+    createIndicatorDots()
+    updateInfoBackgroundSize()
+    arrowTop = m.barBottom / 2 - 35 - MEDIA_BAR_TOP
+    m.leftArrow.translation = [20, arrowTop]
+    m.rightArrow.translation = [1830, arrowTop]
+end sub
+
+sub fillMakd()
+    m.makdTitle.width = MAKD_COLUMN_WIDTH
+    m.makdOverview.width = MAKD_COLUMN_WIDTH
+    m.makdTitle.text = "The Long Way Home"
+    m.makdTitle.visible = true
+    fillRelease(m.makdRelease)
+    fact = m.makdInfo.createChild("Label")
+    fact.text = "2024"
+    m.makdFactNodes = { parent: m.makdInfo, nodes: [fact], used: 1 }
+    genre = m.makdGenres.createChild("Label")
+    genre.text = "Drama"
+    m.makdGenreLabels = { parent: m.makdGenres, nodes: [genre], used: 1 }
+    m.makdScoreNodes = { parent: m.makdScores, nodes: [], used: 0 }
+    m.makdOverview.text = "A heist crew takes one last job across three cities, and every plan they made comes apart in the first hour."
+    m.makdOverview.visible = true
+    infoButton = m.makdButtons.createChild("Poster")
+    infoButton.width = 120
+    infoButton.height = MAKD_BUTTON
+    m.makdArrows.visible = true
+    layoutMakd()
+    updateMakdDots()
+end sub
+
+sub fillAya()
+    m.ayaFrameBg.height = AYA_FRAME_HEIGHT
+    if m.rowPeek then m.ayaFrameBg.height = AYA_PEEK_FRAME_HEIGHT
+    m.ayaLogo.translation = [AYA_CONTENT_LEFT, AYA_CONTENT_TOP]
+    m.ayaTitle.translation = [AYA_CONTENT_LEFT, AYA_CONTENT_TOP]
+    showAyaLogo(true)
+    fillRelease(m.ayaRelease)
+    layoutAyaRelease()
+    updateAyaIndicators()
+end sub
+
+sub fillBanner()
+    m.bannerDots.itemSpacings = [BANNER_DOT_GAP]
+    layoutBannerCard()
+    m.bannerLogo.width = BANNER_LOGO_WIDTH
+    m.bannerLogo.visible = true
+    m.bannerTitle.visible = false
+    fillRelease(m.bannerRelease)
+    m.bannerMeta.text = "2024  2h 10m  PG-13"
+    m.bannerMeta.visible = true
+    star = m.bannerRatings.createChild("Poster")
+    star.width = 24
+    star.height = 24
+    m.bannerRatings.visible = true
+    layoutBannerContent()
+    updateBannerDots()
+end sub
+
+sub check(actual as dynamic, expected as dynamic, description as string)
+    m.checks++
+    if actual = expected then return
+    m.failures++
+    print "FAIL: "; description; " (got "; actual; ", wanted "; expected; ")"
+end sub
+
+' What the bar reads from outside it
+function dockedSidebar() as dynamic
+    if m.testDocked then return {}
+    return invalid
+end function
+
+function sessionNow() as object
+    return { user: { settings: {} } }
+end function
+
+namespace themeTrees
+    function MediaBarShare(_userSettings as object) as float
+        return 1.0
+    end function
+end namespace

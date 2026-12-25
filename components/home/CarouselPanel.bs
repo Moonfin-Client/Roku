@@ -1,4 +1,5 @@
 import "pkg:/source/api/MoonfinPlugin.bs"
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/fileFacts.bs"
 import "pkg:/source/utils/mediaBadges.bs"
 import "pkg:/source/utils/misc.bs"
@@ -31,7 +32,7 @@ sub onItemChanged()
     if onlyModernShiftChanged(node) then return
     m.json = node.json
     if not isValid(m.json) then m.json = {}
-    id = toString(m.json.Id ?? node.id)
+    id = panelKey(m.json, toString(m.json.Id ?? node.id))
 
     ' The same card's json was written again, a watched mark for instance
     if isValid(m.shownId) and m.shownId = id
@@ -74,10 +75,12 @@ end sub
 
 sub setDetails(json as object)
     if not isValid(json) or not isValid(json.Id) then return
+    ' Home sends an outside title's card filled in from TMDB as well as a library item's details
+    key = panelKey(json, toString(json.Id))
     ' Full details are large, so a long browse doesn't keep every one it passed
     if m.details.Count() >= 40 then m.details.Clear()
-    m.details[json.Id] = json
-    if json.Id <> m.shownId then return
+    m.details[key] = json
+    if key <> m.shownId then return
     m.detailsWait.control = "stop"
     redraw()
     loadRatings(json)
@@ -86,6 +89,15 @@ end sub
 ' Calendar releases, Seerr results and watch parties aren't in the library, so there's nothing to look up
 function outsideCard(json as object) as boolean
     return isValid(json.CalendarDate) or isValid(json.SeerrTmdbId) or isStringEqual(json.Type, "CalendarSeeAll") or isStringEqual(json.Type, "WatchPartyRoom") or isStringEqual(json.Type, "WatchPartyStart")
+end function
+
+' What the panel knows a card by. A Seerr or outside title's id is its bare TMDB number, which a
+' movie and a show can share.
+function panelKey(json as object, id as string) as string
+    if not outsideCard(json) then return id
+    ' A list title known only to IMDb has no TMDB id to go by
+    if id = "" then id = toString(chainLookupReturn(json, "ProviderIds.Imdb", ""))
+    return toString(json.SeerrMediaType ?? json.Type) + "_" + id
 end function
 
 sub loadDetails()
@@ -112,8 +124,10 @@ end sub
 
 ' Scores follow the home rows settings, an episode's from its own switch
 sub loadRatings(json as object)
-    id = toString(json.Id)
+    id = panelKey(json, toString(json.Id))
     if m.pluginRatings.DoesExist(id) then return
+    ' TMDB details landing for an outside card don't change its ratings, so a read on its way is kept
+    if id = m.ratingsId and isValid(m.ratingsTask) then return
     itemType = toString(json.Type)
     if itemType = "Episode"
         if not moonfinPlugin.IsEpisodeRatingsEnabled("home") then return
@@ -149,7 +163,8 @@ function panelParams() as object
     if isEpisode
         if isValidAndNotEmpty(info.SeriesName) then title = info.SeriesName
         episode = toString(info.Name)
-        if isValid(info.ParentIndexNumber) and isValid(info.IndexNumber) then episode = `S${info.ParentIndexNumber}:E${info.IndexNumber} - ${episode}`
+        code = episodeLabels.ItemCode(info)
+        if code <> "" then episode = `${code} - ${episode}`
     end if
 
     parts = []
@@ -173,7 +188,7 @@ function panelParams() as object
     if hasPreview
         hideOverview = preview.hideOverview = true
     else
-        hideOverview = moonfinPlugin.ParseBoolSetting(chainLookupReturn(m.global.session, "user.settings.`ui.home.hideMediaDescription`", false), false)
+        hideOverview = moonfinPlugin.ParseBoolSetting(chainLookupReturn(sessionNow(), "user.settings.`ui.home.hideMediaDescription`", false), false)
     end if
     overview = ""
     if not hideOverview then overview = toString(info.Overview)
@@ -187,7 +202,7 @@ function panelParams() as object
         if entries.count() > 0 then ratings = { data: entries, showNames: moonfinPlugin.RatingsBool("home", "showRatingNames", false), showBadges: moonfinPlugin.RatingsBool("home", "showRatingBadges", true) }
     end if
 
-    return { title: title, episode: episode, info: parts, ratings: ratings, pills: mediaPills(info), overview: overview, backdrop: backdropUri(json) }
+    return { title: title, episode: episode, info: parts, ratings: ratings, pills: mediaPills(info), overview: overview, backdrop: backdropUri(json, m.top.item) }
 end function
 
 ' Resolution, HDR type, video codec, audio codec and channels, each only when the streams say
@@ -216,7 +231,7 @@ end function
 
 ' The item's own backdrop, else its parent's, the series' for an episode. A title from outside the
 ' library brings its own.
-function backdropUri(json as object) as string
+function backdropUri(json as object, node as object) as string
     preview = m.top.preview
     if isValid(preview) and isValid(preview.backdrop) then return preview.backdrop
     params = { "maxWidth": 1280, "quality": 90 }
@@ -229,8 +244,28 @@ function backdropUri(json as object) as string
         params["Tag"] = json.ParentBackdropImageTags[0]
         uri = getImageURL(json.ParentBackdropItemId, "Backdrop", params, serverData)
     else if outsideCard(json)
-        uri = m.top.item.backdropURL
+        uri = node.backdropURL
     end if
     if not isString(uri) then return ""
     return uri
 end function
+
+' Loads a card's backdrop into a hidden copy of the faces' backdrop, so the panel finds it in the
+' texture cache when it moves to that card
+sub warmBackdrop(node as object)
+    if not isValid(node) then return
+    if not isValid(m.warmArt)
+        art = m.faces[0].findNode("backdrop")
+        m.warmArt = m.top.createChild("Poster")
+        m.warmArt.opacity = 0
+        m.warmArt.width = art.width
+        m.warmArt.height = art.height
+        m.warmArt.loadWidth = art.loadWidth
+        m.warmArt.loadHeight = art.loadHeight
+        m.warmArt.loadDisplayMode = art.loadDisplayMode
+    end if
+    json = node.json
+    if not isValid(json) then json = {}
+    uri = backdropUri(json, node)
+    if m.warmArt.uri <> uri then m.warmArt.uri = uri
+end sub

@@ -26,6 +26,7 @@ import "pkg:/source/utils/watchPartyPick.bs"
 '   sub appendButtonNode(config as object)
 '   sub clearButtonRow()
 '   sub commitButtonRow()
+'   sub focusActionlessCollection()
 '   function typeSpecificButtons() as boolean
 '   function markActiveButton(config as object, isActive as boolean, ink as string) as object
 '   sub setToggleButtonLabel(buttonId as string, label as string, isActive as boolean)
@@ -89,7 +90,7 @@ end sub
 function cappedButtonCount(buttons as object, styleCap as object) as integer
     leading = 0
     for each button in buttons
-        if button.id <> "resumeButton" and button.id <> "restartButton" and button.id <> "playButton" and button.id <> "collectionItemsButton" and button.id <> "extrasButton" then exit for
+        if button.id <> "resumeButton" and button.id <> "restartButton" and button.id <> "playButton" and button.id <> "collectionItemsButton" and button.id <> "collectionsButton" and button.id <> "extrasButton" then exit for
         leading++
     end for
 
@@ -253,21 +254,22 @@ sub refocusButtonRow(event as object)
     ' Only the last rebuild's timer decides
     if not event.getRoSGNode().isSameNode(m.focusTimer) then return
     m.focusTimer = invalid
-    keep = m.keepButtonId
+    kept = keptButtonIndex()
     m.keepButtonId = ""
+    m.keepButtonAction = ""
     ' A page under another one, or a remote resting elsewhere on the page, stays put. The row was
     ' laid out around a focused button, so it closes up
     if not m.top.visible or focusRestsOffButtonRow()
         unhighlightAllButtons()
         return
     end if
-    if isValidAndNotEmpty(keep)
-        for i = 0 to m.buttonGroups.count() - 1
-            if m.buttonGroups[i].id = keep
-                focusButton(i)
-                return
-            end if
-        end for
+    if m.buttonGroups.count() = 0 and m.top.seerrOnly and isCollection()
+        if m.top.isSameNode(m.global.sceneManager.callFunc("getActiveScene")) then focusActionlessCollection()
+        return
+    end if
+    if kept >= 0
+        focusButton(kept)
+        return
     end if
     focusFirstButton()
     ' Back from a page opened next returns to this button, not the one the rebuild removed
@@ -276,6 +278,11 @@ sub refocusButtonRow(event as object)
         setLastFocus(m.buttonGroups[0])
     end if
 end sub
+
+function keptButtonIndex() as integer
+    if not isValidAndNotEmpty(m.keepButtonId) then return -1
+    return detailButtons.keptIndex(m.buttonGroups, m.overflowActions, m.keepButtonId, m.keepButtonAction)
+end function
 
 function focusRestsOffButtonRow() as boolean
     return m.top.isInFocusChain() and not m.top.hasFocus() and isValid(m.buttonRow) and not m.buttonRow.isInFocusChain()
@@ -308,12 +315,12 @@ end sub
 ' The Seerr payload lands after the row is first drawn, so it is drawn again with the
 ' Seerr entries in, keeping focus where it was rather than snapping to the front
 sub onSeerrButtonsStale()
-    hadFocus = false
+    previous = invalid
     focusIndex = 0
     for i = 0 to m.buttonGroups.count() - 1
         if m.buttonGroups[i].isInFocusChain()
-            hadFocus = true
             focusIndex = i
+            previous = m.buttonGroups[i]
             exit for
         end if
     end for
@@ -328,11 +335,14 @@ sub onSeerrButtonsStale()
     layoutMetadataRow()
     layoutContainer()
 
-    if hadFocus and m.buttonGroups.count() > 0
+    if isValid(previous) and m.buttonGroups.count() > 0
+        kept = detailButtons.keptIndex(m.buttonGroups, m.overflowActions, previous.id, previous.buttonAction)
+        if kept >= 0 then focusIndex = kept
         if focusIndex >= m.buttonGroups.count() then focusIndex = m.buttonGroups.count() - 1
-        m.currentButtonIndex = focusIndex
-        m.buttonGroups[focusIndex].setFocus(true)
-        highlightButton(focusIndex)
+        focusButton(focusIndex)
+    else if isValid(previous) and m.top.seerrOnly and isCollection()
+        m.top.setFocus(true)
+        focusActionlessCollection()
     end if
 end sub
 
@@ -352,16 +362,20 @@ sub updateButtonVisibility(itemData as object)
     ' button the first one saw
     if isValid(m.buttonRow) and m.buttonRow.isInFocusChain() and m.currentButtonIndex >= 0 and m.currentButtonIndex < m.buttonGroups.count()
         m.keepButtonId = m.buttonGroups[m.currentButtonIndex].id
+        m.keepButtonAction = m.buttonGroups[m.currentButtonIndex].buttonAction
     else if not isValid(m.focusTimer)
         m.keepButtonId = ""
+        m.keepButtonAction = ""
     end if
     clearButtonRow()
 
     addButtons(itemData)
     commitButtonRow()
 
-    if m.buttonGroups.count() > 0
-        m.currentButtonIndex = 0
+    if m.buttonGroups.count() > 0 or (m.top.seerrOnly and isCollection())
+        ' A press before the refocus below still lands on the button the remote was on
+        m.currentButtonIndex = keptButtonIndex()
+        if m.currentButtonIndex < 0 then m.currentButtonIndex = 0
         timer = CreateObject("roSGNode", "Timer")
         timer.duration = 0.05
         timer.repeat = false
@@ -373,10 +387,31 @@ end sub
 
 sub addButton(config as object)
     ' A Seerr title has nothing in the library behind it, so only the actions that reach
-    ' Seerr itself are worth offering
-    if m.top.seerrOnly and Left(config.id, 5) <> "seerr" then return
+    ' Seerr itself are worth offering, with Seerr's trailer and a person's Display, which only
+    ' orders their credits
+    if m.top.seerrOnly and Left(config.id, 5) <> "seerr" and config.action <> "personDisplay" and config.action <> "trailer" then return
     appendButtonNode(config)
 end sub
+
+' An artist plays and mixes, and an album plays all, shuffles and mixes
+sub addMusicPlayButtons(artist as boolean)
+    if artist
+        addButton({ icon: "pkg:/images/icons/detail_play.webp", label: tr("Play"), action: "musicPlayArtist", id: "playButton" })
+    else
+        addButton({ icon: "pkg:/images/icons/detail_play.webp", label: tr("Play All"), action: "musicPlayAlbum", id: "playButton" })
+        addButton({ icon: "pkg:/images/icons/detail_shuffle.webp", label: tr("Shuffle"), action: "musicShuffleAlbum", id: "shuffleButton" })
+    end if
+    addButton({ icon: "pkg:/images/icons/instantMix.webp", label: tr("Instant Mix"), action: "musicInstantMix", id: "instantMixButton" })
+end sub
+
+' A music button tells the main loop what was asked for. False for any other action.
+function musicButtonAction(action as string) as boolean
+    fields = { "musicPlayAlbum": "playAlbumSelected", "musicShuffleAlbum": "shuffleAlbumSelected", "musicInstantMix": "instantMixSelected", "musicPlayArtist": "playArtistSelected" }
+    field = fields[action]
+    if field = invalid then return false
+    m.top.setField(field, not m.top.getField(field))
+    return true
+end function
 
 sub addButtons(itemData as object)
     kind = LCase(m.top.itemType)
@@ -546,7 +581,8 @@ sub watchWithGroup()
         watchPartyPick.SayGroupSyncing()
         return
     end if
-    watchPartyPick.Pick(m.top.itemContent.json)
+    json = m.top.itemContent.json
+    watchPartyPick.Pick(json, watchPartyPick.VersionFileId(json, m.top.selectedVideoStreamId))
 end sub
 
 function watchedCandidate(itemData as object) as object
@@ -646,7 +682,7 @@ sub runButtonAction(buttonAction as string)
         if itemContent <> invalid and isValid(itemContent.json)
             playbackPositionTicks = chainLookup(itemContent, "json.UserData.PlaybackPositionTicks") ?? 0
             itemContent.startingPoint = playbackPositionTicks
-            selectPlaybackSource(itemContent, m.top.selectedVideoStreamId)
+            selectPlaybackSource(itemContent, m.top.selectedVideoStreamId, isValidAndNotEmpty(m.top.pickedVideoStreamId) and m.top.pickedVideoStreamId = m.top.selectedVideoStreamId)
             itemContent.selectedAudioStreamIndex = m.top.selectedAudioStreamIndex
             m.global.queueManager.callFunc("bypassNextPreferredAudioTrackIndexReset")
             m.global.queueManager.callFunc("clear")
@@ -727,6 +763,8 @@ sub runButtonAction(buttonAction as string)
         m.top.playSeriesFromStart = not m.top.playSeriesFromStart
     else if buttonAction = "seriesShuffle"
         if isValid(m.top.itemContent) and isValid(m.top.itemContent.id)
+            ' Created here instead of in each style's init, so every detail screen has one
+            if not isValid(m.getShuffleEpisodesTask) then m.getShuffleEpisodesTask = CreateObject("roSGNode", "GetShuffleEpisodesTask")
             m.getShuffleEpisodesTask.showID = m.top.itemContent.id
             m.getShuffleEpisodesTask.observeField("data", "onShuffleEpisodeDataLoaded")
             m.getShuffleEpisodesTask.control = "RUN"

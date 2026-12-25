@@ -1,4 +1,5 @@
 import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/misc.bs"
 
 ' The Sonarr and Radarr calendars read through Moonbase, one entry per episode airing or per
@@ -156,6 +157,80 @@ namespace calendarEntries
         entry.sortKey = leftPad(entry.day.ToStr(), "0", 7) + timed + leftPad(entry.seconds.ToStr(), "0", 11) + LCase(entry.title) + "|" + leftPad(entry.episode.ToStr(), "0", 5)
     end sub
 
+    ' A made up calendar for the settings preview, with something in it for each calendar setting:
+    ' both kinds, every status, a special, badges, and shows that are followed next to ones that
+    ' aren't. With libraries picked the shows are in the first of them.
+    function Samples(titles as object, today as integer, unmonitored as boolean, pickedLibraries as object) as object
+        spots = [
+            { day: 0, season: 1, number: 4, hour: 0, tracked: false },
+            { day: 0, season: 2, number: 7, hour: 1, followed: true },
+            { day: 0, season: 0, number: 2, hour: 2, followed: true, hasFile: true },
+            { day: 0, season: 1, number: 3, hour: 20, followed: true, hasFile: true },
+            { day: 1, season: 3, number: 1, hour: 21 },
+            { day: 1, release: "digital" },
+            { day: 2, release: "cinema", hasFile: true },
+            { day: 3, season: 2, number: 8, hour: 19, finale: "season", followed: true },
+            { day: 5, release: "physical" },
+            { day: -1, season: 2, number: 6, hour: 19, followed: true, hasFile: true },
+            { day: -2, release: "digital", hasFile: true }
+        ]
+        libraries = []
+        if pickedLibraries.Count() > 0 then libraries = [pickedLibraries[0]]
+        made = []
+        progress = {}
+        for i = 0 to spots.Count() - 1
+            spot = spots[i]
+            if spot.tracked <> false or unmonitored
+                from = titles[i mod titles.Count()]
+                itemId = `sample${i}`
+                entry = {
+                    key: itemId,
+                    kind: "movie",
+                    release: spot.release ?? "airing",
+                    title: from.title,
+                    episodeTitle: "",
+                    season: spot.season ?? -1,
+                    episode: spot.number ?? -1,
+                    overview: from.overview ?? "",
+                    posterUrl: from.posterUrl,
+                    backdropUrl: from.backdropUrl,
+                    stillUrl: "",
+                    network: "",
+                    runtime: -1,
+                    year: calendarEntries.intOf(from.year),
+                    tvdbId: "",
+                    tmdbId: "1",
+                    imdbId: "",
+                    hasFile: spot.hasFile = true,
+                    monitored: spot.tracked <> false,
+                    itemId: itemId,
+                    episodeId: "",
+                    libraryIds: [],
+                    badge: ""
+                }
+                if entry.release = "airing"
+                    entry.kind = "episode"
+                    entry.episodeTitle = `${tr("Episode")} ${spot.number}`
+                    entry.libraryIds = libraries
+                    entry.badge = calendarEntries.episodeBadge(toString(spot.finale), spot.season, spot.number)
+                    if entry.hasFile then entry.episodeId = itemId
+                end if
+                calendarEntries.placeOnDay(entry, today + spot.day)
+                if isValid(spot.hour)
+                    entry.hasTime = true
+                    entry.hour = spot.hour
+                    entry.seconds += spot.hour * 3600
+                    entry.airedBy = entry.seconds
+                    calendarEntries.keySort(entry)
+                end if
+                if spot.followed = true then progress[itemId] = { favorite: false, started: true, unplayed: 2 }
+                made.push(entry)
+            end if
+        end for
+        calendarEntries.SortEntries(made)
+        return { entries: made, progress: progress }
+    end function
+
     ' What Play opens. A movie counts once its file is on the server.
     function PlayableId(entry as object) as string
         if entry.kind = "episode" then return entry.episodeId
@@ -268,6 +343,15 @@ namespace calendarEntries
         return found
     end function
 
+    ' A month cell lists every title when they all fit, else one fewer so its last line can say how
+    ' many are left. Titles start 52 down and take 28 with 5 between them.
+    function TitlesThatFit(total as integer, height as float) as integer
+        fit = Int((height - 52 + 5) / 33)
+        if total <= fit then return total
+        if fit > 1 then return fit - 1
+        return 0
+    end function
+
     function OnDay(entries as object, day as integer) as object
         found = []
         for each entry in entries
@@ -359,7 +443,7 @@ namespace calendarEntries
             parts.push(calendarEntries.ReleaseLabel(entry.release))
             if entry.year > 0 then parts.push(entry.year.ToStr())
         else
-            if entry.season >= 0 and entry.episode >= 0 then parts.push(tr("S{season} E{episode}").Replace("{season}", entry.season.ToStr()).Replace("{episode}", entry.episode.ToStr()))
+            if entry.season >= 0 and entry.episode >= 0 then parts.push(episodeLabels.Code(entry.season, entry.episode))
             if not hideSpoilers and entry.episodeTitle <> "" then parts.push(entry.episodeTitle)
         end if
         return parts.Join(" · ")
@@ -412,8 +496,10 @@ namespace calendarEntries
         return `${dayLabel}, ${calendarEntries.MonthShort(civil.month)} ${civil.day.ToStr()}`
     end function
 
-    function LongDate(day as integer) as string
+    function LongDate(day as integer, order = "" as string) as string
+        if order = "" then order = calendarEntries.DateOrder()
         civil = calendarEntries.CivilOf(day)
+        if order = "dayMonth" then return `${civil.day.ToStr()} ${calendarEntries.MonthLong(civil.month)}`
         return `${calendarEntries.MonthLong(civil.month)} ${civil.day.ToStr()}`
     end function
 

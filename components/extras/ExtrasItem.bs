@@ -3,9 +3,11 @@ import "pkg:/components/posterLabels/posterLabelsDraw.bs"
 import "pkg:/components/recordings/incompleteRecordingWatch.bs"
 import "pkg:/source/enums/ItemType.bs"
 import "pkg:/source/enums/PersonType.bs"
-import "pkg:/source/utils/homeCards.bs"
+import "pkg:/source/utils/badgeArt.bs"
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/playedState.bs"
+import "pkg:/source/utils/seerrStatusPills.bs"
 import "pkg:/source/utils/themeApply.bs"
 import "pkg:/source/utils/themeChrome.bs"
 
@@ -16,6 +18,7 @@ const EPISODE_RUNTIME_ROOM = 80
 const ANIME_LINE_GAP = 8
 
 sub init()
+    m.currentRing = themeChrome.WithAlpha(themeChrome.Token("accent", "#00A4DCFF"), "B3")
     m.extrasType = {
         BEHINDTHESCENES: "Behind the Scenes",
         CLIP: "Clip",
@@ -39,14 +42,8 @@ sub init()
     m.photoCircle = m.top.findNode("photoCircle")
     m.posterImgRect = m.top.findNode("posterImgRect")
     m.playedIndicator = m.top.findNode("playedIndicator")
-    m.seerrDot = m.top.findNode("seerrDot")
-    m.seerrDotBg = m.top.findNode("seerrDotBg")
-    m.seerrMissingBadge = m.top.findNode("seerrMissingBadge")
-    m.seerrMissingTop = 7
     m.scaleGroup = m.top.findNode("scaleGroup")
     m.rectFocusBorder = m.top.findNode("rectFocusBorder")
-    m.epNumber = m.top.findNode("epNumber")
-    m.epDuration = m.top.findNode("epDuration")
     m.favoriteCorner = [0, 0]
 
     m.name.height = 34
@@ -56,18 +53,43 @@ sub init()
 
     m.role.font.size = 22
 
-    if isValid(m.epNumber)
-        m.epNumber.font.size = 25
-        m.epNumber.height = 34
-        m.epNumber.vertAlign = "bottom"
-    end if
-    if isValid(m.epDuration)
-        m.epDuration.font.size = 25
-        m.epDuration.height = 34
-        m.epDuration.vertAlign = "bottom"
-    end if
-
     themeApply.ApplyToItem(m.top)
+end sub
+
+' The episode's number and its runtime, on either side of the name on a wide card
+sub buildEpisodeText()
+    m.episodeText = m.scaleGroup.createChild("Group")
+    m.epNumber = episodeLabel("left")
+    m.epDuration = episodeLabel("right")
+    themeApply.ApplyToItem(m.episodeText)
+end sub
+
+function episodeLabel(align as string) as object
+    label = m.episodeText.createChild("Text")
+    label.font = "font:SmallSystemFont"
+    label.font.size = 25
+    label.color = "#999999"
+    label.height = 34
+    label.horizAlign = align
+    label.vertAlign = "bottom"
+    return label
+end function
+
+sub buildSeerrDot()
+    m.seerrDot = m.posterImgRect.createChild("Group")
+    m.seerrDot.translation = [10, 10]
+    addBadgeArt(m.seerrDot, 22, [0, 2], "#00000099")
+    addBadgeArt(m.seerrDot, 22, [0, 0], "#FFFFFFFF")
+    m.seerrDotBg = addBadgeArt(m.seerrDot, 18, [2, 2], "#FFFFFFFF")
+end sub
+
+' A title the library doesn't hold yet, which opens its Seerr page. The badge keeps Seerr's own
+' indigo whatever the theme.
+sub buildSeerrMissingBadge()
+    m.seerrMissingBadge = m.posterImgRect.createChild("Group")
+    addBadgeArt(m.seerrMissingBadge, 30, [0, 2], "#00000066")
+    addBadgeArt(m.seerrMissingBadge, 30, [0, 0], "#6366F1")
+    addBadgeArt(m.seerrMissingBadge, 24, [3, 3], "#FFFFFF", "pkg:/images/icons/settings/seerr.webp")
 end sub
 
 sub initPosterImg()
@@ -115,6 +137,7 @@ sub showContent()
             cont.observeFieldScoped("seerrStatus", "onSeerrStatusChanged")
         end if
         updateSeerrDot(cont)
+        episodeOverview = invalid
 
         m.name.text = cont.labelText
         m.name.maxWidth = cont.imageWidth
@@ -138,8 +161,7 @@ sub showContent()
             m.role.translation = [0, 321]
             m.role.visible = true
 
-            if isValid(m.epNumber) then m.epNumber.visible = false
-            if isValid(m.epDuration) then m.epDuration.visible = false
+            if isValid(m.episodeText) then m.episodeText.visible = false
         else
             ' Show rectangular poster for movies/shows/episodes
             m.photoCircle.visible = false
@@ -160,7 +182,7 @@ sub showContent()
             if isValid(m.playedIndicator)
                 showWatchedCheckmark = true
                 if isChainValid(json, "passedData.libraryID")
-                    showWatchedCheckmark = chainLookupReturn(m.global.session, `user.settings.${json.passedData.libraryID}-showWatchedCheckmark`, true)
+                    showWatchedCheckmark = chainLookupReturn(sessionNow(), `user.settings.${json.passedData.libraryID}-showWatchedCheckmark`, true)
                 end if
 
                 m.playedIndicator.data = {
@@ -198,20 +220,20 @@ sub showContent()
 
                 ' Position text below poster
                 labelY = posterHeight + 5
+                m.role.maxLines = 1
+                m.role.height = 32
 
                 ' Check if this is an episode (wide card with IndexNumber)
                 isEpisodeCard = posterWidth >= 400 and isChainValid(json, "IndexNumber")
 
                 if isEpisodeCard
                     ' Episode layout: "E1" grey | "Episode Name" white | "45 min" grey right-aligned
-                    epIdx = json.LookupCI("IndexNumber")
-                    epPrefix = `E${epIdx}`
+                    epPrefix = episodeLabels.Short(json.LookupCI("IndexNumber"), json.LookupCI("IndexNumberEnd"))
 
-                    if isValid(m.epNumber)
-                        m.epNumber.text = epPrefix
-                        m.epNumber.translation = [0, labelY]
-                        m.epNumber.visible = true
-                    end if
+                    if not isValid(m.episodeText) then buildEpisodeText()
+                    m.episodeText.visible = true
+                    m.episodeText.translation = [0, labelY]
+                    m.epNumber.text = epPrefix
 
                     ' Offset the episode name after the "E##" prefix
                     ' Approximate width: ~18px per character for font size 25
@@ -220,22 +242,27 @@ sub showContent()
                     m.name.maxWidth = posterWidth - prefixWidth - EPISODE_RUNTIME_ROOM
 
                     ' Duration on the right
-                    if isValid(m.epDuration)
-                        runTicks = json.LookupCI("RunTimeTicks")
-                        if isTicks(runTicks)
-                            minutes = int(runTicks / 600000000)
-                            if minutes < 1 then minutes = 1
-                            m.epDuration.text = `${minutes} min`
-                        else
-                            m.epDuration.text = ""
-                        end if
-                        m.epDuration.width = posterWidth
-                        m.epDuration.translation = [0, labelY]
-                        m.epDuration.visible = true
+                    runTicks = json.LookupCI("RunTimeTicks")
+                    if isTicks(runTicks)
+                        minutes = int(runTicks / 600000000)
+                        if minutes < 1 then minutes = 1
+                        m.epDuration.text = `${minutes} min`
+                    else
+                        m.epDuration.text = ""
                     end if
+                    m.epDuration.width = posterWidth
 
-                    ' Hide subtitle row for episodes (duration is inline now)
-                    m.role.visible = false
+                    ' The subtitle row holds the description where the section asks for it, and is
+                    ' hidden otherwise since the duration is inline
+                    describeLines = chainLookupReturn(cont, "describeLines", 0)
+                    m.role.visible = describeLines > 0
+                    if m.role.visible
+                        episodeOverview = json.LookupCI("Overview") ?? ""
+                        m.role.translation = [0, labelY + 40]
+                        m.role.width = posterWidth
+                        m.role.maxLines = describeLines
+                        m.role.height = 32 * describeLines
+                    end if
                 else
                     ' Non-episode: standard layout
                     m.name.translation = [0, labelY]
@@ -243,22 +270,12 @@ sub showContent()
                     m.role.width = posterWidth
                     m.role.visible = true
 
-                    if isValid(m.epNumber) then m.epNumber.visible = false
-                    if isValid(m.epDuration) then m.epDuration.visible = false
+                    if isValid(m.episodeText) then m.episodeText.visible = false
                 end if
 
                 ' Adjust played indicator position
                 m.playedIndicator.translation = [posterWidth - 50, 10]
                 m.favoriteCorner = [10 - (posterWidth - 50), 0]
-
-                ' A missing title has nothing of it watched, so its badge takes that corner in a row.
-                ' A sheet's grid puts it where a favorite would sit.
-                m.seerrMissingTop = 7
-                m.seerrMissingBadge.translation = [posterWidth - 37, 7]
-                if cont.hasField("ownFocusRing")
-                    m.seerrMissingTop = 10
-                    m.seerrMissingBadge.translation = [10, 10]
-                end if
             else
                 ' Default to portrait poster size
                 m.posterImgRect.width = 234
@@ -272,17 +289,26 @@ sub showContent()
 
                 m.name.translation = [0, 382]
                 m.role.translation = [0, 422]
+                m.role.maxLines = 1
+                m.role.height = 32
                 m.role.visible = true
                 m.playedIndicator.translation = [130, 10]
                 m.favoriteCorner = [-120, 0]
 
-                if isValid(m.epNumber) then m.epNumber.visible = false
-                if isValid(m.epDuration) then m.epDuration.visible = false
+                if isValid(m.episodeText) then m.episodeText.visible = false
             end if
 
-            placeFavoriteBadge()
+            isMissing = chainLookupReturn(json, "SeerrMissing", false) = true
+            if isMissing
+                if not isValid(m.seerrMissingBadge) then buildSeerrMissingBadge()
+                ' Nothing of a missing title is watched, so its badge takes that corner in a row. A
+                ' sheet's grid puts it where a favorite would sit.
+                m.seerrMissingSpot = cont.hasField("ownFocusRing") ? [10, 10] : [m.posterImgRect.width - 37, 7]
+            end if
+            if isValid(m.seerrMissingBadge) then m.seerrMissingBadge.visible = isMissing
 
-            m.seerrMissingBadge.visible = chainLookupReturn(json, "SeerrMissing", false) = true
+            placeFavoriteBadge()
+            playedState.PlaceProgressBar(m.top.findNode("progressTrack"), m.top.findNode("progressFill"), chainLookupReturn(json, "UserData.PlayedPercentage", invalid), m.posterImgRect.width, m.posterImgRect.height)
 
             ' Handle music videos differently
             if isStringEqual(cont.LookupCI("type"), ItemType.MUSICVIDEO)
@@ -305,6 +331,7 @@ sub showContent()
             end if
         end if
 
+        if isValid(episodeOverview) then roleText = episodeOverview
         m.role.Text = roleText.trim()
     else
         m.role.text = tr("Unknown")
@@ -337,7 +364,7 @@ end function
 ' A wide episode card puts its pills on the line under the thumbnail. Everything else gets one
 ' pill over its artwork.
 function isAnimeEpisodeLine() as boolean
-    return isValid(m.epNumber) and m.epNumber.visible
+    return isValid(m.episodeText) and m.episodeText.visible
 end function
 
 sub showAnimeMarker(marker as dynamic)
@@ -415,14 +442,17 @@ sub onSeerrStatusChanged()
 end sub
 
 sub updateSeerrDot(cont as object)
-    if not isValid(m.seerrDot) then return
-
     ' A season keeps its own dot and shows a banner only where it would have one. A Seerr title
     ' carries its status in whichever style is picked.
     style = seerrBadgeStyle()
     status = seasonDotStatus(cont)
-    hasDot = drawSeerrDot(status)
-    m.seerrDot.visible = style = "badge" and hasDot
+    hasDot = status >= SEERR_MEDIA_PENDING and status <= SEERR_MEDIA_AVAILABLE
+    showDot = style = "badge" and hasDot
+    if showDot
+        if not isValid(m.seerrDot) then buildSeerrDot()
+        m.seerrDotBg.blendColor = seerrStatusPills.DotColor(status)
+    end if
+    if isValid(m.seerrDot) then m.seerrDot.visible = showDot
     if not hasDot then status = seerrCardStatus(cont)
     if hasDot and style <> "banner" then status = -1
     m.seerrStatusMark = drawSeerrStatus(m.seerrStatusMark, m.posterImgRect, status, cont.imageWidth ?? 234)
@@ -437,26 +467,6 @@ function seasonDotStatus(cont as object) as integer
     return chainLookupReturn(cont, "seerrStatus", 0)
 end function
 
-' Whether a season's status is worth a dot, setting its color when it is
-function drawSeerrDot(status as integer) as boolean
-    ' Status colors matching SeerrStatusChip, Smart-TV and Core
-    ' 5: Available, 4: Partially Available -> Green
-    ' 3: Processing -> Purple/Requested
-    ' 2: Pending -> Yellow/Pending
-    if status = 2
-        dotColor = themeChrome.Token("statusPending", "#EAB308")
-    else if status = 3
-        dotColor = themeChrome.Token("statusRequested", "#9333EA")
-    else if status = 4 or status = 5
-        dotColor = themeChrome.Token("statusAvailable", "#22C55E")
-    else
-        return false
-    end if
-
-    if isValid(m.seerrDotBg) then m.seerrDotBg.blendColor = dotColor
-    return true
-end function
-
 ' A season's Seerr dot owns the top left corner, so the heart sits below it rather than over it. A
 ' banner owns the whole top edge and a title's dot the top right, so the marks there drop below them.
 sub placeFavoriteBadge()
@@ -464,7 +474,7 @@ sub placeFavoriteBadge()
 
     inset = seerrStatusInset(m.seerrStatusMark)
     m.playedIndicator.translation = [m.playedIndicator.translation[0], 10 + inset]
-    m.seerrMissingBadge.translation = [m.seerrMissingBadge.translation[0], m.seerrMissingTop + inset]
+    if isValid(m.seerrMissingBadge) then m.seerrMissingBadge.translation = [m.seerrMissingSpot[0], m.seerrMissingSpot[1] + inset]
 
     y = m.favoriteCorner[1]
     if isValid(m.seerrDot) and m.seerrDot.visible then y += SEERR_DOT_CLEARANCE
@@ -472,67 +482,23 @@ sub placeFavoriteBadge()
     m.playedIndicator.favoriteOffset = [m.favoriteCorner[0], y]
 end sub
 
-' A row or grid that rings its growing posters itself says so with growsPosters. The item is
-' created inside it, so its nearest such ancestor is its host.
-function hostGrowsPosters() as boolean
-    if isValid(m.hostGrows) then return m.hostGrows
-    host = m.top.getParent()
-    if not isValid(host) then return false
-    while isValid(host)
-        if host.hasField("growsPosters") then exit while
-        host = host.getParent()
-    end while
-    m.hostGrows = isValid(host) and host.growsPosters
-    m.ringHost = host
-    return m.hostGrows
-end function
-
-' A row draws the ring itself through focusBitmapUri, except around a poster that grows, which rings
-' itself so the ring grows with it. A grid that asks the card for it gets one sized to the poster
-' rather than to the whole cell. The episode a details screen is showing keeps a blue one until
-' focus takes it over
+' A row draws the ring itself through focusBitmapUri. A grid that asks the card for it gets one sized to
+' the poster rather than to the whole cell. The episode a details screen is showing keeps one in the
+' accent until focus takes it over.
 sub showPosterRing()
     if not isValid(m.rectFocusBorder) then return
-    ' Only a poster grows, so a recycled card drawing a person drops the room a poster kept
-    if not m.posterImgRect.visible
-        if m.scaleGroup.translation[1] <> 0 then m.scaleGroup.translation = [0, 0]
-        return
-    end if
-    grows = hostGrowsPosters()
-    ' The list sets a card's focus percent and its focus one after the other, so only the list
-    ' losing focus shrinks the card at once. A row says so with rowListHasFocus, a grid with gridHasFocus.
-    ' Each row keeps its last card's focus percent while another row has focus, so the row's own
-    ' share of focus scales it
-    amount = m.top.focusPercent * m.top.rowFocusPercent
-    if not (m.top.rowListHasFocus or m.top.gridHasFocus) then amount = 0.0
-    if not grows then amount = 0.0
-
-    ' The focused card sits at the row's left edge, where the list clips, so it grows up and right from
-    ' its bottom left corner, and starts low enough in its cell to grow without being clipped above
-    scaled = 1 + (homeCards.GrowScale() - 1) * amount
-    room = 0
-    if grows then room = homeCards.GrowRoom(m.posterImgRect.height)
-    if m.scaleGroup.translation[1] <> room then m.scaleGroup.translation = [0, room]
-    m.posterImgRect.scaleRotateCenter = [0, m.posterImgRect.height]
-    m.posterImgRect.scale = [scaled, scaled]
-
+    if not m.posterImgRect.visible then return
     focused = m.top.itemHasFocus and chainLookupReturn(m.top.itemContent, "ownFocusRing", false) = true
     current = chainLookupReturn(m.top.itemContent, "currentEpisode", false) = true
-    m.rectFocusBorder.visible = focused or current or amount > 0
-    ' A growing poster's ring stands in for the list's, so it takes the list's cursor color. Growth
-    ' runs every frame, so the color is only set when the ring changes what it shows.
-    ringKind = "current"
-    if amount > 0 then ringKind = "grow"
-    if focused then ringKind = "focused"
-    if m.ringKind <> ringKind
-        m.ringKind = ringKind
-        color = "#00A4DCB3"
-        if ringKind = "focused" then color = coreFocusColor()
-        if ringKind = "grow" then color = m.ringHost.focusBitmapBlendColor
+    outline = themeChrome.CardLook().panel
+    m.rectFocusBorder.visible = focused or current or isValid(outline)
+    color = m.currentRing
+    if not current and isValid(outline) then color = outline
+    if focused then color = coreFocusColor()
+    if m.ringColor <> color
+        m.ringColor = color
         m.rectFocusBorder.blendColor = color
     end if
-    ' A growing ring fades in with the growth, over the current episode's own ring if it has one
-    m.rectFocusBorder.opacity = (focused or current) ? 1.0 : amount
 end sub
 
 sub focusChanged()

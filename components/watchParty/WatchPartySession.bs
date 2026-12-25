@@ -1,6 +1,7 @@
 import "pkg:/source/api/silo/SiloWatchParty.bs"
 import "pkg:/source/enums/PlaybackMethod.bs"
 import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/diagnostics.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/serverCompatibility.bs"
 import "pkg:/source/utils/watchPartyModel.bs"
@@ -466,6 +467,7 @@ end sub
 
 ' A command moves the room's anchor, and a start or a switch sends everyone to the video
 sub onCommand(command as object)
+    diagnostics.Playback(`Watch party command ${command.action} to ${command.playback_state} at ${command.position_seconds} s, generation ${command.generation}`, diagnostics.LEVEL_DEBUG)
     room = m.top.room
     room.phase = "playing"
     room.playback_state = command.playback_state
@@ -485,6 +487,7 @@ end sub
 sub onFailure(event as object)
     if not isValid(m.events) or not m.events.isSameNode(event.getRoSGNode()) then return
     failure = event.getData()
+    diagnostics.Playback(`Watch party connection failed, status ${failure.status}, code ${failure.code}, final ${failure.final}`, diagnostics.LEVEL_DEBUG)
     if failure.final = true
         if siloParty.RoomGone(failure.status) then forgetStoredRoom()
         text = tr("The watch party has ended.")
@@ -500,6 +503,7 @@ end sub
 
 sub onRecovered()
     if not m.reconnecting then return
+    diagnostics.Playback("Watch party connection is back", diagnostics.LEVEL_DEBUG)
     m.reconnecting = false
     m.top.toast = { text: tr("Back in the party") }
 end sub
@@ -689,7 +693,7 @@ end sub
 function partiesOn() as boolean
     if not get_user_setting_bool("watchParty.enabled", true) then return false
     if isSiloServer() then return true
-    return chainLookupReturn(m.global.session, "pluginInfo.installed", false) = true
+    return chainLookupReturn(sessionNow(), "pluginInfo.installed", false) = true
 end function
 
 ' Silo's rooms run over roWebSocket, which Roku OS 16 brought
@@ -713,7 +717,7 @@ end sub
 sub refreshRooms()
     onSilo = isSiloServer()
     m.top.isSilo = onSilo
-    if not onSilo and chainLookupReturn(m.global.session, "pluginInfo.installed", false) <> true
+    if not onSilo and chainLookupReturn(sessionNow(), "pluginInfo.installed", false) <> true
         m.top.rooms = []
         m.top.roomsState = "missing"
         return
@@ -725,7 +729,8 @@ sub refreshRooms()
     end if
     ' The admin's switches come first, once for each server and account. They're read with this
     ' account's switch off too, since Settings only shows that switch when the server has parties.
-    key = chainLookupReturn(m.global.session, "server.url", "") + "|" + chainLookupReturn(m.global.session, "user.id", "")
+    currentSession = sessionNow()
+    key = chainLookupReturn(currentSession, "server.url", "") + "|" + chainLookupReturn(currentSession, "user.id", "")
     if key <> m.configFor
         if m.configFor <> "loading" then runTask({ kind: "config", method: "GET", path: "/Config", key: key })
         m.configFor = "loading"
@@ -859,19 +864,26 @@ sub runPick(item as object)
         if item.type = "Movie"
             act({ kind: "suggest", method: "POST", path: "Suggestions", body: { "content_id": item.id, "title": item.name }, fromPick: true })
         else
-            act({ kind: "voting", method: "POST", path: "Voting", body: { "voting": false }, thenStage: item.id })
+            act({ kind: "voting", method: "POST", path: "Voting", body: { "voting": false }, thenStage: item.id, thenFile: item.fileId })
         end if
         return
     end if
-    act({ kind: "stage", method: "POST", path: "Stage", body: { "content_id": item.id }, fromPick: true })
+    act({ kind: "stage", method: "POST", path: "Stage", body: stageBody(item.id, item.fileId), fromPick: true })
 end sub
+
+' A version picked on the title's page goes with it, and Silo then plays that file for everyone
+function stageBody(contentId as string, fileId as dynamic) as object
+    body = { "content_id": contentId }
+    if m.silo and isValid(fileId) and toString(fileId) <> "" then body["file_id"] = fileId
+    return body
+end function
 
 ' Says how a pick from a title's page went, and opens the party on it
 sub onPickResult(result as object, ok as boolean)
     request = result.request
     if request.kind = "voting" and isValid(request.thenStage)
         if ok
-            act({ kind: "stage", method: "POST", path: "Stage", body: { "content_id": request.thenStage }, fromPick: true, restoreVoting: true })
+            act({ kind: "stage", method: "POST", path: "Stage", body: stageBody(request.thenStage, request.thenFile), fromPick: true, restoreVoting: true })
         else
             banner([{ title: watchPartyModel.ErrorText(watchPartyModel.ErrorCode(result)), icon: "pkg:/images/watchParty/party.webp" }])
         end if

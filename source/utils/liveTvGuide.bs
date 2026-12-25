@@ -1,4 +1,5 @@
 import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/misc.bs"
 
 ' The Live TV guide's rules, kept apart from the screens that draw them: channel ordering, program
@@ -189,10 +190,7 @@ namespace liveTvGuide
     end function
 
     function SeasonEpisodeLabel(program as dynamic) as string
-        season = chainLookupReturn(program, "ParentIndexNumber", invalid)
-        episode = chainLookupReturn(program, "IndexNumber", invalid)
-        if not isValid(season) or not isValid(episode) then return ""
-        return "S" + season.toStr() + ":E" + episode.toStr()
+        return episodeLabels.Code(chainLookupReturn(program, "ParentIndexNumber", invalid), chainLookupReturn(program, "IndexNumber", invalid))
     end function
 
     ' The episode title and its (S1:E5) numbering, each on its own when the listing carries only one
@@ -215,6 +213,41 @@ namespace liveTvGuide
 
     function HasSeriesTimer(program as dynamic) as boolean
         return isValid(chainLookupReturn(program, "SeriesTimerId", invalid))
+    end function
+
+    ' Whether the signed in user may create, change or cancel recordings. The server checks again.
+    function CanManageRecordings() as boolean
+        return get_user_setting_bool("livetv.canrecord", false)
+    end function
+
+    ' How long a recording still being written will run, in seconds from when it began to its
+    ' program's end. 0 for anything else, which knows its own length.
+    function GrowingLength(item as dynamic) as integer
+        if chainLookupReturn(item, "Type", "") <> "Recording" or chainLookupReturn(item, "Status", "") <> "InProgress" then return 0
+        ending = liveTvGuide.ParseTime(item.LookupCI("EndDate"))
+        began = liveTvGuide.ParseTime(item.LookupCI("DateCreated"))
+        if began = 0 then began = liveTvGuide.ParseTime(item.LookupCI("StartDate"))
+        if ending = 0 or began = 0 or ending <= began then return 0
+        return ending - began
+    end function
+
+    ' Emby serves a recording it's still writing without byte ranges, so the file can't seek. Its
+    ' recording buffer as HLS starts at the beginning and grows as it records, for H.264 with audio
+    ' an HLS player takes.
+    function GrowingHls(item as dynamic, source as dynamic) as boolean
+        if chainLookupReturn(item, "Type", "") <> "Recording" or chainLookupReturn(item, "Status", "") <> "InProgress" then return false
+        videos = 0
+        for each stream in chainLookupReturn(source, "MediaStreams", [])
+            codec = LCase(toString(stream.LookupCI("Codec") ?? ""))
+            kind = stream.LookupCI("Type")
+            if kind = "Video"
+                if codec <> "h264" then return false
+                videos++
+            else if kind = "Audio" and not inArray(["aac", "ac3", "eac3", "mp3"], codec)
+                return false
+            end if
+        end for
+        return videos > 0
     end function
 
     ' The mark a program wears: the series mark whenever a rule covers it, grey when that rule

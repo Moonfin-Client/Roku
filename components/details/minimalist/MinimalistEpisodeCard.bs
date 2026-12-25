@@ -1,6 +1,7 @@
 import "pkg:/components/posterLabels/posterLabelsDraw.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/playedState.bs"
 import "pkg:/source/utils/themeApply.bs"
 
 const MINIMALIST_CARD_TITLE_GAP = 8
@@ -8,9 +9,13 @@ const MINIMALIST_CARD_TITLE_LINES = 2
 const MINIMALIST_BADGE_INSET = 8
 const MINIMALIST_BADGE_PAD = 11
 const MINIMALIST_NUMBER_HEIGHT = 26
+const MINIMALIST_RUNTIME_HEIGHT = 22
 const MINIMALIST_WATCHED_SIZE = 22
+const MINIMALIST_CARD_INFO_GAP = 4
+const MINIMALIST_PROGRESS_HEIGHT = 5
 
 sub init()
+    m.currentRing = themeChrome.WithAlpha(themeChrome.Token("accent", "#00A4DCFF"), "B3")
     m.artMask = m.top.findNode("artMask")
     m.artBg = m.top.findNode("artBg")
     m.artImage = m.top.findNode("artImage")
@@ -18,13 +23,22 @@ sub init()
     m.numberBadge = m.top.findNode("numberBadge")
     m.numberFill = m.top.findNode("numberFill")
     m.numberText = m.top.findNode("numberText")
+    m.runtimeBadge = m.top.findNode("runtimeBadge")
+    m.runtimeFill = m.top.findNode("runtimeFill")
+    m.runtimeText = m.top.findNode("runtimeText")
     m.watchedBadge = m.top.findNode("watchedBadge")
     m.watchBorder = m.top.findNode("watchBorder")
     m.watchBg = m.top.findNode("watchBg")
     m.watchIcon = m.top.findNode("watchIcon")
     m.cardTitle = m.top.findNode("cardTitle")
+    m.cardInfo = m.top.findNode("cardInfo")
+    m.progressTrack = m.top.findNode("progressTrack")
+    m.progressFill = m.top.findNode("progressFill")
     m.isCurrent = false
+    m.infoLines = 0
+    m.progress = 0
     m.numberHeight = MINIMALIST_NUMBER_HEIGHT
+    m.runtimeHeight = MINIMALIST_RUNTIME_HEIGHT
     m.badgeInset = MINIMALIST_BADGE_INSET
 
     m.numberFill.height = MINIMALIST_NUMBER_HEIGHT
@@ -33,7 +47,12 @@ sub init()
     m.numberSize = fontApply.ThemeTextSize(17)
     m.titleSize = fontApply.ThemeTextSize(18)
     m.numberText.font.size = m.numberSize
+    m.runtimeSize = fontApply.ThemeTextSize(13)
+    m.runtimeText.font.size = m.runtimeSize
+    m.runtimeFill.height = MINIMALIST_RUNTIME_HEIGHT
+    m.runtimeText.height = MINIMALIST_RUNTIME_HEIGHT
     m.cardTitle.font.size = m.titleSize
+    m.cardInfo.font.size = Int(m.titleSize * 0.85)
     ' Room for both lines whatever size the theme's font came out at
     m.titleHeight = Int(m.cardTitle.font.size * 1.25) * MINIMALIST_CARD_TITLE_LINES + 4
 
@@ -52,12 +71,17 @@ sub onCardSizeChanged()
     if scale <> 1
         m.cardTitle.font.size = Int(m.titleSize * scale)
         m.titleHeight = Int(m.cardTitle.font.size * 1.25) * MINIMALIST_CARD_TITLE_LINES + 4
+        m.cardInfo.font.size = Int(m.titleSize * 0.85 * scale)
         m.numberHeight = Int(MINIMALIST_NUMBER_HEIGHT * scale * 1.2)
         m.badgeInset = Int(MINIMALIST_BADGE_INSET * scale)
         m.numberText.font.size = Int(m.numberSize * scale)
         m.numberFill.uri = "pkg:/images/icons/circle.webp"
         m.numberFill.height = m.numberHeight
         m.numberText.height = m.numberHeight
+        m.runtimeHeight = Int(MINIMALIST_RUNTIME_HEIGHT * scale)
+        m.runtimeText.font.size = Int(m.runtimeSize * scale)
+        m.runtimeFill.height = m.runtimeHeight
+        m.runtimeText.height = m.runtimeHeight
         m.watchedBadge.scale = [scale, scale]
     end if
 
@@ -70,13 +94,17 @@ sub onCardSizeChanged()
     m.artFocus.height = height
 
     m.cardTitle.width = width
-    m.cardTitle.height = m.titleHeight
-    m.cardTitle.translation = [0, height + MINIMALIST_CARD_TITLE_GAP]
+    m.cardInfo.width = width
+    m.progressTrack.width = width
+    m.progressTrack.translation = [0, height - MINIMALIST_PROGRESS_HEIGHT]
+    m.progressFill.translation = m.progressTrack.translation
 
     m.watchedBadge.translation = [width - MINIMALIST_WATCHED_SIZE * scale - m.badgeInset, m.badgeInset]
+    if isValid(m.seerrStatusMark) then m.seerrStatusMark.bannerWidth = width
 
-    m.top.cardHeight = height + MINIMALIST_CARD_TITLE_GAP + m.titleHeight
+    layoutCardText()
     layoutNumber()
+    layoutRuntime()
     if isValid(m.posterLabels) and m.posterLabels.visible then m.posterLabels.frame = posterLabelSpots()
 end sub
 
@@ -86,14 +114,32 @@ sub onCardDataChanged()
 
     m.artImage.uri = isValid(data.imageUrl) ? data.imageUrl : ""
     m.cardTitle.text = isValid(data.title) ? data.title : ""
+    m.cardInfo.text = data.info ?? ""
+    m.infoLines = data.infoLines ?? 0
     m.watchedBadge.visible = data.watched = true
     if m.watchedBadge.visible then paintWatchedBadge()
 
+    m.progress = data.progress ?? 0
+    inProgress = not m.watchedBadge.visible and playedState.ShowsProgressBar(m.progress)
+    m.progressTrack.visible = inProgress
+    m.progressFill.visible = inProgress
+    if inProgress then m.progressFill.color = themeChrome.Accent()
+    layoutCardText()
+
     ' A card with no number of its own carries the sentinel the screen sends in place of invalid
     hasNumber = isValid(data.number) and data.number >= 0
-    m.numberText.text = hasNumber ? data.number.toStr() : ""
+    m.numberText.text = ""
+    ' A multi-episode file's card reads "3-4"
+    if hasNumber then m.numberText.text = isValidAndNotEmpty(data.numberText) ? data.numberText : data.number.toStr()
     m.numberBadge.visible = hasNumber
     layoutNumber()
+
+    m.runtimeText.text = data.runtime ?? ""
+    m.runtimeBadge.visible = m.runtimeText.text <> ""
+    layoutRuntime()
+
+    ' A season only Seerr has carries its request status, as Seerr's cards do everywhere else
+    m.seerrStatusMark = drawSeerrStatus(m.seerrStatusMark, m.top.findNode("artwork"), data.seerrStatus ?? -1, m.artBg.width)
 
     m.isCurrent = data.current = true
     showBorder()
@@ -124,6 +170,38 @@ function posterLabelSpots() as object
     return posterLabelFrame(width, height, POSTER_LABEL_EDGE, topRight, posterLabelsAbove(m.numberBadge, height, POSTER_LABEL_EDGE), POSTER_LABEL_EDGE)
 end function
 
+' The title, and under it the runtime and description on the lines the rail keeps for them. Every
+' card in a rail reserves the same height, so a short title just lets the text under it ride up.
+sub layoutCardText()
+    size = m.top.cardSize
+    if not isValidAndNotEmpty(size) or size.count() < 2 then return
+
+    y = size[1] + MINIMALIST_CARD_TITLE_GAP
+    m.cardTitle.translation = [0, y]
+    m.cardTitle.height = m.titleHeight
+    bottom = y + m.titleHeight
+    m.progressFill.width = Int(size[0] * m.progress / 100)
+
+    m.cardInfo.visible = m.infoLines > 0 and m.cardInfo.text <> ""
+    if m.infoLines > 0
+        infoHeight = Int(m.cardInfo.font.size * 1.25) * m.infoLines + 4
+        if m.cardInfo.visible
+            ' Measured with no height, since a label with one reports that instead
+            m.cardTitle.height = 0
+            m.cardInfo.translation = [0, y + m.cardTitle.boundingRect().height + MINIMALIST_CARD_INFO_GAP]
+            m.cardTitle.height = m.titleHeight
+            m.cardInfo.maxLines = m.infoLines
+            ' The font's real line height runs past the estimate at small sizes, which would cut off the second line
+            m.cardInfo.height = 0
+            measured = m.cardInfo.boundingRect().height + 4
+            if measured > infoHeight then infoHeight = measured
+            m.cardInfo.height = infoHeight
+        end if
+        bottom += MINIMALIST_CARD_INFO_GAP + infoHeight
+    end if
+    m.top.cardHeight = bottom
+end sub
+
 sub layoutNumber()
     if not m.numberBadge.visible then return
 
@@ -137,12 +215,28 @@ sub layoutNumber()
     m.numberBadge.translation = [m.badgeInset, height - m.numberHeight - m.badgeInset]
 end sub
 
+' The runtime sits on the still's other bottom corner from the number, as a smaller badge
+sub layoutRuntime()
+    if not m.runtimeBadge.visible then return
+
+    m.runtimeText.width = 0
+    width = m.runtimeText.boundingRect().width + MINIMALIST_BADGE_PAD * 2
+    m.runtimeText.width = width
+    m.runtimeFill.width = width
+
+    size = m.top.cardSize
+    if not isValid(size) or size.count() < 2 then return
+    m.runtimeBadge.translation = [size[0] - width - m.badgeInset, size[1] - m.runtimeHeight - m.badgeInset]
+end sub
+
 sub onFocusedChanged()
     showBorder()
 end sub
 
-' The episode the screen is showing keeps a blue border until focus takes it over
+' The episode the screen is showing keeps an accent border until focus takes it over
 sub showBorder()
-    m.artFocus.visible = m.top.focused or m.isCurrent
-    m.artFocus.blendColor = m.top.focused ? coreFocusColor() : "#00A4DCB3"
+    outline = themeChrome.CardLook().panel
+    m.artFocus.visible = m.top.focused or m.isCurrent or isValid(outline)
+    m.artFocus.blendColor = m.isCurrent ? m.currentRing : (outline ?? m.currentRing)
+    if m.top.focused then m.artFocus.blendColor = coreFocusColor()
 end sub

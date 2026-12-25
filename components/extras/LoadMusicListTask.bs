@@ -1,4 +1,5 @@
 import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/utils/marqueeRules.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/parentalControls.bs"
 
@@ -38,6 +39,8 @@ sub load()
                 Limit: MAX_PLAYLIST_ITEMS,
                 Fields: "PrimaryImageAspectRatio,ProductionYear,AlbumArtist"
             })
+        else if itemType = "book" or itemType = "audiobook"
+            items = seriesBooks(itemJson)
         end if
     end if
 
@@ -45,19 +48,32 @@ sub load()
     m.top.done = true
 end sub
 
+' A book's series, in reading order: the books under its SeriesId when the server names one, else
+' every book in its library carrying its series name
+function seriesBooks(book as object) as object
+    fields = "SeriesName,ProductionYear,PrimaryImageAspectRatio"
+    if isValidAndNotEmpty(book.SeriesId)
+        found = marqueeRules.SeriesBooks(fetchItems("/Items", { "ParentId": book.SeriesId, "Fields": fields }), "")
+        if found.count() > 0 then return marqueeRules.ReadingOrder(found)
+    end if
+
+    seriesName = toString(book.SeriesName ?? "").Trim()
+    if seriesName = "" then return []
+    params = { "IncludeItemTypes": "Book,AudioBook", "Recursive": "true", "SortBy": "SortName", "Fields": fields, "EnableTotalRecordCount": "false" }
+    ancestors = fetchJson(`/Items/${book.Id}/Ancestors`, {})
+    if type(ancestors) = "roArray"
+        for each ancestor in ancestors
+            if chainLookupReturn(ancestor, "Type", "") = "CollectionFolder" then params["ParentId"] = ancestor.Id
+        end for
+    end if
+    return marqueeRules.ReadingOrder(marqueeRules.SeriesBooks(fetchItems("/Items", params), seriesName))
+end function
+
 ' A list from another server carries that server with each entry, so its artwork and its
 ' pages come from there too
 function fetchItems(path as string, params as object) as object
     serverData = getServerInfoFromItem(m.top.itemJson)
-    if isValid(serverData)
-        params.userId = serverData.userId
-        data = getJson(APIRequestForServer(serverData.serverUrl, serverData.userId, serverData.authToken, path, params))
-    else
-        params.userId = m.global.session.user.id
-        data = getJson(APIRequest(path, params))
-    end if
-
-    items = chainLookupReturn(data, "Items", [])
+    items = chainLookupReturn(fetchJson(path, params), "Items", [])
     if isValid(serverData)
         for each item in items
             item._serverUrl = serverData.serverUrl
@@ -66,4 +82,14 @@ function fetchItems(path as string, params as object) as object
         end for
     end if
     return items
+end function
+
+function fetchJson(path as string, params as object) as dynamic
+    serverData = getServerInfoFromItem(m.top.itemJson)
+    if isValid(serverData)
+        params.userId = serverData.userId
+        return getJson(APIRequestForServer(serverData.serverUrl, serverData.userId, serverData.authToken, path, params))
+    end if
+    params.userId = m.global.session.user.id
+    return getJson(APIRequest(path, params))
 end function

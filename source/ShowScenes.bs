@@ -6,10 +6,9 @@ import "pkg:/source/enums/ImageType.bs"
 import "pkg:/source/enums/ItemType.bs"
 import "pkg:/source/utils/blockedContent.bs"
 import "pkg:/source/utils/kidsMode.bs"
-import "pkg:/source/utils/minimalistRules.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/parentalControls.bs"
-import "pkg:/source/utils/rewatch.bs"
+import "pkg:/source/utils/screenPicker.bs"
 import "pkg:/source/utils/signInPin.bs"
 
 const minimumServerVersion = [10, 9, 0]
@@ -635,8 +634,8 @@ function siloPinCleared(userId as string) as boolean
 end function
 
 ' Holds the app shut after signing in until the right PIN is in. Each sign in and switch of account
-' is a new check. Returns "passed", "forgot" when Forgot PIN sends the viewer back to sign in, or
-' "closed" when the app closes under it.
+' is a new check. Returns "passed", "forgot" when Forgot PIN sends the viewer back to sign in,
+' "switch" for Switch User, "back" for Back, or "closed" when the app closes under it.
 function RunPinGate() as string
     userId = chainLookupReturn(m.global.session, "user.id", "")
     serverUrl = chainLookupReturn(m.global.session, "server.url", "")
@@ -669,11 +668,17 @@ function RunPinGate() as string
     port = CreateObject("roMessagePort")
     group.observeField("submitted", port)
     group.observeField("forgotPin", port)
+    group.observeField("switchUser", port)
+    group.observeField("cancelled", port)
 
     while true
         msg = wait(0, port)
         if type(msg) = "roSGScreenEvent" and msg.isScreenClosed()
             return "closed"
+        else if isNodeEvent(msg, "switchUser")
+            return "switch"
+        else if isNodeEvent(msg, "cancelled")
+            return "back"
         else if isNodeEvent(msg, "submitted")
             group.verifying = true
             before = signInPin.RecordFor(userId)
@@ -707,8 +712,8 @@ function RunPinGate() as string
 end function
 
 ' Covers the app while the signed in user's access schedule is closed, after stopping what was
-' playing. Returns "switch" to pick another user, "open" when the hours open again, or "exit" when
-' the app is closed from under it.
+' playing, with the screen it was on dimmed under it. Returns "switch" to pick another user, "open"
+' when the hours open again, or "exit" when the app is closed from under it.
 function RunTimesUp(watcher as object) as string
     m.global.queueManager.callFunc("clear")
     m.global.audioPlayer.control = "stop"
@@ -717,8 +722,9 @@ function RunTimesUp(watcher as object) as string
 
     stopLoadingSpinner()
     screen = CreateObject("roSGNode", "TimesUp")
+    userId = chainLookupReturn(m.global.session, "user.id", "")
+    screen.user = { id: userId, name: chainLookupReturn(m.global.session, "user.name", ""), picture: UserImageURL(userId) }
     screen.next = watcher.next
-    m.global.sceneManager.callFunc("clearScenes")
     m.global.sceneManager.callFunc("pushScene", screen)
     port = CreateObject("roMessagePort")
     screen.observeField("switchUser", port)
@@ -788,58 +794,18 @@ function CreateStudioBrowse(studioData as object) as dynamic
     return group
 end function
 
-' Whether the chosen style has one of the rich screens, which share an interface the
-' classic screens do not
-function usesRichDetailScreen() as boolean
-    return not isStringEqual(detailScreenComponent(), "ItemDetails")
-end function
-
-' Picks the detail screen the user chose. An item type narrows that down where a style
-' only draws some of them, and is left out where the answer is about the style itself.
-function detailScreenComponent(itemType = "" as string) as string
-    style = kidsMode.CurrentDetailStyle()
-    if isStringEqual(style, "classic") then return "ItemDetails"
-    ' Modern is the only other style with a track list, so a playlist opens there
-    if itemType = "playlist" then return "ModernItemDetails"
-    if isStringEqual(style, "spotlight") then return "SpotlightItemDetails"
-    if isStringEqual(style, "nouveau") then return "NouveauItemDetails"
-    if isStringEqual(style, "minimalist")
-        ' A person or an album falls through to Spotlight, which already knows how to draw one
-        if itemType = "" or minimalistRules.Draws(itemType) then return "MinimalistItemDetails"
-        return "SpotlightItemDetails"
-    end if
-    if isStringEqual(style, "stage")
-        ' Stage draws the same video and collection pages Minimalist does, and the rest goes to Modern
-        if itemType = "" or minimalistRules.Draws(itemType) then return "StageItemDetails"
-        return "ModernItemDetails"
-    end if
-    if isStringEqual(style, "premiere")
-        ' Premiere is Stage laid out another way, so it draws the same pages and hands off the rest
-        if itemType = "" or minimalistRules.Draws(itemType) then return "PremiereItemDetails"
-        return "ModernItemDetails"
-    end if
-    if isStringEqual(style, "frost")
-        ' Frost is Stage drawn as a glass window, so it draws the same pages and hands off the rest
-        if itemType = "" or minimalistRules.Draws(itemType) then return "FrostItemDetails"
-        return "ModernItemDetails"
-    end if
-    if isStringEqual(style, "quickLook")
-        ' Quick Look draws Stage's pages in a drawer over the screen they were picked on. What the
-        ' drawer itself opens is the full page, and that and every other page is Modern.
-        if itemType = "" then return "QuickLookItemDetails"
-        top = m.global.sceneManager.callFunc("getActiveScene")
-        if minimalistRules.Draws(itemType) and not (isValid(top) and top.isSubtype("QuickLookItemDetails")) then return "QuickLookItemDetails"
-        return "ModernItemDetails"
-    end if
-    return "ModernItemDetails"
-end function
-
-' An album, an artist and a playlist each have a screen of their own. Nouveau is a
-' page of rails built around a title, and the other clients leave music to those
-' same dedicated screens rather than drawing it there.
-function usesRichMusicScreen() as boolean
-    if isStringEqual(detailScreenComponent(), "NouveauItemDetails") then return false
-    return usesRichDetailScreen()
+' A details screen for one kind of item, with the main loop watching the fields it reports on. As on
+' the other pages, selectedItem is watched scoped to the screen.
+function newDetailScreen(screen as string, kind as string, fields as object) as object
+    group = CreateObject("roSGNode", screen)
+    group.itemType = kind
+    group.optionsAvailable = false
+    for each field in fields
+        if field = "selectedItem" then group.observeFieldScoped(field, m.port) else group.observeField(field, m.port)
+    end for
+    if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
+    observeCardPicks(group)
+    return group
 end function
 
 ' A title picked from one of the screen's cards is handed over through its extras grid
@@ -848,12 +814,20 @@ sub observeCardPicks(group as object)
     if isValid(extras) then extras.observeFieldScoped("selectedItem", m.port)
 end sub
 
+' Only the screens with an extras grid load their rows this way
+sub loadExtrasRows(group as object, json as object)
+    extras = group.findNode("extrasGrid")
+    if isValid(extras) then extras.callFunc("loadParts", json)
+end sub
+
 function CreateMovieDetailsGroup(movie as object) as dynamic
     try
         result = CreateMovieDetailsGroupInternal(movie)
-        stopLoadingSpinner()
+        ' The spinner holds the remote until the item lands, so a page can't be used half drawn
+        if not isValid(m.detailLoad) then stopLoadingSpinner()
         return result
     catch error
+        m.detailLoad = invalid
         stopLoadingSpinner()
         print "[Details] CreateMovieDetailsGroup failed: "; error.number; " "; error.message
         show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
@@ -862,152 +836,208 @@ function CreateMovieDetailsGroup(movie as object) as dynamic
 end function
 
 function CreateMovieDetailsGroupInternal(movie as object) as dynamic
-    ' validate movie node
+    ' A newer pick lets go of a page still waiting for its item
+    m.detailLoad = invalid
     if not isValid(movie) or not isValid(movie.id) then return invalid
 
+    ' The card says which page to draw, and the full item builds another if it turns out a different kind
+    kind = chainLookupReturn(movie, "json.Type", invalid)
+    if not isString(kind) then kind = movie.type
+    if isString(kind) then kind = LCase(kind) else kind = ""
+    return openDetailsPage(movie, movie.id, getServerInfoFromItem(movie), kind, false)
+end function
+
+' The page goes up at once with only the card's backdrop, when the card may show, and the full item
+' is read in a task. onDetailItemRead fills in the rest once it lands. A kind of "" waits for the item.
+' With fixedKind the page is the kind asked for whatever the item turns out to be, and the task reads
+' what that page lists beside the item. seriesId is the show a season is in.
+function openDetailsPage(card as dynamic, id as string, server as dynamic, kind as string, fixedKind as boolean, seriesId = "" as string) as dynamic
     startLoadingSpinner()
 
-    movieServerData = getServerInfoFromItem(movie)
+    task = CreateObject("roSGNode", "DetailItemTask")
+    task.itemId = id
+    if fixedKind then task.kind = kind
+    task.seriesId = seriesId
+    if isValid(server) then task.server = server
+    task.observeField("detailItemRead", m.port)
 
-    if isValid(movieServerData)
-        movieMetaData = ItemMetaDataForServer(movieServerData, movie.id, true)
+    shown = blockedContent.CardToShow(card, id)
+    group = invalid
+    if kind <> "" then group = pushDetailsPage(kind, fixedKind)
+    if isValid(group) and group.hasField("card") then group.card = shown ?? {}
+
+    m.detailLoad = { task: task, page: group, kind: kind, server: server, series: fixedKind and kind = "series", ownPage: fixedKind and kind <> "series" }
+    task.control = "RUN"
+    return group
+end function
+
+' Movies and episodes share one details screen, and Kids Mode has a show and movie page of its own
+function pushDetailsPage(kind as string, fixedKind as boolean) as object
+    series = fixedKind and kind = "series"
+    if kidsMode.Enabled() and (series or kind = "movie")
+        group = CreateObject("roSGNode", "KidsDetails")
+        group.observeField("quickPlayNode", m.port)
+        group.observeFieldScoped("selectedItem", m.port)
+    else if series
+        group = newDetailScreen(screenPicker.ScreenFor("series"), "series", ["quickPlayNode", "selectedItem", "playSeriesFromStart", "refreshSeriesDetailsData"])
+    else if fixedKind
+        group = newOwnScreen(kind, screenPicker.ScreenFor(kind))
     else
-        movieMetaData = ItemMetaData(movie.id, true)
+        group = newDetailScreen(screenPicker.ScreenFor(kind), kind, ["quickPlayNode", "selectedItem", "refreshEpisodeDetailsData", "refreshMovieDetailsData"])
     end if
-
-    ' validate movie meta data
-    if not isValid(movieMetaData)
-        stopLoadingSpinner()
-        show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
-        return invalid
-    end if
-
-    ' Checked before the screen is built, so nothing reads the title or fetches rows for a page
-    ' that wont be shown
-    if blockedContent.IsBlocked(movieMetaData.json) then return ShowBlockedTitle()
-
-    ' Unified detail screen for both movies and episodes
-    itemType = LCase(movieMetaData.json.type)
-    if kidsMode.Enabled() and itemType = "movie" then return CreateKidsDetailsGroup(movieMetaData)
-    group = CreateObject("roSGNode", detailScreenComponent(itemType))
-    group.itemType = itemType
-    group.observeField("quickPlayNode", m.port)
-    group.observeFieldScoped("selectedItem", m.port)
-    if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-
-    group.optionsAvailable = false
-    ' push scene asap (to prevent extra button presses when retrieving series/movie info)
     m.global.sceneManager.callFunc("pushScene", group)
-    group.itemContent = movieMetaData
-
-    ' Observe refresh fields - both are present on the unified component
-    group.observeField("refreshEpisodeDetailsData", m.port)
-    group.observeField("refreshMovieDetailsData", m.port)
-
-    startDetailExtras(group, movieMetaData.json, movieServerData, true)
-
-    ' setup and load movie extras
-    extras = group.findNode("extrasGrid")
-    ' Every style but this one's own screens may omit the loader, so treat a
-    ' missing node as "no extras" rather than dereferencing roInvalid.
-    if isValid(extras)
-        extras.observeFieldScoped("selectedItem", m.port)
-        extras.callFunc("loadParts", movieMetaData.json)
-    end if
-
-    stopLoadingSpinner()
     return group
 end function
 
-' Kids Mode has a show and movie page of its own, which reads the episodes or the other movies itself
-function CreateKidsDetailsGroup(metaData as object) as object
-    group = CreateObject("roSGNode", "KidsDetails")
-    group.observeField("quickPlayNode", m.port)
-    group.observeFieldScoped("selectedItem", m.port)
-    m.global.sceneManager.callFunc("pushScene", group)
-    group.itemContent = metaData
-    stopLoadingSpinner()
-    return group
-end function
+' A season, a person or music in a details style, or on the screen Classic keeps for each. Only a
+' season and a person on those screens hand over picks.
+function newOwnScreen(kind as string, screen as string) as object
+    watched = {
+        season: ["quickPlayNode", "playSeasonFromStart"],
+        person: [],
+        musicartist: ["selectedAlbum", "playArtistSelected", "instantMixSelected", "quickPlayNode"],
+        musicalbum: ["playSong", "instantMixSelected", "playAlbumSelected", "shuffleAlbumSelected"],
+        playlist: ["playlistItemSelected", "playAll", "shufflePlay"]
+    }
+    fields = watched[kind]
+    if not inArray(["SeasonDetails", "PersonDetails", "ArtistDetails", "AlbumDetails", "PlaylistDetails"], screen)
+        fields.push("selectedItem")
+        return newDetailScreen(screen, kind, fields)
+    end if
 
-function hasResummableEpisode(parentID as string) as boolean
-    if not isValidAndNotEmpty(parentID) then return false
-
-    ' Check if there is at least 1 resummable item
-    data = api.useritems.GetResumeItems({
-        parentId: parentID,
-        userid: m.global.session.user.id,
-        SortBy: "SortName",
-        recursive: true,
-        SortOrder: "Ascending",
-        Filters: "IsResumable",
-        limit: 1,
-        EnableTotalRecordCount: false
-    })
-
-    if isValid(data) and isValidAndNotEmpty(data.Items) then return true
-
-    return false
-end function
-
-function hasSeasonEpisodeToResume(seriesID as string, seasonID as string) as boolean
-    if not isValidAndNotEmpty(seriesID) or not isValidAndNotEmpty(seasonID) then return false
-
-    if hasResummableEpisode(seasonID) then return true
-
-    ' Resume plays the episode in progress or else the first unwatched one, so it's only offered once
-    ' the season is started and not finished. The episodes route has no played filter, so the
-    ' episodes are checked here
-    data = api.shows.GetEpisodes(seriesID, {
-        seasonId: seasonID,
-        userid: m.global.session.user.id,
-        EnableTotalRecordCount: false,
-        isMissing: false
-    })
-    if not isValid(data) or not isValidAndNotEmpty(data.Items) then return false
-
-    anyPlayed = false
-    anyUnplayed = false
-    for each episode in data.Items
-        if rewatch.HasResumePosition(episode) then return true
-        if chainLookupReturn(episode, "UserData.Played", false)
-            anyPlayed = true
-        else
-            anyUnplayed = true
-        end if
+    group = CreateObject("roSGNode", screen)
+    if screen = "SeasonDetails"
+        group.optionsAvailable = false
+        fields.append(["refreshSeasonDetailsData", "buttonSelected"])
+    end if
+    for each field in fields
+        group.observeField(field, m.port)
     end for
-    return anyPlayed and anyUnplayed
+    if kind = "season" or kind = "person" then group.observeFieldScoped("selectedItem", m.port)
+    return group
 end function
 
-function hasNextUpEpisode(parentID as string) as boolean
-    if not isValidAndNotEmpty(parentID) then return false
-
-    ' Check if there is at least 1 next up item
-    data = api.shows.GetNextUp({
-        seriesId: parentID,
-        recursive: true,
-        SortBy: "DatePlayed",
-        SortOrder: "Descending",
-        ImageTypeLimit: 1,
-        UserId: m.global.session.user.id,
-        enableResumable: true,
-        ' A series nobody has started would otherwise answer its first episode, which is Play, not Resume
-        DisableFirstEpisode: true,
-        limit: 1,
-        EnableTotalRecordCount: false
-    })
-
-    if isValid(data) and isValidAndNotEmpty(data.Items) then return true
-
-    return false
-end function
-
-function CreateSeriesDetailsGroup(seriesID as string, seriesServerData = invalid as object) as dynamic
-    try
-        result = CreateSeriesDetailsGroupInternal(seriesID, seriesServerData)
+' The full item for the page openDetailsPage put up. A page left while it loaded is let go.
+sub onDetailItemRead(msg as object)
+    load = m.detailLoad
+    if not isValid(load) or not load.task.isSameNode(msg.getRoSGNode()) then return
+    m.detailLoad = invalid
+    held = load.page
+    if isValid(held) and not held.isSameNode(m.global.sceneManager.callFunc("getActiveScene"))
         stopLoadingSpinner()
+        return
+    end if
+
+    try
+        fillDetailsPage(load)
+    catch error
+        print "[Details] details page failed: "; error.number; " "; error.message
+        if isValid(held) and held.isSameNode(m.global.sceneManager.callFunc("getActiveScene")) and not isValid(held.itemContent) then m.global.sceneManager.callFunc("popScene")
+        show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
+    end try
+    stopLoadingSpinner()
+end sub
+
+sub fillDetailsPage(load as object)
+    group = load.page
+    metaData = load.task.loadedItem
+    if not isValid(metaData)
+        if isValid(group) then m.global.sceneManager.callFunc("popScene")
+        show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
+        return
+    end if
+
+    ' Checked before anything reads the title or fetches rows for a page that won't be shown. The
+    ' card's backdrop goes with its page, under the lock.
+    if load.task.blocked
+        ShowBlockedTitle()
+        if isValid(group) then m.global.sceneManager.callFunc("removeScene", group)
+        return
+    end if
+
+    if load.ownPage
+        fillOwnPage(load, metaData)
+        return
+    end if
+
+    itemType = load.kind
+    if not load.series then itemType = LCase(metaData.json.type)
+    if itemType <> load.kind or not isValid(group)
+        held = group
+        group = pushDetailsPage(itemType, load.series)
+        if isValid(held) then m.global.sceneManager.callFunc("removeScene", held)
+    end if
+    group.itemContent = metaData
+    if group.isSubtype("KidsDetails") then return
+
+    if load.series
+        seasonData = CreateObject("roSGNode", "ContentNode")
+        for each item in parentalControls.WithoutBlockedItems(load.task.seasons, chainLookupReturn(metaData.json, "OfficialRating", ""))
+            tmp = seasonData.createChild("TVSeasonData")
+            tmp.json = item
+            tmp.posterURL = api.items.GetImageURL(item.id, ImageType.PRIMARY, 0, { "maxHeight": 320, "maxWidth": 180, "quality": "90" })
+        end for
+        group.seasonData = seasonData
+        group.resumeSeriesId = load.task.itemId
+    end if
+
+    startDetailExtras(group, metaData.json, load.server, not load.series)
+    loadExtrasRows(group, metaData.json)
+end sub
+
+' A season, a person or music, with what the task listed beside it
+sub fillOwnPage(load as object, metaData as object)
+    group = load.page
+    lists = load.task.lists
+    if load.kind = "person"
+        group.itemContent = metaData
+        return
+    end if
+
+    if load.kind = "season"
+        group.seasonData = metaData
+        group.itemContent = metaData
+        if group.isSubtype("SeasonDetails")
+            group.objects = lists.episodes
+            group.episodeObjects = group.objects
+        else
+            group.seasonEpisodesData = lists.episodes
+        end if
+        group.resumeSeriesId = load.task.seriesId
+        return
+    end if
+
+    if lists.DoesExist("songsOnly")
+        ' An artist with only songs opens on Classic's album screen, and one with none isn't opened
+        if not isValid(lists.tracks)
+            m.global.sceneManager.callFunc("popScene")
+            message_dialog(tr("Unable to find any albums or songs belonging to this artist"))
+            return
+        end if
+        held = group
+        group = newOwnScreen("musicalbum", "AlbumDetails")
+        group.observeField("quickPlayNode", m.port)
+        m.global.sceneManager.callFunc("pushScene", group)
+        m.global.sceneManager.callFunc("removeScene", held)
+    end if
+
+    group.pageContent = metaData
+    if group.isSubtype("DetailScreenBase") then group.itemContent = metaData
+    if load.kind = "playlist"
+        group.listData = lists.tracks
+        return
+    end if
+    if group.isSubtype("ArtistDetails") then group.appearsOnData = lists.appearsOn
+    group.albumData = lists.albums ?? lists.tracks
+end sub
+
+function CreateSeriesDetailsGroup(seriesID as string, seriesServerData = invalid as object, card = invalid as dynamic) as dynamic
+    try
+        result = CreateSeriesDetailsGroupInternal(seriesID, seriesServerData, card)
+        if not isValid(m.detailLoad) then stopLoadingSpinner()
         return result
     catch error
+        m.detailLoad = invalid
         stopLoadingSpinner()
         print "[Details] CreateSeriesDetailsGroup failed: "; error.number; " "; error.message
         show_dialog(tr("Unable to load item details. Check the server connection and try again."), [tr("OK")])
@@ -1015,350 +1045,41 @@ function CreateSeriesDetailsGroup(seriesID as string, seriesServerData = invalid
     end try
 end function
 
-function CreateSeriesDetailsGroupInternal(seriesID as string, seriesServerData = invalid as object) as dynamic
-    ' validate series node
+' card is the series' own card when the caller has one
+function CreateSeriesDetailsGroupInternal(seriesID as string, seriesServerData = invalid as object, card = invalid as dynamic) as dynamic
+    m.detailLoad = invalid
     if not isValidAndNotEmpty(seriesID) then return invalid
-
-    startLoadingSpinner()
-
-    ' Get season data early in the function so we can check number of seasons.
-    apiSeasonData = api.shows.GetSeasons(seriesID, {
-        userId: m.global.session.user.id,
-        enableImageTypes: `${ImageType.PRIMARY}, ${ImageType.BACKDROP}, ${ImageType.THUMB}`,
-        imageTypeLimit: 1,
-        enableTotalRecordCount: false
-    })
-
-    if not isChainValid(apiSeasonData, "Items")
-        stopLoadingSpinner()
-        return invalid
-    end if
-
-    if isValid(seriesServerData)
-        seriesMetaData = ItemMetaDataForServer(seriesServerData, seriesID)
-    else
-        seriesMetaData = ItemMetaData(seriesID)
-    end if
-
-    ' validate series meta data
-    if not isValid(seriesMetaData)
-        stopLoadingSpinner()
-        return invalid
-    end if
-
-    blockedContent.ObserveItem(seriesMetaData.json)
-    if blockedContent.IsBlocked(seriesMetaData.json) then return ShowBlockedTitle()
-
-    if kidsMode.Enabled() then return CreateKidsDetailsGroup(seriesMetaData)
-
-    seasonData = CreateObject("roSGNode", "ContentNode")
-    for each item in parentalControls.WithoutBlockedItems(apiSeasonData.Items, chainLookupReturn(seriesMetaData.json, "OfficialRating", ""))
-        tmp = seasonData.createChild("TVSeasonData")
-        tmp.json = item
-        tmp.posterURL = api.items.GetImageURL(item.id, ImageType.PRIMARY, 0, { "maxHeight": 320, "maxWidth": 180, "quality": "90" })
-    end for
-
-    ' Build unified ItemDetails view for series
-    group = CreateObject("roSGNode", detailScreenComponent("series"))
-    group.itemType = "series"
-    group.observeField("quickPlayNode", m.port)
-    group.observeFieldScoped("selectedItem", m.port)
-    if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-
-    ' Determine if the resume button needs to be shown
-    displayResumeButton = hasResummableEpisode(seriesID)
-    if not displayResumeButton
-        displayResumeButton = hasNextUpEpisode(seriesID)
-    end if
-
-    group.optionsAvailable = false
-
-    ' push scene asap (to prevent extra button presses when retrieving series info)
-    m.global.sceneManager.callFunc("pushScene", group)
-
-    group.displayResumeButton = displayResumeButton
-    group.itemContent = seriesMetaData
-    group.seasonData = seasonData
-
-    ' Watch for series-specific button events
-    group.observeField("playSeriesFromStart", m.port)
-    group.observeField("refreshSeriesDetailsData", m.port)
-
-    startDetailExtras(group, seriesMetaData.json, seriesServerData, false)
-
-    ' Setup and load series extras
-    extras = group.findNode("extrasGrid")
-    if isValid(extras)
-        extras.observeFieldScoped("selectedItem", m.port)
-        extras.callFunc("loadParts", seriesMetaData.json)
-    end if
-
-    ' done building SeriesDetails view
-    stopLoadingSpinner()
-
-    return group
+    return openDetailsPage(card, seriesID, seriesServerData, "series", true)
 end function
 
 ' Shows details on selected artist. Bio, image, and list of available albums
 function CreateArtistView(artist as object) as dynamic
     if not isValid(artist) or not isValid(artist.id) then return invalid
-
-    startLoadingSpinner()
-
-    musicData = MusicAlbumList(artist.id)
-    appearsOnData = AppearsOnList(artist.id)
-
-    if (not isValid(musicData) or musicData.getChildCount() = 0) and (not isValid(appearsOnData) or appearsOnData.getChildCount() = 0)
-        ' No albums - check for songs directly
-        songList = GetSongsByArtist(artist.id)
-        if not isValid(songList)
-            songList = MusicSongList(artist.id)
-        end if
-        if not isValid(songList)
-            stopLoadingSpinner()
-            return invalid
-        end if
-
-        ' Fall back to AlbumDetails for song-only artists
-        group = CreateObject("roSGNode", "AlbumDetails")
-        m.global.sceneManager.callFunc("pushScene", group)
-        group.pageContent = ItemMetaData(artist.id)
-        group.albumData = songList
-        group.observeField("playSong", m.port)
-        group.observeField("playAlbumSelected", m.port)
-        group.observeField("shuffleAlbumSelected", m.port)
-        group.observeField("instantMixSelected", m.port)
-    else if usesRichMusicScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("musicartist"))
-        group.itemType = "musicartist"
-        group.optionsAvailable = false
-        group.observeField("selectedAlbum", m.port)
-        group.observeField("playArtistSelected", m.port)
-        group.observeField("instantMixSelected", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
-        m.global.sceneManager.callFunc("pushScene", group)
-        meta = ItemMetaData(artist.id)
-        group.pageContent = meta
-        group.itemContent = meta
-        group.albumData = musicData
-    else
-        group = CreateObject("roSGNode", "ArtistDetails")
-        m.global.sceneManager.callFunc("pushScene", group)
-        group.artistOverviewText = ArtistOverview(artist.name)
-        group.pageContent = ItemMetaData(artist.id)
-        group.appearsOnData = appearsOnData
-        group.albumData = musicData
-
-        group.observeField("selectedAlbum", m.port)
-        group.observeField("playArtistSelected", m.port)
-        group.observeField("instantMixSelected", m.port)
-    end if
-
-    group.observeField("quickPlayNode", m.port)
-
-    stopLoadingSpinner()
-    return group
+    return openDetailsPage(artist, artist.id, invalid, "musicartist", true)
 end function
 
 ' Shows details on selected album. Description text, image, and list of available songs
 function CreateAlbumView(album as object) as dynamic
     if not isValid(album) or not isValid(album.id) then return invalid
-
-    startLoadingSpinner()
-
-    if usesRichMusicScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("musicalbum"))
-        group.itemType = "musicalbum"
-        group.optionsAvailable = false
-        group.observeField("playSong", m.port)
-        group.observeField("instantMixSelected", m.port)
-        group.observeField("playAlbumSelected", m.port)
-        group.observeField("shuffleAlbumSelected", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
-        m.global.sceneManager.callFunc("pushScene", group)
-        meta = ItemMetaData(album.id)
-        group.pageContent = meta
-        group.itemContent = meta
-        group.albumData = MusicSongList(album.id)
-        stopLoadingSpinner()
-        return group
-    end if
-
-    group = CreateObject("roSGNode", "AlbumDetails")
-    m.global.sceneManager.callFunc("pushScene", group)
-
-    group.pageContent = ItemMetaData(album.id)
-    group.albumData = MusicSongList(album.id)
-
-    group.observeField("playSong", m.port)
-    group.observeField("instantMixSelected", m.port)
-    group.observeField("playAlbumSelected", m.port)
-    group.observeField("shuffleAlbumSelected", m.port)
-
-    stopLoadingSpinner()
-    return group
+    return openDetailsPage(album, album.id, invalid, "musicalbum", true)
 end function
 
 ' Shows details on selected playlist. Description text, image, and list of available items
 sub CreatePlaylistView(playlist as object)
-    ' validate playlist node
     if not isValid(playlist) or not isValid(playlist.id) then return
-
-    startLoadingSpinner()
-
-    if usesRichDetailScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("playlist"))
-        group.itemType = "playlist"
-        group.optionsAvailable = false
-        group.observeField("playlistItemSelected", m.port)
-        group.observeField("playAll", m.port)
-        group.observeField("shufflePlay", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
-        m.global.sceneManager.callFunc("pushScene", group)
-        meta = ItemMetaData(playlist.id)
-        group.pageContent = meta
-        group.itemContent = meta
-        group.listData = PlaylistItemList(playlist.id)
-        stopLoadingSpinner()
-        return
-    end if
-
-    group = CreateObject("roSGNode", "PlaylistDetails")
-    m.global.sceneManager.callFunc("pushScene", group)
-
-    group.pageContent = ItemMetaData(playlist.id)
-    group.listData = PlaylistItemList(playlist.id)
-
-    ' Watch for user clicking on an item
-    group.observeField("playlistItemSelected", m.port)
-    group.observeField("playAll", m.port)
-    group.observeField("shufflePlay", m.port)
-
-    stopLoadingSpinner()
+    openDetailsPage(playlist, playlist.id, invalid, "playlist", true)
 end sub
 
 function CreateSeasonDetailsGroup(series as object, season as object) as dynamic
-    ' validate series node
     if not isValid(series) or not isValid(series.id) then return invalid
-    ' validate season node
     if not isValid(season) or not isValid(season.id) then return invalid
-    startLoadingSpinner()
-    ' get season meta data
-    seasonMetaData = ItemMetaData(season.id)
-    ' validate season meta data
-    if not isValid(seasonMetaData)
-        stopLoadingSpinner()
-        return invalid
-    end if
-    if blockedContent.IsBlocked(seasonMetaData.json) then return ShowBlockedTitle()
-
-    displayResumeButton = hasSeasonEpisodeToResume(series.id, season.id)
-
-    if usesRichDetailScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("season"))
-        group.itemType = "season"
-        group.optionsAvailable = false
-        group.displayResumeButton = displayResumeButton
-        group.observeField("quickPlayNode", m.port)
-        group.observeField("playSeasonFromStart", m.port)
-        group.observeFieldScoped("selectedItem", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
-        group.seasonData = seasonMetaData
-        m.global.sceneManager.callFunc("pushScene", group)
-        group.itemContent = seasonMetaData
-        group.seasonEpisodesData = TVEpisodes(series.id, season.id)
-        stopLoadingSpinner()
-        return group
-    end if
-
-    ' start building SeasonDetails view
-    group = CreateObject("roSGNode", "SeasonDetails")
-
-    group.displayResumeButton = displayResumeButton
-    group.optionsAvailable = false
-    ' push scene asap (to prevent extra button presses when retriving series/movie info)
-    m.global.sceneManager.callFunc("pushScene", group)
-    group.seasonData = seasonMetaData
-    group.itemContent = seasonMetaData
-    group.objects = TVEpisodes(series.id, season.id)
-    group.episodeObjects = group.objects
-
-    group.observeField("refreshSeasonDetailsData", m.port)
-    group.observeField("playSeasonFromStart", m.port)
-    group.observeField("buttonSelected", m.port)
-
-    ' watch for button presses
-    group.observeFieldScoped("selectedItem", m.port)
-    group.observeField("quickPlayNode", m.port)
-    ' finished building SeasonDetails view
-    stopLoadingSpinner()
-    return group
+    return CreateSeasonDetailsGroupByID(series.id, season.id, invalid, season)
 end function
 
-function CreateSeasonDetailsGroupByID(seriesID as string, seasonID as string, serverData = invalid as dynamic) as dynamic
+' card is the season's own card when the caller has one
+function CreateSeasonDetailsGroupByID(seriesID as string, seasonID as string, serverData = invalid as dynamic, card = invalid as dynamic) as dynamic
     if seriesID = "" or seasonID = "" then return invalid
-
-    startLoadingSpinner()
-    if isValid(serverData)
-        seasonMetaData = ItemMetaDataForServer(serverData, seasonID)
-    else
-        seasonMetaData = ItemMetaData(seasonID)
-    end if
-    if not isValid(seasonMetaData)
-        stopLoadingSpinner()
-        return invalid
-    end if
-    if blockedContent.IsBlocked(seasonMetaData.json) then return ShowBlockedTitle()
-
-    displayResumeButton = hasSeasonEpisodeToResume(seriesID, seasonID)
-
-    if usesRichDetailScreen()
-        group = CreateObject("roSGNode", detailScreenComponent("season"))
-        group.itemType = "season"
-        group.optionsAvailable = false
-        group.displayResumeButton = displayResumeButton
-        group.observeField("quickPlayNode", m.port)
-        group.observeField("playSeasonFromStart", m.port)
-        group.observeFieldScoped("selectedItem", m.port)
-        if group.hasField("studioSelected") then group.observeField("studioSelected", m.port)
-        observeCardPicks(group)
-        group.seasonData = seasonMetaData
-        m.global.sceneManager.callFunc("pushScene", group)
-        group.itemContent = seasonMetaData
-        group.seasonEpisodesData = TVEpisodes(seriesID, seasonID)
-        stopLoadingSpinner()
-        return group
-    end if
-
-    ' start building SeasonDetails view
-    group = CreateObject("roSGNode", "SeasonDetails")
-
-    group.displayResumeButton = displayResumeButton
-
-    group.optionsAvailable = false
-    ' push scene asap (to prevent extra button presses when retriving series/movie info)
-    group.seasonData = seasonMetaData
-    group.itemContent = seasonMetaData
-    group.objects = TVEpisodes(seriesID, seasonID)
-    group.episodeObjects = group.objects
-
-    group.observeField("refreshSeasonDetailsData", m.port)
-    group.observeField("playSeasonFromStart", m.port)
-    group.observeField("buttonSelected", m.port)
-
-    ' watch for button presses
-    group.observeFieldScoped("selectedItem", m.port)
-    group.observeField("quickPlayNode", m.port)
-    ' don't wait for the extras button
-    stopLoadingSpinner()
-    m.global.sceneManager.callFunc("pushScene", group)
-
-    ' finished building SeasonDetails view
-    return group
+    return openDetailsPage(card, seasonID, serverData, "season", true, seriesID)
 end function
 
 function CreateOtherLibrary(libraryItem as object) as dynamic
@@ -1440,41 +1161,7 @@ function CreatePersonView(personData as object) as dynamic
         return CreateSeerrPersonView(personData)
     end if
 
-    startLoadingSpinner()
-
-    personServerData = getServerInfoFromItem(personData)
-
-    if isValid(personServerData)
-        personMetaData = ItemMetaDataForServer(personServerData, personData.id)
-    else
-        personMetaData = ItemMetaData(personData.id)
-    end if
-
-    if not isValid(personMetaData)
-        stopLoadingSpinner()
-        return invalid
-    end if
-
-    ' A person opens in the detail style the viewer chose, and Classic keeps its own person screen
-    screen = detailScreenComponent("person")
-    if screen <> "ItemDetails"
-        group = CreateObject("roSGNode", screen)
-        group.itemType = "person"
-        group.observeFieldScoped("selectedItem", m.port)
-        observeCardPicks(group)
-        m.global.sceneManager.callFunc("pushScene", group)
-        group.itemContent = personMetaData
-        stopLoadingSpinner()
-        return group
-    end if
-
-    person = CreateObject("roSGNode", "PersonDetails")
-    ' push scene asap to prevent extra button presses while loading
-    m.global.SceneManager.callFunc("pushScene", person)
-    person.itemContent = personMetaData
-    person.observeFieldScoped("selectedItem", m.port)
-    stopLoadingSpinner()
-    return person
+    return openDetailsPage(personData, personData.id, getServerInfoFromItem(personData), "person", true)
 end function
 
 ' Only a Seerr title's cast carries the mark. The id can't tell, since Silo and Emby number their people too
@@ -1482,6 +1169,7 @@ function isSeerrCastMember(personData as object) as boolean
     return chainLookupReturn(personData, "json._seerrPerson", false) = true
 end function
 
+' A person drawn from Seerr opens like a Seerr title, as a person built from what Seerr knows
 function CreateSeerrPersonView(personData as object) as dynamic
     tmdbId = personData.id.toStr()
     if not isValidAndNotEmpty(tmdbId) then return invalid
@@ -1492,14 +1180,8 @@ function CreateSeerrPersonView(personData as object) as dynamic
         return invalid
     end if
 
-    startLoadingSpinner()
-
-    person = CreateObject("roSGNode", "PersonDetails")
-    m.global.SceneManager.callFunc("pushScene", person)
-    person.seerrPersonId = tmdbId
-    person.observeFieldScoped("selectedItem", m.port)
-    stopLoadingSpinner()
-    return person
+    ShowSeerrDetails({ tmdbId: tmdbId, mediaType: "person" })
+    return m.global.sceneManager.callFunc("getActiveScene")
 end function
 
 function CreateFavoritesScreen() as object

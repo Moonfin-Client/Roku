@@ -34,6 +34,7 @@ namespace themeRegistry
         end for
 
         themeRegistry.MergeStoreThemes(order, byId)
+        themeRegistry.MergeSavedThemes(order, byId)
         themeRegistry.MergeServerThemes(order, byId)
 
         result = []
@@ -42,6 +43,22 @@ namespace themeRegistry
         end for
         return result
     end function
+
+    ' If the catalog is offline, previously fetched themes are still pickable.
+    sub MergeSavedThemes(order as object, byId as object)
+        prefix = "catalog-theme-"
+        for each file in ListDir("cachefs:/")
+            if Left(file, prefix.len()) <> prefix or Right(file, 5) <> ".json" then continue for
+            id = file.Mid(prefix.len(), file.len() - prefix.len() - 5)
+            if not themeSpec.IsValidThemeId(id) or isValid(byId[id]) then continue for
+            saved = ReadAsciiFile(themeRegistry.CachePath(id))
+            if not isValidAndNotEmpty(saved) then continue for
+            theme = themeSpec.ParseTheme(ParseJson(saved))
+            if not isValid(theme) or theme.id <> id then continue for
+            order.push(id)
+            byId[id] = { id: id, displayName: theme.displayName, description: theme.description, source: "store", swatch: theme.tokens.accent }
+        end for
+    end sub
 
     sub MergeStoreThemes(order as object, byId as object)
         entries = themeStore.GetIndex()
@@ -88,8 +105,8 @@ namespace themeRegistry
         end for
     end sub
 
-    ' The server first, then the catalog. The caller decides what shows when neither has it, and
-    ' never clears the pick for it.
+    ' The server first, then the catalog copy kept here, then the catalog. The caller decides what
+    ' shows when none has it, and never clears the pick for it.
     function GetThemeById(themeId as dynamic) as dynamic
         if not themeSpec.IsValidThemeId(themeId) then return invalid
         id = LCase(themeId)
@@ -101,7 +118,13 @@ namespace themeRegistry
         serverRaw = moonfinPlugin.GetTheme(id)
         if isValid(serverRaw)
             parsed = themeSpec.ParseTheme(serverRaw)
-            if isValid(parsed) then return parsed
+            if isValid(parsed) and parsed.id = id then return parsed
+        end if
+
+        saved = ReadAsciiFile(themeRegistry.CachePath(id))
+        if isValidAndNotEmpty(saved)
+            parsed = themeSpec.ParseTheme(ParseJson(saved))
+            if isValid(parsed) and parsed.id = id then return parsed
         end if
 
         entries = themeStore.GetIndex()
@@ -111,7 +134,10 @@ namespace themeRegistry
                     storeRaw = themeStore.GetTheme(entry.file)
                     if isValid(storeRaw)
                         parsed = themeSpec.ParseTheme(storeRaw)
-                        if isValid(parsed) then return parsed
+                        if isValid(parsed) and parsed.id = id
+                            themeRegistry.SaveCatalogTheme(id, storeRaw)
+                            return parsed
+                        end if
                     end if
                 end if
             end for
@@ -119,5 +145,15 @@ namespace themeRegistry
 
         return invalid
     end function
+
+    function CachePath(id as string) as string
+        return `cachefs:/catalog-theme-${id}.json`
+    end function
+
+    ' The cache survives restarts until Roku needs the space, and the settings registry is too small
+    ' for whole themes
+    sub SaveCatalogTheme(id as string, raw as object)
+        WriteAsciiFile(themeRegistry.CachePath(id), FormatJson(raw))
+    end sub
 
 end namespace

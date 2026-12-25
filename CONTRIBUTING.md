@@ -41,6 +41,8 @@ npm run build        # out/Moonfin_Roku_v<version>.zip
 4. Include screenshots or a recording for anything visual. The Developer Mode page at `http://<Roku IP>/` has a Screenshot utility that captures a sideloaded channel.
 5. CI runs `npm test` and builds the package. A bot comment on the pull request shows how it went and updates with every push. Check it before asking for a review.
 
+Every pull request has to be tested before it's submitted. Fill in the Testing section of the template with the Roku model you tested on and its OS version.
+
 Reviews happen in the pull request. If something is asked of you, reply there, even if it's to disagree.
 
 ## Reporting bugs

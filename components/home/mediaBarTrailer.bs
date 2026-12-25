@@ -1,4 +1,5 @@
 import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/diagnostics.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/youtubeTrailer.bs"
 
@@ -9,6 +10,8 @@ import "pkg:/source/utils/youtubeTrailer.bs"
 ' Home sits the bar this far down the screen, so a full screen trailer starts above it
 const TRAILER_BAR_TOP = 223
 const TRAILER_CAPTION_SIZE = 32
+' A trailer can take longer to find and open than the slide interval, so its slide waits this many seconds for it at most
+const TRAILER_RESOLVE_HOLD = 20
 
 sub trailerInit()
     m.trailerVideo = m.top.findNode("trailerVideo")
@@ -40,6 +43,8 @@ end sub
 sub setTrailerCovered(covered as boolean)
     m.trailerCovered = covered
     refreshTrailer()
+    ' Home hides through its own group, which leaves the bar's visible alone, so the slides wait here too
+    restartAutoAdvance()
 end sub
 
 function trailerAllowed() as boolean
@@ -47,22 +52,22 @@ function trailerAllowed() as boolean
     mode = m.mediaBarMode ?? ""
     if mode <> "moonfin" and mode <> "makd" and mode <> "aya" and mode <> "gallery" then return false
     if not m.top.visible or m.trailerCovered then return false
+    ' It only plays while the bar itself has focus
+    if not m.top.isInFocusChain() then return false
+    ' A tree that draws its art in a corner has no room behind it for a trailer
+    if barTreeShown() and not m.barTreeWholeBackdrop then return false
     if m.global.sceneManager.settingsOpen = true then return false
     ' Music holds the one media pipeline, and it came first
     return chainLookupReturn(m.global, "audioPlayer.state", "") <> "playing"
 end function
 
-function trailerCurrentItem() as dynamic
-    if m.mediaBarMode = "gallery" then return getGalleryActiveItem()
-    if m.currentIndex < 0 or m.currentIndex >= m.mediaBarItems.count() then return invalid
-    return m.mediaBarItems[m.currentIndex]
-end function
-
 ' Starts the current title's trailer, or stops whatever plays when there is nothing to show.
 ' The same title asked for again carries on rather than starting over.
 sub refreshTrailer()
-    item = trailerCurrentItem()
+    item = currentSlideItem()
     if not isValid(item) or not trailerAllowed()
+        ' A trailer ended with Left or Right, or never found, stays that way until the slide changes
+        if isValid(item) and item.id = m.trailerItemId and m.trailerPhase = "unavailable" then return
         stopTrailer()
         return
     end if
@@ -71,8 +76,15 @@ sub refreshTrailer()
     stopTrailer()
     m.trailerItemId = item.id
     m.trailerPhase = "resolving"
+    m.trailerResolvingSince = UpTime(0)
     requestTrailerAttempt(item, 0)
 end sub
+
+' Whether the slide on screen is still waiting on its trailer, which auto advance holds for
+function trailerStillResolving() as boolean
+    item = currentSlideItem()
+    return m.trailerPhase = "resolving" and isValid(item) and item.id = m.trailerItemId and UpTime(0) - m.trailerResolvingSince < TRAILER_RESOLVE_HOLD
+end function
 
 sub requestTrailerAttempt(item as object, index as integer)
     if isValid(m.trailerTask) then m.trailerTask.unobserveFieldScoped("answer")
@@ -112,7 +124,7 @@ sub onTrailerAnswer(event as object)
 
     layoutTrailer()
     m.trailerVideo.content = content
-    m.trailerVideo.mute = get_user_setting_bool("ui.home.mediaBarTrailerMuted", false)
+    m.trailerVideo.mute = get_user_setting_bool("ui.home.mediaBarTrailerMuted", true)
     m.trailerVideo.control = "play"
 end sub
 
@@ -125,7 +137,7 @@ end sub
 ' A trailer that wont play before it starts gives way to the next one there is
 sub tryNextTrailerAttempt()
     attempt = m.trailerAttempt
-    item = trailerCurrentItem()
+    item = currentSlideItem()
     if isValid(attempt) and isValid(item) and attempt.index + 1 < attempt.count
         m.trailerVideo.control = "stop"
         requestTrailerAttempt(item, attempt.index + 1)
@@ -150,6 +162,7 @@ sub onTrailerVideoState()
         m.trailerHolding = true
         m.trailerRevealTimer.control = "start"
     else if state = "error"
+        diagnostics.Playback(`Media bar trailer failed while ${m.trailerPhase} with ${m.trailerVideo.errorCode} ${m.trailerVideo.errorMsg}`)
         if m.trailerPhase = "resolving"
             tryNextTrailerAttempt()
         else if m.trailerPhase = "playing"
@@ -158,11 +171,10 @@ sub onTrailerVideoState()
     else if state = "finished" and m.trailerPhase = "playing"
         ' A single title isnt played again, its artwork just comes back
         markTrailerUnavailable()
-        if m.mediaBarMode = "gallery"
-            if m.mediaBarItems.count() > 1 then galleryAdvance(1)
-        else
-            nextSlide()
-        end if
+        if m.isPaused then return
+        advanceSlide(1)
+        ' The timer kept running under the trailer, so the next slide gets a full turn
+        restartAutoAdvance()
     end if
 end sub
 
@@ -238,6 +250,8 @@ sub layoutTrailer()
     if m.mediaBarMode = "aya"
         rect = { x: m.ayaGroup.translation[0], y: m.ayaGroup.translation[1], width: m.ayaFrameBg.width, height: m.ayaFrameBg.height }
         captionHeight = rect.height
+    else if barTreeShown()
+        rect.height = m.barTreeHeight
     else if m.mediaBarMode = "gallery"
         rect = galleryTrailerRect()
         captionHeight = rect.height
@@ -260,7 +274,12 @@ end sub
 sub applyTrailerChrome(active as boolean)
     shown = not active
     m.top.fullScreenTrailer = active and (m.mediaBarMode = "moonfin" or m.mediaBarMode = "makd")
-    if m.mediaBarMode = "moonfin"
+    ' Aya's look clears its frame's art the way its bar does
+    if barTreeShown() and m.mediaBarMode <> "aya"
+        ' A short bar's trailer leaves the rows under it on show
+        m.top.fullScreenTrailer = active and m.barTreeHeight >= 1080
+        showBarTreeBlocks(shown)
+    else if m.mediaBarMode = "moonfin"
         m.infoBackground.visible = shown
         m.dotsBackground.opacity = shown ? 1 : 0
         m.indicatorDots.opacity = shown ? 1 : 0

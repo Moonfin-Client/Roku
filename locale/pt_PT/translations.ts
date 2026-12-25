@@ -5474,5 +5474,57 @@
         <source>New issues, replies, and resolutions</source>
         <translation>Novos problemas, respostas e resoluções</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>Nenhum selecionado</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 dias</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 dias</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Sempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Apenas secções mistas</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nunca</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Ir para o álbum</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Ir para o artista</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Não lançados</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Pessoa</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>A reproduzir</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Faixa {number}</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Transmissão</translation>
+    </message>
 </context>
 </TS>

@@ -1,10 +1,12 @@
 import "pkg:/components/settings/settingsMusicPreview.bs"
 import "pkg:/components/setup/setupPreviewDraw.bs"
 import "pkg:/source/api/Image.bs"
+import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/libraryCard.bs"
 import "pkg:/source/utils/libraryPreview.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/ratingsRow.bs"
+import "pkg:/source/utils/themeApply.bs"
 import "pkg:/source/utils/themeChrome.bs"
 import "pkg:/source/utils/trackDialog.bs"
 
@@ -37,6 +39,9 @@ sub redraw()
     page = m.top.page ?? {}
     ' Quick Access and Immersive have pages of their own, and Classic music is this grid
     m.music = look.music = true
+    m.themeSettings = chainLookupReturn(m.global.session, "user.settings", {})
+    ' The text color comes from the look, so one being tried shows before it's saved
+    if isValidAndNotEmpty(look.textColor) then m.themeSettings.colorText = look.textColor
     if m.music and look.musicStyle <> "classic"
         drawStyledMusic(look, page)
         return
@@ -49,17 +54,19 @@ sub redraw()
     styleName = look.style
     if not inArray(["classic", "modern", "docked"], styleName) then styleName = "classic"
     area = libraryPreview.Frame(styleName)
-    settings = chainLookupReturn(m.global.session, "user.settings", {})
+    settings = m.themeSettings
     json = invalid
     if items.count() > 0 then json = items[0].json
 
-    setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, "#000018")
-    if look.showBackdrops = true and isValid(json) then drawBackdrop(json)
-    ' The real screen's tint, copied as it is written there
-    setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, "#F2000000")
-
+    pageInk = "#000018"
     panelInk = trackDialog.PANEL_INK
-    if themeChrome.IsActive() then panelInk = themeChrome.Surface()
+    if themeChrome.IsActive(m.themeSettings)
+        pageInk = themeChrome.Background(m.themeSettings)
+        panelInk = themeChrome.Surface(m.themeSettings)
+    end if
+    setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, pageInk)
+    if look.showBackdrops = true and isValid(json) then drawBackdrop(json)
+
     if styleName = "docked" then drawDockPanel(panelInk)
     if styleName = "modern" then drawModernBar(panelInk)
 
@@ -80,6 +87,7 @@ sub redraw()
         empty.height = 64
         empty.horizAlign = "center"
         empty.vertAlign = "center"
+        themeApply.ApplyToItem(empty, m.themeSettings)
     end if
     drawGrid(area, items, look, page, settings)
 end sub
@@ -87,15 +95,7 @@ end sub
 ' The focused title's backdrop, blurred the way the real screen asks for it and drawn in this copy
 ' alone, so the app's own backdrop is left as it is
 sub drawBackdrop(json as object)
-    uri = ""
-    params = { "maxHeight": 1080, "maxWidth": 1920, "quality": 90, "blur": getHomeBackdropBlurAmount() }
-    if isValidAndNotEmpty(json.BackdropImageTags)
-        params["Tag"] = json.BackdropImageTags[0]
-        uri = ImageURL(json.Id, "Backdrop", params)
-    else if isChainValid(json, "ImageTags.Primary")
-        params["Tag"] = json.ImageTags.Primary
-        uri = ImageURL(json.Id, "Primary", params)
-    end if
+    uri = itemBackdropUrl(json)
     if uri = "" then return
     backdrop = m.top.createChild("Poster")
     backdrop.width = 1920
@@ -120,7 +120,8 @@ sub drawModernBar(panelInk as string)
 end sub
 
 ' The name and count read as one centered line, start at the margin in Modern, and stack beside
-' Home in Docked
+' Home in Docked. The real screen only themes the labels it opens with, so the letters, the scores and
+' the cards are left alone here too.
 sub drawTitle(styleName as string, name as string, total as integer)
     title = setupPreviewDraw.TextLabel(m.top, name, 0, 20, 38, "#FFFFFF", false)
     countText = ""
@@ -131,6 +132,7 @@ sub drawTitle(styleName as string, name as string, total as integer)
     for each label in [title, count]
         label.height = 48
         label.vertAlign = "center"
+        themeApply.ApplyToItem(label, m.themeSettings)
     end for
 
     if styleName = "docked"
@@ -184,6 +186,7 @@ sub drawFocusedInfo(styleName as string, area as object, json as object, setting
     end if
     rating = json.OfficialRating ?? ""
     if rating <> "" then drawPill(facts, rating, "#FFFFFF", 0.15)
+    themeApply.ApplyToItem(info, m.themeSettings)
 
     scores = { data: ratingsRow.Merge(ratingsRow.ServerEntries(json), []), showNames: true, showBadges: toString(settings["plugin.mdblist.showRatingBadges"]) = "true" }
     setupPreviewDraw.RatingsLine(info, scores, 0, 72, { iconHeight: 32, valueSize: 24, nameSize: 16, ratingSpacing: 9 })
@@ -197,6 +200,7 @@ sub drawPill(parent as object, text as string, fill as string, opacity as float)
     shape.blendColor = fill
     shape.opacity = opacity
     label = setupPreviewDraw.TextLabel(pill, text, 0, 0, 16, "#FFFFFF", true)
+    fontApply.ApplyThemeFonts(label)
     width = label.boundingRect().width + PILL_PAD_X
     for each node in [shape, label]
         node.width = width
@@ -207,10 +211,17 @@ sub drawPill(parent as object, text as string, fill as string, opacity as float)
 end sub
 
 function headerButton(icon as string, x as float, y as float, args as object) as object
-    button = m.top.createChild("LibraryHeaderButton")
-    button.icon = icon
+    button = newHeaderButton(icon)
     button.callFunc("layout", args)
     button.translation = [x, y]
+    return button
+end function
+
+function newHeaderButton(icon as string) as object
+    button = m.top.createChild("LibraryHeaderButton")
+    button.icon = icon
+    button.ink = themeChrome.OnBackground(m.themeSettings)
+    fontApply.ApplyThemeFonts(button)
     return button
 end function
 
@@ -220,6 +231,7 @@ function searchBox(x as float, y as float, width as float) as object
     field.boxHeight = HEADER_CONTROL_HEIGHT
     field.boxWidth = width
     field.translation = [x, y]
+    themeApply.ApplyToItem(field, m.themeSettings)
     return field
 end function
 
@@ -251,8 +263,7 @@ sub drawModernControls(page as object)
     ' A music library's bar only sorts
     if m.music then controls = [controls.Peek()]
     for each control in controls
-        button = m.top.createChild("LibraryHeaderButton")
-        button.icon = control.icon
+        button = newHeaderButton(control.icon)
         left = right - MODERN_CONTROL_GAP - button.callFunc("layout", control.args)
         button.translation = [left, top]
         right = left
@@ -292,6 +303,7 @@ sub drawDockedControls(page as object)
     caption = setupPreviewDraw.TextLabel(m.top, tr("Jump to letter"), DOCK_PAD_X, rowTop + 25, 18, "#FFFFFF99", true)
     caption.width = DOCK_ROW_WIDTH
     caption.height = 26
+    themeApply.ApplyToItem(caption, m.themeSettings)
     drawLetters(DOCK_PAD_X, rowTop + 63, 7, 18, 24)
 end sub
 

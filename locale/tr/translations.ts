@@ -7332,5 +7332,397 @@
         <source>The message didn&apos;t go through. Try again.</source>
         <translation>Mesaj gitmedi. Tekrar dene.</translation>
     </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Yeni Çıkanlar</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Yeni dizileri, sezonları, bölümleri ve filmleri işaretle.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Yeni Bölüm Penceresi</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiketler</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Hiçbiri seçilmedi</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Yeni Film Penceresi</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Bir filmin çıktıktan sonra ne kadar süre yeni kalacağı. Sinema filmleri sunuculara genellikle vizyona girdikten bir süre sonra ulaşır; bu nedenle bölümlerden daha uzun bir süre belirleyin.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Sloganı Göster</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Yeni Film etiketinin altında filmin sloganını göster. Slogan yoksa etiket tek başına kalır.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Takip Edilen Diziler Önce</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Başladığınız veya favori olarak işaretlediğiniz diziler önce gelir.</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Yeni Film</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Her zaman</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Yalnızca karışık satırlar</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Asla</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>Profil resmi güncellenemedi</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Yeni</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <translation>Ekrandaki yazılar</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>Neredeyse bitti!</translation>
+    </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Minimalist Bölüm Ayrıntıları</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Minimalist stilinin bölüm kartlarında her bölümün açıklamasını, süresini ve ilerlemesini göster.</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>Temanın Düzenini Kullan</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>Ayrıntı Sayfası Düzeni</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>Medya Çubuğu Düzeni</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Bir avatar seçin</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Hayvanlar</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>Şimdiki resminiz</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Bu avatarı kullan</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Mevcut resminizi koruyun</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Profil resmi güncellendi</translation>
+    </message>
+    <message>
+        <source>Go to Season</source>
+        <translation>Sezona Git</translation>
+    </message>
+    <message>
+        <source>How should the sidebar look?</source>
+        <translation>Kenar çubuğu nasıl görünsün?</translation>
+    </message>
+    <message>
+        <source>How should the top bar look?</source>
+        <translation>Üst çubuk nasıl görünsün?</translation>
+    </message>
+    <message>
+        <source>Marquee</source>
+        <translation>Marquee</translation>
+    </message>
+    <message>
+        <source>All rows</source>
+        <translation>Tüm satırlar</translation>
+    </message>
+    <message>
+        <source>Rows set to Follow All rows use this</source>
+        <translation>“Tüm satırlarla aynı” seçilen satırlar bunu kullanır</translation>
+    </message>
+    <message>
+        <source>Follow All rows</source>
+        <translation>Tüm satırlarla aynı</translation>
+    </message>
+    <message>
+        <source>Details on</source>
+        <translation>Ayrıntılar açık</translation>
+    </message>
+    <message>
+        <source>Details off</source>
+        <translation>Ayrıntılar kapalı</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details in the panel under the row</source>
+        <translation>Seçili öğenin ayrıntılarını satırın altındaki panelde göster</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s ratings and overview under its card</source>
+        <translation>Seçili öğenin puanlarını ve özetini kartının altında göster</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details at the top of Home</source>
+        <translation>Seçili öğenin ayrıntılarını ana sayfanın üstünde göster</translation>
+    </message>
+    <message>
+        <source>Card image for rows set to Follow All rows</source>
+        <translation>“Tüm satırlarla aynı” seçilen satırlar için kart görseli</translation>
+    </message>
+    <message>
+        <source>Card image for this row</source>
+        <translation>Bu satır için kart görseli</translation>
+    </message>
+    <message>
+        <source>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>Müzik satırları kare kapakları korur ve hiçbir zaman ayrıntı göstermez; bu yüzden Karusel, Görsel Türü ve Ayrıntılar seçenekleri burada sunulmaz.</translation>
+    </message>
+    <message>
+        <source>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>Medyam satırı kütüphane kutucuklarını korur ve hiçbir zaman ayrıntı göstermez; bu yüzden Karusel, Görsel Türü ve Ayrıntılar seçenekleri burada sunulmaz.</translation>
+    </message>
+    <message>
+        <source>The standard bar</source>
+        <translation>Standart çubuk</translation>
+    </message>
+    <message>
+        <source>Text tabs with an underline, no pill</source>
+        <translation>Altı çizgili metin sekmeleri, kapsül yok</translation>
+    </message>
+    <message>
+        <source>Tabs open a panel with shortcuts and artwork</source>
+        <translation>Sekmeler, kısayollar ve görseller içeren bir panel açar</translation>
+    </message>
+    <message>
+        <source>The standard sidebar</source>
+        <translation>Standart kenar çubuğu</translation>
+    </message>
+    <message>
+        <source>A wheel that turns through the destinations</source>
+        <translation>Bölümler arasında dönen bir çark</translation>
+    </message>
+    <message>
+        <source>A panel of tiles with library artwork</source>
+        <translation>Kütüphane görsellerinden oluşan karolar paneli</translation>
+    </message>
+    <message>
+        <source>Still searching {sources}</source>
+        <translation>Hâlâ aranıyor: {sources}</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>{name} kullanıcısının hesabı şu anda kullanılamıyor.</translation>
+    </message>
+    <message>
+        <source>Watch from the start</source>
+        <translation>Baştan izle</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <translation>Bu program kaydediliyor, bu yüzden baştan izleyebilirsiniz.</translation>
+    </message>
+    <message>
+        <source>Add to My Recordings</source>
+        <translation>Kayıtlarıma Ekle</translation>
+    </message>
+    <message>
+        <source>Add Series to My Recordings</source>
+        <translation>Diziyi Kayıtlarıma Ekle</translation>
+    </message>
+    <message>
+        <source>{name} is recording this</source>
+        <translation>{name} bunu kaydediyor</translation>
+    </message>
+    <message>
+        <source>{first} and {second} are recording this</source>
+        <translation>{first} ve {second} bunu kaydediyor</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>Bu kayıt {name} kullanıcısının Kayıtlarım listesinde de var. Silerseniz kayıt herkes için kaldırılır.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>Bu kayıt {first} ve {second} kullanıcılarının Kayıtlarım listesinde de var. Silerseniz kayıt herkes için kaldırılır.</translation>
+    </message>
+    <message>
+        <source>Other users also record this series. Changes apply to everyone.</source>
+        <translation>Diğer kullanıcılar da bu diziyi kaydediyor. Değişiklikler herkes için geçerli olur.</translation>
+    </message>
+    <message>
+        <source>Cancel for Everyone</source>
+        <translation>Herkes İçin İptal Et</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <translation>Herkes İçin Sil</translation>
+    </message>
+    <message>
+        <source>Change for Everyone</source>
+        <translation>Herkes İçin Değiştir</translation>
+    </message>
+    <message>
+        <source>Keep As Is</source>
+        <translation>Olduğu Gibi Bırak</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>Benimkiler</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>Herkes</translation>
+    </message>
+    <message>
+        <source>My Recordings</source>
+        <translation>Kayıtlarım</translation>
+    </message>
+    <message>
+        <source>Recordings you schedule will show up here.</source>
+        <translation>Zamanladığınız kayıtlar burada görünecek.</translation>
+    </message>
+    <message>
+        <source>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</source>
+        <translation>Dosyanın bit hızı ({fileBitrate}), sunucuda ayarlanan akış sınırını ({maxBitrate}) aşıyor.</translation>
+    </message>
+    <message>
+        <source>File bitrate exceeds the streaming limit.</source>
+        <translation>Dosya bit hızı, akış sınırını aşıyor.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video and audio to stay under the streaming limit.</source>
+        <translation>Sunucu, akış sınırının altında kalmak için videoyu ve sesi dönüştürüyor.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video to stay under the streaming limit.</source>
+        <translation>Sunucu, akış sınırının altında kalmak için videoyu dönüştürüyor.</translation>
+    </message>
+    <message>
+        <source>The server is converting the audio to stay under the streaming limit.</source>
+        <translation>Sunucu, akış sınırının altında kalmak için sesi dönüştürüyor.</translation>
+    </message>
+    <message>
+        <source>The server is converting this file to stay under the streaming limit.</source>
+        <translation>Sunucu, akış sınırının altında kalmak için bu dosyayı dönüştürüyor.</translation>
+    </message>
+    <message>
+        <source>Subtitles on Short Rewind</source>
+        <translation>Kısa Geri Sarmada Altyazı</translation>
+    </message>
+    <message>
+        <source>With subtitles off, going back 30 seconds or less shows them until playback catches up.</source>
+        <translation>Altyazılar kapalıyken 30 saniye veya daha kısa süre geri gidildiğinde, oynatma yetişene kadar altyazılar gösterilir.</translation>
+    </message>
+    <message>
+        <source>Playback queue</source>
+        <translation>Oynatma sırası</translation>
+    </message>
+    <message>
+        <source>Show Playback Stats</source>
+        <translation>Oynatma İstatistiklerini Göster</translation>
+    </message>
+    <message>
+        <source>Hide Playback Stats</source>
+        <translation>Oynatma İstatistiklerini Gizle</translation>
+    </message>
+    <message>
+        <source>Network Activity</source>
+        <translation>Ağ Etkinliği</translation>
+    </message>
+    <message>
+        <source>Buffer Health</source>
+        <translation>Arabellek Durumu</translation>
+    </message>
+    <message>
+        <source>Rebuffers</source>
+        <translation>Yeniden Arabellekleme</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Albüme Git</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Sanatçıya Git</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <translation>Albüme veya Sanatçıya Git</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Yayınlanmadı</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Kişi</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Şimdi Oynuyor</translation>
+    </message>
+    <message>
+        <source>Now reading</source>
+        <translation>Şimdi okunuyor</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>Yakında</translation>
+    </message>
+    <message>
+        <source>Now showing</source>
+        <translation>Şimdi gösterimde</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Parça {number}</translation>
+    </message>
+    <message>
+        <source>E{episode}</source>
+        <translation>B{episode}</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>Dahil olduğu koleksiyonlar</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Akış</translation>
+    </message>
 </context>
 </TS>

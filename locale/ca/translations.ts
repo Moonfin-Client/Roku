@@ -10797,5 +10797,665 @@
         <source>Failed to send test notification</source>
         <translation>No s&apos;ha pogut enviar la notificació de prova</translation>
     </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <translation>Alertes del teu servidor i el seu historial</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <translation>Envia una alerta de prova als teus telèfons</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>S&apos;està enviant</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <translation>No s&apos;ha pogut desar aquest canvi. Comprova la connexió i torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <translation>No s&apos;han pogut carregar les notificacions</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <translation>Esborra l&apos;historial</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation type="unfinished">Nova</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <translation>Res sense llegir</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <translation>1 sense llegir</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <translation>{count} sense llegir</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <translation>Les notificacions push del servidor no estan activades.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <translation>No hi ha cap dispositiu registrat per a les notificacions push.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <translation>S&apos;ha enviat a 1 dispositiu.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <translation>S&apos;ha enviat a {count} dispositius.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <translation>1 dispositiu ja no està registrat i s&apos;ha eliminat.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <translation>{count} dispositius ja no estan registrats i s&apos;han eliminat.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <translation>No s&apos;ha pogut contactar amb 1 dispositiu.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <translation>No s&apos;ha pogut contactar amb {count} dispositius.</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <translation>Les meves sèries</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <translation>Les meves pel·lícules</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <translation>Hola, {0}!</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <translation>Lletreja-ho</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <translation>Tria una lletra</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <translation>No hi ha res que es digui «{0}»</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <translation>Prova una altra lletra o tria&apos;n un d&apos;aquests</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <translation>Encara no hi ha sèries aquí</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <translation>Encara no hi ha pel·lícules aquí</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <translation>No hi ha cap PIN del mode infantil en aquest dispositiu, així que el mode infantil es manté activat. Si elimines l&apos;aplicació i la tornes a afegir, es desactiva.</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <translation type="unfinished">Demana-ho a {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <translation>{0} o {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <translation>Els envia un missatge perquè desactivin el mode infantil</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <translation>S&apos;està esperant que {0} respongui</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <translation>{0} ha dit que sí</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <translation>{0} ha dit que ara no</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <translation>No ha respost ningú. Ho pots tornar a demanar més tard.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <translation>No s&apos;ha pogut enviar el missatge. Torna-ho a provar.</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <translation>Paraules a la pantalla</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>Ja gairebé està!</translation>
+    </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Detalls dels episodis a Minimalista</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Mostra la descripció, la durada i el progrés de cada episodi a les targetes d&apos;episodi de Minimalista.</translation>
+    </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Novetats</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Marca com a novetat les sèries, temporades, episodis i pel·lícules recents.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Període de novetat dels episodis</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiquetes</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Cap seleccionat</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Període de novetat de les pel·lícules</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Quant de temps es considera nova una pel·lícula després de l&apos;estrena. Les pel·lícules de cinema sovint arriben als servidors un temps després de l&apos;estrena, així que dona-li més temps que als episodis.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Mostra l&apos;eslogan</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Mostra l&apos;eslogan de la pel·lícula sota «Nova pel·lícula». Si no en té, l&apos;etiqueta es mostra sola.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Primer les sèries seguides</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Les sèries que has començat o que has marcat com a preferides apareixen primer.</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Nova pel·lícula</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 dies</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 dies</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>Utilitza la disposició del tema</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>El tema organitza aquesta pàgina a la seva manera, en lloc de l&apos;estil de dalt</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>Disposició de la pàgina de detalls</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>Disposició de la pàgina de la persona</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>Disposició de la barra multimèdia</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Sempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Només files mixtes</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Mai</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>No s&apos;ha pogut actualitzar la imatge de perfil</translation>
+    </message>
+    <message>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
+        <translation>Tria quins títols agafa la barra multimèdia de les biblioteques i col·leccions d&apos;origen: aleatoris, els més nous o estrenes.</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <translation>120 dies</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <translation>Insígnies de tipus de mitjà</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>Mostra les etiquetes PEL·LÍCULA / SÈRIE a les targetes externes de les files d&apos;inici</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Tria un avatar</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Imatge de perfil</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Animals</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>La teva imatge actual</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Fes servir aquest avatar</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Conserva la teva imatge actual</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Imatge de perfil actualitzada</translation>
+    </message>
+    <message>
+        <source>Go to Season</source>
+        <translation>Ves a la temporada</translation>
+    </message>
+    <message>
+        <source>How should the sidebar look?</source>
+        <translation>Quin aspecte ha de tenir la barra lateral?</translation>
+    </message>
+    <message>
+        <source>How should the top bar look?</source>
+        <translation>Quin aspecte ha de tenir la barra superior?</translation>
+    </message>
+    <message>
+        <source>Marquee</source>
+        <translation>Marquesina</translation>
+    </message>
+    <message>
+        <source>All rows</source>
+        <translation>Totes les files</translation>
+    </message>
+    <message>
+        <source>Rows set to Follow All rows use this</source>
+        <translation>Ho fan servir les files configurades per seguir «Totes les files»</translation>
+    </message>
+    <message>
+        <source>Follow All rows</source>
+        <translation>Segueix «Totes les files»</translation>
+    </message>
+    <message>
+        <source>Details on</source>
+        <translation>Detalls activats</translation>
+    </message>
+    <message>
+        <source>Details off</source>
+        <translation>Detalls desactivats</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details in the panel under the row</source>
+        <translation>Mostra els detalls de l&apos;element enfocat al panell sota la fila</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s ratings and overview under its card</source>
+        <translation>Mostra les valoracions i la visió general de l&apos;element enfocat sota la seva targeta</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details at the top of Home</source>
+        <translation>Mostra els detalls de l&apos;element enfocat a la part superior de la pantalla d&apos;inici</translation>
+    </message>
+    <message>
+        <source>Card image for rows set to Follow All rows</source>
+        <translation>Imatge de la targeta per a les files configurades per seguir «Totes les files»</translation>
+    </message>
+    <message>
+        <source>Card image for this row</source>
+        <translation>Imatge de les targetes d&apos;aquesta fila</translation>
+    </message>
+    <message>
+        <source>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>Les files de música mantenen les caràtules quadrades i mai no mostren detalls, per això aquí no s&apos;ofereixen «Carrusel», «Tipus d&apos;imatge» ni «Detalls».</translation>
+    </message>
+    <message>
+        <source>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>«Els meus mitjans» manté les rajoles de les biblioteques i mai no mostra detalls, per això aquí no s&apos;ofereixen «Carrusel», «Tipus d&apos;imatge» ni «Detalls».</translation>
+    </message>
+    <message>
+        <source>The standard bar</source>
+        <translation>La barra estàndard</translation>
+    </message>
+    <message>
+        <source>Text tabs with an underline, no pill</source>
+        <translation>Pestanyes de text amb un subratllat, sense píndola</translation>
+    </message>
+    <message>
+        <source>Tabs open a panel with shortcuts and artwork</source>
+        <translation>Les pestanyes obren un panell amb dreceres i il·lustracions</translation>
+    </message>
+    <message>
+        <source>The standard sidebar</source>
+        <translation>La barra lateral estàndard</translation>
+    </message>
+    <message>
+        <source>A wheel that turns through the destinations</source>
+        <translation>Una roda que gira entre les destinacions</translation>
+    </message>
+    <message>
+        <source>A panel of tiles with library artwork</source>
+        <translation>Un panell de requadres amb il·lustracions de les biblioteques</translation>
+    </message>
+    <message>
+        <source>Marquee shows at most 6 buttons. The rest are under More.</source>
+        <translation>Marquee mostra com a màxim 6 botons. La resta són a «Més».</translation>
+    </message>
+    <message>
+        <source>Still searching {sources}</source>
+        <translation>Encara s&apos;està cercant a {sources}</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>El compte de {name} no està disponible ara mateix.</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <translation>Disponible d&apos;aquí a 1 minut</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <translation>Disponible d&apos;aquí a {minutes} minuts</translation>
+    </message>
+    <message>
+        <source>Watch from the start</source>
+        <translation>Mira-ho des del principi</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <translation>S&apos;està enregistrant aquest programa, així que el pots veure des del principi.</translation>
+    </message>
+    <message>
+        <source>Add to My Recordings</source>
+        <translation>Afegeix als meus enregistraments</translation>
+    </message>
+    <message>
+        <source>Add Series to My Recordings</source>
+        <translation>Afegeix la sèrie als meus enregistraments</translation>
+    </message>
+    <message>
+        <source>{name} is recording this</source>
+        <translation>{name} ho està enregistrant</translation>
+    </message>
+    <message>
+        <source>{first} and {second} are recording this</source>
+        <translation>{first} i {second} ho estan enregistrant</translation>
+    </message>
+    <message>
+        <source>{count} other users are recording this</source>
+        <translation>{count} altres usuaris ho estan enregistrant</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{name} també té això a «Els meus enregistraments». Si ho cancel·les, s&apos;aturarà per a tothom.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{first} i {second} també tenen això a «Els meus enregistraments». Si ho cancel·les, s&apos;aturarà per a tothom.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{count} usuaris més també tenen això a «Els meus enregistraments». Si ho cancel·les, s&apos;aturarà per a tothom.</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{name} també té això a «Els meus enregistraments». Si ho suprimeixes, s&apos;eliminarà per a tothom.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{first} i {second} també tenen això a «Els meus enregistraments». Si ho suprimeixes, s&apos;eliminarà per a tothom.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{count} usuaris més també tenen això a «Els meus enregistraments». Si ho suprimeixes, s&apos;eliminarà per a tothom.</translation>
+    </message>
+    <message>
+        <source>Other users also record this series. Changes apply to everyone.</source>
+        <translation>Altres usuaris també enregistren aquesta sèrie. Els canvis s&apos;aplicaran a tothom.</translation>
+    </message>
+    <message>
+        <source>Cancel for Everyone</source>
+        <translation>Cancel·la per a tothom</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <translation>Suprimeix per a tothom</translation>
+    </message>
+    <message>
+        <source>Change for Everyone</source>
+        <translation>Canvia per a tothom</translation>
+    </message>
+    <message>
+        <source>Keep As Is</source>
+        <translation>Deixa-ho tal com està</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>Els meus</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>Tothom</translation>
+    </message>
+    <message>
+        <source>My Recordings</source>
+        <translation>Els meus enregistraments</translation>
+    </message>
+    <message>
+        <source>Recordings you schedule will show up here.</source>
+        <translation>Els enregistraments que programis es mostraran aquí.</translation>
+    </message>
+    <message>
+        <source>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</source>
+        <translation>La taxa de bits del fitxer ({fileBitrate}) supera el límit de transmissió definit al servidor ({maxBitrate}).</translation>
+    </message>
+    <message>
+        <source>File bitrate exceeds the streaming limit.</source>
+        <translation>La taxa de bits del fitxer supera el límit de transmissió.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video and audio to stay under the streaming limit.</source>
+        <translation>El servidor està convertint el vídeo i l&apos;àudio per no superar el límit de transmissió.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video to stay under the streaming limit.</source>
+        <translation>El servidor està convertint el vídeo per no superar el límit de transmissió.</translation>
+    </message>
+    <message>
+        <source>The server is converting the audio to stay under the streaming limit.</source>
+        <translation>El servidor està convertint l&apos;àudio per no superar el límit de transmissió.</translation>
+    </message>
+    <message>
+        <source>The server is converting this file to stay under the streaming limit.</source>
+        <translation>El servidor està convertint aquest fitxer per no superar el límit de transmissió.</translation>
+    </message>
+    <message>
+        <source>Subtitles on Short Rewind</source>
+        <translation>Subtítols en els retrocessos curts</translation>
+    </message>
+    <message>
+        <source>With subtitles off, going back 30 seconds or less shows them until playback catches up.</source>
+        <translation>Amb els subtítols desactivats, si tornes enrere 30 segons o menys, es mostren fins que la reproducció arriba al punt on eres.</translation>
+    </message>
+    <message>
+        <source>Playback queue</source>
+        <translation>Cua de reproducció</translation>
+    </message>
+    <message>
+        <source>Show Playback Stats</source>
+        <translation>Mostra les estadístiques de reproducció</translation>
+    </message>
+    <message>
+        <source>Hide Playback Stats</source>
+        <translation>Amaga les estadístiques de reproducció</translation>
+    </message>
+    <message>
+        <source>Network Activity</source>
+        <translation>Activitat de xarxa</translation>
+    </message>
+    <message>
+        <source>Buffer Health</source>
+        <translation>Estat del búfer</translation>
+    </message>
+    <message>
+        <source>Not reported by this device&apos;s player</source>
+        <translation>El reproductor d&apos;aquest dispositiu no ho indica</translation>
+    </message>
+    <message>
+        <source>Rebuffers</source>
+        <translation>Recàrregues del búfer</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Vés a l&apos;àlbum</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Vés a Artista</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <translation>Ves a l&apos;àlbum o a l&apos;artista</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>No publicat</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Persona</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Reproduint</translation>
+    </message>
+    <message>
+        <source>Now reading</source>
+        <translation>Llegint ara</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>Properament</translation>
+    </message>
+    <message>
+        <source>Now showing</source>
+        <translation>En cartellera</translation>
+    </message>
+    <message>
+        <source>In 1 title</source>
+        <translation>En 1 títol</translation>
+    </message>
+    <message>
+        <source>In {count} titles</source>
+        <translation>En {count} títols</translation>
+    </message>
+    <message>
+        <source>1 film</source>
+        <translation>1 pel·lícula</translation>
+    </message>
+    <message>
+        <source>{count} films</source>
+        <translation>{count} pel·lícules</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Seguiment {number}</translation>
+    </message>
+    <message>
+        <source>Tabs over the title, with each part of the page behind its own tab.</source>
+        <translation>Pestanyes sobre el títol i cada part de la pàgina darrere la seva pròpia pestanya.</translation>
+    </message>
+    <message>
+        <source>Carousel, Modern or Classic for all rows or each row, with its details and image type</source>
+        <translation>Carrusel, Modern o Clàssic per a totes les files o per a cada fila, amb els seus detalls i tipus d&apos;imatge</translation>
+    </message>
+    <message>
+        <source>{0} right now</source>
+        <translation>{0} ara mateix</translation>
+    </message>
+    <message>
+        <source>Follow All rows ({0})</source>
+        <translation>Segueix «Totes les files» ({0})</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
+        <translation>Les teves biblioteques apareixen en aquest ordre a «La meva biblioteca», a les files d&apos;afegits recentment i a la barra de navegació. Plex no conserva aquest ordre, de manera que només es desa en aquest dispositiu.</translation>
+    </message>
+    <message>
+        <source>S{season}:E{episode}</source>
+        <translation>T{season}:E{episode}</translation>
+    </message>
+    <message>
+        <source>E{episode}</source>
+        <translation>E{episode}</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>Forma part de</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Transmissió en continu</translation>
+    </message>
+    <message>
+        <source>Used for music, books and playlists while {0}&apos;s layout is on</source>
+        <translation>S&apos;utilitza per a la música, els llibres i les llistes de reproducció mentre el disseny de {0} està activat</translation>
+    </message>
+    <message>
+        <source>Same episode ({episode})</source>
+        <translation>Mateix episodi ({episode})</translation>
+    </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <translation type="unfinished">No s&apos;ha trobat el contingut a Seerr</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <translation>Forma part de {0}</translation>
+    </message>
 </context>
 </TS>

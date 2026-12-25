@@ -13,10 +13,13 @@ const SEERR_PERMISSION_REQUEST_4K = 1024
 const SEERR_PERMISSION_REQUEST_4K_MOVIE = 2048
 const SEERR_PERMISSION_REQUEST_4K_TV = 4096
 const SEERR_PERMISSION_REQUEST_ADVANCED = 8192
+const SEERR_PERMISSION_REQUEST_VIEW = 16384
 const SEERR_PERMISSION_REQUEST_MOVIE = 262144
+const SEERR_PERMISSION_REQUEST_TV = 524288
 const SEERR_PERMISSION_MANAGE_ISSUES = 1048576
 const SEERR_PERMISSION_VIEW_ISSUES = 2097152
 const SEERR_PERMISSION_CREATE_ISSUES = 4194304
+const SEERR_PERMISSION_RECENT_VIEW = 67108864
 
 ' Check if user has a specific Seerr permission
 ' @param permissions - User's permission bitmask
@@ -122,13 +125,22 @@ sub onSeerrUserSettingsLoaded(event as object)
     m.global.addFields({ seerrUserSettings: userSettings })
 end sub
 
-' Where a title's streaming services are looked up, in the order Seerr's own page uses: the
-' viewer's region, then the server's, then the US
+' Where a title's streaming services are looked up
 function SeerrStreamingRegion() as string
+    return SeerrRegion("streamingRegion")
+end function
+
+' Where age ratings are filed
+function SeerrDiscoverRegion() as string
+    return SeerrRegion("discoverRegion")
+end function
+
+' A region setting in the order Seerr's own page reads it: the viewer's, then the server's, then the US
+function SeerrRegion(key as string) as string
     if m.global = invalid then return "US"
 
     for each stored in [m.global.seerrUserSettings, m.global.seerrPublicSettings]
-        if isValid(stored) and isValidAndNotEmpty(stored.streamingRegion) then return stored.streamingRegion
+        if isValid(stored) and isString(stored[key]) and stored[key].Trim() <> "" then return stored[key].Trim()
     end for
     return "US"
 end function
@@ -174,10 +186,7 @@ end function
 ' Get the current logged-in Jellyfin user ID
 ' Returns empty string if no user is logged in
 function GetCurrentJellyfinUserId() as string
-    if m.global <> invalid and m.global.session <> invalid and m.global.session.user <> invalid and m.global.session.user.id <> invalid
-        return m.global.session.user.id
-    end if
-    return ""
+    return chainLookupReturn(sessionNow(), "user.id", "")
 end function
 
 ' The Seerr account behind the signed-in Jellyfin user, which the quota is keyed by
@@ -647,8 +656,7 @@ function GetCurrentUserSeerrPermissions() as integer
     end if
 
     config = GetSeerrUserConfig(userId)
-    ' Nothing stored means the plugin never reported a bitmask, not that the account
-    ' holds no rights, so the rights-gated buttons stay on offer
+    ' Nothing stored reads as 0, and the plugin sends 0 when it has no bitmask, so 0 can't mean no rights
     if config.permissions = 0 then return SEERR_PERMISSIONS_UNKNOWN
     return config.permissions
 end function
@@ -706,7 +714,7 @@ end function
 ' leaves it out, and everything then shows what Seerr reports.
 function SeerrArrQueueAvailable() as boolean
     if not GetSeerrConfig().enabled then return false
-    return SeerrParseBool(chainLookupReturn(m.global.session, "pluginInfo.arrQueueAvailable", false), false)
+    return SeerrParseBool(chainLookupReturn(sessionNow(), "pluginInfo.arrQueueAvailable", false), false)
 end function
 
 ' Silo with requests off but issues on, where the Seerr entry opens the Issues tab alone
@@ -719,6 +727,12 @@ function GetSeerrDisplayName() as string
     name = chainLookupReturn(sessionNow(), "pluginInfo.seerrDisplayName", "")
     if isValidStringValue(name) then return name
     return "Seerr"
+end function
+
+' The heading over what Seerr credits a person with, key being "appearances" or "crew"
+function SeerrCreditsTitle(key as string) as string
+    if key = "crew" then return tr("Crew Contributions (Seerr)").Replace("Seerr", GetSeerrDisplayName())
+    return tr("Appearances (Seerr)").Replace("Seerr", GetSeerrDisplayName())
 end function
 
 ' A season or an episode, which Seerr only knows as part of its series
@@ -939,55 +953,6 @@ function SeerrFormatFloat(value as dynamic, decimals as integer) as string
     return strVal
 end function
 
-' Create a content node for a Seerr genre item
-' Genre items have id, name, and backdrops (array of TMDB backdrop paths)
-function CreateGenreContentNode(genre as object, mediaType as string) as object
-    if genre = invalid then return invalid
-    if genre.id = invalid or genre.name = invalid then return invalid
-
-    node = CreateObject("roSGNode", "ContentNode")
-
-    node.title = genre.name
-
-    ' Store genre ID and media type for navigation
-    node.addField("genreId", "integer", false)
-    node.genreId = genre.id
-
-    node.addField("mediaType", "string", false)
-    node.mediaType = mediaType
-
-    node.addField("isGenre", "boolean", false)
-    node.isGenre = true
-
-    ' Use a random backdrop from the list if available
-    backdrops = genre.backdrops
-    if type(backdrops) = "roArray" and backdrops.count() > 0
-        tmdbUrls = GetTmdbImageBaseUrls()
-
-        ' Pick random backdrop for variety
-        randomIdx = Rnd(backdrops.count()) - 1
-        backdropPath = backdrops[randomIdx]
-
-        if backdropPath <> invalid and backdropPath <> ""
-            ' Use backdrop as poster for genre cards (landscape style)
-            backdropUrl = tmdbUrls.backdropW780 + backdropPath
-            node.hdPosterUrl = backdropUrl
-            node.sdPosterUrl = backdropUrl
-            node.HDGRIDPOSTERURL = backdropUrl
-            node.SDGRIDPOSTERURL = backdropUrl
-            node.addField("posterUrl", "string", false)
-            node.posterUrl = backdropUrl
-            node.url = backdropUrl
-
-            ' Also set as background
-            node.hdBackgroundImageUrl = tmdbUrls.backdropW1280 + backdropPath
-            node.sdBackgroundImageUrl = tmdbUrls.backdropW780 + backdropPath
-        end if
-    end if
-
-    return node
-end function
-
 function CreateMediaContentNode(item as object) as object
     if item = invalid or type(item) <> "roAssociativeArray" then return invalid
 
@@ -1202,6 +1167,12 @@ end function
 
 function CanRequestMovies(permissions as integer) as boolean
     return HasSeerrPermission(permissions, SEERR_PERMISSION_REQUEST) or HasSeerrPermission(permissions, SEERR_PERMISSION_REQUEST_MOVIE)
+end function
+
+' Whether the viewer may ask for the HD copy of a movie or a series, which 4K rights alone don't cover
+function CanRequestHd(permissions as integer, mediaType as string) as boolean
+    if mediaType = "tv" then return HasSeerrPermission(permissions, SEERR_PERMISSION_REQUEST) or HasSeerrPermission(permissions, SEERR_PERMISSION_REQUEST_TV)
+    return CanRequestMovies(permissions)
 end function
 
 ' What a request reads as, the way the other clients work it out. The media status wins over
@@ -1831,6 +1802,11 @@ function IsItemBlacklisted(item as object) as boolean
     return false
 end function
 
+' Whether NSFW titles stay out of Seerr's rows, which they do unless the viewer let them in
+function seerrBlocksNsfw() as boolean
+    return GetSeerrGlobalConfig().blockNsfw
+end function
+
 function IsItemNsfw(item as object) as boolean
     ' Check adult flag and keyword detection
     if item = invalid then return false
@@ -1986,65 +1962,6 @@ function SeerrSearchCards(items as object) as object
     end for
 
     return results
-end function
-
-' Opens a Seerr title on whichever detail screen the viewer has chosen. The screen asks Seerr
-' for the rest itself, so a title already in the library can open as the library item instead.
-' @param mediaItem - ContentNode with media information (title, tmdbId, mediaType, etc.)
-sub ShowSeerrDetails(mediaItem as object)
-    if mediaItem = invalid then return
-    if mediaItem.tmdbId = invalid then return
-
-    mediaType = "movie"
-    if isValidStringValue(mediaItem.mediaType) then mediaType = mediaItem.mediaType
-
-    detailsScreen = CreateObject("roSGNode", SeerrDetailScreenComponent())
-    detailsScreen.seerrTarget = {
-        tmdbId: mediaItem.tmdbId.toStr(),
-        mediaType: mediaType
-    }
-    ' The main loop opens what the page picks, which some styles pick through their extras grid. A
-    ' page opened from the main loop tells it directly, and one opened from another screen through
-    ' the global node
-    for each picker in [detailsScreen, detailsScreen.findNode("extrasGrid")]
-        if not isValid(picker) then continue for
-        if type(m.port) = "roMessagePort"
-            picker.observeFieldScoped("selectedItem", m.port)
-        else
-            picker.observeFieldScoped("selectedItem", "onSeerrDetailsPicked")
-        end if
-    end for
-    m.global.sceneManager.callFunc("pushScene", detailsScreen)
-end sub
-
-sub onSeerrDetailsPicked(event as object)
-    picked = event.getData()
-    if not isValid(picked) then return
-    m.global.seerrPagePick = picked
-    m.global.seerrPagePick = invalid
-end sub
-
-' Mirrors detailScreenComponent in ShowScenes, read without the lookup helpers so this stays
-' usable from the task scopes this file is pulled into
-function SeerrDetailScreenComponent() as string
-    if m.global = invalid or m.global.session = invalid then return "ModernItemDetails"
-
-    user = m.global.session.user
-    if user = invalid or user.settings = invalid then return "ModernItemDetails"
-
-    style = normalizeDetailScreenStyleToken(user.settings["ui.itemdetail.style"])
-    ' Kids Mode always shows the stripped back screen, which drops the request buttons
-    if SeerrParseBool(user.settings["global.kids.enabled"], false) then style = "minimalist"
-    if style = "classic" then return "ItemDetails"
-    if style = "spotlight" then return "SpotlightItemDetails"
-    if style = "nouveau" then return "NouveauItemDetails"
-    if style = "minimalist" then return "MinimalistItemDetails"
-    if style = "stage" then return "StageItemDetails"
-    if style = "premiere" then return "PremiereItemDetails"
-    if style = "quickLook" then return "QuickLookItemDetails"
-    if style = "frost" then return "FrostItemDetails"
-
-    return "ModernItemDetails"
 end function
 
 ' ============================================

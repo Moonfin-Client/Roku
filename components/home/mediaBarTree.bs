@@ -1,0 +1,780 @@
+import "pkg:/source/utils/screenLayout.bs"
+import "pkg:/source/utils/themeTrees.bs"
+
+' A theme's tree for the bar. It only places the nodes the styles already fill for each slide:
+' Moonfin's logo, release label, facts, ratings, overview, dots and arrows, and MakD's buttons. Under a
+' look it runs as that bar, with that bar's parts, spacing and positions, and Moonfin's parts stand in
+' for any the look doesn't have. Each moved node goes back where it came from when the tree stops
+' drawing.
+
+' The app's own sizes, doubled for the 1920 wide canvas
+const TREE_ARROW_ROOM = 100
+const TREE_TOP_TOPBAR = 110
+const TREE_TOP_DOCKED = 60
+const TREE_SIDEBAR = 128
+const TREE_ARROW = 70
+const TREE_ARROW_GAP = 15
+const TREE_BAR_HEIGHT = 6
+const TREE_BAR_WIDTH = 24
+const TREE_BAR_ACTIVE = 52
+const TREE_BAR_GAP = 8
+
+function barTreeShown() as boolean
+    return isValid(m.barTreeNodes)
+end function
+
+function barButtonsShown() as boolean
+    if barTreeShown() then return m.barTreeBlocks.DoesExist("buttons")
+    return m.mediaBarMode = "makd"
+end function
+
+' Whether the tree draws Moonfin's arrows, rather than MakD's or none
+function barTreeHoldsArrows() as boolean
+    return barTreeShown() and m.barTreeBlocks.DoesExist("arrows") and not m.barTreeOwn.DoesExist("arrows")
+end function
+
+' Whether the tree draws Moonfin's facts, ratings or overview, which a look borrows when it lacks its own
+function barTreeDrawsMoonfinFacts() as boolean
+    if not barTreeShown() then return false
+    for each id in ["info", "ratings", "overview"]
+        if m.barTreeBlocks.DoesExist(id) and not m.barTreeOwn.DoesExist(id) then return true
+    end for
+    return false
+end function
+
+' What Home draws behind the bar. A tree that draws the art itself keeps the page clear.
+function barBackdropUrl(item as object) as string
+    if isValid(m.barTreeArt) then return ""
+    return item.backdropUrl
+end function
+
+' Called by applyCurrentStyle once the tree is known to draw, after its bar's style has set up its nodes
+sub applyBarTreeStyle()
+    settings = sessionNow().user.settings
+    ' Moonfin's sizes and fonts, for the parts a look takes from it
+    layoutFeatured()
+    buildBarTree()
+
+    ' A slide change in the tree swaps its nodes in place, so Moonfin's crossfade isn't left halfway
+    if isValid(m.contentFadeOut) then m.contentFadeOut.control = "stop"
+    if isValid(m.contentFadeIn) then m.contentFadeIn.control = "stop"
+    m.pendingDisplayIndex = -1
+    for each part in [m.logoImage, m.titleText]
+        part.opacity = 1.0
+    end for
+    ' A tree without a release block has no place for the label, so it stays out, trailer or not
+    m.featuredRelease.opacity = m.barTreeBlocks.DoesExist("release") ? 1.0 : 0.0
+    m.logoShadow.opacity = 0.6
+    m.infoOverlayContent.visible = false
+
+    m.barTreeHeight = themeTrees.MediaBarShare(settings) * 1080
+    m.barBottom = m.barTreeHeight
+    if m.rowPeek then m.barBottom = m.barTreeHeight - (1080 - ROW_PEEK_LINE)
+    m.makdColumnBottom = m.barBottom - (MAKD_ROWS_TOP - MAKD_COLUMN_BOTTOM)
+    m.barTreeGroup.visible = true
+    m.infoBackground.visible = false
+    m.makdGroup.visible = false
+    placed = m.barTreeBlocks.DoesExist("dots") and m.barTreeDotsStyle = "dots"
+    m.dotsBackground.visible = placed
+    m.indicatorDots.visible = placed
+    if m.barTreeLook = "" or m.barTreeLook = "moonfin" then m.pauseIndicator.translation = [1772, 808 - (1080 - m.barTreeHeight)]
+end sub
+
+sub buildBarTree()
+    releaseBarTree()
+    m.barTreeNodes = {}
+    m.barTreeBlocks = {}
+    m.barTreeMoved = []
+    m.barTreeTinted = []
+    m.barTreeCards = {}
+    m.barTreeWholeBackdrop = true
+    m.barTreeArt = invalid
+    m.barTreeDotsStyle = ""
+    m.barTreeArrowsStyle = "edges"
+    m.barTreeLook = m.barTree.look
+    m.barTreeOwn = {}
+    buildBarTreeNode(m.barTree, m.barTreeContent)
+
+    ' The look's own parts the tree leaves out are kept hidden rather than drawn where its bar has them
+    spare = m.barTreeContent.createChild("Group")
+    spare.visible = false
+    for each id in ["logo", "release", "info", "ratings", "overview", "buttons", "dots"]
+        parts = barLookParts(id, { options: {} }, false)
+        if isValid(parts) and not m.barTreeOwn.DoesExist(id)
+            for each part in parts
+                moveIntoBarTree(part, spare)
+            end for
+        end if
+    end for
+    ' Aya's and Banner's trees draw inside the frame, over its art and under its ring
+    if m.barTreeLook = "aya" then moveIntoBarTree(m.barTreeGroup, m.ayaMask)
+    if m.barTreeLook = "banner" then moveIntoBarTree(m.barTreeGroup, m.bannerMask)
+end sub
+
+sub buildBarTreeNode(node as object, parentGroup as object)
+    if isValid(node.block)
+        blockNode = makeBarBlock(node, parentGroup)
+        if isValid(blockNode)
+            ' A node made here reports this component as its parent until it's placed somewhere
+            parent = blockNode.getParent()
+            if not isValid(parent) or not parent.isSameNode(parentGroup) then parentGroup.appendChild(blockNode)
+            m.barTreeBlocks[node.block] = blockNode
+        end if
+        return
+    end if
+
+    group = parentGroup.createChild("Group")
+    m.barTreeNodes[node.path] = group
+    if node.surface = "card"
+        card = screenLayout.MakeCard(group)
+        m.barTreeCards[node.path] = card
+        m.barTreeTinted.push(card)
+    end if
+    for each child in node.children
+        buildBarTreeNode(child, group)
+    end for
+end sub
+
+' The node a block draws with, holding the moved nodes it places. The backdrop right under the top
+' overlay is Home's own, so only its scrim is drawn here, or MakD's shade, wash and fade under its look.
+function makeBarBlock(node as object, parentGroup as object) as dynamic
+    id = node.block
+    atTop = parentGroup.isSameNode(m.barTreeNodes["0"])
+    if id = "backdrop"
+        scrim = node.options.scrim ?? "none"
+        if atTop
+            if m.barTreeLook = "" or m.barTreeLook = "moonfin" then tintLater(screenLayout.MakeScrim(m.barTreeScrim, scrim))
+            if m.barTreeLook = "makd"
+                for each layer in [m.makdShade, m.makdWash, m.makdFade]
+                    moveIntoBarTree(layer, m.barTreeScrim)
+                end for
+            end if
+            return invalid
+        end if
+        m.barTreeWholeBackdrop = false
+        art = CreateObject("roSGNode", "Group")
+        drawn = screenLayout.MakeBackdrop(art, scrim)
+        m.barTreeArt = drawn.art
+        m.barTreeArt.observeField("loadStatus", "onBarArtLoaded")
+        m.barTreePosition = node.options.position ?? ""
+        tintLater(drawn.scrim)
+        return art
+    end if
+
+    parts = barLookParts(id, node, atTop)
+    if isValid(parts)
+        if parts.Count() = 0 then return invalid
+        m.barTreeOwn[id] = true
+        holder = CreateObject("roSGNode", "Group")
+        for each part in parts
+            moveIntoBarTree(part, holder)
+        end for
+        return holder
+    end if
+
+    if id = "logo"
+        logo = CreateObject("roSGNode", "Group")
+        for each part in [m.logoShadow, m.logoImage, m.titleText]
+            moveIntoBarTree(part, logo)
+        end for
+        return logo
+    end if
+    if id = "release" then return moveIntoBarTree(m.featuredRelease, parentGroup)
+    if id = "info"
+        ' The facts row centers its items on its own top edge, so it sits half its height down
+        info = CreateObject("roSGNode", "Group")
+        moveIntoBarTree(m.metadataRow, info)
+        return info
+    end if
+    if id = "ratings" then return moveIntoBarTree(m.ratingsRow, parentGroup)
+    if id = "overview"
+        ' The other bars hide Moonfin's overview, so a look that borrows it shows it again
+        m.overviewLabel.visible = true
+        return moveIntoBarTree(m.overviewLabel, parentGroup)
+    end if
+    if id = "buttons" then return moveIntoBarTree(m.makdButtons, parentGroup)
+
+    if id = "dots"
+        dots = CreateObject("roSGNode", "Group")
+        m.barTreeDotsStyle = node.options.style ?? "dots"
+        if m.barTreeDotsStyle = "bars"
+            m.barTreeBars = dots.createChild("Group")
+        else
+            moveIntoBarTree(m.dotsBackground, dots)
+            moveIntoBarTree(m.indicatorDots, dots)
+        end if
+        return dots
+    end if
+
+    if id = "arrows"
+        arrows = CreateObject("roSGNode", "Group")
+        m.barTreeArrowsStyle = node.options.style ?? "edges"
+        moveIntoBarTree(m.leftArrow, arrows)
+        moveIntoBarTree(m.rightArrow, arrows)
+        return arrows
+    end if
+    return invalid
+end function
+
+' The built-in bar's nodes a block draws with under the tree's look, an empty list for a part that bar
+' doesn't draw here, or invalid where the look has none of its own and Moonfin's stands in. Dots in
+' the other style from the look's own fall back to Moonfin's dots or the tree's bars.
+function barLookParts(id as string, node as object, atTop as boolean) as dynamic
+    style = node.options.style ?? ""
+    if m.barTreeLook = "makd"
+        if id = "logo" then return [m.makdTitle, m.makdLogo]
+        if id = "release" then return [m.makdRelease]
+        if id = "info" then return [m.makdInfo, m.makdGenres]
+        if id = "ratings" then return [m.makdScores]
+        if id = "overview" then return [m.makdOverview]
+        if id = "buttons" then return [m.makdButtons]
+        if id = "dots" and style <> "bars" then return [m.makdDots]
+        ' MakD's pair sits in its own place at the right, so nested arrows or a pair are Moonfin's
+        if id = "arrows" and atTop and style <> "pair" then return [m.makdArrows]
+    else if m.barTreeLook = "aya"
+        if id = "logo" then return [m.ayaLogo, m.ayaTitle]
+        if id = "release" then return [m.ayaRelease]
+        if id = "dots" and style <> "dots" then return [m.ayaIndicators]
+        if id = "arrows" then return []
+    else if m.barTreeLook = "banner"
+        if id = "logo" then return [m.bannerLogo, m.bannerTitle]
+        if id = "release" then return [m.bannerRelease]
+        if id = "info" then return [m.bannerMeta]
+        if id = "ratings" then return [m.bannerRatings]
+        if id = "dots" and style <> "bars" then return [m.bannerDots]
+        if id = "arrows" then return []
+    end if
+    return invalid
+end function
+
+sub tintLater(scrim as dynamic)
+    if isValid(scrim) then m.barTreeTinted.push(scrim)
+end sub
+
+function moveIntoBarTree(part as object, into as object) as object
+    from = part.getParent()
+    index = 0
+    if isValid(from)
+        for i = 0 to from.getChildCount() - 1
+            if from.getChild(i).isSameNode(part) then index = i
+        end for
+        from.removeChild(part)
+    end if
+    m.barTreeMoved.push({ node: part, parent: from, index: index, translation: part.translation })
+    into.appendChild(part)
+    return part
+end function
+
+' Puts every moved node back as it was, the last moved first so each lands at its own index
+sub releaseBarTree()
+    if isValid(m.barTreeMoved)
+        for i = m.barTreeMoved.Count() - 1 to 0 step -1
+            entry = m.barTreeMoved[i]
+            current = entry.node.getParent()
+            if isValid(current) then current.removeChild(entry.node)
+            entry.node.translation = entry.translation
+            entry.node.scale = [1.0, 1.0]
+            entry.node.opacity = entry.node.isSameNode(m.logoShadow) ? 0.6 : 1.0
+            if isValid(entry.parent) then entry.parent.insertChild(entry.node, entry.index)
+        end for
+        ' Moonfin lays its own nodes out again
+        m.featuredPeek = invalid
+        m.featuredRelease.opacity = 1.0
+    end if
+    m.barTreeMoved = invalid
+    m.barTreeNodes = invalid
+    m.barTreeBlocks = invalid
+    m.barTreeArt = invalid
+    if isValid(m.barTreeGroup)
+        m.barTreeGroup.visible = false
+        m.barTreeContent.removeChildrenIndex(m.barTreeContent.getChildCount(), 0)
+        m.barTreeScrim.removeChildrenIndex(m.barTreeScrim.getChildCount(), 0)
+    end if
+end sub
+
+' The cards and scrims are drawn in the user's Media Bar Overlay Color, at their Media Bar Overlay Opacity
+sub tintBarTree(color as string, opacity as float)
+    if not barTreeShown() then return
+    for each tinted in m.barTreeTinted
+        screenLayout.Tint(tinted, color)
+        tinted.opacity = opacity
+    end for
+end sub
+
+' Called once a slide's nodes are filled
+sub showBarTreeItem(item as object)
+    if not barTreeShown() then return
+    ' MakD's own slide fills its buttons already
+    if m.barTreeBlocks.DoesExist("buttons") and m.mediaBarMode <> "makd"
+        buildMakdButtons(item)
+        updateMakdFocus()
+    end if
+    if isValid(m.barTreeArt)
+        m.barTreeArt.uri = item.backdropUrl ?? ""
+        ' The tree draws the art itself, so the page behind the bar stays clear
+        m.top.currentBackdrop = ""
+    end if
+    layoutBarTree()
+end sub
+
+' The tree's own backdrop fills its space, clipped to it, with the art cropped to the part the
+' tree names
+sub sizeBarArt(group as object, width as float, height as float)
+    screenLayout.SizeLayers(group, width, height)
+    group.clippingRect = [0, 0, width, height]
+    onBarArtLoaded()
+end sub
+
+sub onBarArtLoaded()
+    if isValid(m.barTreeArt) then screenLayout.CoverToClip(m.barTreeArt, m.barTreePosition)
+end sub
+
+sub layoutBarTree()
+    if not barTreeShown() then return
+    docked = isValid(dockedSidebar())
+    m.barTreeDocked = docked
+    width = 1920
+    height = m.barTreeHeight
+    m.barTreeGroup.translation = [0, -MEDIA_BAR_TOP]
+    if m.barTreeLook = "aya"
+        width = AYA_FRAME_WIDTH
+        height = m.ayaFrameBg.height
+        m.barTreeGroup.translation = [0, 0]
+    else if m.barTreeLook = "banner"
+        width = m.bannerCardWidth
+        height = BANNER_CARD_HEIGHT
+        m.barTreeGroup.translation = [0, 0]
+    end if
+    ' The bar doesn't grow, so whatever runs past its foot is cut off rather than drawn over the rows
+    m.barTreeGroup.clippingRect = [0, 0, width, height]
+    ' MakD's fade keeps its own place at the foot
+    if m.barTreeLook <> "makd" then screenLayout.SizeLayers(m.barTreeScrim, width, height)
+
+    arrowRoom = 0
+    if barTreeArrowsAtEdge() then arrowRoom = TREE_ARROW_ROOM
+    m.barTreeInsets = {
+        left: (docked ? TREE_SIDEBAR : 0) + arrowRoom,
+        right: arrowRoom,
+        top: docked ? TREE_TOP_DOCKED : TREE_TOP_TOPBAR,
+        bottom: m.barTreeHeight - m.barBottom
+    }
+    placeBarNode(m.barTree, width, height)
+    m.barTreeNodes["0"].translation = [0, 0]
+end sub
+
+' The room a child of a look's top overlay gets, matching where its bar keeps that part, as [left,
+' top, right, bottom, widest]
+function barTreeSlot(child as object, width as float, height as float) as object
+    isDots = (child.block ?? "") = "dots"
+    if m.barTreeLook = "makd"
+        right = 1920 - MAKD_GUTTER
+        if isDots then right = MAKD_DOTS_RIGHT
+        return [makdColumnLeft(m.barTreeDocked), MAKD_COLUMN_BOTTOM - MAKD_COLUMN_MAX, right, m.makdColumnBottom, MAKD_COLUMN_WIDTH]
+    end if
+    if m.barTreeLook = "aya"
+        if isDots then return [AYA_INDICATOR_RIGHT, AYA_INDICATOR_TOP, width - AYA_INDICATOR_RIGHT, height - AYA_INDICATOR_TOP, width]
+        return [AYA_CONTENT_LEFT, AYA_CONTENT_TOP, width - AYA_CONTENT_LEFT, height - AYA_CONTENT_TOP, width]
+    end if
+    if m.barTreeLook = "banner"
+        if isDots then return [BANNER_DOTS_RIGHT, BANNER_DOTS_TOP, width - BANNER_DOTS_RIGHT, height - BANNER_DOTS_TOP, width]
+        return [BANNER_PAD_X, BANNER_PAD_BOTTOM, width - BANNER_PAD_X, height - BANNER_PAD_BOTTOM, width]
+    end if
+
+    ' Moonfin's logo corner, its info box running between the edges down to its foot, and its dots
+    ' just above the bar's foot
+    logoAt = featuredLogoAt(m.barTreeDocked)
+    if (child.surface ?? "") = "card"
+        edge = featuredEdge(m.barTreeDocked)
+        return [edge, logoAt[1], 1920 - edge, m.barBottom - (1080 - FEATURED_BOX_BOTTOM), width]
+    end if
+    bottom = m.barBottom
+    if isDots then bottom -= FEATURED_DOTS_BOTTOM
+    return [logoAt[0], logoAt[1], 1920 - logoAt[0], bottom, width]
+end function
+
+' The space between two of a container's children, which a look sets as its bar does
+function barTreeGap(above as object, below as object, gap as integer) as integer
+    if m.barTreeLook = "moonfin"
+        if (below.block ?? "") = "release" then return NEW_RELEASE_GAP
+        if (above.block ?? "") = "ratings" then return FEATURED_OVERVIEW_GAP
+        return FEATURED_RATINGS_GAP
+    end if
+    if m.barTreeLook = "makd" then return MAKD_GAP
+    if m.barTreeLook = "aya" then return NEW_RELEASE_GAP
+    if m.barTreeLook = "banner"
+        if (below.block ?? "") = "info" then return BANNER_META_GAP
+        if (below.block ?? "") = "ratings" then return BANNER_RATINGS_GAP
+        return BANNER_LOGO_GAP
+    end if
+    return gap
+end function
+
+function barTreeRoot(node as object) as dynamic
+    if isValid(node.block) then return m.barTreeBlocks[node.block]
+    return m.barTreeNodes[node.path]
+end function
+
+' Edge arrows at the top of the tree run to the bar's own edges, where a docked sidebar covers the
+' left one. A pair or nested arrows sit inside the room the tree keeps clear of the sidebar.
+function barTreeArrowsAtEdge() as boolean
+    if m.barTreeArrowsStyle = "pair" or not m.barTreeBlocks.DoesExist("arrows") then return false
+    parent = m.barTreeBlocks.arrows.getParent()
+    return isValid(parent) and parent.isSameNode(m.barTreeNodes["0"])
+end function
+
+function barTreeFills(node as object) as boolean
+    if not isValid(node.block) then return false
+    if node.block = "backdrop" then return true
+    return node.block = "arrows" and m.barTreeArrowsStyle <> "pair"
+end function
+
+' Lays a node out in the width it's given, and in height when that isn't -1, and returns its size.
+' Its parent then moves it into place.
+function placeBarNode(node as object, width as float, height as float) as object
+    if isValid(node.block) then return placeBarBlock(node.block, width)
+
+    group = m.barTreeNodes[node.path]
+    group.scale = [1.0, 1.0]
+    gap = barTreeGap({}, {}, screenLayout.GapPx(node.gap, screenLayout.BAR_SCALE))
+    pad = screenLayout.CardPad(node, screenLayout.BAR_SCALE)
+    if m.barTreeLook = "moonfin" and node.surface = "card" then pad = [FEATURED_BOX_PAD_X, FEATURED_BOX_PAD_Y]
+    size = [width, 0]
+
+    if node.type = "overlay"
+        size = placeBarOverlay(node, gap, width, height, pad)
+    else if node.type = "column"
+        inner = width - pad[0] * 2
+        cursor = pad[1]
+        shown = 0
+        above = {}
+        for each child in node.children
+            childSize = placeBarNode(child, inner, -1)
+            if childSize[1] > 0
+                if shown > 0 then cursor += barTreeGap(above, child, gap)
+                barTreeRoot(child).translation = [pad[0] + screenLayout.AlignOffset(child.align, 0, inner, childSize[0]), cursor]
+                cursor += childSize[1]
+                shown++
+                above = child
+            end if
+        end for
+        size = [width, shown > 0 ? cursor + pad[1] : 0]
+    else
+        size = placeBarLine(node, gap, width, height, pad)
+    end if
+
+    card = m.barTreeCards[node.path]
+    if isValid(card)
+        card.width = size[0]
+        card.height = size[1]
+        card.visible = size[1] > 0
+    end if
+
+    ' A column too tall for the room it's given shrinks to fit, from its top corner
+    if height >= 0 and node.type = "column"
+        shrink = screenLayout.FitScale(height, size[1])
+        group.scale = [shrink, shrink]
+        size = [size[0] * shrink, size[1] * shrink]
+    end if
+    return size
+end function
+
+' A row shares the width by flex, a rail gives each item its share, and a grid fills lines of cells
+function placeBarLine(node as object, gap as integer, width as float, height as float, pad as object) as object
+    group = m.barTreeNodes[node.path]
+    count = node.children.Count()
+    perLine = count
+    if node.type = "grid" then perLine = node.columns
+    cells = screenLayout.CellWidths(node, width - pad[0] * 2, gap)
+    ' A row passes on the height it was given, and a grid's lines grow as they need
+    bound = -1
+    if node.type = "row" and height >= 0 then bound = height - pad[1] * 2
+
+    cursorY = pad[1]
+    lineHeight = 0
+    cursorX = pad[0]
+    for i = 0 to count - 1
+        child = node.children[i]
+        cell = cells[i]
+        childSize = placeBarNode(child, cell, bound)
+        barTreeRoot(child).translation = [cursorX + screenLayout.AlignOffset(child.align, 0, cell, childSize[0]), cursorY]
+        if childSize[1] > lineHeight then lineHeight = childSize[1]
+        cursorX += cell + gap
+        if node.type = "grid" and (i + 1) mod perLine = 0 and i < count - 1
+            cursorY += lineHeight + gap
+            lineHeight = 0
+            cursorX = pad[0]
+        end if
+    end for
+    total = cursorY + lineHeight + pad[1]
+    if node.type = "rail" then group.clippingRect = [0, 0, width, total]
+    return [width, total]
+end function
+
+' Layers each child by its own alignment, inset by the gap and, at the top, by the app's chrome. Fill
+' children take the whole of it.
+function placeBarOverlay(node as object, gap as integer, width as float, height as float, pad as object) as object
+    atTop = node.path = "0"
+    insets = { left: pad[0], right: pad[0], top: pad[1], bottom: pad[1] }
+    if atTop then insets = { left: m.barTreeInsets.left + pad[0], right: m.barTreeInsets.right + pad[0], top: m.barTreeInsets.top + pad[1], bottom: m.barTreeInsets.bottom + pad[1] }
+    innerX = insets.left + gap
+    innerY = insets.top + gap
+    innerWidth = width - insets.left - insets.right - gap * 2
+    if height < 0 and isValid(node.height) then height = node.height * 1080
+    innerHeight = -1
+    if height >= 0 then innerHeight = height - insets.top - insets.bottom - gap * 2
+
+    slots = []
+    sizes = []
+    tallest = 0
+    for each child in node.children
+        childSize = invalid
+        slot = invalid
+        if not barTreeFills(child)
+            if atTop and m.barTreeLook <> "" then slot = barTreeSlot(child, width, height)
+            if isValid(slot)
+                childSize = placeBarNode(child, screenLayout.Lesser(slot[2] - slot[0], slot[4]), slot[3] - slot[1])
+            else
+                childSize = placeBarNode(child, innerWidth, innerHeight)
+            end if
+            if childSize[1] > tallest then tallest = childSize[1]
+        end if
+        slots.push(slot)
+        sizes.push(childSize)
+    end for
+    if height < 0
+        height = tallest + gap * 2
+        innerHeight = tallest
+    end if
+
+    for i = 0 to node.children.Count() - 1
+        child = node.children[i]
+        root = barTreeRoot(child)
+        slot = slots[i]
+        if not isValid(root)
+            ' Home draws the whole bar's backdrop itself
+        else if isValid(slot)
+            root.translation = [slot[0] + screenLayout.AlignOffset(child.align, 0, slot[2] - slot[0], sizes[i][0]), slot[1] + screenLayout.AlignOffset(child.align, 1, slot[3] - slot[1], sizes[i][1])]
+        else if isValid(sizes[i])
+            root.translation = [innerX + screenLayout.AlignOffset(child.align, 0, innerWidth, sizes[i][0]), innerY + screenLayout.AlignOffset(child.align, 1, innerHeight, sizes[i][1])]
+        else if child.block = "backdrop"
+            root.translation = [0, 0]
+            sizeBarArt(root, width, height)
+        else if m.barTreeOwn.DoesExist("arrows")
+            ' MakD's pair keeps the place its bar gives it
+            root.translation = [0, 0]
+        else
+            ' Edge arrows sit at either side, level with the middle of what the overlay shows. At
+            ' the top they run to the bar's own edges.
+            spanLeft = atTop ? 20 : 0
+            spanWidth = atTop ? 1920 - 40 : width
+            middle = atTop ? m.barBottom / 2 : height / 2
+            root.translation = [spanLeft, middle - TREE_ARROW / 2]
+            m.leftArrow.translation = [0, 0]
+            m.rightArrow.translation = [spanWidth - TREE_ARROW, 0]
+        end if
+    end for
+    return [width, height]
+end function
+
+function placeBarBlock(id as string, width as float) as object
+    if m.barTreeOwn.DoesExist(id) then return placeLookBlock(id, width)
+    if id = "logo"
+        if m.logoImage.visible
+            boxWidth = screenLayout.Lesser(FEATURED_LOGO_WIDTH, width)
+            for each part in [m.logoImage, m.logoShadow]
+                part.width = boxWidth
+                part.height = FEATURED_LOGO_HEIGHT
+            end for
+            m.logoImage.translation = [0, 0]
+            m.logoShadow.translation = [FEATURED_SHADOW_OFFSET, FEATURED_SHADOW_OFFSET]
+            return [boxWidth, FEATURED_LOGO_HEIGHT]
+        end if
+        titleWidth = screenLayout.Lesser(900, width)
+        if m.barTreeLook = "moonfin" then titleWidth = screenLayout.Lesser(FEATURED_LOGO_WIDTH, width)
+        m.titleText.width = titleWidth
+        m.titleText.translation = [0, 0]
+        ' Moonfin's title keeps the logo's box, so the release label sits where it does under a logo
+        if m.barTreeLook = "moonfin" then return [titleWidth, FEATURED_LOGO_HEIGHT]
+        return [titleWidth, m.titleText.boundingRect().height]
+    end if
+
+    if id = "overview"
+        if m.overviewLabel.text = "" then return [0, 0]
+        m.overviewLabel.width = width
+        return [width, m.overviewLabel.boundingRect().height]
+    end if
+
+    if id = "ratings"
+        if not m.ratingsRow.visible then return [0, 0]
+        return barLineSize(m.ratingsRow.getChild(0))
+    end if
+    if id = "release"
+        if m.featuredRelease.labelHeight <= 0 then return [0, 0]
+        return [m.featuredRelease.boundingRect().width, m.featuredRelease.labelHeight]
+    end if
+    if id = "info"
+        size = barLineSize(m.metadataRow)
+        m.metadataRow.translation = [0, size[1] / 2]
+        return size
+    end if
+    if id = "buttons"
+        if m.makdButtons.getChildCount() = 0 then return [0, 0]
+        return [m.makdButtons.boundingRect().width, MAKD_BUTTON]
+    end if
+    if id = "dots" then return placeBarDots(width)
+    if id = "arrows"
+        ' A pair sits side by side wherever the tree puts it, and edge arrows outside an overlay take
+        ' the sides of the width they get
+        if m.mediaBarItems.count() < 2 then return [0, 0]
+        m.leftArrow.translation = [0, 0]
+        pairWidth = TREE_ARROW * 2 + TREE_ARROW_GAP
+        if m.barTreeArrowsStyle = "pair"
+            m.rightArrow.translation = [TREE_ARROW + TREE_ARROW_GAP, 0]
+            return [pairWidth, TREE_ARROW]
+        end if
+        m.rightArrow.translation = [width - TREE_ARROW, 0]
+        return [width, TREE_ARROW]
+    end if
+    if id = "backdrop"
+        artHeight = screenLayout.ArtHeight(width)
+        sizeBarArt(m.barTreeBlocks.backdrop, width, artHeight)
+        return [width, artHeight]
+    end if
+
+    blockNode = m.barTreeBlocks[id]
+    if not isValid(blockNode) then return [0, 0]
+    rect = blockNode.boundingRect()
+    return [rect.width, rect.height]
+end function
+
+' A look's own parts, laid out as its bar lays them
+function placeLookBlock(id as string, width as float) as object
+    shown = []
+    for each part in m.barTreeBlocks[id].getChildren(-1, 0)
+        part.translation = [0, 0]
+        if part.visible then shown.push(part)
+    end for
+    if m.barTreeLook = "makd" and id <> "release" then return placeMakdBlock(id, width)
+    if shown.Count() = 0 then return [0, 0]
+    part = shown[0]
+    if id = "release" then return [part.boundingRect().width, part.labelHeight]
+    if id = "dots" then return barLineSize(part)
+    if part.subtype() = "Label" then return [part.width, part.boundingRect().height]
+    if part.subtype() = "Poster" then return [part.width, part.height]
+    rect = part.boundingRect()
+    return [rect.width, rect.height]
+end function
+
+' MakD's column parts. The logo's box and the gap under it are always kept, and the buttons take the
+' same gap over them.
+function placeMakdBlock(id as string, width as float) as object
+    if id = "logo"
+        m.makdLogoBox = MAKD_LOGO_HEIGHT
+        m.makdLogoBottom = MAKD_LOGO_HEIGHT
+        m.makdTitle.height = MAKD_LOGO_HEIGHT
+        layoutMakdLogo()
+        return [screenLayout.Lesser(MAKD_COLUMN_WIDTH, width), MAKD_LOGO_HEIGHT + MAKD_LOGO_GAP]
+    end if
+    if id = "info"
+        bottom = 0
+        if m.makdFactNodes.used > 0 then bottom = MAKD_FACTS_HEIGHT
+        if m.makdGenreLabels.used > 0
+            if bottom > 0 then bottom += MAKD_GAP
+            m.makdGenres.translation = [0, bottom]
+            bottom += MAKD_LINE_HEIGHT
+        end if
+        return [m.barTreeBlocks.info.boundingRect().width, bottom]
+    end if
+    if id = "ratings"
+        if m.makdScoreNodes.used = 0 then return [0, 0]
+        return [m.makdScores.boundingRect().width, MAKD_FACTS_HEIGHT]
+    end if
+    if id = "overview"
+        if not m.makdOverview.visible then return [0, 0]
+        return [m.makdOverview.width, m.makdOverview.height]
+    end if
+    if id = "buttons"
+        if m.makdButtons.getChildCount() = 0 then return [0, 0]
+        m.makdButtons.translation = [0, MAKD_LOGO_GAP]
+        return [m.makdButtons.boundingRect().width, MAKD_LOGO_GAP + MAKD_BUTTON]
+    end if
+    if id = "dots"
+        if not m.makdDots.visible then return [0, 0]
+        return [m.makdDots.getChildCount() * MAKD_DOT_SLOT, MAKD_DOT]
+    end if
+    return [0, 0]
+end function
+
+' A horizontal LayoutGroup only lays its items out on the next render, so its size is added up here
+function barLineSize(line as object) as object
+    count = line.getChildCount()
+    if count = 0 then return [0, 0]
+    spacing = 0
+    if line.itemSpacings.Count() > 0 then spacing = line.itemSpacings[0]
+    total = spacing * (count - 1)
+    tallest = 0
+    for each part in line.getChildren(-1, 0)
+        rect = part.boundingRect()
+        total += rect.width
+        if rect.height > tallest then tallest = rect.height
+    end for
+    return [total, tallest]
+end function
+
+' The Moonfin dots on their pill, or one bar per slide with the current one longer. A long slideshow
+' in a narrow spot shrinks its marks to fit.
+function placeBarDots(width as float) as object
+    count = m.mediaBarItems.count()
+    dots = m.barTreeBlocks.dots
+    dots.scale = [1.0, 1.0]
+    if count < 2 then return [0, 0]
+
+    if m.barTreeDotsStyle = "bars"
+        bars = m.barTreeBars
+        if bars.getChildCount() <> count
+            bars.removeChildrenIndex(bars.getChildCount(), 0)
+            for i = 1 to count
+                bar = bars.createChild("Rectangle")
+                bar.height = TREE_BAR_HEIGHT
+            end for
+        end if
+        x = 0
+        for i = 0 to count - 1
+            bar = bars.getChild(i)
+            current = i = m.currentIndex
+            bar.width = current ? TREE_BAR_ACTIVE : TREE_BAR_WIDTH
+            bar.color = current ? "#FFFFFFFF" : "#FFFFFF66"
+            bar.translation = [x, 0]
+            x += bar.width + TREE_BAR_GAP
+        end for
+        size = [x - TREE_BAR_GAP, TREE_BAR_HEIGHT]
+    else
+        dotsWidth = (count - 1) * (FEATURED_DOT_SIZE + FEATURED_DOT_GAP) + FEATURED_DOT_ACTIVE_SIZE
+        pillHeight = FEATURED_DOT_ACTIVE_SIZE + FEATURED_DOTS_PAD_Y * 2
+        m.dotsBackground.width = dotsWidth + FEATURED_DOTS_PAD_X * 2
+        m.dotsBackground.height = pillHeight
+        m.dotsBackground.translation = [0, 0]
+        m.indicatorDots.translation = [FEATURED_DOTS_PAD_X, FEATURED_DOTS_PAD_Y]
+        ' showSet only makes these in the moonfin style, so a look that borrows them makes them here
+        if m.indicatorDots.getChildCount() <> count then createIndicatorDots() else updateIndicatorDots()
+        size = [m.dotsBackground.width, pillHeight]
+    end if
+
+    shrink = screenLayout.FitScale(width, size[0])
+    dots.scale = [shrink, shrink]
+    return [size[0] * shrink, size[1] * shrink]
+end function
+
+' While a trailer plays, every block but the backdrop and the arrows fades out, and so does any card.
+' MakD's look clears its arrows, shade, wash and fade too, the way its bar does.
+sub showBarTreeBlocks(shown as boolean)
+    if not barTreeShown() then return
+    for each id in m.barTreeBlocks
+        if (id <> "arrows" or m.barTreeOwn.DoesExist("arrows")) and id <> "backdrop" then m.barTreeBlocks[id].opacity = shown ? 1.0 : 0.0
+    end for
+    if m.barTreeLook = "makd" then m.barTreeScrim.opacity = shown ? 1.0 : 0.0
+    for each path in m.barTreeCards
+        card = m.barTreeCards[path]
+        card.visible = shown and card.height > 0
+    end for
+end sub

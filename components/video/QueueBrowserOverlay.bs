@@ -1,0 +1,146 @@
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/playbackOverlay.bs"
+
+const PANEL_WIDTH = 1269
+const PANEL_PAD_Y = 33
+const PANEL_BORDER = 2
+const TITLE_PAD_X = 40
+const TITLE_SIZE = 33
+const COUNT_GAP = 24
+const TITLE_PAD_BOTTOM = 20
+const RULE_GAP = 13
+const LIST_PAD_X = 33
+const ROW_WIDTH = 1203
+const ROW_HEIGHT = 96
+const ROW_GAP = 10
+const ROW_PAD_X = 28
+const MARK_WIDTH = 6
+' Rows are made once and refilled as the list moves, so a long playlist costs no more than a short one
+const VISIBLE_ROWS = 7
+
+sub init()
+    m.panel = m.top.findNode("panel")
+    m.panelFill = m.top.findNode("panelFill")
+    m.panelBorder = m.top.findNode("panelBorder")
+    m.title = m.top.findNode("title")
+    m.countLabel = m.top.findNode("count")
+    m.titleRule = m.top.findNode("titleRule")
+    m.rows = m.top.findNode("rows")
+
+    m.palette = playbackOverlay.Palette()
+    m.title.color = m.palette.onSurface
+    m.countLabel.color = playbackOverlay.WithAlpha(m.palette.onSurface, 153)
+    m.titleRule.color = playbackOverlay.WithAlpha(m.palette.onSurface, 20)
+    playbackOverlay.SetFont(m.title, TITLE_SIZE, true)
+    playbackOverlay.SetFont(m.countLabel, TITLE_SIZE, false)
+    m.title.text = tr("Playback queue")
+    m.visuals = []
+    m.first = 0
+    m.focusIndex = 0
+end sub
+
+sub open()
+    entries = m.top.entries ?? []
+    m.panelFill.blendColor = playbackOverlay.WithAlpha(m.palette.surface, 230)
+    m.panelBorder.blendColor = m.palette.chipBorder
+
+    m.title.translation = [TITLE_PAD_X, PANEL_PAD_Y]
+    m.countLabel.translation = [TITLE_PAD_X + m.title.boundingRect().width + COUNT_GAP, PANEL_PAD_Y]
+    m.countLabel.text = `${m.top.playingIndex + 1} / ${entries.count()}`
+    ruleTop = PANEL_PAD_Y + m.title.boundingRect().height + TITLE_PAD_BOTTOM
+    m.titleRule.translation = [PANEL_BORDER, ruleTop]
+    m.titleRule.width = PANEL_WIDTH - PANEL_BORDER * 2
+    listTop = ruleTop + m.titleRule.height + RULE_GAP
+    m.rows.translation = [LIST_PAD_X, listTop]
+
+    shown = entries.count()
+    if shown > VISIBLE_ROWS then shown = VISIBLE_ROWS
+    for i = 0 to shown - 1
+        m.visuals.push(buildRow(i))
+    end for
+
+    ' A short queue keeps the panel to its own height
+    panelHeight = listTop + shown * (ROW_HEIGHT + ROW_GAP) - ROW_GAP + PANEL_PAD_Y
+    for each layer in [m.panelFill, m.panelBorder]
+        layer.width = PANEL_WIDTH
+        layer.height = panelHeight
+    end for
+    m.panel.translation = [Int((1920 - PANEL_WIDTH) / 2), Int((1080 - panelHeight) / 2)]
+
+    ' The list opens on the playing entry, just below the top
+    m.focusIndex = m.top.playingIndex
+    if m.focusIndex < 0 or m.focusIndex >= entries.count() then m.focusIndex = 0
+    m.first = m.focusIndex - 1
+    if m.first > entries.count() - shown then m.first = entries.count() - shown
+    if m.first < 0 then m.first = 0
+    render()
+end sub
+
+function buildRow(slot as integer) as object
+    group = m.rows.createChild("Group")
+    group.translation = [0, slot * (ROW_HEIGHT + ROW_GAP)]
+    fill = group.createChild("Rectangle")
+    fill.width = ROW_WIDTH
+    fill.height = ROW_HEIGHT
+    mark = group.createChild("Rectangle")
+    mark.width = MARK_WIDTH
+    mark.height = ROW_HEIGHT
+    mark.color = m.palette.accent
+
+    lineLabel = group.createChild("Label")
+    playbackOverlay.SetFont(lineLabel, 22, true)
+    lineLabel.color = playbackOverlay.WithAlpha(m.palette.onSurface, 153)
+    lineLabel.width = ROW_WIDTH - ROW_PAD_X * 2
+    lineLabel.translation = [ROW_PAD_X, 14]
+    nameLabel = group.createChild("Label")
+    playbackOverlay.SetFont(nameLabel, 30, true)
+    nameLabel.color = m.palette.onSurface
+    nameLabel.width = ROW_WIDTH - ROW_PAD_X * 2
+    return { fill: fill, mark: mark, lineLabel: lineLabel, nameLabel: nameLabel }
+end function
+
+' The row with the remote gets the stronger wash and the accent edge, and the playing one keeps a
+' lighter wash
+sub render()
+    entries = m.top.entries ?? []
+    for i = 0 to m.visuals.count() - 1
+        index = m.first + i
+        visual = m.visuals[i]
+        entry = entries[index] ?? {}
+        lineText = entry.line ?? ""
+        visual.lineLabel.text = lineText
+        visual.nameLabel.text = entry.name ?? ""
+        if lineText = "" then visual.nameLabel.translation = [ROW_PAD_X, 30] else visual.nameLabel.translation = [ROW_PAD_X, 44]
+
+        visual.mark.visible = index = m.focusIndex
+        if index = m.focusIndex
+            visual.fill.color = playbackOverlay.WithAlpha(m.palette.accent, 77)
+        else if index = m.top.playingIndex
+            visual.fill.color = playbackOverlay.WithAlpha(m.palette.accent, 46)
+        else
+            visual.fill.color = playbackOverlay.WithAlpha(m.palette.onSurface, 15)
+        end if
+    end for
+end sub
+
+sub focusRow(index as integer)
+    m.focusIndex = index
+    if index < m.first then m.first = index
+    if index > m.first + m.visuals.count() - 1 then m.first = index - m.visuals.count() + 1
+    render()
+end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        m.top.dismissed = true
+        return true
+    end if
+    total = (m.top.entries ?? []).count()
+    if key = KeyCode.UP and m.focusIndex > 0 then focusRow(m.focusIndex - 1)
+    if key = KeyCode.DOWN and m.focusIndex < total - 1 then focusRow(m.focusIndex + 1)
+    if key = KeyCode.OK and m.top.canPick and total > 0 then m.top.selected = m.focusIndex
+    ' Play and pause reach the player, everything else stays in the browser
+    return key <> KeyCode.PLAY
+end function

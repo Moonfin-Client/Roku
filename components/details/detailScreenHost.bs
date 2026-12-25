@@ -1,4 +1,7 @@
+import "pkg:/components/details/seriesResumeHost.bs"
+import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/nouveauLayout.bs"
 import "pkg:/source/utils/userDataSync.bs"
 
 import "pkg:/source/enums/PlaybackMethod.bs"
@@ -20,9 +23,36 @@ import "pkg:/source/enums/ViewLoadStatus.bs"
 '   sub focusFirstVisibleButton()
 '   function episodeNodeLists() as object   the arrays of episode nodes the screen draws cards from
 '   sub redrawEpisodes()                    draws those cards again after their UserData changed
+'   sub renderDetailContent()               draws the item in itemContent
+
+' A new item is drawn, and one that fails to draw says so and closes the page
+sub itemContentChanged()
+    if isValid(m.cardHeld) then m.cardHeld.opacity = 1
+    if not itemContentIsNew() then return
+    try
+        renderDetailContent()
+    catch error
+        print "[Details] render failed: "; error.number; " "; error.message
+        m.detailErrorDialog = CreateObject("roSGNode", "Dialog")
+        m.detailErrorDialog.title = tr("Unable to load item details. Check the server connection and try again.")
+        m.detailErrorDialog.buttons = [tr("OK")]
+        m.detailErrorDialog.observeField("buttonSelected", "onDetailErrorDismissed")
+        m.top.getScene().dialog = m.detailErrorDialog
+    end try
+    stopLoadingSpinner()
+end sub
+
+sub onDetailErrorDismissed()
+    m.detailErrorDialog.close = true
+    m.global.sceneManager.callFunc("popScene")
+end sub
 
 function isEpisode() as boolean
     return LCase(m.top.itemType) = "episode"
+end function
+
+function isPerson() as boolean
+    return LCase(m.top.itemType) = "person"
 end function
 
 ' The episode on screen picked from its own list plays rather than opening its page again. Any
@@ -66,9 +96,16 @@ sub onDisplayResumeButtonChange()
     end if
 end sub
 
+sub showResumeAnswer(hasResume as boolean)
+    m.top.displayResumeButton = hasResume
+end sub
+
 sub onShuffleEpisodeDataLoaded()
     m.getShuffleEpisodesTask.unobserveField("data")
-    m.global.queueManager.callFunc("set", m.getShuffleEpisodesTask.data.items)
+    ' A failed or empty read queues nothing
+    data = m.getShuffleEpisodesTask.data
+    if not isValid(data) or not isValidAndNotEmpty(data.items) then return
+    m.global.queueManager.callFunc("set", data.items)
     m.global.queueManager.callFunc("playQueue")
 end sub
 
@@ -82,6 +119,14 @@ end sub
 
 function overviewCanScroll() as boolean
     return isValid(m.overview) and m.overview.visible and m.overview.canToggle
+end function
+
+' How far the page moves up to bring a part of it into view. A short page stops with that part where
+' the page's first line was, which is clear of the nav.
+function pageScrollTo(part as object) as integer
+    top = part.translation[1]
+    if top < 500 then return -top
+    return -500
 end function
 
 sub scrollContentTo(targetY as integer)
@@ -120,11 +165,8 @@ sub OnScreenShown(_isReturning = false as boolean)
         m.top.lastFocus.setFocus(true)
         setLastFocus(m.top.lastFocus)
 
-        if isValid(m.extrasGrid) and m.top.lastFocus.isSameNode(m.extrasGrid)
-            scrollContentTo(contentScrollOffset())
-        else
-            scrollContentTo(0)
-        end if
+        ' Anywhere else the page is still scrolled to where the viewer left it
+        if isValid(m.extrasGrid) and m.top.lastFocus.isSameNode(m.extrasGrid) then scrollContentTo(contentScrollOffset())
     else
         focusFirstVisibleButton()
     end if
@@ -261,4 +303,24 @@ sub OnScreenHidden()
     if isValid(m.themeMusicPlayer)
         m.themeMusicPlayer.callFunc("stopMusic")
     end if
+end sub
+
+sub OnScreenClosed()
+    releaseUserData()
+end sub
+
+' OK on the season tab already showing opens that season's page. The bar collapses its open tab on
+' that press, so the tab is set again for when the viewer comes back.
+function opensShownSeason(index as integer, seasons as object, episodes as object) as boolean
+    if m.seasonNumbers[index] <> m.activeSeason then return false
+    m.seasonBar.selectedIndex = index
+    openSeasonPage(seasons, episodes, m.activeSeason)
+    return true
+end function
+
+' Opens the page of the season a tab stands for, on the server this page came from
+sub openSeasonPage(seasons as object, episodes as object, number as integer)
+    target = nouveauLayout.SeasonPage(seasons, episodes, number, chainLookupReturn(m.top.itemContent, "id", ""))
+    if not isValid(target) then return
+    m.global.sceneManager.itemMenuRequest = { action: "goToSeason", seriesId: target.seriesId, seasonId: target.seasonId, serverData: getServerInfoFromItem(m.top.itemContent) }
 end sub

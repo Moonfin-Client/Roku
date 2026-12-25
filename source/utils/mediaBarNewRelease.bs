@@ -1,3 +1,4 @@
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/recentRows.bs"
 
@@ -9,6 +10,8 @@ namespace mediaBarNewRelease
     const SECONDS_PER_DAY = 86400
     ' Streaming services often put an episode out a few days before the air date metadata records
     const EARLY_RELEASE_DAYS = 7
+    ' Every label the bar can put on, as the setting stores them
+    const ALL_KINDS = "newSeries,newSeason,newEpisodes,newMovie"
 
     ' When an episode aired in seconds since the epoch, or 0 when the server sent no date
     function AiredAt(episode as object) as integer
@@ -117,6 +120,8 @@ namespace mediaBarNewRelease
                 count++
                 day = mediaBarNewRelease.AirDay(episode)
                 number = episode.LookupCI("IndexNumber") ?? 0
+                ' A multi-episode file (E03-E04) holds every episode up to its last
+                fileEnd = episodeLabels.LastEpisode(number, episode.LookupCI("IndexNumberEnd"))
                 ' Servers stamp episodes out the same day with arbitrary times, so those go by their number
                 if latest = invalid or day > latestDay or (day = latestDay and number >= latestNumber)
                     latest = episode
@@ -124,23 +129,59 @@ namespace mediaBarNewRelease
                     latestNumber = number
                 end if
                 if number > 0
-                    numbers[number.toStr()] = true
+                    ' A multi-episode file counts as each episode it holds
+                    count = count + fileEnd - number
+                    for held = number to fileEnd
+                        numbers[held.toStr()] = true
+                    end for
                     if first = 0 or number < first then first = number
-                    if number > last then last = number
+                    if fileEnd > last then last = fileEnd
                 end if
             end if
         end for
         release = { kind: "newEpisodes", season: season, episodeCount: count }
         number = latest.LookupCI("IndexNumber")
         if not isValid(number) then return release
+        number = episodeLabels.LastEpisode(number, latest.LookupCI("IndexNumberEnd"))
         release.episode = number
         ' Unbroken numbers that end on the latest episode read as a range
         if numbers.count() > 1 and number = last and last - first + 1 = numbers.count() then release.firstEpisode = first
         return release
     end function
 
+    ' The labels picked in settings, from their stored comma list, as a set
+    function KindsOf(stored as dynamic) as object
+        picked = {}
+        for each part in toString(stored).Split(",")
+            name = part.Trim()
+            if name <> "" then picked[name] = true
+        end for
+        return picked
+    end function
+
+    ' A movie that came out within the last days, with its tagline when withTagline, or invalid
+    function NewMovieOf(item as dynamic, now as integer, days as integer, withTagline as boolean) as dynamic
+        if type(item) <> "roAssociativeArray" or toString(item.LookupCI("Type")) <> "Movie" then return invalid
+        released = mediaBarNewRelease.AiredAt(item)
+        if released <= 0 or released > now or released < now - days * mediaBarNewRelease.SECONDS_PER_DAY then return invalid
+        movie = { kind: "newMovie" }
+        if not withTagline then return movie
+        ' Jellyfin only keeps taglines in its metadata language, so the first one is the one to show
+        taglines = item.LookupCI("Taglines")
+        if type(taglines) <> "roArray" then return movie
+        for each entry in taglines
+            text = toString(entry).Trim()
+            if text <> ""
+                movie.tagline = text
+                return movie
+            end if
+        end for
+        return movie
+    end function
+
     function Label(release as object) as string
         kind = release.kind ?? ""
+        if kind = "newMovie" then return tr("New Movie")
         if kind = "newSeries" then return tr("New Series")
         if kind = "newSeason" then return tr("New Season")
         if kind = "newEpisodes"
@@ -151,13 +192,11 @@ namespace mediaBarNewRelease
     end function
 
     function Detail(release as object) as string
+        if release.kind = "newMovie" then return release.tagline ?? ""
         season = (release.season ?? 0).toStr()
         if release.kind <> "newEpisodes" then return Substitute(tr("Season {0}"), season)
         if release.unstarted ?? false then return Substitute(tr("{0} Seasons"), season)
-        if not isValid(release.episode) then return ""
-        episode = release.episode.toStr()
-        if isValid(release.firstEpisode) then episode = `${release.firstEpisode.toStr()}–${episode}`
-        return `S${season}:E${episode}`
+        return episodeLabels.Code(release.season ?? 0, release.firstEpisode ?? release.episode, release.episode)
     end function
 
     ' A series the user hasn't started. Without both counts a started series would read as unstarted.

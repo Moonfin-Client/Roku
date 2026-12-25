@@ -1,6 +1,7 @@
 import "pkg:/components/anime/animeMarkerWatch.bs"
 import "pkg:/components/posterLabels/posterLabelsDraw.bs"
 import "pkg:/components/recordings/incompleteRecordingWatch.bs"
+import "pkg:/components/seerr/mediaTypeBadgeDraw.bs"
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/enums/ColorPalette.bs"
@@ -9,6 +10,8 @@ import "pkg:/source/enums/PosterLoadStatus.bs"
 import "pkg:/source/enums/SeriesStatus.bs"
 import "pkg:/source/enums/String.bs"
 import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/episodeLabels.bs"
+import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/homeCards.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/playedState.bs"
@@ -34,11 +37,13 @@ const STUDIO_LOGO_TILE_BACKGROUND = "0xFFFFFF1A"
 
 sub init()
     m.seeAllCard = false
+    m.libraryTileShown = false
+    m.pillIsLabel = false
     findNodes()
     m.itemPoster.observeField("loadStatus", "onPosterLoadStatusChanged")
     m.posterRetryUri = ""
     m.posterRetries = 0
-    ' Every read of the session copies all of it, so a new card reads it once for its colors, style and theme
+    ' Older firmware copies the whole session on every read, so a new card reads it once
     settings = themeChrome.UserSettings()
     if not isValid(settings) then settings = {}
     setColors(settings)
@@ -58,50 +63,45 @@ sub init()
     m.lastStableFocusState = false
     m.initTime = UpTime(0)
     m.initCooldownPeriod = 0.8 ' Block animations for 800ms after creation (increased to handle focus restoration)
-    themeApply.ApplyToItem(m.top, settings)
+    ' The colors of its labels are set on every bind, so only their fonts are the theme's to give
+    fontApply.ApplyThemeFonts(m.top, false, settings)
     ' The card asks for its focus look once its art loads, so that's worked out from the same read
     themeChrome.CardLook(settings)
 end sub
 
 sub setColors(settings = invalid as dynamic)
-    if not isAllValid([m.itemProgress, m.itemProgressBackground, m.backdrop]) then findNodes()
-
     ' Put back on every bind, since a recycled cell may have drawn a tile in its own colors
     colors = cardColors(settings)
-    if isValid(m.itemProgress) then m.itemProgress.blendColor = colors.progress
-    if isValid(m.itemProgressBackground) then m.itemProgressBackground.blendColor = colors.progressBackground
+    m.itemProgress.blendColor = colors.progress
+    m.itemProgressBackground.blendColor = colors.progressBackground
     m.cardBackground = colors.card
-    if isValid(m.backdrop) then m.backdrop.color = m.cardBackground
-    if isValid(m.itemText) then m.itemText.color = colors.title
-    if isValid(m.posterText) then m.posterText.color = colors.title
-    if isValid(m.itemIcon) then m.itemIcon.blendcolor = colors.icon
+    m.backdrop.color = colors.card
+    m.itemText.color = colors.title
+    m.posterText.color = colors.title
+    m.itemIcon.blendColor = colors.icon
 end sub
 
-' Every read of the session copies all of it and a row binds its cards as it scrolls, so the
-' colors are only worked out again after the session changes
 function cardColors(settings = invalid as dynamic) as object
-    version = themeChrome.SessionVersion()
-    cached = m.cardColors
-    if isValid(version) and isValid(cached) and cached.version = version then return cached
+    looks = sharedLooks()
+    if isValid(looks.homeCard) then return looks.homeCard
 
     if not isValid(settings) then settings = chainLookupReturn(sessionNow(), "user.settings", {})
-    m.cardColors = {
-        version: version,
+    looks.homeCard = {
         progress: settings.colorHomeRowItemProgress ?? ColorPalette.TRIADBLUE,
         progressBackground: settings.colorHomeRowItemProgressBackground ?? ColorPalette.BLACK90,
         card: themeChrome.Token("card", settings.colorHomeRowItemBackground ?? ColorPalette.ELEMENTBACKGROUND, settings),
         title: settings.colorHomeRowItemTitle ?? ColorPalette.WHITE,
         icon: settings.colorHomeMyListIcon ?? ColorPalette.WHITE
     }
-    return m.cardColors
+    return looks.homeCard
 end function
 
 sub findNodes()
-    initItemText()
-    initItemPoster()
-    initPosterText()
-    initBackdrop()
-    initItemIcon()
+    m.itemText = m.top.findNode("itemText")
+    m.itemPoster = m.top.findNode("itemPoster")
+    m.posterText = m.top.findNode("posterText")
+    m.backdrop = m.top.findNode("backdrop")
+    m.itemIcon = m.top.findNode("itemIcon")
     m.itemProgress = m.top.findNode("progress")
     m.itemProgressBackground = m.top.findNode("progressBackground")
     m.playedIndicator = m.top.findNode("playedIndicator")
@@ -115,29 +115,33 @@ sub findNodes()
     m.modernShiftInterp = m.top.findNode("modernShiftInterp")
     m.modernShiftPosterOpacity = m.top.findNode("modernShiftPosterOpacity")
     m.modernShiftTextOpacity = m.top.findNode("modernShiftTextOpacity")
-    m.itemSubtext = m.top.findNode("itemSubtext")
-    m.classicNameFont = m.top.findNode("classicNameFont")
-    m.classicLineFont = m.top.findNode("classicLineFont")
 end sub
 
-sub initItemText()
-    m.itemText = m.top.findNode("itemText")
+' What only a Classic row's cards need: the year or the episode under the name, and both lines' fonts
+sub buildClassicText()
+    group = m.scaleGroup.createChild("Group")
+    m.itemSubtext = group.createChild("ScrollingText")
+    m.itemSubtext.vertAlign = "center"
+    m.itemSubtext.height = 28
+    m.itemSubtext.repeatCount = 0
+    m.itemSubtext.color = "#FFFFFFA6"
+    m.classicNameFont = fontHolder(group, "font:BoldSystemFontFile", 22)
+    m.classicLineFont = fontHolder(group, "font:SystemFontFile", 20)
+    themeApply.ApplyToItem(group)
 end sub
 
-sub initItemPoster()
-    m.itemPoster = m.top.findNode("itemPoster")
-end sub
-
-sub initPosterText()
-    m.posterText = m.top.findNode("posterText")
-end sub
+' A hidden label that lends its font, since a Font child of the ScrollingText itself drew at about
+' half its size
+function fontHolder(parent as object, uri as string, size as integer) as object
+    holder = parent.createChild("Label")
+    holder.visible = false
+    holder.font = cardFont(uri, size)
+    return holder
+end function
 
 ' The name stands in for artwork the item does not have. A wide card gets a bigger name
 ' than a portrait one, up to a point, so neither ends up unreadable.
 sub setPosterText(itemData as object)
-    if not isValid(m.posterText) then initPosterText()
-    if not isValid(m.posterText) then return
-
     m.posterText.width = m.cardWidth
     m.posterText.height = m.itemPoster.height
 
@@ -161,14 +165,6 @@ sub showPosterText(visible as boolean)
     m.posterText.visible = visible and (not hasIcon or m.seeAllCard) and m.placeholderName <> false
 end sub
 
-sub initBackdrop()
-    m.backdrop = m.top.findNode("backdrop")
-end sub
-
-sub initItemIcon()
-    m.itemIcon = m.top.findNode("itemIcon")
-end sub
-
 sub itemContentChanged()
     ' A row can hand a card its content before the card's own init has run
     if not isValid(m.initCooldownPeriod) then init()
@@ -183,9 +179,12 @@ sub itemContentChanged()
     ' A card's content hangs off the row it was appended to, which says whether its cards widen
     parentRow = itemData.getParent()
     followRowLayout(parentRow)
+    ' Each row's type decides its captions, so one Home can mix Modern and Classic rows
+    if isValid(parentRow) and parentRow.hasField("modern") then m.modernEnabled = parentRow.modern
     ' A Carousel row's panel shows the title, so its cards carry none. A genre card with no art
     ' still shows its name, as there's nothing else on it.
     m.carouselCard = isValid(parentRow) and parentRow.carousel = true
+    m.myMediaCard = isValid(parentRow) and parentRow.id = "smalllibrarytiles"
     m.placeholderName = not m.carouselCard or parentRow.id = "genres"
     if m.modernEnabled and isValid(parentRow) and parentRow.modernCards = true
         setupModernShiftObserver(itemData)
@@ -213,13 +212,6 @@ sub itemContentChanged()
     if isValid(name) and itemData.LookupCI("title") <> name then itemData.AddReplace("Title", name)
 
     setColors()
-    initItemIcon()
-    initItemText()
-
-    ' validate to prevent crash
-    if not isValid(m.itemPoster) then initItemPoster()
-    if not isValid(m.backdrop) then initBackdrop()
-    if not isValid(m.itemIcon) then initItemIcon()
 
     ' A row of same sized cards keeps their size, and a row of mixed ones gives each card its own
     width = itemData.imageWidth
@@ -269,6 +261,9 @@ sub itemContentChanged()
     ' and the marks along the top edge drop below it.
     m.seerrStatusMark = drawSeerrStatus(m.seerrStatusMark, m.itemPoster, seerrCardStatus(itemData), width)
     seerrInset = seerrStatusInset(m.seerrStatusMark)
+    mediaType = ""
+    if isValid(parentRow) and parentRow.typeBadges = true then mediaType = mediaTypeBadgeKind(json)
+    m.typeBadge = drawMediaTypeBadge(m.typeBadge, m.itemPoster, mediaType, m.seerrStatusMark)
 
     ' Reposition played indicator to top-right corner of poster
     if isValid(m.playedIndicator)
@@ -285,18 +280,20 @@ sub itemContentChanged()
         m.itemText.vertAlign = "bottom"
     else
         ' Classic cards carry two lines under the art, the name and then the year or the episode
+        if not isValid(m.itemSubtext) then buildClassicText()
         m.itemText.font = m.classicNameFont.font
         m.itemText.translation = [0, height + CLASSIC_TEXT_GAP]
         m.itemText.height = 30
         m.itemText.vertAlign = "center"
         m.itemSubtext.font = m.classicLineFont.font
         m.itemSubtext.translation = [0, height + CLASSIC_SUBTEXT_GAP]
+        m.itemSubtext.maxWidth = width
+        m.itemSubtext.text = ""
     end if
-    m.itemSubtext.maxWidth = width
-    m.itemSubtext.text = ""
-    m.itemSubtext.visible = not m.modernEnabled
+    if isValid(m.itemSubtext) then m.itemSubtext.visible = not m.modernEnabled
 
     m.backdrop.width = width
+    hideLibraryArt()
 
     ' A cell keeps whatever the last item left here, so the bar starts hidden and only an
     ' item with progress turns it back on
@@ -306,10 +303,11 @@ sub itemContentChanged()
     showWatchingNow(chainLookupReturn(json, "WatchingNow", invalid), width)
     if m.carouselCard then m.itemText.visible = false
 
-    m.animeAboveProgress = (itemData.LookupCI("PlayedPercentage") ?? 0) > 0
+    m.animeAboveProgress = playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage"))
+    m.labelEntries = itemData.LookupCI("posterLabels")
     watchAnimeMarker(itemData, json, true)
     watchIncompleteRecording(chainLookupReturn(json, "Id", ""))
-    showPosterLabels(itemData.LookupCI("posterLabels"))
+    showPosterLabels(m.labelEntries)
 
     if isAllValid([m.itemIcon, itemData.iconUrl])
         m.itemIcon.uri = itemData.iconUrl
@@ -399,13 +397,13 @@ sub itemContentChanged()
     end if
 
     if itemDataType = "seerrbrowse" or itemDataType = "seerrshortcut"
-        displayBrowseTileInfo(itemData)
+        if isBrowseTile() then displayBrowseTileInfo(itemData) else displayArtTileInfo(itemData)
         return
     end if
 
     if itemDataType = "watchpartyroom" or itemDataType = "watchpartystart"
         m.itemText.text = itemData.name
-        m.itemSubtext.text = itemData.subTitle
+        if not m.modernEnabled then m.itemSubtext.text = itemData.subTitle
         setCardArt(itemData.thumbnailURL ?? "")
         return
     end if
@@ -424,7 +422,7 @@ end sub
 sub showWatchingNow(info as dynamic, cardWidth as integer)
     on = isValid(info)
     m.itemText.visible = not on
-    if on then m.itemSubtext.visible = false
+    if on and isValid(m.itemSubtext) then m.itemSubtext.visible = false
     if not isValid(m.watchingNow)
         if not on then return
         buildWatchingNow()
@@ -475,7 +473,7 @@ sub buildWatchingNow()
     m.wnRank = m.watchingNow.createChild("Label")
     m.wnRank.translation = [24, 16]
     m.wnRank.color = "#FFFFFF"
-    m.wnRank.font = watchingNowFont(36)
+    m.wnRank.font = cardFont("font:BoldSystemFontFile", 36)
 
     m.wnType = m.watchingNow.createChild("Group")
     m.wnTypeFill = m.wnType.createChild("Poster")
@@ -491,7 +489,7 @@ sub buildWatchingNow()
     m.wnTypeText.height = 30
     m.wnTypeText.vertAlign = "center"
     m.wnTypeText.color = "#FFFFFF"
-    m.wnTypeText.font = watchingNowFont(20)
+    m.wnTypeText.font = cardFont("font:BoldSystemFontFile", 20)
 
     m.wnLogo = m.watchingNow.createChild("Poster")
     m.wnLogo.loadDisplayMode = "scaleToFit"
@@ -503,7 +501,7 @@ sub buildWatchingNow()
     m.wnTitle.horizAlign = "center"
     m.wnTitle.vertAlign = "bottom"
     m.wnTitle.color = "#FFFFFF"
-    m.wnTitle.font = watchingNowFont(28)
+    m.wnTitle.font = cardFont("font:BoldSystemFontFile", 28)
 
     m.wnWatchersRow = m.watchingNow.createChild("Group")
     glow = m.wnWatchersRow.createChild("Poster")
@@ -524,12 +522,12 @@ sub buildWatchingNow()
     m.wnWatchers.height = 26
     m.wnWatchers.vertAlign = "center"
     m.wnWatchers.color = "#FFFFFF"
-    m.wnWatchers.font = watchingNowFont(22)
+    m.wnWatchers.font = cardFont("font:BoldSystemFontFile", 22)
 end sub
 
-function watchingNowFont(size as integer) as object
+function cardFont(uri as string, size as integer) as object
     font = CreateObject("roSGNode", "Font")
-    font.uri = "font:BoldSystemFontFile"
+    font.uri = uri
     font.size = size
     return font
 end function
@@ -582,13 +580,15 @@ function outsideCardBackdrop() as string
     return chainLookupReturn(m.top.itemContent, "backdropURL", string.EMPTY)
 end function
 
-' A browse tile sizes and grounds its own logo, so the poster handling that crops a poster
-' to fill its card has to leave it alone
+' A logo tile sizes and grounds its own logo, so the poster handling that crops a poster to fill
+' its card has to leave it alone. Genre and shortcut tiles carry a backdrop, which fills the card.
 function isBrowseTile() as boolean
     itemType = LCase(chainLookupReturn(m.top.itemContent, "type", ""))
     if itemType = "studio" then return chainLookupReturn(m.top.itemContent, "json.MoonfinStudioLogo", false) = true
+    if itemType <> "seerrbrowse" then return false
 
-    return itemType = "seerrbrowse" or itemType = "seerrshortcut"
+    browseType = LCase(chainLookupReturn(m.top.itemContent, "json.SeerrBrowseType", ""))
+    return browseType = "studio" or browseType = "network"
 end function
 
 ' A studio Moonbase has a TMDB logo for shows it whole on a faint card. Any other studio shows
@@ -598,7 +598,11 @@ sub displayStudioInfo(itemData as object)
         displayBrowseTileInfo(itemData, STUDIO_LOGO_TILE_BACKGROUND)
         return
     end if
+    displayArtTileInfo(itemData)
+end sub
 
+' A tile that shows its own art filling the card, or its name when it has none
+sub displayArtTileInfo(itemData as object)
     m.itemText.text = itemData.name
     ' A recycled cell may still be set up for a logo tile
     m.itemPoster.loadDisplayMode = "scaleToZoom"
@@ -621,9 +625,20 @@ sub displayCollectionInfo(itemData as object)
         m.itemIcon.uri = itemData.iconUrl
     end if
 
-    ' A library's own art is wide with its name drawn in, which a poster card would crop, so the card
-    ' shows the name instead, as Core does for that and for a library with no art
     json = itemData.json
+    if m.myMediaCard
+        if not isValidAndNotEmpty(chainLookupReturn(json, "ImageTags.Primary", ""))
+            showLibraryTile(json)
+            return
+        end if
+        if m.cardImageType = "poster" and chainLookupReturn(json, "PrimaryImageAspectRatio", 0) >= 1
+            showLibraryBand(itemData.widePosterURL)
+            return
+        end if
+    end if
+
+    ' On other rows a library's own art is wide with its name drawn in, which a poster card would crop,
+    ' so the card shows the name instead
     if m.cardImageType = "poster" and (not isValidAndNotEmpty(chainLookupReturn(json, "ImageTags.Primary", "")) or chainLookupReturn(json, "PrimaryImageAspectRatio", 0) >= 1)
         setCardArt("")
         m.posterMask.visible = false
@@ -638,6 +653,69 @@ sub displayCollectionInfo(itemData as object)
     else
         setCardArt(itemData.posterURL)
     end if
+end sub
+
+' A recycled cell may still hold a library's band or tile
+sub hideLibraryArt()
+    m.libraryTileShown = false
+    if isValid(m.libraryBand) then m.libraryBand.visible = false
+    if isValid(m.libraryTile) then m.libraryTile.visible = false
+    m.itemPoster.blendColor = "0xFFFFFFFF"
+end sub
+
+' The band rides on the poster, so it fades with it when a Modern row opens a card over this one
+sub showLibraryBand(uri as dynamic)
+    width = Int(m.itemPoster.width)
+    height = Int(m.itemPoster.height)
+    bandHeight = Int(width * 9 / 16 + 0.5)
+    if not isValid(m.libraryBand)
+        m.libraryBand = CreateObject("roSGNode", "Poster")
+        m.libraryBand.loadDisplayMode = "scaleToZoom"
+        m.itemPoster.insertChild(m.libraryBand, 0)
+    end if
+    m.libraryBand.translation = [0, Int((height - bandHeight) / 2)]
+    m.libraryBand.width = width
+    m.libraryBand.height = bandHeight
+    m.libraryBand.loadWidth = width
+    m.libraryBand.loadHeight = bandHeight
+    m.libraryBand.uri = homeCards.SizedImageUrl(uri, width, bandHeight)
+    m.libraryBand.visible = true
+
+    m.artSource = uri
+    m.itemPoster.blendColor = "0x808080FF"
+    blurred = uri
+    if isString(uri) and uri.InStr("/Images/") >= 0 then blurred = homeCards.SizedImageUrl(uri, 160, 90) + "&blur=6"
+    m.itemPoster.uri = blurred
+end sub
+
+sub showLibraryTile(json as object)
+    if not isValid(m.libraryTile)
+        m.libraryTile = CreateObject("roSGNode", "LibraryTile")
+        m.itemPoster.insertChild(m.libraryTile, 0)
+    end if
+    m.libraryTile.tile = homeCards.LibraryTileFor(json, m.itemPoster)
+
+    m.libraryTileShown = true
+    m.libraryTile.visible = true
+    setCardArt("")
+    m.backdrop.visible = false
+    m.itemIcon.visible = false
+    showPosterText(false)
+    m.posterMask.visible = true
+    fitPosterMask()
+end sub
+
+' Each mask is stretched to the card, so the one nearest its shape keeps the corners round
+sub fitPosterMask()
+    posterW = m.itemPoster.width
+    posterH = m.itemPoster.height
+    mask = "pkg:/images/posterWideMask.webp"
+    if posterW < posterH then mask = "pkg:/images/posterVertMask.webp"
+    if posterW = posterH then mask = "pkg:/images/posterSquareMask.webp"
+    if posterW > posterH * 3 then mask = "pkg:/images/posterBannerMask.webp"
+    if themeChrome.CardLook().square then mask = ""
+    m.posterMask.maskUri = mask
+    m.posterMask.size = [posterW, posterH]
 end sub
 
 sub displayPhotoAlbumInfo(itemData as object)
@@ -666,9 +744,7 @@ sub displayAudioInfo(itemData as object)
 end sub
 
 sub displayAudioBookInfo(itemData as object)
-    if itemData.PlayedPercentage > 0
-        drawProgressBar(itemData)
-    end if
+    if playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage")) then drawProgressBar(itemData)
 
     m.itemText.text = itemData.name
     setCardArt(ImageURL(itemData.LookupCI("id")))
@@ -681,7 +757,7 @@ end sub
 
 sub displaySeriesInfo(itemData as object)
     m.itemText.text = itemData.name
-    m.itemSubtext.text = cardSubline(itemData)
+    if not m.modernEnabled then m.itemSubtext.text = cardSubline(itemData.json)
     showCardArt(itemData)
 end sub
 
@@ -732,9 +808,7 @@ end sub
 sub displayVideoInfo(itemData as object)
     m.itemText.text = itemData.name
 
-    if itemData.PlayedPercentage > 0
-        drawProgressBar(itemData)
-    end if
+    if playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage")) then drawProgressBar(itemData)
 
     ' For videos, prioritize thumbnail first, then fall back to primary
     if isValidAndNotEmpty(itemData.thumbnailURL)
@@ -746,19 +820,21 @@ end sub
 
 sub displayMovieInfo(itemData as object)
     m.itemText.text = itemData.name
-    m.itemSubtext.text = cardSubline(itemData)
+    if not m.modernEnabled then m.itemSubtext.text = cardSubline(itemData.json)
 
-    if itemData.PlayedPercentage > 0
-        drawProgressBar(itemData)
-    end if
+    if playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage")) then drawProgressBar(itemData)
 
     showCardArt(itemData)
 end sub
 
 sub displayProgramInfo(itemData as object)
     m.itemText.Text = itemData.json.name
+    ' A wide picture on a poster card is drawn whole rather than stretched. The mode goes on before
+    ' the uri, since the load takes the mode it has at the time.
+    displayMode = "scaleToFill"
+    if itemData.usePoster and m.itemPoster.width < m.itemPoster.height and homeCards.CardKind(itemData) = "WideProgram" then displayMode = "scaleToFit"
+    m.itemPoster.loadDisplayMode = displayMode
     if itemData.usePoster then setCardArt(itemData.thumbnailURL) else setCardArt(ImageURL(itemData.json.ChannelId))
-    m.itemPoster.loadDisplayMode = "scaleToFill"
 end sub
 
 sub displayEpisodeInfo(_localGlobal as object, itemData as object)
@@ -768,11 +844,7 @@ sub displayEpisodeInfo(_localGlobal as object, itemData as object)
         showClassicEpisodeText(itemData)
     end if
 
-    if isValid(itemData.LookupCI("PlayedPercentage"))
-        if itemData.LookupCI("PlayedPercentage") > 0
-            drawProgressBar(itemData)
-        end if
-    end if
+    if playedState.ShowsProgressBar(itemData.LookupCI("PlayedPercentage")) then drawProgressBar(itemData)
 
     showCardArt(itemData)
 end sub
@@ -782,9 +854,8 @@ sub showClassicEpisodeText(itemData as object)
     json = itemData.json
     name = itemData.LookupCI("name") ?? ""
     episode = name
-    if isValid(json) and isValid(json.ParentIndexNumber) and isValid(json.IndexNumber)
-        episode = `S${json.ParentIndexNumber}:E${json.IndexNumber} - ${name}`
-    end if
+    code = episodeLabels.ItemCode(json)
+    if code <> "" then episode = `${code} - ${name}`
 
     seriesName = chainLookupReturn(json, "SeriesName", "")
     if seriesName = ""
@@ -797,21 +868,10 @@ sub showClassicEpisodeText(itemData as object)
 end sub
 
 sub showModernEpisodeText(itemData as object)
-    ' Format: "Show Name - S1E2 Episode Title"
-    titleText = ""
-
-    if isChainValid(itemData, "json.SeriesName")
-        titleText = itemData.json.SeriesName
-    end if
-
-    episodeInfo = ""
-    if isChainValid(itemData, "json.ParentIndexNumber")
-        episodeInfo = "S" + StrI(itemData.json.ParentIndexNumber).trim()
-    end if
-
-    if isChainValid(itemData, "json.IndexNumber")
-        episodeInfo = episodeInfo + "E" + StrI(itemData.json.IndexNumber).trim()
-    end if
+    ' Format: "Show Name - S1:E2 Episode Title"
+    json = itemData.json
+    titleText = chainLookupReturn(json, "SeriesName", "")
+    episodeInfo = episodeLabels.ItemLabel(json)
 
     if episodeInfo.len() > 0
         titleText = titleText + " - " + episodeInfo
@@ -825,14 +885,14 @@ sub showModernEpisodeText(itemData as object)
 end sub
 
 ' A calendar card says when it releases, and any other card shows its year
-function cardSubline(itemData as object) as string
-    releaseText = chainLookupReturn(itemData.json, "Subtitle", "")
+function cardSubline(json as dynamic) as string
+    releaseText = chainLookupReturn(json, "Subtitle", "")
     if isValidAndNotEmpty(releaseText) then return releaseText
-    return productionYear(itemData)
+    return productionYear(json)
 end function
 
-function productionYear(itemData as object) as string
-    year = chainLookupReturn(itemData.json, "ProductionYear", 0)
+function productionYear(json as dynamic) as string
+    year = chainLookupReturn(json, "ProductionYear", 0)
     if year > 0 then return year.toStr()
     return ""
 end function
@@ -851,8 +911,8 @@ end sub
 ' An anime episode or movie carries one marker pill over its artwork. It rides on the
 ' poster so it fades with it when a modern row hands the cell over to the focused card.
 sub showAnimeMarker(marker as dynamic)
-    m.animeCardPill = drawAnimeCardPill(m.animeCardPill, m.itemPoster, marker, m.itemPoster.width, m.itemPoster.height, m.animeAboveProgress)
-    if isValid(m.posterLabels) and m.posterLabels.visible then m.posterLabels.frame = posterLabelSpots()
+    m.animeMarker = marker
+    showCardLabels(true)
 end sub
 
 sub showIncompleteRecording(entry as dynamic)
@@ -862,6 +922,21 @@ end sub
 
 ' The admin's labels ride on the poster with the anime pill, so they fade with it too
 sub showPosterLabels(entries as dynamic)
+    m.labelEntries = entries
+    showCardLabels(false)
+end sub
+
+' The anime pill sits among the labels or over them as its own outlined pill, so both draw together
+sub showCardLabels(markerChanged as boolean)
+    entries = animeLabels(m.animeMarker, m.labelEntries, m.top.itemContent)
+    pillIsLabel = isValid(entries)
+    if not pillIsLabel then entries = m.labelEntries
+    if markerChanged or pillIsLabel <> m.pillIsLabel
+        marker = m.animeMarker
+        if pillIsLabel then marker = {}
+        m.animeCardPill = drawAnimeCardPill(m.animeCardPill, m.itemPoster, marker, m.itemPoster.width, m.itemPoster.height, m.animeAboveProgress)
+        m.pillIsLabel = pillIsLabel
+    end if
     if not isValid(entries) and not isValid(m.posterLabels) then return
     m.posterLabels = drawPosterLabels(m.posterLabels, m.itemPoster, entries, posterLabelSpots(), POSTER_LABEL_CARD_SCALE)
 end sub
@@ -889,7 +964,7 @@ sub focusChanged()
     timeSinceInit = currentTime - m.initTime
     if timeSinceInit < m.initCooldownPeriod
         m.itemText.repeatCount = m.top.itemHasFocus ? - 1 : 0
-        m.itemSubtext.repeatCount = m.itemText.repeatCount
+        if isValid(m.itemSubtext) then m.itemSubtext.repeatCount = m.itemText.repeatCount
         return
     end if
 
@@ -915,7 +990,7 @@ sub focusChanged()
 
     ' Always update text scrolling
     m.itemText.repeatCount = m.top.itemHasFocus ? - 1 : 0
-    m.itemSubtext.repeatCount = m.itemText.repeatCount
+    if isValid(m.itemSubtext) then m.itemSubtext.repeatCount = m.itemText.repeatCount
     showGrowth()
 
     ' Set scale animation center point
@@ -936,15 +1011,20 @@ end sub
 ' the nearest ancestor that says, once it has one.
 function growsCard() as boolean
     if isValid(m.growsCard) then return m.growsCard
+    if not isValid(m.top.getParent()) then return false
+    host = growHost()
+    m.growsCard = isValid(host) and host.growsCards
+    return m.growsCard
+end function
+
+' Looked up each time rather than kept, since a card holding its row list would keep a closed list alive
+function growHost() as object
     host = m.top.getParent()
-    if not isValid(host) then return false
     while isValid(host)
         if host.hasField("growsCards") then exit while
         host = host.getParent()
     end while
-    m.growsCard = isValid(host) and host.growsCards
-    m.growHost = host
-    return m.growsCard
+    return host
 end function
 
 ' A classic row's focused card grows from its bottom edge with its ring, as Core's TV cards do
@@ -955,7 +1035,8 @@ sub showGrowth()
     ' Each row keeps its last card's focus percent while another row has focus, so the row's own
     ' share of focus scales it, which also eases the card in and out on a move between rows
     amount = m.top.focusPercent * m.top.rowFocusPercent
-    if not m.top.rowListHasFocus then amount = 0.0
+    ' A Modern row's focus card stands in for growing its cards
+    if not m.top.rowListHasFocus or m.modernEnabled then amount = 0.0
     ' Every card in two rows hears each frame of a move between them, and all but the focused ones
     ' stay as they are
     if amount = m.grownAmount then return
@@ -963,11 +1044,11 @@ sub showGrowth()
 
     width = m.cardWidth ?? m.backdrop.width
     height = m.backdrop.height
-    ' Masked art draws over what shares its edge, so the ring sits just outside it. It takes the
-    ' list's cursor color as it appears, which Home keeps up to date.
+    ' Masked art draws over what shares its edge, so the ring sits just outside it. It takes Core's
+    ' focus color as it appears, as the Seerr cards on the same rows do.
     look = themeChrome.CardLook()
     if amount > 0 and not m.focusRing.visible
-        m.focusRing.blendColor = m.growHost.focusBitmapBlendColor
+        m.focusRing.blendColor = coreFocusColor()
         m.focusRing.uri = look.ring
     end if
     m.cardGlow = themeChrome.CardGlow(m.artGroup, m.cardGlow, look.glow, 0, 0, width, height, amount)
@@ -979,6 +1060,8 @@ sub showGrowth()
     scaled = 1 + (homeCards.GrowScale() - 1) * amount
     m.artGroup.scaleRotateCenter = [homeCards.GrowCenterX(width), height]
     room = homeCards.GrowRoom(height)
+    ' A Modern row keeps no room over its cards
+    if m.modernEnabled then room = 0
     if m.scaleGroup.translation[1] <> room then m.scaleGroup.translation = [0, room]
     m.artGroup.scale = [scaled, scaled]
 end sub
@@ -1007,11 +1090,19 @@ sub setupModernShiftObserver(itemData as object)
     itemData.observeFieldScoped("modernShift", "onModernShiftChanged")
     m.modernObservedNode = itemData
 
-    ' Apply the current shift instantly (no slide) when the cell is (re)bound
+    ' Apply the current shift instantly (no slide) when the cell is (re)bound. A slide or fade still
+    ' running for the card the cell showed before would otherwise finish over this one.
     shift = itemData.modernShift
     if not isValid(shift) then shift = 0
-    if shift = -1 then shift = 0
+    if isValid(m.modernShiftAnim) then m.modernShiftAnim.control = "stop"
+    opacity = 1.0
+    if shift = -1
+        shift = 0
+        opacity = 0.0
+    end if
     if isValid(m.scaleGroup) then m.scaleGroup.translation = [shift, 0]
+    m.itemPoster.opacity = opacity
+    m.itemText.opacity = opacity
 end sub
 
 ' A row's batched label request can finish after the card has drawn, so the card watches its content
@@ -1147,23 +1238,13 @@ sub onPosterLoadStatusChanged()
         ' Nothing left to fall back to, so this drops through to the not ready handling
     end if
 
-    if isBrowseTile() then return
+    if isBrowseTile() or m.libraryTileShown = true then return
 
     if m.itemPoster.loadStatus = PosterLoadStatus.READY and m.itemPoster.uri <> string.EMPTY
         m.backdrop.visible = false
         m.itemIcon.visible = false
         showPosterText(false)
-
-        ' Each mask is stretched to the card, so the one nearest its shape keeps the corners round
-        posterW = m.itemPoster.width
-        posterH = m.itemPoster.height
-        mask = "pkg:/images/posterWideMask.webp"
-        if posterW < posterH then mask = "pkg:/images/posterVertMask.webp"
-        if posterW = posterH then mask = "pkg:/images/posterSquareMask.webp"
-        if posterW > posterH * 3 then mask = "pkg:/images/posterBannerMask.webp"
-        if themeChrome.CardLook().square then mask = ""
-        m.posterMask.maskUri = mask
-        m.posterMask.size = [posterW, posterH]
+        fitPosterMask()
     else
         ' Still loading, or out of fallbacks, so the name stands in for the artwork
         m.backdrop.visible = true

@@ -3,6 +3,7 @@ import "pkg:/components/details/detailButtonHost.bs"
 import "pkg:/components/details/detailCollectionHost.bs"
 import "pkg:/components/details/detailMetadataHost.bs"
 import "pkg:/components/details/detailScreenHost.bs"
+import "pkg:/components/details/detailSeasonExtrasHost.bs"
 import "pkg:/components/details/detailTrackHost.bs"
 import "pkg:/components/itemMenu/itemMenuDetailHost.bs"
 import "pkg:/components/userDataHost.bs"
@@ -13,11 +14,14 @@ import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/detailActions.bs"
 import "pkg:/source/utils/detailButtons.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
+import "pkg:/source/utils/episodeLabels.bs"
+import "pkg:/source/utils/extraKinds.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/mediaBadges.bs"
 import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
+import "pkg:/source/utils/playedState.bs"
 import "pkg:/source/utils/remoteSubtitles.bs"
 import "pkg:/source/utils/seerrButtons.bs"
 import "pkg:/source/utils/seerrDetailHost.bs"
@@ -91,6 +95,8 @@ sub init()
     m.scrollableContent = m.top.findNode("scrollableContent")
     m.extrasGrid = m.top.findNode("extrasGrid")
     m.extrasGrid.observeField("playOnScreen", "playItemOnScreen")
+    m.extrasGrid.observeField("chapterPicked", "onChapterPicked")
+    m.extrasGrid.observeField("seerrSeasonPicked", "onSeerrSeasonPicked")
     m.scrollAnim = m.top.findNode("scrollAnimation")
     m.scrollInterp = m.top.findNode("scrollInterpolator")
     m.currentScrollY = 0
@@ -111,13 +117,6 @@ sub init()
 
     m.trackData = {}
     m.currentCodec = ""
-    m.versionSelector = m.top.findNode("versionSelector")
-    m.audioSelector = m.top.findNode("audioSelector")
-    m.subtitleSelector = m.top.findNode("subtitleSelector")
-    m.subtitleDownloadDialog = m.top.findNode("subtitleDownloadDialog")
-
-    m.favoriteTask = m.top.findNode("favoriteTask")
-    m.playstateTask = m.top.findNode("playstateTask")
 
     m.posterImage = m.top.findNode("posterImage")
     m.playedIndicator = m.top.findNode("playedIndicator")
@@ -148,7 +147,6 @@ sub init()
     m.buttonConfigs = []
     m.primaryCount = 0
     m.buttonRowScrolls = false
-    m.overflowMenu = m.top.findNode("overflowMenu")
     m.overflowMenu.observeField("chosenAction", "onOverflowAction")
     m.overflowMenu.observeField("closed", "onOverflowClosed")
     m.overflowActions = []
@@ -175,14 +173,13 @@ sub init()
     m.versionSelector.observeField("videoStreamId", "onVersionSelected")
     m.versionSelector.observeField("visible", "onVersionSelectorVisibleChanged")
 
-    m.themeMusicPlayer = m.top.findNode("themeMusicPlayer")
-
     m.posterMask = m.top.findNode("posterMask")
 
     ' Show title by default (logo replaces it when available)
     m.titleNode.visible = true
 
     sizeClassicFonts()
+    raiseOverlays()
 end sub
 
 sub sizeClassicFonts()
@@ -235,35 +232,14 @@ sub sizeClassicFonts()
 end sub
 
 ' ============================================
-' Content changed handler
+' Content
 ' ============================================
-
-sub itemContentChanged()
-    if not itemContentIsNew() then return
-    try
-        renderDetailContent()
-    catch error
-        print "[Details] render failed: "; error.number; " "; error.message
-        m.detailErrorDialog = CreateObject("roSGNode", "Dialog")
-        m.detailErrorDialog.title = tr("Unable to load item details. Check the server connection and try again.")
-        m.detailErrorDialog.buttons = [tr("OK")]
-        m.detailErrorDialog.observeField("buttonSelected", "onDetailErrorDismissed")
-        m.top.getScene().dialog = m.detailErrorDialog
-    end try
-    stopLoadingSpinner()
-end sub
-
-sub onDetailErrorDismissed()
-    m.detailErrorDialog.close = true
-    m.global.sceneManager.callFunc("popScene")
-end sub
 
 sub renderDetailContent()
     item = m.top.itemContent
 
     if isValid(m.extrasGrid)
         if isEpisode()
-            m.extrasGrid.seasonID = item.seasonID
             m.extrasGrid.showID = item.showID
             m.extrasGrid.episodeID = item.id
         else if isSeries()
@@ -305,50 +281,18 @@ sub renderDetailContent()
 
     if get_user_setting_bool("ui.itemdetail.showBackdrop", true) then setBackdropImage(itemData)
 
-    setFieldText("releaseYear", "")
-    setFieldText("officialRating", "")
-    setFieldText("tagline", "")
-    setFieldText("runtime", "")
-    setFieldText("endsAt", "")
-    setFieldText("seasonCount", "")
-    setFieldText("criticRating", "")
-    statusBadgeNode = m.top.findNode("statusBadge")
-    if isValid(statusBadgeNode) then statusBadgeNode.visible = false
-    upcomingBadgeNode = m.top.findNode("upcomingBadge")
-    if isValid(upcomingBadgeNode) then upcomingBadgeNode.visible = false
-
     setPosterImage(itemData)
-
-    if isEpisode()
-        populateEpisodeMetadata(itemData, item)
-    else if isSeries()
-        populateSeriesMetadata(itemData)
-    else
-        populateMovieMetadata(itemData)
-    end if
-
-    populateRatings(itemData)
-    fetchMDBListRatings(itemData)
+    fillDetailHeader(item, ["releaseYear", "officialRating", "tagline", "runtime", "endsAt", "seasonCount", "criticRating"], populateEpisodeMetadata)
     watchAnimeMarker(item, m.top.seerrOnly ? invalid : itemData)
     watchDetailIncompleteRecording(itemData)
-    populateGenres(itemData)
     populateDirectors(itemData)
     populateWriters(itemData)
     populateStudio(itemData)
     updateColumnDividers()
-    updateStatusBadge(itemData)
-    updateUpcomingBadge(itemData)
-    updateSeerrPills()
-    populateRuntime(itemData)
 
     setFieldText("title", shownTitle(toString(itemData.name), itemData))
 
     hideMediaDesc = mediaDescription.Hidden(m.top.itemType, m.top.seerrOnly)
-
-    taglineNode = m.top.findNode("tagline")
-    if isValid(taglineNode)
-        taglineNode.visible = not hideMediaDesc and isValidAndNotEmpty(taglineNode.text)
-    end if
 
     overviewNode = m.top.findNode("overview")
     overviewText = itemData.overview
@@ -452,9 +396,10 @@ sub layoutEpisodeHeader(itemData as object, item as object)
     nameNode.visible = showName <> ""
     nameNode.translation = [0, 0]
 
-    pill.visible = isAllValid([itemData.ParentIndexNumber, itemData.IndexNumber])
+    episodeCode = episodeLabels.ItemCode(itemData)
+    pill.visible = episodeCode <> ""
     if pill.visible
-        pillText.text = "S" + itemData.ParentIndexNumber.toStr() + " E" + itemData.IndexNumber.toStr()
+        pillText.text = episodeCode
         layoutBadge(pillBg, pillText, CLASSIC_PILL_PAD_X, CLASSIC_PILL_PAD_Y)
     end if
 
@@ -712,6 +657,9 @@ sub updateColumnDividers()
     dividers = [m.top.findNode("divider1"), m.top.findNode("divider2"), m.top.findNode("divider3")]
     metadataColumnsBg = m.top.findNode("metadataColumnsBg")
     metadataColumnsBorder = m.top.findNode("metadataColumnsBorder")
+    outline = themeChrome.CardLook().panel
+    metadataColumnsBorder.blendColor = outline ?? "#FFFFFF"
+    metadataColumnsBorder.opacity = isValid(outline) ? 1 : 0.06
 
     ' Hide all dividers first
     for each div in dividers
@@ -833,75 +781,25 @@ sub layoutMetadataRow()
         if isValid(dot) then dot.visible = false
     end for
 
-    ' Read user metadata order and hidden settings
-    orderSetting = invalid
-    hiddenSetting = invalid
-    currentSession = sessionNow()
-    if isValid(currentSession) and isValid(currentSession.user) and isValid(currentSession.user.settings)
-        orderSetting = currentSession.user.settings[DETAIL_METADATA_ORDER_SETTING]
-        hiddenSetting = currentSession.user.settings[DETAIL_METADATA_HIDDEN_SETTING]
-    end if
-
-    hiddenLookup = detailMetadataLayout.HiddenLookup(hiddenSetting)
-
-    ' Hide any items whose setting is explicitly hidden
-    if isValid(hiddenLookup["year"])
-        node = m.top.findNode("releaseYear")
+    facts = detailMetadataLayout.Pieces(chainLookupReturn(sessionNow(), "user.settings", invalid), {
+        year: ["releaseYear"],
+        parentalRating: ["officialRatingGroup"],
+        runtimeAndSeasons: ["seasonCount", "runtime", "endsAt"],
+        status: ["statusBadge"],
+        upcomingEpisodeDate: ["upcomingBadge"],
+        genres: ["metaGenres"],
+        seerrAvailability: ["seerrPills"]
+    })
+    for each id in facts.hidden
+        node = m.top.findNode(id)
         if isValid(node) then node.visible = false
-    end if
-    if isValid(hiddenLookup["parentalRating"])
-        if isValid(ratingGroup) then ratingGroup.visible = false
-        node = m.top.findNode("officialRating")
-        if isValid(node) then node.visible = false
-    end if
-    if isValid(hiddenLookup["runtimeAndSeasons"])
-        for each id in ["seasonCount", "runtime", "endsAt"]
-            node = m.top.findNode(id)
-            if isValid(node) then node.visible = false
-        end for
-    end if
-    statusBadgeNode = m.top.findNode("statusBadge")
-    if isValid(hiddenLookup["status"])
-        if isValid(statusBadgeNode) then statusBadgeNode.visible = false
-    end if
-    upcomingBadgeNode = m.top.findNode("upcomingBadge")
-    if isValid(hiddenLookup["upcomingEpisodeDate"])
-        if isValid(upcomingBadgeNode) then upcomingBadgeNode.visible = false
-    end if
-    if isValid(hiddenLookup["genres"])
-        node = m.top.findNode("metaGenres")
-        if isValid(node) then node.visible = false
-    end if
-    if isValid(hiddenLookup["seerrAvailability"])
-        node = m.top.findNode("seerrPills")
-        if isValid(node) then node.visible = false
-    end if
+    end for
 
-    ' Get active catalogue items in arranged order
-    arranged = detailMetadataLayout.Arrange(detailMetadataLayout.DetailMetadata(), orderSetting, hiddenSetting)
-
-    ' Build target node ids matching arranged categories
+    ' The scores follow the running time, and keep that place when Runtime & Seasons is hidden
     orderedNodeIds = []
-    for each item in arranged
-        if item.id = "year"
-            orderedNodeIds.push("releaseYear")
-        else if item.id = "parentalRating"
-            orderedNodeIds.push("officialRatingGroup")
-        else if item.id = "runtimeAndSeasons"
-            orderedNodeIds.push("seasonCount")
-            orderedNodeIds.push("runtime")
-            orderedNodeIds.push("endsAt")
-            orderedNodeIds.push("communityRatingGroup")
-            orderedNodeIds.push("criticRatingGroup")
-        else if item.id = "status"
-            orderedNodeIds.push("statusBadge")
-        else if item.id = "upcomingEpisodeDate"
-            orderedNodeIds.push("upcomingBadge")
-        else if item.id = "genres"
-            orderedNodeIds.push("metaGenres")
-        else if item.id = "seerrAvailability"
-            orderedNodeIds.push("seerrPills")
-        end if
+    for each id in facts.order
+        orderedNodeIds.push(id)
+        if id = "endsAt" then orderedNodeIds.Append(["communityRatingGroup", "criticRatingGroup"])
     end for
 
     spacing = CLASSIC_SEPARATOR_MARGIN
@@ -1040,6 +938,7 @@ sub layoutContainer()
         titleNode.translation = [0, yPos]
         yPos += titleNode.boundingRect().height + 12
     end if
+    themeChrome.GlowTitle(titleNode)
 
     if showsOriginalTitleLine(m.originalTitleLine, isValid(logoGroup) and logoGroup.visible, m.titleNode.width)
         m.originalTitleLine.translation = [0, yPos]
@@ -1091,8 +990,7 @@ sub layoutContainer()
         yPos += overviewNode.boxHeight
     end if
 
-    placePoster(yPos)
-    yPos += 23
+    yPos = placePoster(yPos) + 23
 
     buttonRowContainer = m.top.findNode("buttonRowContainer")
     if isValid(buttonRowContainer)
@@ -1121,12 +1019,19 @@ sub layoutContainer()
     if isValid(extrasGrid)
         yPos += 8
         extrasGrid.translation = [0, yPos]
-        ' The list's rows are taller when its posters grow under focus
-        yPos += extrasRowCount() * extrasGrid.itemSize[1]
+        heights = extrasGrid.rowHeights
+        defaultHeight = extrasGrid.itemSize[1]
+        spacing = extrasGrid.itemSpacing[1]
+        for i = 0 to extrasRowCount() - 1
+            height = defaultHeight
+            if i < heights.count() then height = heights[i]
+            yPos += height + spacing
+        end for
     end if
 
     if isValid(m.seerrBlock) and m.seerrBlock.visible
         m.seerrBlock.translation = [m.seerrBlock.translation[0], yPos + 40]
+        if m.seerrBlock.isInFocusChain() then scrollToSeerrFocus()
     end if
 
     m.layingOut = false
@@ -1163,6 +1068,47 @@ sub onExtrasRowsLoaded()
     ' A collection's own row carries on a page at a time from the first page the loader brought
     row = collectionItemsRow()
     if isValid(row) and not isValid(m.collectionPaging) then continueCollectionPages(row)
+    ' A show's season extras wait a beat, so the rows that pick the season are all in first
+    if not isSeries() then return
+    if not isValid(m.seasonExtrasTimer)
+        m.seasonExtrasTimer = CreateObject("roSGNode", "Timer")
+        m.seasonExtrasTimer.duration = 0.1
+        m.seasonExtrasTimer.observeField("fire", "seasonExtrasArrived")
+        m.top.appendChild(m.seasonExtrasTimer)
+    end if
+    m.seasonExtrasTimer.control = "start"
+end sub
+
+' The extras rows add the season up next, else the show's first that isn't Specials, after the
+' show's own. A kind the show has none of gets its row then.
+sub seasonExtrasArrived()
+    content = m.extrasGrid.content
+    if not isValid(content) or content.hasField("seasonExtrasIn") then return
+    seasons = []
+    nextUp = invalid
+    rows = {}
+    for each candidate in content.getChildren(-1, 0)
+        if candidate.Title = tr("Seasons") then seasons = candidate.getChildren(-1, 0)
+        if candidate.Title = tr("Next Episode") then nextUp = candidate.getChild(0)
+        kind = extraKinds.OfRow(candidate)
+        if kind <> "" then rows[kind] = candidate
+    end for
+    extras = showThenSeasonExtras([], seasons, upNextSeasonNumber(seasons, nextUp))
+    if extras.count() = 0 then return
+    content.addFields({ seasonExtrasIn: true })
+    sizes = []
+    sizes.Append(m.extrasGrid.rowItemSize)
+    for each group in extraKinds.Groups(extras)
+        row = rows[group.kind]
+        if not isValid(row)
+            row = content.createChild("ContentNode")
+            row.Title = group.title
+            row.addFields({ extraKind: group.kind })
+            sizes.push([180, 270])
+        end if
+        row.appendChildren(group.items)
+    end for
+    if sizes.count() > m.extrasGrid.rowItemSize.count() then m.extrasGrid.rowItemSize = sizes
 end sub
 
 sub onCollectionNearEnd()
@@ -1175,6 +1121,17 @@ sub collectionPageAdded()
     if not isValid(row) then return
     row.removeChildrenIndex(row.getChildCount(), 0)
     row.appendChildren(loadedCollection())
+end sub
+
+sub focusActionlessCollection()
+    if extrasRowCount() > 0 then focusExtrasGrid()
+end sub
+
+sub focusExtrasGrid()
+    m.extrasGrid.setFocus(true)
+    m.top.lastFocus = m.extrasGrid
+    setLastFocus(m.extrasGrid)
+    scrollContentTo(contentScrollOffset())
 end sub
 
 sub onSeerrBlockChanged()
@@ -1190,19 +1147,20 @@ sub scrollToSeerrFocus()
     scrollContentTo(- (top - 200))
 end sub
 
-' The poster ends level with the text beside it, but stays put rather than riding
-' off the top when there is little text to sit against. It hangs off the scrolling
-' group rather than the text container, so the foot of the text is carried across
-sub placePoster(headerBottom as integer)
-    if not isValid(m.posterMask) or not m.posterMask.visible then return
+' The poster ends level with the text beside it, or starts level with it when the text is shorter.
+' Gives back where the lower of the two ends, so the buttons stay clear of both. The poster hangs off
+' the scrolling group rather than the text container, so the foot of the text is carried across.
+function placePoster(textBottom as integer) as integer
+    if not isValid(m.posterMask) or not m.posterMask.visible then return textBottom
 
     posterHeight = m.posterMask.boundingRect().height
-    yPos = CLASSIC_CONTAINER_TOP + headerBottom - posterHeight
-    if yPos < CLASSIC_CONTAINER_TOP then yPos = CLASSIC_CONTAINER_TOP
+    headerBottom = textBottom
+    if posterHeight > headerBottom then headerBottom = posterHeight
 
-    m.posterMask.translation = [m.posterMask.translation[0], yPos]
+    m.posterMask.translation = [m.posterMask.translation[0], CLASSIC_CONTAINER_TOP + headerBottom - posterHeight]
     updatePlayedIndicator()
-end sub
+    return headerBottom
+end function
 
 sub setPosterImage(itemData as object)
     if not isValid(m.posterImage) or not isValid(m.posterMask) then return
@@ -1336,6 +1294,7 @@ sub updatePlayedIndicator()
         played: chainLookupReturn(itemData, "UserData.Played", false),
         favorite: chainLookupReturn(itemData, "UserData.IsFavorite", false)
     }
+    playedState.PlaceProgressBar(m.top.findNode("posterProgressTrack"), m.top.findNode("posterProgressFill"), chainLookupReturn(itemData, "UserData.PlayedPercentage", invalid), posterW, m.posterImage.height)
 end sub
 
 ' ============================================
@@ -1492,7 +1451,6 @@ end sub
 
 sub appendButton(config as object, row as object)
     buttonGroup = detailButtons.createButton(config, m.buttonGroups.count())
-    buttonGroup.observeField("focusedChild", "onButtonFocusChanged")
     row.appendChild(buttonGroup)
     m.buttonGroups.push(buttonGroup)
 end sub
@@ -1550,10 +1508,8 @@ sub refreshAfterVersionChange()
     layoutContainer()
 end sub
 
-' How far the page scrolls to put the content area in view. The classic screen
-' keeps a fixed offset, the modern one works it out from the overview
 function contentScrollOffset() as integer
-    return -500
+    return pageScrollTo(m.extrasGrid)
 end function
 
 ' ============================================
@@ -1619,11 +1575,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
 
         if key = KeyCode.UP and m.seerrBlock.isInFocusChain()
-            if isValid(m.extrasGrid) and isValid(m.extrasGrid.content)
-                m.extrasGrid.setFocus(true)
-                setLastFocus(m.extrasGrid)
-                m.top.lastFocus = m.extrasGrid
-                scrollContentTo(contentScrollOffset())
+            if extrasRowCount() > 0
+                focusExtrasGrid()
             else if m.buttonGroups.count() > 0
                 m.buttonGroups[m.currentButtonIndex].setFocus(true)
                 m.top.lastFocus = m.buttonGroups[m.currentButtonIndex]
@@ -1687,12 +1640,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
             focusButton(m.primaryCount + column)
             return true
         else if key = KeyCode.DOWN
-            if m.extrasGrid <> invalid and m.extrasGrid.content <> invalid
-                m.extrasGrid.setFocus(true)
-                m.top.lastFocus = m.extrasGrid
-                setLastFocus(m.extrasGrid)
+            if extrasRowCount() > 0
+                focusExtrasGrid()
                 unhighlightAllButtons()
-                scrollContentTo(contentScrollOffset())
             else if isValid(m.seerrBlock) and m.seerrBlock.visible and m.seerrBlock.callFunc("focusFirst")
                 m.top.lastFocus = m.seerrBlock
                 setLastFocus(m.seerrBlock)
@@ -1704,24 +1654,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if key = KeyCode.BACK
+        if m.buttonGroups.count() = 0 then return false
         if m.extrasGrid <> invalid and m.extrasGrid.isInFocusChain()
-            if m.buttonGroups.count() > 0
-                m.buttonGroups[m.currentButtonIndex].setFocus(true)
-                m.top.lastFocus = m.buttonGroups[m.currentButtonIndex]
-                highlightButton(m.currentButtonIndex)
-                setLastFocus(m.buttonGroups[m.currentButtonIndex])
-            end if
+            focusButton(m.currentButtonIndex)
             scrollContentTo(0)
             return true
         end if
 
         if isValid(m.overview) and m.overview.isInFocusChain()
-            if m.buttonGroups.count() > 0
-                m.buttonGroups[m.currentButtonIndex].setFocus(true)
-                m.top.lastFocus = m.buttonGroups[m.currentButtonIndex]
-                highlightButton(m.currentButtonIndex)
-                setLastFocus(m.buttonGroups[m.currentButtonIndex])
-            end if
+            focusButton(m.currentButtonIndex)
             return true
         end if
 
@@ -1743,3 +1684,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return false
 end function
 
+sub onChapterPicked()
+    playFromPosition(m.extrasGrid.chapterPicked)
+end sub
+
+sub onSeerrSeasonPicked()
+    startSeerrRequest("seerrRequest", m.extrasGrid.seerrSeasonPicked)
+end sub

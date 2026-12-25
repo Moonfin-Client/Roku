@@ -33,10 +33,12 @@ sub testHomeRowsPreview()
     arranged = homeRowsPreview.Arrange(home, ["resume", "nextup", "latestmedia", "pluginDynamic:genres:https://jf.test:genre:g1"], false, titles)
     assertEqual(homeRowsPreview.FocusIndex(arranged, "ui.home.rowImageType.latestmedia"), 3, "A row's own image type focuses that row")
     assertEqual(homeRowsPreview.FocusIndex(arranged, "ui.home.rowImageType.nextup"), 2, "whichever row it is")
+    assertEqual(homeRowsPreview.FocusIndex(arranged, homeRowTypes.ChoiceKey("details", "latestmedia")), 3, "and so does its page on Row Type")
     assertEqual(homeRowsPreview.FocusIndex(arranged, "ui.tvshows.disableUnwatchedEpisodeCount"), 4, "The unwatched count goes to a row with a count")
     assertEqual(homeRowsPreview.FocusIndex(arranged, "ui.watchedIndicator"), 4, "and so does the watched mark, which shows a count too")
     arranged[1].items[1].played = true
     assertEqual(homeRowsPreview.FocusIndex(arranged, "ui.watchedIndicator"), 1, "or to a row with a watched title")
+    assertEqual(homeRowsPreview.FocusIndex(arranged, "colorPlayedCheckmarkIcon"), 1, "and the check mark's color needs a watched one")
     assertEqual(homeRowsPreview.FocusIndex(arranged, "ui.home.preferThumbnails"), 1, "Prefer Thumbnails goes to a row with an episode")
     assertEqual(homeRowsPreview.FocusIndex(arranged, "ui.posterLabels"), 0, "A setting no row shows starts at the first row")
     arranged[5].items[0].labels = [{ text: "4K" }]
@@ -59,7 +61,17 @@ sub testHomeRowsPreview()
     withMedia = [films, genre, myMedia]
     assertEqual(homeRowsPreview.FocusIndex(withMedia, "ui.home.modernCardsOnMyMediaRow"), 2, "The My Media switch goes to My Media")
     assertEqual(homeRowsPreview.FocusIndex(withMedia, "libraries.order"), 2, "and so does the library order")
-    assertEqual(homeRowsPreview.FocusIndex(withMedia, "colorHomeMyListIcon"), 2, "My List's icon goes to the card that draws it")
+    assertEqual(homeRowsPreview.FocusIndex(withMedia, "colorHomeMyListIcon"), 2, "My List's icon goes to the row that draws it")
+
+    ' A sample stands in when nothing on Home has what the setting changes
+    sampled = homeRowsPreview.WithSample(withMedia, "colorHomeMyListIcon")
+    assertEqual(sampled[2].items[0].name, "My List", "My List leads My Media")
+    assertEqual(sampled[2].items.Count() - myMedia.items.Count(), 1, "whose own row is left alone")
+    assertEqual(homeRowsPreview.WithSample(sampled, "colorHomeMyListIcon")[2].items.Count(), 2, "unless it's already there")
+    trending = { id: "seerr", title: "Trending", items: [previewCard("t", "Movie", { seerr: 0 })] }
+    assertEqual(homeRowsPreview.FocusIndex(homeRowsPreview.WithSample([genre, trending], "seerr.badgeStyle"), "seerr.badgeStyle"), 1, "A Seerr title is shown as available")
+    assertEqual(trending.items[0].seerr, 0, "without changing the one Home loaded")
+    assertEqual(homeRowsPreview.WithSample([genre], "seerr.badgeStyle").Count(), 1, "and Home without Seerr rows gets none")
 
     ' Art falls back the way HomeItem's does
     episode = previewCard("h", "Episode", { poster: "series-poster", thumb: "episode-still", wide: "series-thumb" })
@@ -75,7 +87,10 @@ sub testHomeRowsPreview()
     ' The lines under a card
     named = previewCard("j", "Episode", { name: "Pilot", series: "The Show", season: 1, episode: 2 })
     assertEqual(homeRowsPreview.CardText(named, false).Join("|"), "The Show|S1:E2 - Pilot", "Classic puts the series over the episode")
-    assertEqual(homeRowsPreview.CardText(named, true).Join("|"), "The Show - S1E2 Pilot|", "Modern writes one line")
+    assertEqual(homeRowsPreview.CardText(named, true).Join("|"), "The Show - S1:E2 Pilot|", "Modern writes one line")
+    ranged = previewCard("j2", "Episode", { name: "Pilot", series: "The Show", season: 1, episode: 3, episodeEnd: 4 })
+    assertEqual(homeRowsPreview.CardText(ranged, false).Join("|"), "The Show|S1:E3-4 - Pilot", "Classic shows a multi-episode file's range")
+    assertEqual(homeRowsPreview.CardText(ranged, true).Join("|"), "The Show - S1:E3-4 Pilot|", "and so does Modern")
     assertEqual(homeRowsPreview.CardText(previewCard("k", "Movie", { name: "Film", subline: "2014" }), false).Join("|"), "Film|2014", "A film shows its year in Classic")
     assertEqual(homeRowsPreview.CardText(previewCard("k", "Movie", { name: "Film", subline: "2014" }), true).Join("|"), "Film|", "and only its name in Modern")
     assertEqual(homeRowsPreview.CardText(previewCard("l", "Episode", { name: "Special" }), false).Join("|"), "Special|", "An episode with no series or numbers shows its name")
@@ -107,24 +122,47 @@ sub testHomeRowsPreview()
     seerrCards = homeRowsPreview.Laid(requested, look, false, marks, 0).cards
     assertEqual(seerrCards[0].seerr, 3, "A requested title carries its status once they're on")
     assertEqual(isValid(seerrCards[1].seerr), false, "and one Seerr doesn't badge carries none")
-    iconCard = homeRowsPreview.Laid(myMedia, look, false, marks, 0).cards[0]
-    assertEqual(iconCard.icon, "pkg:/images/icons/star.webp", "A card with no art shows its icon")
-    myMedia.items[0].thumb = "library-art"
-    assertEqual(isValid(homeRowsPreview.Laid(myMedia, look, false, marks, 0).cards[0].icon), false, "and one with art hides it")
+    party = { id: "watch_parties", title: "Watch Parties", items: [previewCard("p", "WatchPartyStart", { icon: "pkg:/images/watchParty/party.webp" })] }
+    assertEqual(homeRowsPreview.Laid(party, look, false, marks, 0).cards[0].icon, "pkg:/images/watchParty/party.webp", "A card with no art shows its icon")
+    party.items[0].thumb = "art"
+    assertEqual(isValid(homeRowsPreview.Laid(party, look, false, marks, 0).cards[0].icon), false, "and one with art hides it")
 
     modernLook = { modern: true, sizeName: "medium", audioRow: false, modernCards: true, fixedBox: homeCards.CardBox("medium", 2 / 3), room: homeRowsPreview.MODERN_INFO_ROOM, imageType: "poster" }
+    ' My Media draws a library with no art as a tile, and all of a library's wide art on a poster card
+    libraries = { id: "smalllibrarytiles", title: "My Media", items: [previewCard("tv", "UserView", { noArt: true, collectionType: "livetv", wide: "missing" }), previewCard("films", "CollectionFolder", { noArt: false, wideArt: true, wide: "library-art" })] }
+    libraryCards = homeRowsPreview.Laid(libraries, modernLook, false, marks, 0).cards
+    assertEqual(libraryCards[0].library.collectionType + libraryCards[0].uri, "livetv", "A library with no art draws its tile")
+    assertEqual(libraryCards[1].band, "library-art", "Wide art goes across a poster card")
+    assertEqual(isValid(homeRowsPreview.Laid(libraries, look, false, marks, 0).cards[1].band), false, "and fills a wide one")
+
     focusedRow = homeRowsPreview.Laid(many, modernLook, true, marks, 170)
     assertEqual(FormatJson([focusedRow.cards[0].w, focusedRow.cards[0].h, focusedRow.cards[1].x]), "[356,200,376]", "A focused Modern row widens its first card to 16:9 and moves the rest along")
     assertEqual(isValid(focusedRow.cards[0].overview), true, "and shows its details under it")
     assertEqual(homeRowsPreview.Laid(many, modernLook, false, marks, 170).cards[1].x, 154, "A row without focus keeps its posters")
 
-    ' A Genres sort being tried reorders the Genres row, which Home loads whole
-    genres = { id: "genres", title: "Genres", items: [previewCard("k", "Genre", { name: "western" }), previewCard("l", "Genre", { name: "Action" }), previewCard("m", "Genre", { name: "comedy" })] }
-    sorted = homeRowsPreview.WithGenresSort([films, genres], "name")
-    assertEqual(previewCardIds(sorted[1]), "l,m,k", "By name, in any case")
-    assertEqual(previewCardIds(genres), "k,l,m", "without changing the row Home loaded")
-    assertEqual(sorted[0].title, films.title, "and the other rows stay as they are")
-    assertEqual(homeRowsPreview.WithGenresSort([genres], "random")[0].items.Count(), 3, "Shuffled, every genre is still there")
+    ' A row loaded for the setting in focus takes its own place and the focus, or the top when Home
+    ' doesn't have it
+    assertEqual(homeRowsPreview.ListOf("ui.home.displayStudiosRows") + homeRowsPreview.ListOf("ui.home.audioRowsSortOrder") + homeRowsPreview.ListOf("ui.posterSize"), "studiosaudio", "A switch or a sort names its list, and no other setting does")
+    genres = { id: "genres", title: "Genres", items: [previewCard("k", "Genre", {})] }
+    sorted = homeRowsPreview.WithRow([films, genres, many], 1, { id: "genres", title: "Genres", items: [previewCard("l", "Genre", {}), previewCard("k", "Genre", {})] })
+    assertEqual(previewCardIds(sorted[1]), "l,k", "A sorted row takes its own place")
+    assertEqual(previewCardIds(genres), "k", "without changing the row Home loaded")
+    added = homeRowsPreview.WithRow([films, many], -1, genres)
+    assertEqual(previewRowTitles(added), `Genres,${films.title},${many.title}`, "One Home doesn't have goes to the top")
+    assertEqual(homeRowsPreview.FocusIndex(homeRowsPreview.WithRow([films, many], 1, many), "ui.home.hideWatchedInRecentRows"), 1, "and either way it has the focus")
+    nothing = { id: "genres", title: "Genres", items: [] }
+    assertEqual(homeRowsPreview.WithRow([films, genres], 1, nothing).Count() + homeRowsPreview.WithRow([films], -1, nothing).Count(), 2, "A row left empty goes, as on Home")
+
+    ' Merge Recent Rows by Type swaps every Recently Added row, and Hide Watched picks one with a watched title
+    recentA = { id: "latestmedia", title: "A", items: [previewCard("a", "Movie", {})] }
+    recentB = { id: "latestmedia", title: "B", items: [previewCard("b", "Movie", { played: true })] }
+    assertEqual(previewRowTitles(homeRowsPreview.WithRecent([many, recentA, recentB, genres], [{ id: "latestmedia", title: "Movies", items: [] }])), many.title + ",Movies,Genres", "The merged row stands where the first one did")
+    assertEqual(homeRowsPreview.RecentWithWatched([many, recentA, recentB]), 2, "The row with a watched title")
+    assertEqual(homeRowsPreview.RecentWithWatched([many, recentA]), 1, "else the first one")
+    albums = { id: "latestmedia", title: "C", items: [previewCard("c", "MusicAlbum", {})] }
+    assertEqual(homeRowsPreview.RecentWithWatched([albums, recentA]), 1, "passing over a row with no movies or shows")
+    assertEqual(homeRowsPreview.RecentWithWatched([albums]), 0, "unless it's all there is")
+    assertEqual(homeRowsPreview.RecentWithWatched([genres]), -1, "else none")
 end sub
 
 function previewCard(id as string, itemType as string, extra as object) as object

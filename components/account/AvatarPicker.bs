@@ -1,0 +1,191 @@
+import "pkg:/source/api/Image.bs"
+import "pkg:/source/enums/ColorPalette.bs"
+import "pkg:/source/enums/KeyCode.bs"
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/profileCarousel.bs"
+
+sub init()
+    m.keepsSessionCopy = true
+    m.top.optionsAvailable = false
+    m.top.overhangVisible = false
+    m.top.findNode("page").color = formatSceneGraphColor(chainLookupReturn(sessionNow(), "user.settings.colorBackground", ""), ColorPalette.VIEWBACKGROUND)
+    m.tabFocus = m.top.findNode("tabFocus")
+
+    eyebrow = m.top.findNode("eyebrow")
+    eyebrow.font.size = 24
+    eyebrow.text = tr("Profile picture")
+    title = m.top.findNode("title")
+    title.font.size = 52
+    title.text = tr("Choose an avatar")
+    currentTitle = m.top.findNode("currentTitle")
+    currentTitle.font.size = 24
+    currentTitle.text = tr("Your picture now")
+    m.status = m.top.findNode("status")
+    m.status.font.size = 22
+    m.gridState = m.top.findNode("gridState")
+    m.gridState.text = tr("Loading...")
+
+    m.top.findNode("previewRing").blendColor = profileCarousel.Accent()
+    m.preview = m.top.findNode("preview")
+    m.current = m.top.findNode("current")
+    showCurrent()
+
+    m.tabButtons = [m.top.findNode("peopleTab"), m.top.findNode("animalsTab")]
+    m.tabButtons[0].text = tr("People")
+    m.tabButtons[1].text = tr("Animals")
+    m.tabButtons[1].translation = [m.tabButtons[0].drawnWidth + 16, 0]
+    addHint(0, tr("OK"), tr("Use this avatar"))
+    addHint(60, tr("Back"), tr("Keep your current picture"))
+
+    m.grid = m.top.findNode("grid")
+    m.grid.observeField("itemFocused", "onItemFocused")
+    m.grid.observeField("itemSelected", "onItemSelected")
+
+    m.zone = "grid"
+    m.tabIndex = 0
+
+    m.loader = CreateObject("roSGNode", "AvatarPackTask")
+    m.loader.observeField("ok", "onLoaded")
+    m.loader.control = "RUN"
+end sub
+
+' A remote key in a box, with what it does beside it
+sub addHint(y as integer, keyName as string, action as string)
+    hints = m.top.findNode("hints")
+    cap = hints.createChild("LoginButton")
+    cap.setFields({ style: "ghost", height: 44, radius: 13, padding: 14, fontSize: 22, bold: true, text: keyName })
+    if cap.drawnWidth < 72 then cap.width = 72
+    cap.translation = [0, y]
+    label = hints.createChild("Label")
+    label.font = "font:SmallSystemFont"
+    label.font.size = 22
+    label.color = "#FFFFFFCC"
+    label.height = 44
+    label.vertAlign = "center"
+    label.text = action
+    label.translation = [cap.drawnWidth + 16, y]
+end sub
+
+sub OnScreenShown(_isReturning = false as boolean)
+    refreshFocus()
+end sub
+
+sub onLoaded()
+    m.loader.unobserveField("ok")
+    if not m.loader.ok
+        m.gridState.text = tr("Failed to load")
+        return
+    end if
+    m.groups = m.loader.groups
+    m.version = m.loader.version
+    m.gridState.visible = false
+    m.top.findNode("previewGroup").visible = true
+    if m.groups.getChild(0).getChildCount() = 0 then m.tabIndex = 1
+    showGroup()
+end sub
+
+sub showGroup()
+    paintTabs()
+    m.grid.content = m.groups.getChild(m.tabIndex)
+    m.grid.jumpToItem = 0
+    showPreview(0)
+end sub
+
+' The open tab is filled, and the one the remote is on gets the focus ring
+sub paintTabs()
+    for i = 0 to 1
+        m.tabButtons[i].style = (i = m.tabIndex) ? "selected" : "ghost"
+        m.tabButtons[i].highlighted = (m.zone = "tabs" and i = m.tabIndex)
+    end for
+end sub
+
+sub refreshFocus()
+    paintTabs()
+    if m.zone = "grid"
+        m.grid.setFocus(true)
+    else
+        m.tabFocus.setFocus(true)
+    end if
+end sub
+
+function showPreview(index as integer) as dynamic
+    avatar = invalid
+    if isValid(m.grid.content) then avatar = m.grid.content.getChild(index)
+    if isValid(avatar) then m.preview.itemContent = { id: avatar.id, name: "", imageURL: avatar.HDPosterUrl }
+    return avatar
+end function
+
+sub onItemFocused()
+    avatar = showPreview(m.grid.itemFocused)
+    ' The avatars show no text, so the audio guide reads each one's description
+    if isValid(avatar) and m.global.device.isAudioGuideEnabled = true
+        speech = CreateObject("roTextToSpeech")
+        speech.Flush()
+        speech.Say(avatar.title)
+    end if
+end sub
+
+sub showCurrent()
+    user = sessionNow().user
+    m.current.itemContent = { id: user.id ?? "", name: user.name ?? "", imageURL: UserImageURL(user.id, { maxHeight: "176", maxWidth: "176" }) }
+end sub
+
+' One at a time. Back while one is on its way leaves it to finish
+sub onItemSelected()
+    if isValid(m.applying) then return
+    avatar = m.grid.content.getChild(m.grid.itemSelected)
+    if not isValid(avatar) then return
+    m.status.text = ""
+    m.current.opacity = 0.5
+    m.applying = CreateObject("roSGNode", "AvatarPackTask")
+    m.applying.observeField("ok", "onApplied")
+    m.applying.setFields({ mode: "apply", avatarId: avatar.id, version: m.version })
+    m.applying.control = "RUN"
+end sub
+
+sub onApplied()
+    ok = m.applying.ok
+    m.applying.unobserveField("ok")
+    m.applying = invalid
+    m.current.opacity = 1
+    if not ok
+        m.status.color = "#FCA5A5"
+        m.status.text = tr("Couldn't update the profile picture")
+        return
+    end if
+    m.status.color = "#FFFFFFCC"
+    m.status.text = tr("Profile picture updated")
+    showCurrent()
+    ' Home sets the nav's picture again as it shows, but this may have been opened over another screen
+    url = UserImageURL(sessionNow().user.id)
+    scene = m.top.getScene()
+    for each navId in ["overhang", "sidebar"]
+        nav = scene.findNode(navId)
+        if isValid(nav) then nav.currentUserProfileImage = url
+    end for
+end sub
+
+' The grid keeps the arrows it can use, so only the keys it passes on reach here
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = KeyCode.BACK
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+    if not isValid(m.groups) then return true
+
+    if m.zone = "grid"
+        if key = KeyCode.UP then m.zone = "tabs"
+    else if key = KeyCode.LEFT or key = KeyCode.RIGHT
+        wanted = 0
+        if key = KeyCode.RIGHT then wanted = 1
+        if wanted <> m.tabIndex and m.groups.getChild(wanted).getChildCount() > 0
+            m.tabIndex = wanted
+            showGroup()
+        end if
+    else if key = KeyCode.DOWN or key = KeyCode.OK
+        m.zone = "grid"
+    end if
+    refreshFocus()
+    return true
+end function

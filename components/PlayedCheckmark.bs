@@ -1,26 +1,39 @@
 import "pkg:/source/enums/ColorPalette.bs"
+import "pkg:/source/utils/badgeArt.bs"
+import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/themeChrome.bs"
 
-sub init()
-    m.shadow = m.top.findNode("shadow")
-    m.border = m.top.findNode("border")
-    m.background = m.top.findNode("background")
-    m.unplayedNumber = m.top.findNode("unplayedNumber")
-    m.checkmark = m.top.findNode("checkmark")
-    m.favoriteBadge = m.top.findNode("favoriteBadge")
-    m.favoriteBorder = m.top.findNode("favoriteBorder")
-    m.favoriteBg = m.top.findNode("favoriteBg")
-    m.favoriteHeart = m.top.findNode("favoriteHeart")
+' The heart's circle, and the crisp ring left around each circle's fill
+const HEART_SIZE = 36
+const BADGE_RING = 2
 
-    if isValid(m.shadow) then m.shadow.visible = false
-    if isValid(m.border) then m.border.visible = false
-    m.background.visible = false
-    m.checkmark.visible = false
-    m.unplayedNumber.visible = false
-    if isValid(m.favoriteBadge) then m.favoriteBadge.visible = false
-
+sub buildDisc()
+    ' Cards look this up to tell whether a tick or a count shows
+    m.disc = m.top.createChild("Group")
+    m.disc.id = "disc"
+    size = m.top.width
+    m.shadow = addBadgeArt(m.disc, size, [0, BADGE_RING], "#00000099")
+    m.border = addBadgeArt(m.disc, size, [0, 0], "#FFFFFFFF")
+    m.background = addBadgeArt(m.disc, size, [BADGE_RING, BADGE_RING], "#FFFFFFFF")
+    ' An image rather than a check glyph, which a theme's font may not have
+    m.checkmark = addBadgeArt(m.disc, size, [0, 0], "#FFFFFFFF", "pkg:/images/icons/check_white.webp")
+    m.unplayedNumber = m.disc.createChild("Label")
+    m.unplayedNumber.font = "font:SmallBoldSystemFont"
+    m.unplayedNumber.horizAlign = "center"
+    m.unplayedNumber.vertAlign = "center"
+    m.unplayedNumber.translation = [0, BADGE_RING]
+    fontApply.ApplyThemeFonts(m.unplayedNumber)
     onSizeChange()
+end sub
+
+sub buildHeart()
+    m.favoriteBadge = m.top.createChild("Group")
+    addBadgeArt(m.favoriteBadge, HEART_SIZE, [0, BADGE_RING], "#00000099")
+    m.favoriteBorder = addBadgeArt(m.favoriteBadge, HEART_SIZE, [0, 0], "#FFFFFFFF")
+    m.favoriteBg = addBadgeArt(m.favoriteBadge, HEART_SIZE - BADGE_RING * 2, [BADGE_RING, BADGE_RING], "#FFFFFFFF")
+    m.favoriteHeart = addBadgeArt(m.favoriteBadge, HEART_SIZE / 2, [HEART_SIZE / 4, HEART_SIZE / 4], "#FFFFFFFF", "pkg:/images/icons/heart.webp")
+    onFavoriteOffsetChanged()
 end sub
 
 ' A card sizes its poster after it hands over the data, so the badge moves with the field
@@ -32,29 +45,19 @@ sub onFavoriteOffsetChanged()
 end sub
 
 sub onSizeChange()
-    ' A card can set this node's fields before the node's own init has run
-    if not isValid(m.background) then init()
+    if not isValid(m.disc) then return
 
     w = m.top.width
     h = m.top.height
 
-    if isValid(m.shadow)
-        m.shadow.width = w
-        m.shadow.height = h
-    end if
+    for each circle in [m.shadow, m.border]
+        circle.width = w
+        circle.height = h
+    end for
 
-    if isValid(m.border)
-        m.border.width = w
-        m.border.height = h
-    end if
+    m.background.width = w - (BADGE_RING * 2)
+    m.background.height = h - (BADGE_RING * 2)
 
-    ' 2px inset gives a crisp 2px border ring around the circle fill
-    inset = 2
-    m.background.width = w - (inset * 2)
-    m.background.height = h - (inset * 2)
-    m.background.translation = [inset, inset]
-
-    ' An image rather than a check glyph, which a theme's font may not have
     mark = Int(w * 3 / 4)
     m.checkmark.width = mark
     m.checkmark.height = mark
@@ -71,18 +74,14 @@ function watchedIndicatorMode(settings as object) as string
     return mode
 end function
 
-' Every read of the session copies all of it and every card draws this badge, so its colors and
-' switches are only worked out again after the session changes
 function badgeLook() as object
-    version = themeChrome.SessionVersion()
-    cached = m.badgeLook
-    if isValid(version) and isValid(cached) and cached.version = version then return cached
+    looks = sharedLooks()
+    if isValid(looks.badge) then return looks.badge
 
     settings = chainLookupReturn(sessionNow(), "user.settings", {})
     onBadge = themeChrome.Token("onBadge", ColorPalette.WHITE, settings)
     sharedBadgeColor = settings.colorPlayedCheckmarkBackground ?? "#0066CC"
-    m.badgeLook = {
-        version: version,
+    looks.badge = {
         onBadge: onBadge,
         checkmark: settings.colorPlayedCheckmarkIcon ?? onBadge,
         unplayedText: settings.colorUnplayedCountTextColor ?? onBadge,
@@ -92,100 +91,64 @@ function badgeLook() as object
         indicatorMode: watchedIndicatorMode(settings),
         hideUnplayedCount: settings["ui.tvshows.disableUnwatchedEpisodeCount"] ?? false
     }
-    return m.badgeLook
+    return looks.badge
 end function
 
 sub onDataChange()
-    if not isValid(m.background) then init()
-
-    if isValid(m.shadow) then m.shadow.visible = false
-    if isValid(m.border) then m.border.visible = false
-    m.background.visible = false
-
-    look = badgeLook()
-    onBadgeColor = look.onBadge
-
-    if isValid(m.border)
-        m.border.blendColor = onBadgeColor
-    end if
-
-    if isValid(m.checkmark)
-        m.checkmark.blendColor = look.checkmark
-        m.checkmark.visible = false
-    end if
-
-    if isValid(m.unplayedNumber)
-        m.unplayedNumber.color = look.unplayedText
-        m.unplayedNumber.visible = false
-    end if
-
+    if isValid(m.disc) then m.disc.visible = false
     if isValid(m.favoriteBadge) then m.favoriteBadge.visible = false
 
     ' Every read of the field copies it, so it's read once
     data = m.top.data
     if not isValidAndNotEmpty(data) then return
 
-    if chainLookupReturn(data, "favorite", false)
-        if isValid(m.favoriteBadge)
-            m.favoriteBadge.visible = true
-            onFavoriteOffsetChanged()
-            if isValid(m.favoriteBg)
-                m.favoriteBg.blendColor = look.favorite
-            end if
-            if isValid(m.favoriteBorder)
-                m.favoriteBorder.blendColor = onBadgeColor
-            end if
-            if isValid(m.favoriteHeart)
-                m.favoriteHeart.blendColor = onBadgeColor
-            end if
-        end if
+    unplayedCount = data.unplayedCount ?? 0
+    played = data.played = true and data.showWatchedCheckmark <> false
+    if data.favorite <> true and unplayedCount <= 0 and not played then return
+
+    look = badgeLook()
+    ' The settings preview hands in the colors it's showing
+    if isValid(data.colors)
+        shown = {}
+        shown.Append(look)
+        shown.Append(data.colors)
+        look = shown
+    end if
+
+    if data.favorite = true
+        if not isValid(m.favoriteBadge) then buildHeart()
+        m.favoriteBadge.visible = true
+        m.favoriteBg.blendColor = look.favorite
+        m.favoriteBorder.blendColor = look.onBadge
+        m.favoriteHeart.blendColor = look.onBadge
     end if
 
     ' The settings preview hands in the mode and the count switch it's showing, and every other
     ' card goes by the saved ones
     indicatorMode = data.indicatorMode ?? look.indicatorMode
     if isStringEqual(indicatorMode, "never") then return
-    if isStringEqual(indicatorMode, "episodesOnly") and not isStringEqual(chainLookupReturn(data, "itemType", ""), "Episode")
-        return
-    end if
+    if isStringEqual(indicatorMode, "episodesOnly") and not isStringEqual(data.itemType ?? "", "Episode") then return
 
-    if chainLookupReturn(data, "unplayedCount", 0) > 0
-        disableUnwatchedEpisodeCount = data.hideUnplayedCount ?? look.hideUnplayedCount
-        if disableUnwatchedEpisodeCount then return
+    if unplayedCount > 0
+        if data.hideUnplayedCount ?? look.hideUnplayedCount then return
         if isStringEqual(indicatorMode, "hideUnwatched") then return
 
-        unplayedCount = data.unplayedCount
-
-        ' Show 99+ for counts over 99
-        if unplayedCount > 99
-            unplayedCountText = "99+"
-        else
-            unplayedCountText = unplayedCount.ToStr()
-        end if
-
-        unplayedCountLength = len(unplayedCountText)
-
-        m.background.blendColor = look.unplayed
-        if isValid(m.shadow) then m.shadow.visible = true
-        if isValid(m.border) then m.border.visible = true
-        m.background.visible = true
-
-        if isValid(m.unplayedNumber)
-            m.unplayedNumber.font.size = unplayedCountLength >= 3 ? 16 : 20
-            m.unplayedNumber.visible = true
-            m.unplayedNumber.text = unplayedCountText
-        end if
-        return
+        showDisc(look, look.unplayed, unplayedCount > 99 ? "99+" : unplayedCount.ToStr())
+    else if played
+        showDisc(look, look.watched, "")
     end if
+end sub
 
-    if not chainLookupReturn(data, "showWatchedCheckmark", true) then return
-
-    if chainLookupReturn(data, "played", false)
-        m.background.blendColor = look.watched
-        if isValid(m.shadow) then m.shadow.visible = true
-        if isValid(m.border) then m.border.visible = true
-        m.background.visible = true
-        if isValid(m.checkmark) then m.checkmark.visible = true
-        return
-    end if
+' The disc with the count in it, or the tick when there's no count
+sub showDisc(look as object, fill as string, countText as string)
+    if not isValid(m.disc) then buildDisc()
+    m.disc.visible = true
+    m.border.blendColor = look.onBadge
+    m.background.blendColor = fill
+    m.checkmark.blendColor = look.checkmark
+    m.checkmark.visible = countText = ""
+    m.unplayedNumber.color = look.unplayedText
+    m.unplayedNumber.visible = countText <> ""
+    m.unplayedNumber.font.size = len(countText) >= 3 ? 16 : 20
+    m.unplayedNumber.text = countText
 end sub

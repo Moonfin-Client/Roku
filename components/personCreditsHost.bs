@@ -1,6 +1,7 @@
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/detailSectionLayout.bs"
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/personCredits.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
@@ -8,11 +9,12 @@ import "pkg:/source/utils/settingsSync.bs"
 
 ' A person's dates, filmography and Display options, shared by every screen that draws a person.
 '
-' Hook a screen with the Display button provides:
-'   sub personDisplayChanged(), to redraw the credits in the order and grouping just picked
+' Hook every screen that draws a person provides:
+'   sub personDisplayChanged(), to redraw the credits as each half arrives and in the order and
+'   grouping just picked
 
 ' How much of a person's filmography a detail page asks for, newest first
-const PERSON_PAGE_LIMIT = 50
+const PERSON_PAGE_LIMIT = 100
 
 ' Dates are read off the string, because roDateTime localizes on parse and shifts the day for
 ' anyone west of UTC
@@ -76,15 +78,6 @@ function personMetaParts(itemData as object) as object
     return parts
 end function
 
-' The year a person was born and where, for the line under their name
-function personBornParts(itemData as object) as object
-    parts = []
-    if isServerDate(itemData.PremiereDate) then parts.push(Left(itemData.PremiereDate, 4))
-    places = chainLookupReturn(itemData, "ProductionLocations", [])
-    if isValidAndNotEmpty(places) and isValidAndNotEmpty(places[0]) and detailSectionLayout.Shows("birthplace") then parts.push(places[0])
-    return parts
-end function
-
 ' The filmography comes back as one list, and each kind of work gets its own group in the order
 ' the Display options ask for. An episode of a series the person is billed on is already covered
 ' by that series, so only the rest count as a guest appearance. Guest appearances and music videos
@@ -115,17 +108,37 @@ function splitFilmography(entries as object) as object
     return filmography
 end function
 
-' What Seerr knows they appeared in and worked on, leaving out a list the viewer hid. A person
-' page orders and groups them the way its Display options ask, and a person drawn from Seerr alone
-' lists every credit by title.
-function shownSeerrCredits(credits as object, followsDisplay as boolean) as object
-    option = personCredits.SORT_ALPHABETICAL
-    group = false
-    if followsDisplay
-        option = personCredits.SortOption()
-        group = personCredits.GroupsRoles()
-    end if
+' A rail for each kind of credit that has any, the library's titles first and Seerr's after. entries
+' and seerrData are whatever has arrived so far, and a page that puts the crew ahead of the
+' appearances says so.
+function personCreditRails(entries as dynamic, seerrData as dynamic, crewFirst = false as boolean) as object
+    lists = { movies: [], series: [], guest: [], music: [], appearances: [], crew: [] }
+    if isValid(entries) then lists.Append(splitFilmography(entries))
+    if isValid(seerrData) then lists.Append(shownSeerrCredits(seerrData))
 
+    titles = {
+        movies: tr("Movies"),
+        series: tr("Series"),
+        guest: tr("Guest Appearances"),
+        music: tr("Music Videos"),
+        appearances: SeerrCreditsTitle("appearances"),
+        crew: SeerrCreditsTitle("crew")
+    }
+    keys = ["movies", "series", "guest", "music", "appearances", "crew"]
+    if crewFirst then keys = ["movies", "series", "guest", "music", "crew", "appearances"]
+
+    rails = []
+    for each key in keys
+        if lists[key].count() > 0 then rails.push({ key: key, title: titles[key], items: lists[key] })
+    end for
+    return rails
+end function
+
+' What Seerr knows they appeared in and worked on, leaving out a list the viewer hid, in the order
+' and grouping the Display options ask for
+function shownSeerrCredits(credits as object) as object
+    option = personCredits.SortOption()
+    group = personCredits.GroupsRoles()
     hidden = detailSectionLayout.HiddenIds()
     shown = { appearances: [], crew: [] }
     if not hidden.DoesExist("seerrPersonAppearances") then shown.appearances = usableSeerrCredits(credits.cast, false, option, group)
@@ -133,8 +146,8 @@ function shownSeerrCredits(credits as object, followsDisplay as boolean) as obje
     return shown
 end function
 
-' Only credits with a poster or in the library, never a crew job that's a thank you rather than
-' work on the title
+' Only credits with a poster or in the library, never a blocklisted title or a crew job that's a
+' thank you rather than work on the title
 function usableSeerrCredits(credits as object, isCrew as boolean, option as string, group as boolean) as object
     list = []
     if not isValidAndNotEmpty(credits) then return list
@@ -142,6 +155,7 @@ function usableSeerrCredits(credits as object, isCrew as boolean, option as stri
     usable = []
     for each credit in credits
         if not isValidAndNotEmpty(credit.LookupCI("posterPath")) and not isValidAndNotEmpty(chainLookupReturn(credit, "mediaInfo.jellyfinMediaId", "")) then continue for
+        if IsItemBlacklisted(credit) then continue for
 
         if isCrew
             job = LCase(credit.LookupCI("job") ?? "")
@@ -257,17 +271,60 @@ function readableText(value as dynamic) as string
     return spacing.ReplaceAll(text, " ").Trim()
 end function
 
+' The titles the library has a person in and what Seerr credits them with, asked for together. A
+' person from Seerr alone has only the second.
+sub startPersonCredits(itemData as object, seerrOnly as boolean)
+    if not seerrOnly then m.personFilmTask = startPersonFilmography(chainLookupReturn(itemData, "Id", ""), itemData, "onPersonFilmographyLoaded")
+    m.personCreditsTask = startSeerrPersonCredits(chainLookupReturn(itemData, "ProviderIds.Tmdb", ""), "onPersonSeerrCreditsLoaded")
+end sub
+
+sub onPersonFilmographyLoaded(event as object)
+    content = event.getData()
+    if not isValid(content) then return
+
+    m.personEntries = content.getChildren(-1, 0)
+    personDisplayChanged()
+end sub
+
+sub prepareCreditCard(entry as object)
+    if not entry.hasField("labelText") then entry.addField("labelText", "string", false)
+    if not entry.hasField("imageWidth") then entry.addField("imageWidth", "integer", false)
+    entry.imageWidth = 180
+    json = entry.json
+    text = creditCardText(json, json.Name ?? "")
+    entry.labelText = text.title
+    entry.subTitle = text.caption
+end sub
+
+' The title and the line under it for a credit's card. A guest appearance goes by its show, with the
+' episode under it, and anything else reads the role played, the part Seerr credits, or the year.
+function creditCardText(json as object, name as string) as object
+    if isStringEqual(json.Type, "Episode") and isValidAndNotEmpty(json.SeriesName)
+        episodeCode = episodeLabels.ItemCode(json)
+        caption = episodeCode = "" ? name : `${episodeCode} - ${name}`
+        return { title: json.SeriesName, caption: caption }
+    end if
+    caption = json.PersonRole ?? ""
+    if caption = "" then caption = json.SeerrCredit ?? ""
+    if caption = "" and isValid(json.ProductionYear) then caption = json.ProductionYear.toStr()
+    return { title: name, caption: caption }
+end function
+
+sub onPersonSeerrCreditsLoaded(event as object)
+    response = event.getData()
+    if not isValid(response) or not response.success or not isValid(response.data) then return
+
+    m.personSeerrData = response.data
+    personDisplayChanged()
+end sub
+
 ' The titles the library credits a person on, asked of the server the person came from
-function startPersonFilmography(personId as string, itemData as dynamic, limit as integer, handler as string) as object
+function startPersonFilmography(personId as string, itemData as dynamic, handler as string) as object
     task = CreateObject("roSGNode", "LoadExtrasTask")
     task.itemId = personId
     task.isPersonMode = true
-    task.personLimit = limit
-    if isValidAndNotEmpty(chainLookupReturn(itemData, "_serverUrl", ""))
-        task.serverUrl = itemData._serverUrl
-        task.serverUserId = itemData._userId ?? ""
-        task.serverAuthToken = itemData._authToken ?? ""
-    end if
+    task.personLimit = PERSON_PAGE_LIMIT
+    setTaskServerFromItem(task, itemData)
     task.observeField("content", handler)
     task.control = TaskControl.RUN
     return task

@@ -190,57 +190,6 @@ function show_dialog(message as string, options = [], defaultSelection = 0) as i
     return result
 end function
 
-' Updates button visual state for detail screens (Movies, TV Shows, Episodes)
-' @param buttonGroups - Array of button group nodes
-' @param buttonIndex - Index of the button to highlight
-' @param itemIsFavorited - Boolean or invalid indicating if item is favorited
-' @param itemContent - Optional item content node for fallback favorite check
-' @param unfocusedLabelColor - Optional color for unfocused labels (default: "#CCCCCC")
-sub updateDetailButtonVisualState(buttonGroups as object, buttonIndex as integer, itemIsFavorited as dynamic, itemContent = invalid as dynamic, unfocusedLabelColor = "#CCCCCC" as string)
-    for i = 0 to buttonGroups.count() - 1
-        btnGroup = buttonGroups[i]
-        bgRect = btnGroup.findNode(btnGroup.id + "Background")
-        icon = btnGroup.findNode(btnGroup.id + "Icon")
-        label = btnGroup.findNode(btnGroup.id + "Text")
-
-        isFavoriteButton = (btnGroup.id = "favoriteButton")
-        isFavorited = false
-        if isFavoriteButton
-            if isValid(itemIsFavorited)
-                isFavorited = itemIsFavorited
-            else if isValid(itemContent) and isChainValid(itemContent, "json.UserData.IsFavorite")
-                isFavorited = itemContent.json.UserData.IsFavorite
-            end if
-        end if
-
-        if i = buttonIndex
-            ' This button is focused - show white background and change icon to grey
-            if bgRect <> invalid then bgRect.opacity = 1
-            if icon <> invalid
-                ' Keep favorite icon red if item is favorited, otherwise grey
-                if isFavoriteButton and isFavorited
-                    icon.blendColor = "#FF0000FF"
-                else
-                    icon.blendColor = "#666666FF"
-                end if
-            end if
-            if label <> invalid and label.hasField("color") then label.color = "#FFFFFF"
-        else
-            ' This button is not focused - hide background and reset icon color
-            if bgRect <> invalid then bgRect.opacity = 0
-            if icon <> invalid
-                ' Keep favorite icon red if item is favorited, otherwise white
-                if isFavoriteButton and isFavorited
-                    icon.blendColor = "#FF0000FF"
-                else
-                    icon.blendColor = "#FFFFFFFF"
-                end if
-            end if
-            if label <> invalid and label.hasField("color") then label.color = unfocusedLabelColor
-        end if
-    end for
-end sub
-
 function message_dialog(message = "" as string)
     return show_dialog(message, ["OK"])
 end function
@@ -342,9 +291,7 @@ function probeServerCandidates(candidates as object, embyOnly = false as boolean
 end function
 
 function isString(input as dynamic) as boolean
-    if isStringEqual(type(input), "roString") then return true
-    if isStringEqual(type(input), "String") then return true
-    return false
+    return type(input) = "roString" or type(input) = "String"
 end function
 
 ' this is the "educated guess" logic for inferServerUrl that generates a list of complete url's as candidates
@@ -419,7 +366,7 @@ end function
 
 ' Returns whether or not passed string values are equal
 function isStringEqual(input1, input2) as boolean
-    if not isAllValid([input1, input2]) then return false
+    if not isValid(input1) or not isValid(input2) then return false
     if type(input1) <> "roString" and type(input1) <> "String" then return false
     if type(input2) <> "roString" and type(input2) <> "String" then return false
 
@@ -435,33 +382,12 @@ function isAllValid(input as object) as boolean
 end function
 
 ' isChainValid: Returns whether or not all the properties in the passed property chain are valid.
-' Stops evaluating at first found false value
 '
 ' @param {dynamic} root - high-level object to test property chain against
 ' @param {string} propertyPath - chain of properties under root object to test
 ' @return {boolean} indicating if all properties in chain are valid
 function isChainValid(root as dynamic, propertyPath as string) as boolean
-    rootPath = root
-    properties = propertyPath.Split(".")
-
-    if not isValid(rootPath) then return false
-
-    ' Root path is valid, and no properties were passed. Return state of root
-    if properties.count() = 0 then return true
-    if properties[0] = "" then return true
-
-    rootPath = rootPath.LookupCI(properties[0])
-
-    if not isValid(rootPath) then return false
-
-    properties.shift()
-
-    if properties.count() <> 0
-        nextPath = properties.join(".")
-        return isChainValid(rootPath, nextPath)
-    end if
-
-    return true
+    return isValid(chainLookupReturn(root, propertyPath, invalid))
 end function
 
 ' chainLookupReturn: Loops through passed chain of properties and returns final property chain if chain is valid
@@ -472,32 +398,26 @@ end function
 ' @param {dynamic} default - value to return if chain of properties is invalid
 ' @return {dynamic} value of final chain of properties
 function chainLookupReturn(root as dynamic, propertyPath as string, default as dynamic) as dynamic
-    rootPath = root
+    if not isValid(root) then return default
 
-    regex = CreateObject("roRegex", "[^\.`]+|`[^`]+`", "")
-    properties = regex.MatchAll(propertyPath)
-
-    if not isValid(rootPath) then return default
-
-    ' Root path is valid, and no properties were passed. Return state of root
-    if properties.count() = 0 then return rootPath
-    if properties[0].count() = 0 then return rootPath
-    if properties[0][0] = "" then return rootPath
-
-    rootPath = rootPath.LookupCI(properties[0][0].Replace("`", ""))
-
-    if not isValid(rootPath) then return default
-
-    propertyLength = Len(properties[0][0])
-
-    properties.shift()
-
-    if properties.count() <> 0
-        nextPath = propertyPath.Mid(propertyLength + 1)
-        return chainLookupReturn(rootPath, nextPath, default)
+    keys = propertyPath.Split(".")
+    ' A name with dots of its own stands between backticks, which are every second part
+    if propertyPath.InStr("`") >= 0
+        parts = propertyPath.Split("`")
+        keys = []
+        for i = 0 to parts.count() - 1
+            if i mod 2 = 1 then keys.push(parts[i]) else keys.append(parts[i].Split("."))
+        end for
     end if
 
-    return rootPath
+    value = root
+    for each key in keys
+        if key <> ""
+            value = value.LookupCI(key)
+            if not isValid(value) then return default
+        end if
+    end for
+    return value
 end function
 
 ' The startup prefetch's answer to a GET of this url as an roUrlEvent, or invalid (startupPrefetch.bs).
@@ -514,16 +434,24 @@ end function
 ' loading. This keeps one copy per scope and reads the session again only after sessionVersion
 ' moves. Callers must not change what it returns: the copy is shared by the whole scope.
 '
-' Main and the tasks keep their copy. A component keeps one only when its init sets
-' m.keepsSessionCopy, since each component has its own m and Home holds hundreds of cards: the rest
-' read the session afresh, so a card should read it once per handler and pass that along.
+' Main and the tasks keep their copy. Components share one through sharedLooks where the firmware
+' can. Elsewhere a component keeps one only when its init sets m.keepsSessionCopy, since Home holds
+' hundreds of cards and each would keep its own. The rest read the session afresh, so a card should
+' read it once per handler and pass that along.
 function sessionNow() as dynamic
     if not isValid(m.global) then return invalid
     threadAA = GetGlobalAA()
     if threadAA.sessionHeld = true then return threadAA.sessionNowCopy
     ' A global without the version (tests hand in a plain AA) is read every time
     if type(m.global) <> "roSGNode" or not m.global.hasField("sessionVersion") then return m.global.session
-    if isValid(threadAA.top) and threadAA.keepsSessionCopy <> true and not onTaskThread() then return m.global.session
+    if isValid(threadAA.top) and not onTaskThread()
+        shared = sharedLooks()
+        if shared.byRef = true
+            if not isValid(shared.session) then shared.session = m.global.session
+            return shared.session
+        end if
+        if threadAA.keepsSessionCopy <> true then return m.global.session
+    end if
     now = Int(UpTime(0) * 1000)
     if reusableOnTask(threadAA.sessionNowCopy, threadAA.sessionNowCheckedAt, now) then return threadAA.sessionNowCopy
     version = m.global.sessionVersion
@@ -534,6 +462,27 @@ function sessionNow() as dynamic
     ' Timed from the answer, since a task's read can wait over a second on a busy render thread
     threadAA.sessionNowCheckedAt = Int(UpTime(0) * 1000)
     return threadAA.sessionNowCopy
+end function
+
+' What components work out from the session, kept until it changes. Callers add their own entries to
+' the AA this returns. From Roku OS 15 the render thread can hand a field's AA out by reference, so
+' every card shares one AA and the session in it. Before that each component gets an AA of its own.
+function sharedLooks() as object
+    threadAA = GetGlobalAA()
+    ' A session held for a preview isn't the one on screen
+    if threadAA.sessionHeld = true or type(m.global) <> "roSGNode" or not m.global.hasField("sessionVersion") then return {}
+    version = m.global.sessionVersion
+    if threadAA.sharesLooks = invalid then threadAA.sharesLooks = isValid(threadAA.top) and not onTaskThread() and isValid(FindMemberFunction(m.global, "getRef"))
+    if threadAA.sharesLooks
+        if m.global.canGetRef("sharedLooks")
+            looks = m.global.getRef("sharedLooks")
+            if isValid(looks) and looks.version = version then return looks
+        end if
+        looks = { version: version, byRef: true }
+        if m.global.setRef("sharedLooks", looks) then return looks
+    end if
+    if not isValid(threadAA.sharedLooks) or threadAA.sharedLooks.version <> version then threadAA.sharedLooks = { version: version }
+    return threadAA.sharedLooks
 end function
 
 ' Replaces the session and moves sessionVersion, so sessionNow readers pick the change up. The
@@ -661,12 +610,11 @@ function homeRowsVerticalSpacing(modernRows as boolean, storedPadding = invalid 
     return (padding - 10) * 2
 end function
 
-' Only the My Media row answers to the modern cards setting. Rows of logos and wide art keep their
-' Classic cards whichever style is picked, as they do in Core, and audio rows never widen there.
+' Rows of logos and wide art keep their Classic cards whichever type is picked, as they do in Core,
+' and audio rows never widen there
 function useModernCardsForRow(rowId as dynamic) as boolean
     if isSeerrFilterRow(rowId) or inArray(["mdblist_watching_now", "watch_parties", "studios", "audio", "resumeaudio"], rowId) then return false
-    if not isStringEqual(rowId, "smalllibrarytiles") then return true
-    return get_user_setting_bool("ui.home.modernCardsOnMyMediaRow", false)
+    return true
 end function
 
 ' Prefer Thumbnails syncs as the other clients' series thumbnails switch turned around, so on means
@@ -733,9 +681,32 @@ end function
 
 ' The MOVIE or SERIES badge in a Seerr poster's top left corner, or invalid for anything else
 function seerrMediaBadge(mediaType as dynamic) as dynamic
-    if isStringEqual(mediaType, "movie") then return { text: "MOVIE", color: "#3B82F6" }
-    if isStringEqual(mediaType, "tv") then return { text: "SERIES", color: "#8B5CF6" }
+    if isStringEqual(mediaType, "movie") then return { text: UCase(tr("Movie")), color: "#3B82F6" }
+    if isStringEqual(mediaType, "tv") then return { text: UCase(tr("Series")), color: "#8B5CF6" }
     return invalid
+end function
+
+' movie or tv for a Home row card of a title from outside the library, Seerr's own type for its
+' other cards, and "" for library cards. Watching on MDBList's cards say what they are on their own.
+function mediaTypeBadgeKind(json as dynamic) as string
+    if not isValid(json) or isValid(json.WatchingNow) then return ""
+    if isValid(json.SeerrTmdbId) then return LCase(toString(json.SeerrMediaType))
+    if not isValid(json.CalendarDate) then return ""
+    if isStringEqual(json.Type, "Series") then return "tv"
+    return "movie"
+end function
+
+' The Media type badges setting for one row of cards. Mixed Rows Only shows them on a row with both
+' an outside movie and an outside series, Never hides them, and anything else shows them.
+function showsMediaTypeBadges(behavior as dynamic, cards as object) as boolean
+    if isStringEqual(behavior, "never") then return false
+    if not isStringEqual(behavior, "mixedRowsOnly") then return true
+    seen = {}
+    for each card in cards
+        seen[mediaTypeBadgeKind(card.json)] = true
+        if seen.DoesExist("movie") and seen.DoesExist("tv") then return true
+    end for
+    return false
 end function
 
 ' Returns true when Seerr availability badges are enabled (defaults to true).
@@ -798,24 +769,7 @@ end function
 ' @param {string} propertyPath - chain of properties under root object to test
 ' @return {dynamic} value of requested item
 function chainLookup(root as dynamic, propertyPath as string) as dynamic
-    rootPath = root
-    properties = propertyPath.Split(".")
-
-    if not isValid(rootPath) then return rootPath
-
-    ' Root path is valid, and no properties were passed. Return root
-    if properties.count() = 0 then return rootPath
-    if properties[0] = "" then return rootPath
-
-    rootPath = rootPath.LookupCI(properties[0])
-    if not isValid(rootPath) then return invalid
-
-    properties.shift()
-
-    if properties.count() = 0 then return rootPath
-
-    nextPath = properties.join(".")
-    return chainLookup(rootPath, nextPath)
+    return chainLookupReturn(root, propertyPath, invalid)
 end function
 
 ' getPreferredLanguage: Reads a language preference from the user's settings
@@ -854,20 +808,11 @@ end function
 ' Accepts a string, or any countable type (arrays and lists)
 function isValidAndNotEmpty(input as dynamic) as boolean
     if not isValid(input) then return false
-    ' Use roAssociativeArray instead of list so we get access to the doesExist() method
-    countableTypes = { "array": 1, "list": 1, "roarray": 1, "roassociativearray": 1, "rolist": 1 }
     inputType = LCase(type(input))
-    if inputType = "string" or inputType = "rostring"
-        trimmedInput = input.trim()
-        return trimmedInput <> ""
-    else if inputType = "rosgnode"
-        inputId = input.id
-        return inputId <> invalid
-    else if countableTypes.doesExist(inputType)
-        return input.count() > 0
-    else
-        return false
-    end if
+    if inputType = "string" or inputType = "rostring" then return input.trim() <> ""
+    if inputType = "rosgnode" then return input.id <> invalid
+    if inputType = "roassociativearray" or inputType = "roarray" or inputType = "array" or inputType = "rolist" or inputType = "list" then return input.count() > 0
+    return false
 end function
 
 ' A mixed content library holds both movies and shows, so the server leaves its collection
@@ -1773,6 +1718,7 @@ function normalizeDetailScreenStyleToken(value as dynamic) as string
     ' Moonfin Core and Smart-TV both sync this one as quickLook, so it keeps its camel case
     if token = "quicklook" or token = "v8" then return "quickLook"
     if token = "frost" or token = "v9" then return "frost"
+    if token = "marquee" or token = "v10" then return "marquee"
     if token = "modern" or token = "v2" then return "modern"
 
     ' A style this build doesn't know shows the default, as on Smart-TV
@@ -1850,6 +1796,11 @@ end function
 function collectionLabel(groups as object) as string
     if groups.count() = 1 then return groups[0].title
     return tr("Items")
+end function
+
+function itemCountText(count as integer) as string
+    if count = 1 then return tr("1 item")
+    return `${count} ${tr("Items")}`
 end function
 
 const COLLECTION_PAGE_SIZE = 50

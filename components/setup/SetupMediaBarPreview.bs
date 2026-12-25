@@ -21,6 +21,7 @@ sub redraw()
     end while
 
     m.pal = setupPreviewDraw.Palette()
+    setupPreviewDraw.TakeThemeFonts()
     ' The settings live preview hands in the overlay it's trying, and the wizard keeps the saved one
     if m.top.overlayColor <> "" then m.pal.overlay = formatOverlayColor(m.top.overlayColor, m.pal.overlay)
     if m.top.overlayOpacity >= 0 then m.pal.overlayOpacity = m.top.overlayOpacity
@@ -139,10 +140,11 @@ sub drawMakd()
         ' scaleToFit centers the logo in its box, so the box narrows to it once it loads
         m.makdLogo = setupPreviewDraw.Logo(m.top, m.items, 0, MAKD_LEFT, y - 238, MAKD_WIDTH, 238)
         m.makdLogo.observeFieldScoped("loadStatus", "onMakdLogoLoaded")
+        ' A logo that's already cached is ready before anything watches it
+        onMakdLogoLoaded()
     else
         title = setupPreviewDraw.Logo(m.top, m.items, 0, MAKD_LEFT, y - 238, MAKD_WIDTH, 238)
-        title.font = "font:SmallSystemFont"
-        title.font.size = 80
+        setupPreviewDraw.SetFont(title, 80, false)
     end if
 
     count = m.top.pages
@@ -171,10 +173,22 @@ sub onMakdLogoLoaded()
     logo.translation = [MAKD_LEFT, m.makdLogoBottom - logo.height]
 end sub
 
-' The community star, year, rating badge and runtime, dotted apart
+' The scores, year, rating badge and runtime, dotted apart. The wizard hands in no scores, so the
+' title's own shows there.
 sub drawMakdFacts(found as object, y as float)
     facts = []
-    if isValidAndNotEmpty(found.communityRating) then facts.push({ star: true, text: found.communityRating })
+    star = { icon: "pkg:/images/sharp_star_white_18dp.webp", iconSize: 28, iconWidth: 28, ink: "#F2B01E" }
+    if isValid(m.scores) and isValid(m.scores.data)
+        for each rating in m.scores.data
+            fact = { icon: rating.iconPath, iconSize: 20, iconWidth: 20, ink: rating.iconBlendColor ?? "#FFFFFF", text: rating.formatted }
+            if rating.source = "imdb" then fact.iconWidth = 40
+            if rating.source = "stars" then fact.Append(star)
+            facts.push(fact)
+        end for
+    else if isValidAndNotEmpty(found.communityRating)
+        star.text = found.communityRating
+        facts.push(star)
+    end if
     if isValidAndNotEmpty(found.year) then facts.push({ text: found.year })
     if isValidAndNotEmpty(found.officialRating) then facts.push({ badge: true, text: found.officialRating })
     if isValidAndNotEmpty(found.runtime) then facts.push({ text: found.runtime })
@@ -185,19 +199,22 @@ sub drawMakdFacts(found as object, y as float)
             setupPreviewDraw.Shape(m.top, "pkg:/images/icons/circle.webp", x + 10, y + 10, 7, 7, "0xFFFFFF8C")
             x += 27
         end if
-        if fact.star ?? false
-            setupPreviewDraw.Icon(m.top, "pkg:/images/sharp_star_white_18dp.webp", x, y, 28, "0xF2B01EFF")
-            x += 32
+        if isValid(fact.icon)
+            icon = setupPreviewDraw.Icon(m.top, fact.icon, x, y + (28 - fact.iconSize) / 2, fact.iconSize, fact.ink)
+            icon.width = fact.iconWidth
+            x += fact.iconWidth + 4
         end if
         if fact.badge ?? false
             badge = setupPreviewDraw.Shape(m.top, "pkg:/images/details/badgefill6.9.png", x, y, 0, 27, "0xFFFFFFCC")
-            label = setupPreviewDraw.TextLabel(m.top, fact.text, x + 10, y + 2, 20, "0x000000FF", true)
+            label = setupPreviewDraw.TextLabel(m.top, fact.text, x + 10, y, 20, "0x000000FF", true)
             badge.width = label.boundingRect().width + 20
             x += badge.width
         else
-            label = setupPreviewDraw.TextLabel(m.top, fact.text, x, y + 2, 20, "0xFFFFFFFF", true)
+            label = setupPreviewDraw.TextLabel(m.top, fact.text, x, y, 20, "0xFFFFFFFF", true)
             x += label.boundingRect().width
         end if
+        label.height = 28
+        label.vertAlign = "center"
     end for
 end sub
 
@@ -208,7 +225,9 @@ sub drawMakdButtons(y as float)
         if kind = "play"
             fill = setupPreviewDraw.Shape(m.top, "pkg:/images/details/surface8.9.png", x, y, 0, 50, "0xFFFFFFFF")
             setupPreviewDraw.Icon(m.top, "pkg:/images/icons/play.webp", x + 13, y + 14, 22, "0x000000FF")
-            label = setupPreviewDraw.TextLabel(m.top, tr("Play"), x + 41, y + 12, 18, "0x000000FF", true)
+            label = setupPreviewDraw.TextLabel(m.top, tr("Play"), x + 41, y, 18, "0x000000FF", true)
+            label.height = 50
+            label.vertAlign = "center"
             fill.width = 54 + label.boundingRect().width
             x += fill.width + 15
         else
@@ -289,8 +308,8 @@ sub drawGallery()
     for each pill in galleryPills(found)
         pillX = drawGalleryPill(pill, pillX, pillY, glowColor) + 14
     end for
-    ' The gallery's row only ever carries the community score
-    scoresRow = setupPreviewDraw.RatingsLine(m.top, communityOnly(m.scores), textX, pillY + 78, { labelFont: "font:SmallestBoldSystemFont", labelColor: "#FFFFFF", iconHeight: 26, ratingSpacing: 16 })
+    ' The gallery's row only ever carries the title's own scores
+    scoresRow = setupPreviewDraw.RatingsLine(m.top, ownScores(m.scores), textX, pillY + 78, { labelFont: "font:SmallestBoldSystemFont", labelColor: "#FFFFFF", iconHeight: 26, ratingSpacing: 16 })
     overviewY = pillY + 78
     if isValid(scoresRow) then overviewY += scoresRow.boundingRect().height + 26
     setupPreviewDraw.Paragraph(m.top, setupPreviewDraw.ItemField(m.items, 0, "overview"), textX, overviewY, 812, 30, 4, "0xFFFFFFE6")
@@ -434,11 +453,11 @@ function liftForScores(scoresRow as dynamic, foot as float, gap as float) as flo
     return height + gap
 end function
 
-function communityOnly(scores as object) as object
+function ownScores(scores as object) as object
     if not isValid(scores) or not isValid(scores.data) then return scores
     kept = []
     for each rating in scores.data
-        if rating.source = "stars" then kept.push(rating)
+        if rating.source = "stars" or rating.source = "tomatoes" then kept.push(rating)
     end for
     return { data: kept, showNames: scores.showNames, showBadges: scores.showBadges }
 end function
