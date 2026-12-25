@@ -154,7 +154,7 @@ const selections = {
     'source/utils/detailsBackdropCycle.bs': ['backdropCycleUrls', 'backdropCycleOrder'],
     'source/api/Items.bs': ['ItemMetaData', 'playbackDeviceProfile', 'asksForServerStream', 'asksToEncodeVideo', 'audioQualityLabel'],
     'components/video/VideoPlayerView.bs': ['startEmbyPreview', 'nextTranscodeStep', 'retryAction', 'retryFrom', 'streamSummary', 'liveFallbackMethod', 'liveReResolveRequest', 'rewindStartupStall', 'liveHoldback', 'noteLivePoint', 'liveReconnectingLabel', 'rokuAudioTrack', 'nearsEnd'],
-    'components/manager/QueueManager.bs': ['getCurrentItem', 'getItemByIndex', 'setTopStartingPoint'],
+    'components/manager/QueueManager.bs': ['getCurrentItem', 'getItemByIndex', 'setTopStartingPoint', 'push', 'pushAfterCurrent', 'getItemType'],
     'components/itemMenu/ItemMenuTask.bs': ['playlistRenumbered'],
     'components/home/homeRowStack.bs': ['blurMatchingLoadWidth'],
     'components/home/HomeItem.bs': ['onPosterLoadStatusChanged', 'retryPoster', 'fitPosterMask'],
@@ -817,7 +817,7 @@ assert.match(episodeWindow, /if i = targetIndex and isValid\(playingItem\)\s+win
 const introPlayback = videoLoader.match(/function getIntroVideosForPlayback\([^]*?end function/)[0];
 assert.match(introPlayback, /serverItemMetadataPath\([^]*?APIRequestForServer\(/, 'Remote prerolls are requested from the item server');
 const videoLoadItems = videoLoader.match(/sub loadItems\(\)[^]*?end sub/)[0];
-assert.match(videoLoadItems, /for i = 1 to intros\.Count\(\) - 1\s+m\.global\.queueManager\.callFunc\("push", introQueueSlot\(currentItem, intros\[i\][^]*?end for\s+m\.global\.queueManager\.callFunc\("push", currentItem\)/, 'Every intro after the first queues ahead of the feature');
+assert.match(videoLoadItems, /for i = 1 to intros\.Count\(\) - 1\s+upNext\.push\(introQueueSlot\(currentItem, intros\[i\][^]*?end for\s+upNext\.push\(currentItem\)\s+m\.global\.queueManager\.callFunc\("pushAfterCurrent", upNext\)/, 'Every intro after the first queues ahead of the feature');
 assert.match(videoLoadItems, /introId = chainLookupReturn\([^\n]*"cinemaIntroId"[^]*?m\.top\.itemId = introId\s+m\.top\.isIntro = true/, 'and a queued intro plays as an intro');
 
 const additionalPartsPlayback = videoLoader.match(/function getAdditionalPartsForPlayback\([^]*?end function/)[0];
