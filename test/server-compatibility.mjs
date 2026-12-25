@@ -1055,7 +1055,7 @@ assert.match(episodePick, /ReportPlayback\("stop"\)\s+m\.top\.unobserveField\("s
 assert.match(episodePick, /startingPoint = episodeBrowser\.ResumeTicks\(episode\)[^]*?callFunc\("push", episode\)/, 'The picked episode carries its resume point into the queue');
 // Next, Previous, Next Up and the skips that move along the queue end the old item the same way
 const queueMove = playerView.match(/sub playQueueItem\([^]*?end sub/)[0];
-assert.match(queueMove, /dropPendingPlayback\(\)\s+if m\.playReported and not m\.suppressStopReport then ReportPlayback\("stop"\)[^]*?m\.top\.unobserveField\("state"\)/, 'Moving along the queue reports a played item stopped before the state observer comes off, after a held start or a load is called off');
+assert.match(queueMove, /dropPendingPlayback\(\)\s+ended = inArray\(\[MediaPlaybackState\.STOPPED, MediaPlaybackState\.FINISHED\], m\.top\.state\)\s+if not ended and not m\.suppressStopReport and not isValid\(m\.liveChannel\) then ReportPlayback\("stop"\)[^]*?m\.top\.unobserveField\("state"\)/, 'Moving along the queue sends the stop the stopped state would, before the state observer comes off and after a held start or a load is called off');
 assert.match(queueMove, /m\.playbackTimer\.control = "stop"[^]*?m\.top\.unobserveField\("state"\)/, 'and its progress timer stops with it');
 assert.match(await readFile('source/utils/buttonLayout.bs', 'utf8'), /id: "episodes", nodeId: "showEpisodes"/, 'The player offers the Episodes button');
 assert.match(await readFile('components/video/OSD.bs', 'utf8'), /buttonLayout\.OsdCandidates\(m\.top\.hasChapters, m\.top\.hasEpisodes, m\.top\.hasSubtitles, m\.top\.hasPeople, m\.top\.canFavorite, m\.top\.hasQueue\)/, 'from the same list the settings preview draws');
