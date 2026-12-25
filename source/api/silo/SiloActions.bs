@@ -1,4 +1,5 @@
 import "pkg:/source/api/silo/SiloCatalog.bs"
+import "pkg:/source/api/silo/SiloHome.bs"
 import "pkg:/source/api/silo/SiloMapper.bs"
 import "pkg:/source/utils/misc.bs"
 
@@ -65,6 +66,7 @@ namespace silo
             itemId = segments[1]
             action = route[2]
             if not silo.IsTitleId(itemId) then return silo.StatusOnly(400)
+            if action = "hidefromresume" and method = "POST" then return silo.HideFromHome(r, itemId)
             ratingPath = "/api/v2/ratings/" + itemId.EncodeUriComponent()
             if action = "rating"
                 if method = "DELETE"
@@ -97,6 +99,37 @@ namespace silo
             if count = 3 and route[2] = "items" then return silo.EditCollection(r, segments[1], method)
         end if
         return invalid
+    end function
+
+    function HideFromHome(r as object, itemId as string) as object
+        if LCase(r.query.LookupCI("Hide") ?? "true") = "false" then return silo.StatusOnly(400)
+        if LCase(r.query.LookupCI("Surface") ?? "") = "nextup"
+            seriesId = r.query.LookupCI("SeriesId") ?? ""
+            if seriesId = ""
+                episode = siloMap.ParseEpisodeId(itemId)
+                if episode = invalid then return silo.StatusOnly(404)
+                seriesId = episode.seriesId
+            end if
+            surface = "next_up"
+            body = { "series_id": seriesId }
+        else
+            stamp = silo.ProgressUpdatedAt(r, itemId)
+            if stamp = "" then return silo.StatusOnly(404)
+            surface = "continue_watching"
+            body = { "progress_updated_at": stamp }
+        end if
+        answer = silo.Write(r, "PUT", "/api/v2/home/dismissals/" + surface + "/" + itemId.EncodeUriComponent(), body)
+        if not answer.ok then return silo.StatusOnly(answer.status)
+        return silo.NoContent()
+    end function
+
+    function ProgressUpdatedAt(r as object, itemId as string) as string
+        stamp = r.query.LookupCI("ProgressUpdatedAt") ?? ""
+        if stamp <> "" then return stamp
+        for each card in silo.CardsOf(r, "continue_watching") ?? []
+            if card.content_id = itemId and isValidAndNotEmpty(card.progress_updated_at) then return card.progress_updated_at
+        end for
+        return ""
     end function
 
     ' Only manual collections the profile made itself can be changed; a library's belong to the library

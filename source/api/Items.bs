@@ -52,8 +52,15 @@ function playbackDeviceProfile(options as object) as object
             ]
         })
     end if
+    isLiveTV = chainLookupReturn(options, "isLiveTV", false) = true
+    ' A channel's segments come only as fast as it airs, so starting with one in hand runs the player dry
+    if isLiveTV
+        for each entry in profile.TranscodingProfiles
+            if isStringEqual(entry.Protocol, "hls") then entry.MinSegments = 2
+        end for
+    end if
     ' Transcode Audio Codecs has the server convert the picked audio while the video plays untouched
-    return applyTranscodeAudioCodecs(profile, transcodeAudioCodecPicks(chainLookup(m.global, "session.user.settings")), chainLookupReturn(options, "isLiveTV", false) = true)
+    return applyTranscodeAudioCodecs(profile, transcodeAudioCodecPicks(chainLookup(m.global, "session.user.settings")), isLiveTV)
 end function
 
 ' The bitrate the player's controls capped the stream at, which the server then keeps under
@@ -126,6 +133,10 @@ function ItemPostPlaybackInfo(id as string, mediaSourceId = "" as string, audioT
         params.SubtitleStreamIndex = subtitleTrackIndex
     end if
 
+    if chainLookupReturn(options, "pinVersion", false) and isSiloServer()
+        params.PinVersion = "true"
+    end if
+
     req = APIRequest(Substitute("Items/{0}/PlaybackInfo", id), params)
     req.SetRequest("POST")
     return postPlaybackInfo(req, body, isEmbyServer())
@@ -171,6 +182,10 @@ function ItemPostPlaybackInfoForServer(serverData as object, id as string, media
     ' Only pass SubtitleStreamIndex if user has selected something
     if subtitleTrackIndex <> SubtitleSelection.NOTSET
         params.SubtitleStreamIndex = subtitleTrackIndex
+    end if
+
+    if chainLookupReturn(options, "pinVersion", false) and isSiloServer(serverData.serverUrl)
+        params.PinVersion = "true"
     end if
 
     req = APIRequestForServer(serverData.serverUrl, serverData.userId, serverData.authToken, Substitute("Items/{0}/PlaybackInfo", id), params)
@@ -661,7 +676,7 @@ function ItemMetaData(id as string, storedSubtitles = false as boolean)
 
         tmp.json = data
         return tmp
-    else if data.type = "AudioBook"
+    else if data.type = "AudioBook" or data.type = "Book"
         tmp = CreateObject("roSGNode", "MusicSongData")
 
         ' Try using song's parent for poster image
@@ -763,10 +778,10 @@ function ItemMetaDataForServer(serverData as object, id as string, storedSubtitl
         tmp.image = PosterImageForServer(baseUrl, data.id, { "MaxWidth": "300", "MaxHeight": "450" })
         tmp.json = data
         return tmp
-    else if data.type = "Audio" or data.type = "AudioBook"
+    else if data.type = "Audio" or data.type = "AudioBook" or data.type = "Book"
         tmp = CreateObject("roSGNode", "MusicSongData")
         imageId = data.ParentId
-        if data.type = "AudioBook" or not isValidAndNotEmpty(imageId) then imageId = data.id
+        if data.type <> "Audio" or not isValidAndNotEmpty(imageId) then imageId = data.id
         imageParams = { "MaxWidth": "500", "MaxHeight": "500" }
         imageParams.Append(imgParams)
         tmp.image = PosterImageForServer(baseUrl, imageId, imageParams)
@@ -787,16 +802,6 @@ function PosterImageForServer(serverBaseUrl as string, id as string, params = {}
     tmp.imagetype = "Primary"
     tmp.url = buildURLForServer(serverBaseUrl, "Items/" + id + "/Images/Primary", imageParams)
     return tmp
-end function
-
-' Music Artist Data
-function ArtistOverview(name as string)
-    req = createObject("roUrlTransfer")
-    url = Substitute("Artists/{0}", req.escape(name))
-    resp = APIRequest(url)
-    data = getJson(resp)
-    if data = invalid then return invalid
-    return data.overview
 end function
 
 ' Get list of albums belonging to an artist

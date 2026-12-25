@@ -5,6 +5,8 @@ import "pkg:/source/enums/ItemType.bs"
 import "pkg:/source/enums/VideoType.bs"
 import "pkg:/source/utils/detailSectionLayout.bs"
 import "pkg:/source/utils/episodeCast.bs"
+import "pkg:/source/utils/episodeLabels.bs"
+import "pkg:/source/utils/extraKinds.bs"
 import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/nouveauLayout.bs"
@@ -13,10 +15,13 @@ import "pkg:/source/utils/tmdbReviews.bs"
 sub init()
     m.top.visible = true
 
-    m.top.focusBitmapBlendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", ColorPalette.WHITE)
+    m.top.focusBitmapBlendColor = chainLookupReturn(sessionNow(), "user.settings.colorCursor", ColorPalette.WHITE)
 
     ' An extra draws its title and kind under the poster, whichever screen adds its row
     m.cardBottoms = { "180x270": 349 }
+    ' Rows of titles sit as far apart as Home's cards, while cast, extras, chapters and reviews keep more room
+    m.roomyRows = { "250x330": true, "180x270": true, "400x225": true }
+    m.roomyRows[`${tmdbReviews.CARD_WIDTH}x${tmdbReviews.CARD_HEIGHT}`] = true
     updateSize()
     m.top.observeField("rowItemSize", "fitRowHeights")
     m.top.observeField("rowItemSelected", "onRowItemSelected")
@@ -92,11 +97,7 @@ sub onSeasonOfEpisodesLoaded()
             episode.addField("imageWidth", "integer", false)
 
             ' Set label as "S#:E#" format
-            if isValid(episode.json.ParentIndexNumber) and isValid(episode.json.IndexNumber)
-                episode.labelText = `S${episode.json.ParentIndexNumber}:E${episode.json.IndexNumber}`
-            else
-                episode.labelText = ""
-            end if
+            episode.labelText = episodeLabels.ItemCode(episode.json)
 
             ' Set subtitle as episode name
             episode.subTitle = episode.json.LookupCI("Name")
@@ -150,7 +151,7 @@ sub addReviewsRow()
     at = content.getChildCount()
     for i = content.getChildCount() - 1 to 0 step -1
         rowTitle = content.getChild(i).Title
-        if rowTitle = tr("Special Features") then at = i
+        if extraKinds.OfRow(content.getChild(i)) <> "" then at = i
         if rowTitle = tr("More Like This")
             at = i + 1
             exit for
@@ -290,7 +291,7 @@ sub onExtrasLoaded(event as object)
             end for
 
             ' Landscape card size for episode thumbnails (16:9), with room for the description
-            addRowSize([400, 280], 270 + 32 * describeLines)
+            addRowSize([400, 280 + 32 * describeLines])
         end if
     end if
 
@@ -312,7 +313,7 @@ sub onExtrasLoaded(event as object)
                     season.labelText = season.json.LookupCI("Name")
                 end if
                 if isValid(season.json.ChildCount)
-                    season.subTitle = `${season.json.ChildCount} ${tr("episodes")}`
+                    season.subTitle = season.json.ChildCount = 1 ? tr("1 episode") : `${season.json.ChildCount} ${tr("episodes")}`
                 end if
                 season.addField("imageWidth", "integer", false)
                 season.imageWidth = 200
@@ -342,9 +343,8 @@ sub onExtrasLoaded(event as object)
 
             ' Set label as "S#:E# - Episode Name"
             labelParts = []
-            if isValid(episode.json.ParentIndexNumber) and isValid(episode.json.IndexNumber)
-                labelParts.push(`S${episode.json.ParentIndexNumber}:E${episode.json.IndexNumber}`)
-            end if
+            episodeCode = episodeLabels.ItemCode(episode.json)
+            if episodeCode <> "" then labelParts.push(episodeCode)
             if isValid(episode.json.Name)
                 labelParts.push(episode.json.Name)
             end if
@@ -382,22 +382,16 @@ sub onExtrasLoaded(event as object)
     ' 4. More Like This
     if isValid(similarNode) then addSimilarRow(similarNode.getChildren(-1, 0))
 
-    ' 5. Special Features
-    if isValid(specialsNode) and specialsNode.getChildCount() > 0
-        if not m.top.hasItems then m.top.hasItems = true
-        row = m.top.content.createChild("ContentNode")
-        row.Title = tr("Special Features")
-
-        ' Get all specials at once
-        allSpecials = specialsNode.getChildren(-1, 0)
-        for each special in allSpecials
+    ' 5. Special features, a row for each kind
+    if isValid(specialsNode)
+        specials = []
+        for each special in specialsNode.getChildren(-1, 0)
             if not isValid(special) or not isValid(special.json) then continue for
-
             special.Id = special.json.LookupCI("Id")
             special.Type = special.json.LookupCI("Type")
-            row.appendChild(special)
+            specials.push(special)
         end for
-        addRowSize([180, 270], 349)
+        addExtrasRows(specials)
     end if
 
     if m.top.chaptersRow then addChaptersRow(m.chapterSource)
@@ -467,8 +461,15 @@ sub showParts(parts as object)
     m.top.rowItemSize = []
     addPosterRow(tr("Seasons"), seasons, [200, 385])
     addCastRow(people)
-    addPosterRow(tr("Extras"), extras, [180, 270])
+    addExtrasRows(extras)
     addSimilarRow(similar)
+end sub
+
+' Each kind of extra gets its own row, marked so a show's page can add its season's extras to it
+sub addExtrasRows(extras as object)
+    for each group in extraKinds.Groups(extras)
+        addPosterRow(group.title, group.items, [180, 270]).addFields({ extraKind: group.kind })
+    end for
 end sub
 
 sub addSimilarRow(allSimilar as object)
@@ -489,14 +490,15 @@ sub addSimilarRow(allSimilar as object)
     addRowSize([180, 305], 349)
 end sub
 
-sub addPosterRow(title as string, items as object, size as object)
-    if items.count() = 0 then return
+function addPosterRow(title as string, items as object, size as object) as object
+    if items.count() = 0 then return invalid
     if not m.top.hasItems then m.top.hasItems = true
     row = m.top.content.createChild("ContentNode")
     row.Title = title
     row.appendChildren(items)
     addRowSize(size)
-end sub
+    return row
+end function
 
 ' An episode card shows two lines of its description unless the viewer hid episode descriptions
 function episodeDescribeLines() as integer
@@ -600,12 +602,7 @@ function buildRow(rowTitle as string, items, imgWdth = 0)
             if isAllValid([mov.json.SeriesName, mov.json.ParentIndexNumber, mov.json.IndexNumber, mov.json.Name])
                 mov.labelText = mov.json.SeriesName
 
-                endingEpisode = ""
-                if isValid(mov.json.LookupCI("indexNumberEnd"))
-                    endingEpisode = `-${mov.json.LookupCI("indexNumberEnd")}`
-                end if
-
-                mov.subTitle = `S${mov.json.ParentIndexNumber}:E${mov.json.IndexNumber}${endingEpisode} - ${mov.json.Name}`
+                mov.subTitle = `${episodeLabels.ItemCode(mov.json)} - ${mov.json.Name}`
             else
                 mov.labelText = mov.json.Name
                 mov.subTitle = mov.json.ProductionYear
@@ -634,10 +631,14 @@ end function
 sub fitRowHeights()
     if not isValid(m.labelBand) then m.labelBand = rowLabelBand(m.top)
     heights = []
+    spacings = []
     for each size in m.top.rowItemSize
-        heights.push(m.labelBand + (m.cardBottoms[`${size[0]}x${size[1]}`] ?? size[1]))
+        sizeKey = `${size[0]}x${size[1]}`
+        heights.push(m.labelBand + (m.cardBottoms[sizeKey] ?? size[1]))
+        spacings.push([m.roomyRows.DoesExist(sizeKey) ? 36 : 20, 36])
     end for
     if heights.count() > 0 and FormatJson(heights) <> FormatJson(m.top.rowHeights) then m.top.rowHeights = heights
+    if spacings.count() > 0 and FormatJson(spacings) <> FormatJson(m.top.rowItemSpacing) then m.top.rowItemSpacing = spacings
 end sub
 
 ' bottom is how far down a row's cards draw when ExtrasItem's text under the poster or photo runs

@@ -7996,5 +7996,57 @@
         <source>New issues, replies, and resolutions</source>
         <translation>Nuove segnalazioni, risposte e risoluzioni</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>Nessuno selezionato</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 giorni</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 giorni</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Sempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Solo righe miste</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Mai</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Vai all&apos;Album</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Vai all&apos;Artista</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Non Ancora Uscito</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Persona</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>In Riproduzione</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Traccia {number}</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Streaming</translation>
+    </message>
 </context>
 </TS>

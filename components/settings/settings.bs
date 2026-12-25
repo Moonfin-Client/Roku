@@ -20,6 +20,7 @@ import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/homeCards.bs"
 import "pkg:/source/utils/homePreview.bs"
 import "pkg:/source/utils/homeRowLayout.bs"
+import "pkg:/source/utils/homeRowTypes.bs"
 import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/libraryOrder.bs"
 import "pkg:/source/utils/mediaBarNewRelease.bs"
@@ -80,6 +81,7 @@ sub init()
     m.pushAnim = m.top.findNode("pushAnim")
     m.popAnim = m.top.findNode("popAnim")
     m.listGroup = m.top.findNode("listGroup")
+    m.listPanel = m.top.findNode("panel")
     m.closing = false
     m.opened = false
     m.titleActionFocused = false
@@ -100,6 +102,7 @@ sub init()
     m.settingsMenu.observeField("itemSelected", "settingSelected")
 
     m.colorgrid.observeField("itemSelected", "onColorSelected")
+    m.colorgrid.observeField("itemFocused", "onColorFocused")
     m.sliderSaveTimer = m.top.findNode("sliderSaveTimer")
     m.sliderSaveTimer.observeField("fire", "flushSliderSave")
     m.closeAnim.observeField("state", "onCloseAnimState")
@@ -152,6 +155,9 @@ sub init()
     m.previewDefaults[homeRowLayout.ORDER_SETTING] = ""
     m.previewDefaults[homeRowLayout.HIDDEN_SETTING] = ""
     m.previewDefaults[DETAIL_SECTIONS_HIDDEN_SETTING] = ""
+    for each key in ["ui.theme.badgeWatched", "ui.theme.badgeUnplayed", "ui.theme.card"]
+        m.previewDefaults[key] = ""
+    end for
     ' The previews draw the library's own art and titles
     m.previewItemsTask = createObject("roSGNode", "SetupPreviewItemsTask")
     m.previewItemsTask.observeField("items", "onPreviewItemsLoaded")
@@ -238,7 +244,11 @@ sub hideEditingControls()
     m.integerSetting.visible = false
     m.integerSetting.textEditBox.secureMode = false
     m.integerSetting.textEditBox.hintText = ""
+    if not m.colorgrid.visible then return
     m.colorgrid.visible = false
+    m.settingsMenu.visible = true
+    m.tryKey = ""
+    m.tryValue = invalid
 end sub
 
 ' The panel's colours and faces, built again whenever the theme changes under it
@@ -374,6 +384,7 @@ function previewSceneTable() as object
         "ui.mediaBar.ratings.showRatingBadges": "home",
         "ui.itemdetail.style": "details",
         "ui.theme.screenLayouts": "details",
+        "ui.theme.mediaBarLayout": "home",
         "ui.itemdetail.hideMediaDescriptionMovie": "details",
         "ui.itemdetail.hideMediaDescriptionShow": "details",
         "ui.itemdetail.hideMediaDescriptionSeason": "details",
@@ -511,6 +522,9 @@ function previewSceneTable() as object
         "colorHomeRowItemTitle": "home",
         "colorHomeMyListIcon": "home",
         "colorHomeRowHeaders": "home",
+        "colorPlayedCheckmarkBackground": "home",
+        "colorUnplayedCountTextColor": "home",
+        "colorPlayedCheckmarkIcon": "home",
         "colorText": "library",
         "colorDialogBackground": "dialog",
         "colorDialogBorderLine": "dialog",
@@ -526,6 +540,7 @@ function previewSceneTable() as object
         "playback.mediasegments.commercial": "player",
         "playback.cinemamode.skip": "player",
         "playback.subs.secondary.enabled": "player",
+        "playback.subs.secondary.language": "player",
         "ui.dateFormat": "calendar",
         "calendar.weekStart": "calendar"
     }
@@ -533,11 +548,9 @@ end function
 
 ' The music style draws the music library and every other library row the video one, so each
 ' needs that kind of library to show
-function previewSceneFor(settingName as string, item = invalid as dynamic) as string
-    ' A row that sits on more than one screen can name its own preview
-    if isValid(item) and isString(item.previewScene) then return item.previewScene
-    ' Each Home row has an image type setting of its own
-    if Left(settingName, Len(settingsSync.ROW_IMAGE_TYPE_KEY)) = settingsSync.ROW_IMAGE_TYPE_KEY then return "home"
+function previewSceneFor(settingName as string) as string
+    ' Each Home row has a type of its own
+    if isValid(homeRowTypes.ChoiceOf(settingName)) then return "home"
     sceneId = m.previewScenes[settingName] ?? ""
     ' The app's dialogs come up over whatever screen is open
     if sceneId = "dialog" then return m.previewScene
@@ -589,6 +602,9 @@ function previewValues() as object
     values.Append(editorPreviewValues(m.editor))
     if isValid(m.libraryOrderIds) then values["libraries.order"] = FormatJson(m.libraryOrderIds)
     if m.tryKey <> "" then values[m.tryKey] = dynamicToDisplayString(m.tryValue)
+    for each key in themeColorsOver(m.tryKey)
+        values[key] = ""
+    end for
     ' A backdrop style is saved with the switch beside it, so a tried one is drawn with its switch too
     if m.tryKey = "ui.home.backdropStyle" then values["ui.home.showBackdrop"] = (values[m.tryKey] <> "off").ToStr()
     ' A slider shows its step before the save, which waits for the presses to stop
@@ -604,17 +620,24 @@ end function
 function previewEntryFor(item as object) as object
     settingName = item.settingName ?? ""
     rowType = item.type ?? ""
-    entry = previewEntry(tr(item.title ?? ""), tr(item.description ?? ""))
+    entry = previewEntry(tr(item.title ?? ""), settingDescription(item))
     screens = [m.categoryEntry.title]
     for i = 1 to m.userLocation.Count() - 1
         screens.push(tr(m.userLocation[i].pathTitle ?? m.userLocation[i].title ?? ""))
     end for
     entry.path = settingPath(screens, m.rowBands ?? [], m.settingsMenu.itemFocused, entry.title)
-    sceneId = previewSceneFor(settingName, item)
+    sceneId = previewSceneFor(settingName)
     ' Rows the preview draws say so, editors included, and the rest only when they hold a value
     if settingName = "" or (sceneId = "" and not inArray([SettingType.BOOL, SettingType.RADIO, SettingType.integer, SettingType.string, SettingType.COLORGRID], rowType)) then return entry
 
     entry.shows = sceneId <> ""
+    if sceneId = "details"
+        style = pickedDetailStyle()
+        if themeTrees.Draws("details") then style = "layout"
+        if detailSectionLayout.StyleSkips(settingName, style) then entry.shows = false
+        ' The details preview only draws the top of the page, so some sections never show
+        if settingName = "ui.itemdetail.section" then entry.shows = detailSectionLayout.PreviewDraws(item.sectionId, style)
+    end if
     entry.status = tr("Not shown in the preview")
     if entry.shows then entry.status = Substitute(tr("Shows on the {0} preview"), previewSceneName(sceneId))
 
@@ -661,16 +684,17 @@ sub updatePreview()
     if not isValid(m.categoryEntry) then return
     entry = m.categoryEntry
     focusKey = ""
-    item = invalid
     if not m.pillFocused
         item = getFocusedSetting()
         if isValid(item)
             entry = previewEntryFor(item)
             focusKey = item.settingName ?? ""
+        else if isValid(m.editor)
+            entry = m.editorEntry
         end if
     end if
     ' A row the preview doesn't draw, like one inside an editor, leaves it on the last one that did
-    sceneId = previewSceneFor(focusKey, item)
+    sceneId = previewSceneFor(focusKey)
     if sceneId <> ""
         m.previewScene = sceneId
         m.previewKey = focusKey
@@ -1087,7 +1111,7 @@ sub onThemeResolveError(event as object)
     m.settingsMenu.setFocus(true)
 end sub
 
-sub finishThemeApply(theme as dynamic, settingItem as dynamic)
+sub finishThemeApply(theme as dynamic, settingItem as dynamic, treesBefore = invalid as dynamic)
     if not isValid(theme)
         m.pendingThemeSettingItem = invalid
         ShowToast(tr("Could not apply theme."), "error")
@@ -1102,6 +1126,7 @@ sub finishThemeApply(theme as dynamic, settingItem as dynamic)
         return
     end if
 
+    if not isValid(treesBefore) then treesBefore = settingsSync.TreesDrawn(m.global.session.user.settings)
     themeApply.ApplyTheme(theme, m.top.getScene())
     syncSettingToServer("ui.theme.customThemeId", theme.id)
 
@@ -1111,27 +1136,26 @@ sub finishThemeApply(theme as dynamic, settingItem as dynamic)
     applySettingsStyle()
     if isValid(settingItem) then RefreshCurrentMenu()
     m.settingsMenu.setFocus(true)
-    offerThemeLayout(theme)
+    offerThemeLayout(theme, treesBefore)
 end sub
 
 ' A theme with its own layout asks before it changes the layout here
-sub offerThemeLayout(theme as object)
+sub offerThemeLayout(theme as object, treesBefore as object)
     changes = settingsSync.LayoutChanges(theme.layout, m.global.session.user.settings, GetConfigTree())
     labels = []
     for each change in changes
         labels.push(tr(change.label))
     end for
-    ' The theme's own screen layouts are offered until they're taken, and the answer stays here
-    if not get_user_setting_bool(screenLayout.SWITCH_SETTING, false)
-        screens = []
-        for each screen in screenLayout.ScreenNames()
-            if screenLayout.TreeJson(theme.screens, screen) <> "" then screens.push(tr(screenLayout.CatalogOf(screen).label))
-        end for
-        if screens.Count() > 0
-            changes.push({ key: screenLayout.SWITCH_SETTING, value: "true", label: "" })
-            labels.Append(screens)
+    ' The theme's own screen layouts are asked about, and the answer stays here
+    offers = settingsSync.TreeOffers(theme.screens, treesBefore, m.global.session.user.settings)
+    for each key in [screenLayout.SWITCH_SETTING, screenLayout.MEDIA_BAR_SWITCH_SETTING]
+        if isValid(offers[key])
+            changes.push({ key: key, value: "true" })
+            for each screenLabel in offers[key]
+                labels.push(tr(screenLabel))
+            end for
         end if
-    end if
+    end for
     if changes.Count() = 0 then return
 
     m.themeLayoutChanges = changes
@@ -1140,12 +1164,23 @@ sub offerThemeLayout(theme as object)
     m.global.sceneManager.observeFieldScoped("returnData", "onThemeLayoutAnswered")
 end sub
 
-' Back answers as Keep mine does, and leaves everything as it was
+' Back answers as Keep mine does. That leaves everything as it was, except that a tree switch
+' already on would draw the new theme's trees, so it goes off and Restore can turn it back on.
 sub onThemeLayoutAnswered()
     m.global.sceneManager.unobserveFieldScoped("returnData")
     changes = m.themeLayoutChanges
     m.themeLayoutChanges = invalid
-    if not isValid(changes) or chainLookupReturn(m.global.sceneManager.returnData, "indexSelected", -1) <> 0 then return
+    if not isValid(changes) then return
+    if chainLookupReturn(m.global.sceneManager.returnData, "indexSelected", -1) <> 0
+        held = []
+        for each change in changes
+            if inArray([screenLayout.SWITCH_SETTING, screenLayout.MEDIA_BAR_SWITCH_SETTING], change.key) and get_user_setting_bool(change.key, false) then held.push({ key: change.key, value: "false" })
+        end for
+        if held.Count() = 0 then return
+        set_user_setting(LAYOUT_SNAPSHOT_SETTING, settingsSync.HeldSnapshot(held, m.global.session.user.settings))
+        writeLayout(held)
+        return
+    end if
 
     set_user_setting(LAYOUT_SNAPSHOT_SETTING, settingsSync.LayoutSnapshot(changes, m.global.session.user.settings))
     writeLayout(changes)
@@ -1193,6 +1228,8 @@ sub onThemePreviewAnswered()
     if chainLookupReturn(m.global.sceneManager.returnData, "indexSelected", -1) = 0
         ' The dialog hands the remote back as it closes, so the pick and its own prompt wait for that
         m.keptTheme = preview.theme
+        ' The preview already drew the theme's trees, so it's asked about against the ones before it
+        m.keptTrees = settingsSync.TreesDrawn(preview.before)
         m.keepTimer = CreateObject("roSGNode", "Timer")
         m.keepTimer.duration = 0.05
         m.keepTimer.observeField("fire", "onPreviewKept")
@@ -1205,8 +1242,9 @@ end sub
 
 sub onPreviewKept()
     m.keepTimer = invalid
-    finishThemeApply(m.keptTheme, invalid)
+    finishThemeApply(m.keptTheme, invalid, m.keptTrees)
     m.keptTheme = invalid
+    m.keptTrees = invalid
     RefreshCurrentMenu()
 end sub
 
@@ -1217,6 +1255,12 @@ sub redrawTheme()
     RefreshCurrentMenu()
     m.settingsMenu.setFocus(true)
 end sub
+
+function drawnThemeName() as string
+    drawnName = toString(settingsSync.StoredValue("ui.theme.drawnThemeName", m.global.session.user.settings))
+    if drawnName <> "" then return drawnName
+    return getThemeDisplayName(themeChrome.DrawnThemeId())
+end function
 
 function getThemeDisplayName(id as dynamic) as string
     if not isValidAndNotEmpty(id) then return "Moonfin"
@@ -1321,9 +1365,8 @@ function getSettingCurrentValueLabel(settingItem as dynamic) as string
         return tr("Disabled")
     end if
 
-    if isStringEqual(settingItem.settingName, "ui.theme.picker")
-        return getThemeDisplayName(get_user_setting("ui.theme.customThemeId"))
-    end if
+    ' The theme on screen, which is a stand in when the pick can't be found
+    if isStringEqual(settingItem.settingName, "ui.theme.picker") then return drawnThemeName()
 
     if isStringEqual(settingItem.settingName, "plugin.syncProfiles")
         if not settingsSync.IsSyncEnabled() then return ""
@@ -1443,6 +1486,14 @@ sub refreshRow(index as integer)
     updatePreview()
 end sub
 
+' A theme's tree draws titles in place of the picked Details style, which then only draws the rest
+function settingDescription(settingItem as object) as string
+    if settingItem.settingName = "ui.itemdetail.style" and themeTrees.Draws("details")
+        return Substitute(tr("Used for music, books and playlists while {0}'s layout is on"), drawnThemeName())
+    end if
+    return tr(settingItem.description ?? "")
+end function
+
 ' What an entry shows as a row: its kind, the line under its title and what sits on the end
 function settingsRowSpec(settingItem as object) as object
     rowType = settingItem.type ?? ""
@@ -1451,7 +1502,7 @@ function settingsRowSpec(settingItem as object) as object
     if rowType = "about" then return { band: "about", text: Substitute(tr("Version {0}"), settingItem.title) }
 
     settingName = settingItem.settingName ?? ""
-    description = tr(settingItem.description ?? "")
+    description = settingDescription(settingItem)
     if settingName = SIGN_IN_PIN_ENABLED_KEY and signInPinRecord().server = true then description = tr("PIN synced")
     spec = { id: settingName, title: tr(settingItem.title ?? ""), glyph: settingItem.glyph ?? "tune", logo: settingItem.logo ?? "" }
     if settingName = "kids.ask" then spec.title = Substitute(spec.title, kidsMode.GrownUpNames(kidsAskTitles()))
@@ -1565,6 +1616,7 @@ end sub
 
 sub closePickerPanel(dialog as object)
     m.top.removeChild(dialog)
+    m.listPanel.visible = true
 end sub
 
 sub saveHomeRowLayout(order as object, hidden as object)
@@ -1676,6 +1728,23 @@ sub flushSliderSave()
     applyRadioChoice(pending.item, pending.item.options[pending.index].id)
 end sub
 
+' The preview draws the color in focus until the grid closes
+sub onColorFocused()
+    item = getFocusedSetting()
+    color = m.colorgrid.content.getChild(m.colorgrid.itemFocused)
+    if not m.colorgrid.visible or not isValid(item) or not isValid(color) then return
+    m.tryKey = item.settingName
+    m.tryValue = color.colorCode
+    updatePreview()
+end sub
+
+' The theme colors that win over a color setting, cleared when a color is picked by hand
+function themeColorsOver(settingName as string) as object
+    if settingName = "colorPlayedCheckmarkBackground" then return ["ui.theme.badgeWatched", "ui.theme.badgeUnplayed"]
+    if settingName = "colorHomeRowItemBackground" then return ["ui.theme.card"]
+    return []
+end function
+
 sub onColorSelected()
     selectedColor = m.colorgrid.content.getChild(m.colorgrid.itemSelected).colorCode
     m.colorgrid.selectedColor = selectedColor
@@ -1684,6 +1753,10 @@ sub onColorSelected()
     if not isValid(selectedSetting) then return
 
     set_user_setting(selectedSetting.settingName, selectedColor ?? ColorPalette.VIEWBACKGROUND)
+    for each key in themeColorsOver(selectedSetting.settingName)
+        set_user_setting(key, "")
+    end for
+    if homeRowLayout.ReloadsHome(selectedSetting.settingName) then m.homeRowsSwitched = true
 
     scene = m.top.getScene()
 
@@ -1856,11 +1929,11 @@ sub toggleBlockedRating(ratingRow as object)
     m.settingsMenu.setFocus(true)
 end sub
 
-' Switches for the parts of the Details screen, limited to what the chosen style draws. The hidden
-' list is shared, so a section switched off under one style stays off after switching to another
+' Switches for the parts of the Details screen, limited to what the chosen style and a theme's
+' layout draw. The hidden list is shared, so a section switched off under one style stays off after
+' switching to another
 function detailSectionRows() as object
-    style = themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost")))
-    offered = detailSectionLayout.Offered(style, GetSeerrConfig().enabled)
+    offered = detailSectionLayout.Offered(pickedDetailStyle(), GetSeerrConfig().enabled, themeTrees.Draws("details"), themeTrees.Draws("person"))
 
     rows = [{ title: "Only the sections the current Details screen style can show are listed. Hiding one hides it in every style that has it.", type: SettingType.NOTE }]
     for each group in detailSectionLayout.Groups()
@@ -1876,10 +1949,20 @@ function detailSectionRows() as object
     return rows
 end function
 
-' Core's list of the Home rows that are on, in Home's order. Rows whose cards never change are left
-' out, and so are Live TV and music rows when no library has them. A picked row isn't listed, as in
-' Core.
-function rowImageTypeRows() as object
+function pickedDetailStyle() as string
+    return normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))
+end function
+
+' The style the Details settings follow, which is Stage's while a theme's tree draws titles
+function detailSettingsStyle() as string
+    return themeTrees.DetailSettingsStyle(pickedDetailStyle())
+end function
+
+' The All rows look, then Core's list of the Home rows that are on, in Home's order, each opening a
+' page of its own look. Rows whose cards never change are left out, and so are Live TV and music
+' rows when no library has them. A picked row isn't listed, as in Core, and Next Up merged into
+' Continue Watching draws as that row.
+function rowTypeRows(rt as object) as object
     libraries = libraryOrder.Loaded()
     hasMusic = false
     for each library in libraries
@@ -1889,17 +1972,109 @@ function rowImageTypeRows() as object
     for each row in homeRowLayout.Catalogue()
         labels[row.id] = row.label
     end for
-    options = [{ title: "Poster", id: "poster" }, { title: "Thumbnail", id: "thumb" }, { title: "Banner", id: "banner" }]
+    mergedNextUp = kidsMode.MergesContinueWatching(isStringEqual(get_user_setting("ui.home.mergeContinueWatchingNextUp"), "true"))
 
-    rows = [{ title: "Images", type: SettingType.SECTION }]
+    allKind = rt.all["type"]
+    rows = [{ title: "All rows", type: SettingType.SECTION }]
+    rows.push({ title: "Row Type", description: "Rows set to Follow All rows use this", settingName: homeRowTypes.ChoiceKey("type", ""), type: SettingType.RADIO, default: allKind, glyph: "view_carousel", options: rowKindOptions(true) })
+    rows.push({ title: "Details", description: rowDetailsDescription(allKind), settingName: homeRowTypes.ChoiceKey("details", ""), type: SettingType.BOOL, default: rt.all["details"], glyph: "info_outline" })
+    if allKind = "classic" then rows.push({ title: "Image Type", description: "Card image for rows set to Follow All rows", settingName: homeRowTypes.ChoiceKey("imageType", ""), type: SettingType.RADIO, default: settingsSync.ImageTypeName(rt.all["imageType"], "poster"), glyph: "image_outlined", options: rowImageOptions() })
+
+    rows.push({ title: "Rows", type: SettingType.SECTION })
     for each rowId in homeRowLayout.Arranged()
         listed = isValid(labels[rowId]) and homeRowLayout.RowToggleOn(rowId) and not inArray(["mdblist_watching_now", "resumeaudio"], rowId)
         if rowId = "livetv" and not libraryOrder.HasLiveTv(libraries) then listed = false
         if rowId = "audio" and not hasMusic then listed = false
-        if listed then rows.push({ title: labels[rowId], settingName: settingsSync.ROW_IMAGE_TYPE_KEY + rowId, type: SettingType.RADIO, default: homeCards.StoredType(rowId), glyph: "image_outlined", options: options })
+        if rowId = "nextup" and mergedNextUp then listed = false
+        if listed then rows.push({ title: labels[rowId], description: rowTypeLine(rt, rowId), settingName: homeRowTypes.ChoiceKey("row", rowId), glyph: "view_carousel", children: rowTypePage(rt, rowId) })
     end for
     return rows
 end function
+
+' One row's own type, details and image type. A Classic row picks its card image while it follows
+' All rows too.
+function rowTypePage(rt as object, rowId as string) as object
+    own = homeRowTypes.EntryFor(rt, rowId)
+    kind = homeRowTypes.KindFor(rt, rowId)
+    skips = homeRowTypes.SkipsCarousel(rowId)
+    following = Substitute(tr("{0} right now"), tr(rowKindLabel(homeRowTypes.FollowedKindFor(rt, rowId))))
+    options = [{ title: "Follow All rows", id: "" }]
+    options.Append(rowKindOptions(not skips))
+    typeRow = { title: "Row Type", description: following, settingName: homeRowTypes.ChoiceKey("type", rowId), type: SettingType.RADIO, default: own["type"] ?? "", glyph: "view_carousel", options: options }
+    if isValid(own["type"]) then typeRow.description = ""
+    rows = [{ title: "Options", type: SettingType.SECTION }, typeRow]
+    if isValid(own["type"]) and not skips then rows.push({ title: "Details", description: rowDetailsDescription(kind), settingName: homeRowTypes.ChoiceKey("details", rowId), type: SettingType.BOOL, default: homeRowTypes.DetailsFor(rt, rowId), glyph: "info_outline" })
+    if kind = "classic" and not skips then rows.push({ title: "Image Type", description: "Card image for this row", settingName: homeRowTypes.ChoiceKey("imageType", rowId), type: SettingType.RADIO, default: settingsSync.ImageTypeName(homeRowTypes.ImageTypeFor(rt, rowId), "poster"), glyph: "image_outlined", options: rowImageOptions() })
+    if inArray(["audio", "resumeaudio", "audioartists", "audioalbums", "audioplaylists"], rowId)
+        rows.push({ title: "Music rows keep square covers and never show details, so Carousel, Image Type and Details aren't offered here.", type: SettingType.NOTE })
+    else if skips
+        rows.push({ title: "My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren't offered here.", type: SettingType.NOTE })
+    end if
+    return rows
+end function
+
+' The line under a row on the Row Type screen, such as "Follow All rows (Carousel)"
+function rowTypeLine(rt as object, rowId as string) as string
+    kind = tr(rowKindLabel(homeRowTypes.KindFor(rt, rowId)))
+    if homeRowTypes.FollowsAll(rt, rowId) then return Substitute(tr("Follow All rows ({0})"), kind)
+    if homeRowTypes.SkipsCarousel(rowId) then return kind
+    parts = [kind]
+    if homeRowTypes.KindFor(rt, rowId) = "classic" then parts.push(tr(rowImageLabel(homeRowTypes.ImageTypeFor(rt, rowId))))
+    parts.push(tr(homeRowTypes.DetailsFor(rt, rowId) ? "Details on" : "Details off"))
+    return parts.Join(" • ")
+end function
+
+function rowKindOptions(withCarousel as boolean) as object
+    options = []
+    if withCarousel then options.push({ title: "Carousel", id: "carousel" })
+    options.Append([{ title: "Modern", id: "modern" }, { title: "Classic", id: "classic" }])
+    return options
+end function
+
+function rowKindLabel(kind as string) as string
+    for each option in rowKindOptions(true)
+        if option.id = kind then return option.title
+    end for
+    return ""
+end function
+
+function rowImageOptions() as object
+    return [{ title: "Poster", id: "poster" }, { title: "Thumbnail", id: "thumb" }, { title: "Banner", id: "banner" }]
+end function
+
+function rowImageLabel(imageType as string) as string
+    for each option in rowImageOptions()
+        if option.id = settingsSync.ImageTypeName(imageType, "poster") then return option.title
+    end for
+    return ""
+end function
+
+function rowDetailsDescription(kind as string) as string
+    if kind = "carousel" then return "Show the focused item's details in the panel under the row"
+    if kind = "modern" then return "Show the focused item's ratings and overview under its card"
+    return "Show the focused item's details at the top of Home"
+end function
+
+' Saves a pick on the Row Type screens with the old fields it works out to, which older versions
+' read, and lays the screens out again, since a pick can add or take away the entries under it
+sub keepRowTypeChoice(choice as object, value as dynamic)
+    rt = homeRowTypes.WithChoice(homeRowTypes.Current(), choice, value)
+    tmpSettings = m.global.session.user.settings
+    homeRowTypes.Keep(rt, tmpSettings, m.global.session.user.id)
+    session.user.Update("settings", tmpSettings)
+    syncSettingToServer(homeRowTypes.SETTING, homeRowTypes.Encode(rt))
+    m.homeRowsSwitched = true
+
+    if isValid(m.rowTypesScreen) then m.rowTypesScreen.children = rowTypeRows(rt)
+    screen = m.userLocation.peek()
+    shown = homeRowTypes.ChoiceOf(screen.settingName)
+    if isValid(shown) and shown.part = "row" then screen.children = rowTypePage(rt, shown.rowId)
+    hideEditingControls()
+    focused = m.settingsMenu.itemFocused
+    refreshMenu()
+    m.settingsMenu.jumpToItem = focused
+    m.settingsMenu.setFocus(true)
+end sub
 
 ' The custom sliders a Seerr admin set up come after the rows this app knows, read fresh each time
 ' the screen opens. A failed read just leaves them off the screen.
@@ -2504,11 +2679,13 @@ sub dismissPanel(animated = false as boolean)
 
     OnScreenHidden()
 
-    ' A row switched on or off changes which rows exist, so Home lays them out again from scratch
-    if m.homeRowsSwitched = true
+    ' A row switched on or off changes which rows exist, so Home lays them out again from scratch. A
+    ' theme pick asks for the same, for the colors its rows take as they're built.
+    if m.homeRowsSwitched = true or m.global.homeNeedsReload = true
         m.homeRowsSwitched = false
         behind = m.global.sceneManager.callFunc("getActiveScene")
         if isValid(behind) and behind.isSubtype("Home")
+            m.global.homeNeedsReload = false
             behind.callFunc("reload")
         else
             ' A refresh leaves a row that was switched off on screen, so Home builds its rows from scratch once it shows again
@@ -2736,7 +2913,9 @@ function reorderSettingsForFlutter(configTree as object) as object
     shuffleContent = takeSettingByName(configTree, "shuffle_content_type")
 
     homeRows = takeSettings(configTree, ["ui.home.rowLayout"])
-    homeLooks = takeSettings(configTree, ["ui.home.rowsStyle", "ui.home.modernCardsOnMyMediaRow", "ui.home.mediaPreviewMode", "ui.home.previewAudioEnabled", "ui.home.classicRowsPadding", "ui.home.modernRowsPadding", "ui.posterSize", "ui.home.rowImageTypes", "ui.home.preferThumbnails", "ui.home.rowInfoOverlay", "ui.home.backdropStyle", "ui.home.hideMediaDescription"])
+    homeLooks = takeSettings(configTree, ["ui.home.rowImageTypes", "ui.home.mediaPreviewMode", "ui.home.previewAudioEnabled", "ui.home.classicRowsPadding", "ui.home.modernRowsPadding", "ui.posterSize", "ui.home.mediaTypeBadgeBehavior", "ui.home.preferThumbnails", "ui.home.backdropStyle", "ui.home.hideMediaDescription"])
+    ' The Row Type screen sets these for each row now, and keeps them for older versions
+    takeSettings(configTree, ["ui.home.rowsStyle", "ui.home.modernCardsOnMyMediaRow", "ui.home.rowInfoOverlay"])
     homeRatings = takeSettings(configTree, ["ui.home.ratings.enabled", "ui.home.ratings.ratingSources", "ui.home.ratings.episodeRatings", "ui.home.ratings.showRatingNames", "ui.home.ratings.showRatingBadges"])
     continueWatching = takeSettings(configTree, ["ui.home.mergeContinueWatchingNextUp", "ui.home.continueWatchingDefaultAction", "ui.details.maxdaysnextup"])
     recentlyAdded = takeSettings(configTree, ["ui.home.hideWatchedInRecentRows", "ui.home.recentlyReleasedSeriesType", "ui.home.mergeRecentRowsByType"])
@@ -2767,7 +2946,7 @@ function reorderSettingsForFlutter(configTree as object) as object
     cinemaMode = takeSettings(configTree, ["playback.cinemamode", "playback.cinemamode.episodes", "playback.cinemamode.skip"])
     audioStream = takeSettings(configTree, ["playback.audioPreferredLanguage", "playback.audioFallbackLanguage", "playback.playDefaultAudioTrack", "playback.preferAudioDescription"])
     audioAdvanced = takeSettings(configTree, ["playback.media.maxAudioChannels", "playback.transcodeAudioCodecs", "playback.preferredAudioCodec"])
-    subtitleMode = takeSettings(configTree, ["playback.subs.mode", "playback.quickSubtitleToggle", "playback.quickSubtitleToggleToast", "playback.subs.downloadLanguages"])
+    subtitleMode = takeSettings(configTree, ["playback.subs.mode", "playback.quickSubtitleToggle", "playback.quickSubtitleToggleToast", "playback.rewindSubtitles", "playback.subs.downloadLanguages"])
     subtitleStream = takeSettings(configTree, ["playback.subs.language", "playback.subs.secondary.enabled", "playback.subs.secondary.language", "playback.subs.fallbackLanguage", "playback.preferSdhSubtitles"])
     customSubtitles = takeSettings(configTree, ["playback.subs.custom"])
     subtitleRendering = takeSettings(configTree, ["playback.subs.assdirectplay", "playback.subs.burnin", "playback.subs.onlytext"])
@@ -2776,23 +2955,6 @@ function reorderSettingsForFlutter(configTree as object) as object
     navigationBar = takeChildByTitle(moonfinSettings, "Navigation")
     homeScreen = takeChildByTitle(moonfinSettings, "Home Screen")
     featuredMediaBar = takeChildByTitle(moonfinSettings, "Media Bar")
-    ' The one switch for a theme's trees also sits under the media bar's style, while the theme has a tree for the bar
-    if isValid(featuredMediaBar) and isValid(featuredMediaBar.children)
-        for each item in detailsDisplay
-            if isStringEqual(item.settingName, screenLayout.SWITCH_SETTING)
-                barSwitch = {}
-                barSwitch.Append(item)
-                barSwitch.requires = `setting:${screenLayout.CatalogOf("mediaBar").setting}!=`
-                barSwitch.previewScene = "home"
-                barChildren = []
-                for each child in featuredMediaBar.children
-                    barChildren.push(child)
-                    if isStringEqual(child.settingName, "ui.home.mediaBarMode") then barChildren.push(barSwitch)
-                end for
-                featuredMediaBar.children = barChildren
-            end if
-        end for
-    end if
     seasonalEffectsPage = takeChildByTitle(moonfinSettings, "Seasonal Effects")
     loadingAnimation = takeChildByTitle(moonfinSettings, "Loading Animation")
     supportMoonfin = takeChildByTitle(moonfinSettings, "Support Moonfin")
@@ -3228,16 +3390,6 @@ sub LoadMenu(configSection, appendPath = true as boolean)
         m.userLocation.pop()
         configSection = m.userLocation.peek()
     else
-        settingsArray = []
-
-        for each item in configSection.children
-            adjustDetailsBackdropBlurItem(item)
-            adjustDetailButtonsCapItem(item)
-            settingsArray.push(item)
-        end for
-
-        configSection.children = settingsArray
-
         if appendPath
             if m.userLocation.Count() > 0 then m.userLocation.peek().selectedIndex = m.settingsMenu.itemFocused
             m.userLocation.push(configSection)
@@ -3272,6 +3424,9 @@ sub showSection(configSection as object)
             if isValid(item.visible) and not item.visible and not m.showSecretMenu then continue for
             ' An entry that only exists where a server plugin answered
             if isValid(item.requires) and not settingRequirementMet(item.requires) then continue for
+            ' These follow the Details style, which can change while the page is open
+            adjustDetailsBackdropBlurItem(item)
+            adjustDetailButtonsCapItem(item)
             spec = settingsRowSpec(item)
             spec.item = item
             specs.push(spec)
@@ -3421,7 +3576,8 @@ sub settingSelected()
     end if
 
     if isValid(selectedItem.settingName) and selectedItem.settingName = "ui.home.rowImageTypes"
-        selectedItem.children = rowImageTypeRows()
+        m.rowTypesScreen = selectedItem
+        selectedItem.children = rowTypeRows(homeRowTypes.Current())
         LoadMenu(selectedItem)
         return
     end if
@@ -3561,6 +3717,7 @@ sub settingSelected()
 
         if isStringEqual(selectedItem.type, SettingType.COLORGRID)
             m.colorgrid.setting = selectedItem
+            m.settingsMenu.visible = false
             m.colorgrid.visible = true
             m.colorgrid.setFocus(true)
             return
@@ -3692,6 +3849,12 @@ sub refreshMenu()
 end sub
 
 sub boolSettingChanged(selectedSetting as object)
+    choice = homeRowTypes.ChoiceOf(selectedSetting.settingName)
+    if isValid(choice)
+        keepRowTypeChoice(choice, not selectedSetting.default)
+        return
+    end if
+
     if selectedSetting.settingName = SIGN_IN_PIN_ENABLED_KEY
         if signInPin.IsEnabled(signInPinRecord())
             openSignInPinFlow("disable")
@@ -3708,6 +3871,7 @@ sub boolSettingChanged(selectedSetting as object)
     if not isValid(rawValue)
         rawValue = selectedSetting.default
     end if
+    if selectedSetting.settingName = "seerr.blockNsfw" then rawValue = seerrBlocksNsfw()
 
     currentValue = LCase(dynamicToDisplayString(rawValue))
     isCurrentlyEnabled = (currentValue = "true")
@@ -3742,7 +3906,7 @@ sub boolSettingChanged(selectedSetting as object)
         end if
         if selectedSetting.settingName = seasonalRow.ALL_YEAR_SETTING then m.homeRowsSwitched = true
         ' The bar and the rows behind it lay themselves out again for the peek
-        if (selectedSetting.settingName = "ui.home.mediaBarRowPeek" or selectedSetting.settingName = screenLayout.SWITCH_SETTING) and m.global.hasField("mediaBarModeChanged")
+        if (selectedSetting.settingName = "ui.home.mediaBarRowPeek" or selectedSetting.settingName = screenLayout.MEDIA_BAR_SWITCH_SETTING) and m.global.hasField("mediaBarModeChanged")
             m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
         end if
         noteMediaBarSourceChange(selectedSetting.settingName)
@@ -3761,9 +3925,10 @@ sub boolSettingChanged(selectedSetting as object)
     refreshCurrentItemValue(selectedSetting)
     hideEditingControls()
     m.settingsMenu.setFocus(true)
-    ' The theme's switch changes the style the bar is drawn in, which the bar's rows follow
+    ' A layout switch changes the style the bar or a details page is drawn in, which their rows follow
     dependsOn = ""
-    if selectedSetting.settingName = screenLayout.SWITCH_SETTING then dependsOn = "ui.home.mediaBarMode"
+    if selectedSetting.settingName = screenLayout.MEDIA_BAR_SWITCH_SETTING then dependsOn = "ui.home.mediaBarMode"
+    if selectedSetting.settingName = screenLayout.SWITCH_SETTING then dependsOn = "ui.itemdetail.style"
     refreshDependentRows(selectedSetting.settingName, dependsOn)
 end sub
 
@@ -3775,6 +3940,12 @@ sub onRadioChosen()
 end sub
 
 sub applyRadioChoice(selectedSetting as object, selectedValue as dynamic)
+    choice = homeRowTypes.ChoiceOf(selectedSetting.settingName)
+    if isValid(choice)
+        keepRowTypeChoice(choice, selectedValue)
+        return
+    end if
+
     dependsOn = storeRadioChoice(selectedSetting.settingName, selectedValue)
     if dependsOn <> "" then syncSettingToServer(dependsOn, settingOr(dependsOn, ""))
 
@@ -3808,7 +3979,7 @@ function storeRadioChoice(settingName as string, selectedValue as dynamic) as st
         end if
     end if
 
-    if isStringEqual(settingName, "ui.home.mediaBarMode") or settingName = screenLayout.SWITCH_SETTING
+    if isStringEqual(settingName, "ui.home.mediaBarMode") or settingName = screenLayout.MEDIA_BAR_SWITCH_SETTING
         if isValid(m.global) and m.global.hasField("mediaBarModeChanged")
             m.global.mediaBarModeChanged = m.global.mediaBarModeChanged + 1
         end if
@@ -4009,6 +4180,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if isFormInFocus()
             hideEditingControls()
             m.settingsMenu.setFocus(true)
+            updatePreview()
             return true
         end if
 
@@ -4095,7 +4267,7 @@ sub adjustDetailsBackdropBlurItem(item as dynamic)
         }
     end if
 
-    if themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))) = "classic"
+    if detailSettingsStyle() = "classic"
         item.title = m.detailBlurItemDefaults.title
         item.description = m.detailBlurItemDefaults.description
         item.options = m.detailBlurItemDefaults.options
@@ -4114,14 +4286,17 @@ sub adjustDetailsBackdropBlurItem(item as dynamic)
     ]
 end sub
 
-' Stage, Quick Look and Frost cap their button row whatever this says, so on those the row says so
+' Stage, Quick Look, Frost and Marquee cap their button row whatever this says, so on those the row says so
 sub adjustDetailButtonsCapItem(item as dynamic)
     if not isValid(item) or not isStringEqual(chainLookupReturn(item, "settingName", ""), DETAIL_MAX_VISIBLE_SETTING) then return
 
     if not isValid(m.detailButtonsCapDescription) then m.detailButtonsCapDescription = item.description
     item.description = m.detailButtonsCapDescription
-    if inArray(["stage", "quickLook", "frost"], themeTrees.DetailSettingsStyle(normalizeDetailScreenStyleToken(getUserSettingValue("ui.itemdetail.style", "frost"))))
+    style = detailSettingsStyle()
+    if inArray(["stage", "quickLook", "frost"], style)
         item.description = "Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More."
+    else if style = "marquee"
+        item.description = "Marquee shows at most 6 buttons. The rest are under More."
     end if
 end sub
 
@@ -4166,6 +4341,8 @@ end sub
 ' A settings screen drawn as a panel of its own takes the list column's place, so the preview
 ' beside it stays in view
 sub fitToListColumn(screen as object)
+    ' A theme's panel can be see-through, and the list would show behind this one
+    m.listPanel.visible = false
     screen.findNode("panel").translation = [LIST_X, BODY_Y]
     fill = screen.findNode("panelFill")
     fill.width = settingsMetrics.PANEL_WIDTH
@@ -4217,8 +4394,8 @@ sub showSettingsSyncPanel()
 end sub
 
 sub onSettingsSyncPanelClosed()
-    m.settingsMenu.setFocus(true)
     closePickerPanel(m.settingsSyncPanel)
+    m.settingsMenu.setFocus(true)
     hideEditingControls()
     ' The entry shows the profile in use, which the panel can have changed
     refreshCurrentItemValue()
@@ -4251,6 +4428,7 @@ sub onSettingsSyncApplied()
         themeApply.Refresh(m.top.getScene())
         applySettingsStyle()
         RefreshCurrentMenu()
+        m.homeRowsSwitched = true
     end if
     updatePreview()
     diagnostics.Apply()
@@ -4274,7 +4452,7 @@ sub onDiagnosticsSendRequested(event as object)
         dialog.status = tr("Plex servers don't take client logs.")
         return
     end if
-    if isEmbyServer() and not chainLookupReturn(m.global, "session.pluginInfo.clientLogSupported", false)
+    if diagnostics.LogsGoToPlugin() and not chainLookupReturn(m.global, "session.pluginInfo.clientLogSupported", false)
         dialog.status = tr("Diagnostic uploads require a Moonfin plugin version with client log support.")
         return
     end if
@@ -4510,9 +4688,15 @@ function settingConditionMet(condition as string) as boolean
     end if
 
     settings = m.global.session.user.settings
-    ' A theme's tree draws the bar as Moonfin, so the bar's rows follow the style it's drawn in
+    ' A theme's tree draws the bar as Moonfin, so the bar's rows follow the style it's drawn in, and
+    ' the Details rows follow Stage's while a tree draws titles
     if key = "ui.home.mediaBarMode"
         value = LCase(themeTrees.DrawnMediaBarMode(settings))
+    else if key = "ui.itemdetail.pickedStyle"
+        ' The style may have synced as a version token, so the rows that follow it read the name it draws as
+        value = LCase(pickedDetailStyle())
+    else if key = "ui.itemdetail.style"
+        value = LCase(detailSettingsStyle())
     else
         value = LCase(dynamicToDisplayString(settings[key]))
     end if

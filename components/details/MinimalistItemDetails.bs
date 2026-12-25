@@ -121,6 +121,7 @@ sub init()
     m.top.observeField("itemContent", "itemContentChanged")
     m.top.observeField("trailerAvailable", "onDetailExtrasChanged")
     m.top.observeField("additionalParts", "onDetailExtrasChanged")
+    m.top.observeField("seerrButtonsStale", "onMinimalistSeerrStale")
 
     ' The track host already knows how to hand focus back when a picker closes, it just needs to
     ' be told when that happens
@@ -376,11 +377,16 @@ sub loadEpisodes(itemData as object)
     seriesId = isSeries() ? m.top.id : chainLookupReturn(itemData, "SeriesId", "")
     if not isValidAndNotEmpty(seriesId) then return
 
-    startSeriesEpisodesTask(seriesId, itemData, "onSeriesEpisodesLoaded")
+    startSeriesEpisodesTask(seriesId, itemData, "onSeriesEpisodesLoaded", true, isSeries())
 end sub
 
 sub onSeriesEpisodesLoaded(event as object)
     m.episodeItems = event.getData()
+    ' A show opens on the season of the episode up next, with the rail on it. That's picked from the
+    ' first read only, so a read after playback leaves the rail where the viewer has it.
+    if isSeries() and not isValid(m.nextUpStart)
+        m.nextUpStart = nouveauLayout.NextUpStart(m.episodeItems, event.getRoSGNode().nextUpId) ?? { id: "", season: invalid }
+    end if
     rebuildEpisodes()
 end sub
 
@@ -400,7 +406,7 @@ sub showSeerrSeasons()
     m.railCards = seerrSeasonNodes()
     cards = []
     for each season in m.railCards
-        cards.push({ imageUrl: season.posterURL, title: season.labelText, number: -1, watched: false, progress: 0, info: "", infoLines: 0, current: false, posterLabels: [] })
+        cards.push({ imageUrl: season.posterURL, title: season.labelText, number: -1, watched: false, progress: 0, info: "", infoLines: 0, current: false, posterLabels: [], seerrStatus: chainLookupReturn(season, "json.SeerrStatus", 0) })
     end for
     m.seasonBar.visible = false
     m.episodeRail.callFunc("setContent", {
@@ -426,14 +432,18 @@ sub rebuildEpisodes()
         return
     end if
 
-    ' Landing on an episode opens its own season rather than the first one
+    ' Landing on an episode opens its own season rather than the first one, and a show its next up's
     arrivedIn = invalid
-    if isEpisode() then arrivedIn = nouveauLayout.SeasonOf(m.top.itemContent)
+    startId = ""
+    if isEpisode()
+        arrivedIn = nouveauLayout.SeasonOf(m.top.itemContent)
+    else if isValid(m.nextUpStart)
+        arrivedIn = m.nextUpStart.season
+        startId = m.nextUpStart.id
+    end if
     m.activeSeason = nouveauLayout.EffectiveSeason(m.seasonNumbers, m.pickedSeason, arrivedIn)
 
-    ' One season is no choice at all, so the strip only earns its space when there is somewhere
-    ' else to go, and the rail takes over as the way in
-    showsTabs = m.seasonNumbers.count() > 1
+    showsTabs = nouveauLayout.ShowsSeasonTabs(m.seasonNumbers.count(), isSeason())
     if showsTabs
         tabs = []
         active = 0
@@ -460,8 +470,8 @@ sub rebuildEpisodes()
     currentId = ""
     if isEpisode() and isValid(m.top.itemContent) then currentId = m.top.itemContent.id
 
-    ' An episode's own season opens the rail on it, and any other season at its start
-    built = minimalistRules.EpisodeCards(m.railCards, MINIMALIST_CARD_WIDTH, currentId, m.top.seerrOnly, minimalistRules.ShowsEpisodeDetails())
+    ' An episode's own season opens the rail on it, a show's on its next up, and any other season at its start
+    built = minimalistRules.EpisodeCards(m.railCards, MINIMALIST_CARD_WIDTH, currentId, m.top.seerrOnly, minimalistRules.ShowsEpisodeDetails(), startId)
 
     m.episodeRail.callFunc("setContent", {
         title: "",
@@ -482,6 +492,7 @@ end sub
 sub onSeasonActivated()
     index = m.seasonBar.activated
     if index < 0 or index >= m.seasonNumbers.count() then return
+    if opensShownSeason(index, [], m.episodeItems) then return
 
     m.pickedSeason = m.seasonNumbers[index]
     rebuildEpisodes()
@@ -550,6 +561,7 @@ sub layoutContainer()
         m.titleNode.translation = [0, 0]
         y = m.titleNode.boundingRect().height
     end if
+    themeChrome.GlowTitle(m.titleNode)
 
     ' A film or show has no episode name, so the Show Original Title line takes its place
     if not isEpisode() then showsOriginalTitleLine(m.episodeName, m.logoGroup.visible, MINIMALIST_HEADLINE_WIDTH)
@@ -624,6 +636,12 @@ end sub
 
 ' ===== Button host hooks =====
 
+' Seerr answers after the row is drawn, so it's drawn again with Seerr's buttons in. This page has
+' no facts line for the shared handler's pills to go in.
+sub onMinimalistSeerrStale()
+    if isChainValid(m.top.itemContent, "json") then updateButtonVisibility(m.top.itemContent.json)
+end sub
+
 sub appendButtonNode(config as object)
     buttonGroup = detailButtons.createModernButton(config, m.buttonGroups.count())
     m.buttonRow.appendChild(buttonGroup)
@@ -640,6 +658,10 @@ sub appendButtonNode(config as object)
         appendButtonNode({ icon: "pkg:/images/icons/collections_bookmark_outlined.webp", label: tr("Collections"), action: "openParentCollections", id: "collectionsButton" })
     end if
     if config.id = "playButton" and isCollection() and m.collection.count() > 0 then appendButtonNode(collectionItemsButton())
+end sub
+
+sub focusActionlessCollection()
+    if m.collection.count() > 0 then openCollectionItems()
 end sub
 
 function collectionItemsButton() as object
@@ -836,7 +858,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
             if m.currentButtonIndex < m.buttonGroups.count() - 1 then focusButton(m.currentButtonIndex + 1)
             return true
         else if key = KeyCode.DOWN
-            if m.seasonBar.visible
+            ' One season is no choice at all, so the rail is the way in and Up from it reaches the tab
+            if m.seasonBar.visible and m.seasonNumbers.count() > 1
                 focusSeasonBar()
                 return true
             end if

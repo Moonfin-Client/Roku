@@ -165,13 +165,15 @@ namespace silo
             silo.RememberAvatar(profile)
             users.Push(siloMap.ProfileToUser(profile, account))
         end for
+        primaryUser = siloMap.ProfileToUser(primary, account)
+        primaryUser["SiloAvatarUploads"] = answer.data.avatar_upload_enabled = true
         return {
             ok: true,
             status: 200,
             message: "",
             data: {
                 AccessToken: accessToken,
-                User: siloMap.ProfileToUser(primary, account),
+                User: primaryUser,
                 SiloAccountId: accountId,
                 SiloUsers: users
             }
@@ -184,6 +186,9 @@ namespace silo
         if not isValid(entry) then return
         avatar = ""
         if isString(profile.avatar_url) then avatar = profile.avatar_url
+        ' Silo can serve a new upload at the same address. The fragment never reaches the server, but it
+        ' gives a Poster a new address, so it loads the new picture instead of the one it holds
+        if avatar <> "" and profile.avatar_source = "upload" and isString(profile.updated_at) then avatar = avatar.Split("#")[0] + "#v=" + profile.updated_at.EncodeUriComponent()
         if entry.avatar = avatar then return
         entry.avatar = avatar
         registry_write(profile.id.ToStr(), FormatJson(entry), silo.PROFILES_SECTION)
@@ -234,7 +239,9 @@ namespace silo
         if not profiles.ok then return { status: profiles.status }
         items = []
         if type(profiles.data) = "roAssociativeArray" and type(profiles.data.items) = "roArray" then items = profiles.data.items
-        value = { status: 200, account: account.data, profiles: items }
+        ' Silo takes uploaded avatars only with an avatar store
+        uploads = type(profiles.data) = "roAssociativeArray" and profiles.data.avatar_upload_enabled = true
+        value = { status: 200, account: account.data, profiles: items, avatarUploads: uploads }
         m.siloAccountRead = { key: key, at: now, value: value }
         return value
     end function
@@ -266,7 +273,50 @@ namespace silo
         silo.RememberProfile(profileId, server, accountId, wanted.has_pin = true)
         silo.RememberAvatar(wanted)
         configuration = siloMap.SettingsToConfiguration(silo.ReadSettings(server, accountId, profileId))
-        return { status: 200, user: siloMap.ProfileToUser(wanted, read.account, configuration) }
+        user = siloMap.ProfileToUser(wanted, read.account, configuration)
+        user["SiloAvatarUploads"] = read.avatarUploads
+        return { status: 200, user: user }
+    end function
+
+    ' Makes picture (WebP bytes) the profile's own avatar, sent as the multipart file Silo takes
+    function UploadAvatar(server as string, accountId as string, profileId as string, picture as object) as boolean
+        tokens = silo.LoadTokens(server, accountId)
+        if isValid(tokens) and silo.NeedsRefresh(tokens)
+            silo.Refresh(server, accountId, tokens.access)
+            tokens = silo.LoadTokens(server, accountId)
+        end if
+        if not isValid(tokens) then return false
+
+        crlf = Chr(13) + Chr(10)
+        boundary = "moonfin" + CreateObject("roDeviceInfo").GetRandomUUID()
+        body = CreateObject("roByteArray")
+        body.FromAsciiString("--" + boundary + crlf + "Content-Disposition: form-data; name=""avatar""; filename=""avatar.webp""" + crlf + "Content-Type: image/webp" + crlf + crlf)
+        body.Append(picture)
+        closing = CreateObject("roByteArray")
+        closing.FromAsciiString(crlf + "--" + boundary + "--" + crlf)
+        body.Append(closing)
+        ' roUrlTransfer only sends binary from a file
+        file = "tmp:/silo-avatar"
+        if not body.WriteFile(file) then return false
+
+        req = silo.NewRequest(silo.ServerKey(server) + "/api/v2/profiles/" + profileId.EncodeUriComponent() + "/avatar", silo.RequestHeaders(tokens, profileId, true, { "Content-Type": "multipart/form-data; boundary=" + boundary }))
+        port = CreateObject("roMessagePort")
+        req.SetMessagePort(port)
+        req.SetRequest("PUT")
+        event = invalid
+        if req.AsyncPostFromFile(file) then event = wait(silo.TIMEOUT_MS, port)
+        DeleteFile(file)
+        ' The profiles are kept a few seconds, and the next read has to show the new picture
+        m.siloAccountRead = invalid
+        silo.ForgetMemos()
+        if type(event) <> "roUrlEvent"
+            req.AsyncCancel()
+            diagnostics.Network("Silo PUT avatar timed out", diagnostics.LEVEL_WARN)
+            return false
+        end if
+        code = event.GetResponseCode()
+        if code < 200 or code >= 300 then diagnostics.Network("Silo PUT avatar answered " + code.ToStr(), diagnostics.LEVEL_WARN)
+        return code >= 200 and code < 300
     end function
     ' Sign-in on another device (Silo's device sign-in, as the app's Quick Connect): an eight-digit
     ' code shown here, or the verification page with it filled in as a QR code, approved by a

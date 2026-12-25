@@ -2554,7 +2554,7 @@
     </message>
     <message>
         <source>Media Bar Style</source>
-        <translation>Estilo de la barra de medios</translation>
+        <translation>Estilo de la Barra Multimedia</translation>
     </message>
     <message>
         <source>Media Player Behavior</source>
@@ -3106,7 +3106,7 @@
     </message>
     <message>
         <source>Media Bar</source>
-        <translation>Barra de medios</translation>
+        <translation>Barra Multimedia</translation>
     </message>
     <message>
         <source>Details Page</source>
@@ -4394,7 +4394,7 @@
     </message>
     <message>
         <source>Auto-play trailers in the media bar after 3 seconds</source>
-        <translation>Reproducir tráilers automáticamente en la barra de medios después de 3 segundos</translation>
+        <translation>Reproducir tráilers automáticamente en la barra multimedia después de 3 segundos</translation>
     </message>
     <message>
         <source>Loading trailer...</source>
@@ -5438,7 +5438,7 @@
     </message>
     <message>
         <source>Grandparents</source>
-        <translation>Abuelos</translation>
+        <translation>Extragrande</translation>
     </message>
     <message>
         <source>Configure image type for each enabled home row</source>
@@ -5934,7 +5934,7 @@
     </message>
     <message>
         <source>Show the Seerr request button on missing movies and seasons</source>
-        <translation>Mostrar el botón de solicitud de Seerr en las películas y temporadas faltantes</translation>
+        <translation>Mostrar el botón de solicitud de Seerr en las películas y temporadas que faltan</translation>
     </message>
     <message>
         <source>Custom themes</source>
@@ -6674,7 +6674,7 @@
     </message>
     <message>
         <source>Open Watch Parties</source>
-        <translation>Fiestas de visionado abiertas</translation>
+        <translation>Fiestas de Visualización Abiertas</translation>
     </message>
     <message>
         <source>Show a banner when someone on this server starts one</source>
@@ -7387,6 +7387,478 @@
     <message>
         <source>New issues, replies, and resolutions</source>
         <translation>Nuevos problemas, respuestas y resoluciones</translation>
+    </message>
+    <message>
+        <source>Enter your PIN to restore the full app</source>
+        <translation>Introduce tu PIN para restaurar la aplicación completa</translation>
+    </message>
+    <message>
+        <source>Equipped</source>
+        <translation>Equipado</translation>
+    </message>
+    <message>
+        <source>Gallery</source>
+        <translation>Galeria</translation>
+    </message>
+    <message>
+        <source>Everything centred in one stack.</source>
+        <translation>Todo centrado en una sola pila.</translation>
+    </message>
+    <message>
+        <source>Genres and Tags</source>
+        <translation>Géneros y Etiquetas</translation>
+    </message>
+    <message>
+        <source>Enter a 4-digit PIN used to unlock the app when PIN protection is enabled.</source>
+        <translation>Introduce un PIN de 4 dígitos que se usara para desbloquear la aplicación cuando la protección con PIN este activada.</translation>
+    </message>
+    <message>
+        <source>Favorites First</source>
+        <translation>Primero los Favoritos</translation>
+    </message>
+    <message>
+        <source>Dark Gray</source>
+        <translation>Gris Oscuro</translation>
+    </message>
+    <message>
+        <source>Fast</source>
+        <translation>Rápido</translation>
+    </message>
+    <message>
+        <source>Genres and Studios</source>
+        <translation>Géneros y Estudios</translation>
+    </message>
+    <message>
+        <source>Recently Released Manga</source>
+        <translation>Manga Lanzado Recientemente</translation>
+    </message>
+    <message>
+        <source>Recently Released Movies</source>
+        <translation>Peliculas Lanzadas Recientemente</translation>
+    </message>
+    <message>
+        <source>Recommended for You</source>
+        <translation>Recomendado para Ti</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Quédate con el mío</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Fecha de Lanzamiento (Más reciente primero)</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Reiniciar sincronización</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Escuchando el audio</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Coincidencia de los subtítulos</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Sincronización original restablecida.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Momento original</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>¡Casi terminado!</translation>
+    </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Detalles del episodio minimalista</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Muestra la descripción, la duración y el progreso de cada episodio en tarjetas minimalistas.</translation>
+    </message>
+    <message>
+        <source>None selected</source>
+        <translation>Ninguno seleccionado</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Primer seguido de la serie</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Las series que has empezado o marcado como favoritas aparecen primero.</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 dias</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 dias</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>Use el Diseño del Tema</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>El tema presenta esta página a su manera, en lugar del estilo anterior</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>Diseño de la Página de Detalles</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>Diseño de Página de Persona</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>Diseño de la Barra Multimedia</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Siempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Solo filas mixtas</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nunca</translation>
+    </message>
+    <message>
+        <source>+{0}</source>
+        <translation>+{0}</translation>
+    </message>
+    <message>
+        <source>Best: {0} days</source>
+        <translation>Mejor: {0} días</translation>
+    </message>
+    <message>
+        <source>Genres watched</source>
+        <translation>Géneros vistos</translation>
+    </message>
+    <message>
+        <source>Go to Details</source>
+        <translation>Ir a Detalles</translation>
+    </message>
+    <message>
+        <source>Habits</source>
+        <translation>Hábitos</translation>
+    </message>
+    <message>
+        <source>It comes straight out of your score bank.</source>
+        <translation>Proviene directamente de tu banco de puntuaciones.</translation>
+    </message>
+    <message>
+        <source>Items watched</source>
+        <translation>Elementos vistos</translation>
+    </message>
+    <message>
+        <source>Languages watched</source>
+        <translation>Idiomas vistos</translation>
+    </message>
+    <message>
+        <source>Larger cards with titles underneath.</source>
+        <translation>Tarjetas más grandes con títulos debajo.</translation>
+    </message>
+    <message>
+        <source>Late night sessions</source>
+        <translation>Sesiones nocturnas</translation>
+    </message>
+    <message>
+        <source>Leaderboard</source>
+        <translation>Tabla de clasificación</translation>
+    </message>
+    <message>
+        <source>Libraries visited</source>
+        <translation>Bibliotecas visitadas</translation>
+    </message>
+    <message>
+        <source>Library completion</source>
+        <translation>Biblioteca finalizada</translation>
+    </message>
+    <message>
+        <source>Loadout</source>
+        <translation>Carga</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>Bloqueado</translation>
+    </message>
+    <message>
+        <source>Longest single item</source>
+        <translation>Elemento individual más largo</translation>
+    </message>
+    <message>
+        <source>Mark all as read</source>
+        <translation>Marcar todo como leído</translation>
+    </message>
+    <message>
+        <source>It&apos;s spent as soon as you confirm.</source>
+        <translation>Se gasta en cuanto lo confirmas.</translation>
+    </message>
+    <message>
+        <source>Home View</source>
+        <translation>Vista de Inicio</translation>
+    </message>
+    <message>
+        <source>Library View</source>
+        <translation>Vista de la Biblioteca</translation>
+    </message>
+    <message>
+        <source>Include missing items on Collection pages</source>
+        <translation>Incluir los elementos que faltan en las páginas de la Colección</translation>
+    </message>
+    <message>
+        <source>Light Gray</source>
+        <translation>Gris Claro</translation>
+    </message>
+    <message>
+        <source>Group by Type</source>
+        <translation>Agrupar por Tipo</translation>
+    </message>
+    <message>
+        <source>Hide the movie or episode descriptive text.</source>
+        <translation>Ocultar el texto descriptivo de la película o episodio.</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <source>How long a show stays in Next Up after you last watched it</source>
+        <translation>Cuánto tiempo permanece un programa en &quot;Siguiente&quot; después de que lo hayas visto por última vez</translation>
+    </message>
+    <message>
+        <source>Include Movies</source>
+        <translation>Incluir Películas</translation>
+    </message>
+    <message>
+        <source>Include Previously Watched</source>
+        <translation>Incluir lo Visto Anteriormente</translation>
+    </message>
+    <message>
+        <source>Include Shows</source>
+        <translation>Incluir Programas</translation>
+    </message>
+    <message>
+        <source>Include watched items in recommendations</source>
+        <translation>Incluir los elementos vistos en las recomendaciones</translation>
+    </message>
+    <message>
+        <source>Library Backdrops</source>
+        <translation>Fondos de Biblioteca</translation>
+    </message>
+    <message>
+        <source>Lossless</source>
+        <translation>Sin pérdidas</translation>
+    </message>
+    <message>
+        <source>Genres row</source>
+        <translation>Fila de géneros</translation>
+    </message>
+    <message>
+        <source>Group By</source>
+        <translation>Agrupar por</translation>
+    </message>
+    <message>
+        <source>Invalid username or password.</source>
+        <translation>Nombre de usuario o contraseña incorrectos.</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Elige un avatar</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Foto de perfil</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Animales</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>Tu foto ahora</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Usa este avatar</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Conserva tu foto actual</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Foto de perfil actualizada</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>No se pudo actualizar la foto de perfil</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>La cuenta de {name} no está disponible en este momento.</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <translation>Vuelvo en 1 minuto</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <translation>Vuelvo en {minutes} minutos</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <translation>Este programa se está grabando, así que puedes verlo desde el principio.</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Ir al álbum</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Ir al artista</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <translation>Ir al Album o al Artista</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Persona</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Reproduciendo ahora</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Pista {number}</translation>
+    </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>Estilo de la Barra Superior</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Transmisión</translation>
+    </message>
+    <message>
+        <source>Include Collections</source>
+        <translation>Incluir Colecciones</translation>
+    </message>
+    <message>
+        <source>Max days in Next Up</source>
+        <translation>Días máximos en Siguiente</translation>
+    </message>
+    <message>
+        <source>Moonfin scores your own library, Server takes the picks from your media server, TMDb uses Seerr, and Hybrid leads with the server then tops up locally</source>
+        <translation>Moonfin califica tu propia biblioteca, Server toma las selecciones de tu servidor multimedia, TMDb usa Seerr, e Hybrid comienza con el servidor y luego completa localmente</translation>
+    </message>
+    <message>
+        <source>Show Libraries Individually</source>
+        <translation>Mostrar Bibliotecas Individualmente</translation>
+    </message>
+    <message>
+        <source>How you compare with other users on this server</source>
+        <translation>Cómo te comparas con otros usuarios en este servidor</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Mensajes</translation>
+    </message>
+    <message>
+        <source>Month</source>
+        <translation>Mes</translation>
+    </message>
+    <message>
+        <source>Most common badge</source>
+        <translation>Insignia más común</translation>
+    </message>
+    <message>
+        <source>Most episodes in a day</source>
+        <translation>Mas episodios en un día</translation>
+    </message>
+    <message>
+        <source>Most films in a day</source>
+        <translation>Mas películas en un día</translation>
+    </message>
+    <message>
+        <source>No messages from your server yet</source>
+        <translation>Aún no hay mensajes de tu servidor</translation>
+    </message>
+    <message>
+        <source>None held</source>
+        <translation>No se celebró ninguna</translation>
+    </message>
+    <message>
+        <source>Mark where each chapter starts on the seek bar</source>
+        <translation>Marca en la barra de búsqueda dónde comienza cada capítulo</translation>
+    </message>
+    <message>
+        <source>Middle-Left</source>
+        <translation>Centro-Izquierda</translation>
+    </message>
+    <message>
+        <source>Middle-Right</source>
+        <translation>Centro-Derecha</translation>
+    </message>
+    <message>
+        <source>Moderate</source>
+        <translation>Moderado</translation>
+    </message>
+    <message>
+        <source>No subtitle provider is set up on the server</source>
+        <translation>No hay ningún proveedor de subtítulos configurado en el servidor</translation>
+    </message>
+    <message>
+        <source>Music Video Playlists</source>
+        <translation>Listas de Reproducción de Vídeos Músicales</translation>
+    </message>
+    <message>
+        <source>Mixed Playlists</source>
+        <translation>Listas de Reproducción Variadas</translation>
+    </message>
+    <message>
+        <source>Mute Trailer Audio</source>
+        <translation>Silenciar el audio del Trailer</translation>
+    </message>
+    <message>
+        <source>Mute trailer previews in the featured media bar</source>
+        <translation>Silenciar los avances de los tráilers en la barra de medios destacados</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies or shows are listed.</source>
+        <translation>Solo se muestran las bibliotecas con películas o programas de televisión.</translation>
+    </message>
+    <message>
+        <source>Only libraries with shows are listed.</source>
+        <translation>Solo se muestran las bibliotecas con programas.</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>Mostrar las etiquetas PELÍCULA / SERIES en las tarjetas de la fila principal externa</translation>
+    </message>
+    <message>
+        <source>In Progress</source>
+        <translation>En Progreso</translation>
+    </message>
+    <message>
+        <source>Watching on MDBList</source>
+        <translation>Viéndolo en MDBList</translation>
+    </message>
+    <message>
+        <source>Show Missing Collection Items</source>
+        <translation>Mostrar elementos que faltan de la colección</translation>
     </message>
 </context>
 </TS>

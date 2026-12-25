@@ -44,11 +44,13 @@ namespace themeApply
 
         tmpSettings = m.global.session.user.settings
         themeApply.WriteTheme(theme, tmpSettings, userId)
-        themeApply.Store(tmpSettings, userId, "ui.theme.customThemeId", theme.id)
-        if themeSpec.IsReservedId(theme.id) then themeApply.Store(tmpSettings, userId, "ui.theme.visualTheme", theme.id)
-        themeApply.Store(tmpSettings, userId, "ui.focusColor", themeSpec.FocusColorName(theme.id))
+        pick = { "ui.theme.customThemeId": theme.id, "ui.focusColor": themeSpec.FocusColorName(theme.id) }
+        if themeSpec.IsReservedId(theme.id) then pick["ui.theme.visualTheme"] = theme.id
+        themeApply.Store(tmpSettings, userId, pick)
         session.user.Update("settings", tmpSettings)
 
+        ' Home's row titles and badges take their colors as its rows are built
+        m.global.homeNeedsReload = true
         themeApply.Refresh(scene)
     end sub
 
@@ -56,39 +58,55 @@ namespace themeApply
     ' everything written here.
     sub WriteTheme(theme as object, tmpSettings as object, userId as string)
         colors = theme.colors
+        tokens = theme.tokens ?? {}
+        values = {}
         mappings = themeApply.TokenMappings()
         for each token in mappings
-            if isValidAndNotEmpty(colors[token])
+            value = colors[token]
+            ' A track or a line is drawn over what's behind it, so it keeps its alpha where it has one
+            if (token = "rangeTrack" or token = "inputBorder") and isValidAndNotEmpty(tokens[token]) and Right(tokens[token], 2) <> "FF" then value = tokens[token]
+            if isValidAndNotEmpty(value)
                 for each rokuKey in mappings[token]
-                    themeApply.Store(tmpSettings, userId, rokuKey, colors[token])
+                    values[rokuKey] = value
                 end for
             end if
         end for
 
-        themeApply.Store(tmpSettings, userId, "ui.theme.navColorCycle", themeApply.NavColorCycleJson(theme.navColorCycle))
-        tokens = theme.tokens ?? {}
-        if toString(tokens.accentTitles) = "true" and isValidAndNotEmpty(colors.accent) then themeApply.Store(tmpSettings, userId, "colorHomeRowHeaders", colors.accent)
+        values["ui.theme.navColorCycle"] = themeApply.NavColorCycleJson(theme.navColorCycle)
+        if toString(tokens.accentTitles) = "true" and isValidAndNotEmpty(colors.accent) then values["colorHomeRowHeaders"] = colors.accent
         for each token in themeApply.DirectTokens()
-            themeApply.Store(tmpSettings, userId, `ui.theme.${token}`, tokens[token] ?? "")
+            values[`ui.theme.${token}`] = tokens[token] ?? ""
         end for
-        themeApply.Store(tmpSettings, userId, "ui.theme.fontFamily", theme.fontFamily ?? "")
+        values["ui.theme.fontFamily"] = theme.fontFamily ?? ""
         ' Only the trees this device draws are kept, and only once they pass the rules
         for each screen in screenLayout.ScreenNames()
-            themeApply.Store(tmpSettings, userId, screenLayout.CatalogOf(screen).setting, screenLayout.TreeJson(theme.screens, screen))
+            values[screenLayout.CatalogOf(screen).setting] = screenLayout.TreeJson(theme.screens, screen)
         end for
-        themeApply.Store(tmpSettings, userId, "ui.theme.drawnThemeId", theme.id)
+        values["ui.theme.drawnThemeName"] = theme.displayName
+        values["ui.theme.drawnThemeId"] = theme.id
+        values["ui.theme.drawnRevision"] = themeApply.Revision(theme)
+        themeApply.Store(tmpSettings, userId, values)
     end sub
 
-    ' The session keeps "true" and "false" as booleans, as Save does. A preview passes no user, so
-    ' it reaches the session alone and nothing is saved.
-    sub Store(tmpSettings as object, userId as string, key as string, value as string)
-        tmpSettings[key] = toBoolean(value)
-        if userId <> "" then registry_write(key, value, userId)
+    function Revision(theme as object) as string
+        bytes = CreateObject("roByteArray")
+        bytes.FromAsciiString(FormatJson(theme))
+        digest = CreateObject("roEVPDigest")
+        digest.Setup("sha256")
+        return digest.Process(bytes)
+    end function
+
+    ' Kept as text, since an id or a font can be named true. A preview passes no user, so it reaches
+    ' the session alone and nothing is saved. A theme is about eighty values, and Roku closes an app
+    ' that stays busy as long as saving them one at a time can take, so they're saved together.
+    sub Store(tmpSettings as object, userId as string, values as object)
+        tmpSettings.Append(values)
+        if userId <> "" then registry_write_all(values, userId)
     end sub
 
-    ' Every card runs this as it's made, so the two share one read of the session
+    ' Every card runs this as it's made, so where a read copies the session the two share one
     sub ApplyToItem(node as dynamic, themeSettings = invalid as dynamic)
-        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        if not isValid(themeSettings) and sharedLooks().byRef <> true then themeSettings = themeChrome.UserSettings()
         fontApply.ApplyThemeFonts(node, false, themeSettings)
         themeChrome.ApplyThemeChrome(node, false, themeSettings)
     end sub

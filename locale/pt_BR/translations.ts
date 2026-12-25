@@ -6879,5 +6879,229 @@
         <source>New issues, replies, and resolutions</source>
         <translation>Novos problemas, respostas e resoluções</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>Nenhum selecionado</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 dias</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 dias</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Sempre</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Somente linhas mistas</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Nunca</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Ir para o álbum</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Ir para o Artista</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Não lançados</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Pessoa</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Reproduzindo agora</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Faixa {number}</translation>
+    </message>
+    <message>
+        <source>+{0}</source>
+        <translation>+{0}</translation>
+    </message>
+    <message>
+        <source>Best: {0} days</source>
+        <translation>Melhor: {0} dias</translation>
+    </message>
+    <message>
+        <source>Carousel</source>
+        <translation>Carrossel</translation>
+    </message>
+    <message>
+        <source>Modern cards over a panel with the focused title&apos;s details.</source>
+        <translation>Cards modernos sobre um painel com os detalhes do título em foco.</translation>
+    </message>
+    <message>
+        <source>Choose which buttons appear on the details screen action row and what order they run in. Press OK to show or hide a button, and Left or Right to move it. Play, Resume and Restart always lead the row.</source>
+        <translation>Escolha quais botões aparecem na barra de ações da tela de detalhes e em qual ordem. Pressione OK pra mostrar ou ocultar um botão, e Esquerda ou Direita para movê-lo. Play, Retomar e Recomeçar sempre ficam no início da barra.</translation>
+    </message>
+    <message>
+        <source>Default Action</source>
+        <translation>Ação Padrão</translation>
+    </message>
+    <message>
+        <source>What selecting a Continue Watching or Next Up item does</source>
+        <translation>O que acontece ao selecionar Continuar Assistindo ou Próximo</translation>
+    </message>
+    <message>
+        <source>Go to Details</source>
+        <translation>Ir para Detalhes</translation>
+    </message>
+    <message>
+        <source>Play immediately</source>
+        <translation>Tocar imediatamente</translation>
+    </message>
+    <message>
+        <source>Go to Season</source>
+        <translation>Ir para Temporada</translation>
+    </message>
+    <message>
+        <source>How should the sidebar look?</source>
+        <translation>Qual deve ser a aparência da barra lateral?</translation>
+    </message>
+    <message>
+        <source>How should the top bar look?</source>
+        <translation>Qual deve ser a aparência da barra do topo?</translation>
+    </message>
+    <message>
+        <source>Instant Mix</source>
+        <translation>Mix instantâneo</translation>
+    </message>
+    <message>
+        <source>Mark Watched</source>
+        <translation>Marcar como Assistido</translation>
+    </message>
+    <message>
+        <source>Open this on your phone</source>
+        <translation>Abrir no telefone</translation>
+    </message>
+    <message>
+        <source>Play All</source>
+        <translation>Tocar tudo</translation>
+    </message>
+    <message>
+        <source>Mixed Canon/Filler</source>
+        <translation>Mistura de Canon e Filler</translation>
+    </message>
+    <message>
+        <source>Sub</source>
+        <translation>Sub</translation>
+    </message>
+    <message>
+        <source>Dub</source>
+        <translation>Dublado</translation>
+    </message>
+    <message>
+        <source>Sub/Dub</source>
+        <translation>Sub e Dublado</translation>
+    </message>
+    <message>
+        <source>Remove Request</source>
+        <translation>Remover Pedido</translation>
+    </message>
+    <message>
+        <source>Your failed request for ^0 will be deleted. You can request it again later.</source>
+        <translation>Seu pedido falho de ^0 vai ser apagado. Você pode pedir novamente mais tarde.</translation>
+    </message>
+    <message>
+        <source>The failed request for ^0 by ^1 will be deleted. They can request it again later.</source>
+        <translation>O pedido falho de ^0 por ^1 vai ser apagado. A solicitação pode ser refeita mais tarde.</translation>
+    </message>
+    <message>
+        <source>Run Setup Again</source>
+        <translation>Rodar Setup novamente</translation>
+    </message>
+    <message>
+        <source>Season {0}</source>
+        <translation>Temporada {0}</translation>
+    </message>
+    <message>
+        <source>Show messages button</source>
+        <translation>Mostrar o botão de mensagens</translation>
+    </message>
+    <message>
+        <source>Size: {0}  •  Format: {1}</source>
+        <translation>Tamanho: {0}  •  Formato: {1}</translation>
+    </message>
+    <message>
+        <source>Stage</source>
+        <translation>Palco</translation>
+    </message>
+    <message>
+        <source>Unlocked {0}</source>
+        <translation>{0} desbloquado</translation>
+    </message>
+    <message>
+        <source>Versions</source>
+        <translation>Versões</translation>
+    </message>
+    <message>
+        <source>Walk through the first run questions again: navigation, media bar, rows, details, and theme.</source>
+        <translation>Passar novamente pelas perguntas da primeira vez: navegação, barra de mídia, linhas, detalhes e tema.</translation>
+    </message>
+    <message>
+        <source>Directors</source>
+        <translation>Diretores</translation>
+    </message>
+    <message>
+        <source>Step {0} of {1}</source>
+        <translation>Passo {0} de {1}</translation>
+    </message>
+    <message>
+        <source>Up and down to preview · OK to choose · Back twice to skip</source>
+        <translation>Cima e baixo para prever · OK para selecionar · Voltar duas vezes pula</translation>
+    </message>
+    <message>
+        <source>Tabs across the top of the screen.</source>
+        <translation>Abas ao longo do topo da tela.</translation>
+    </message>
+    <message>
+        <source>A slim rail of icons down the left side.</source>
+        <translation>Uma fina barra de ícones no lado esquerdo.</translation>
+    </message>
+    <message>
+        <source>Large artwork with the title, details and overview laid over it.</source>
+        <translation>Arte grande com título, detalhes e visão geral ao longo dela.</translation>
+    </message>
+    <message>
+        <source>Large artwork led by a big title logo.</source>
+        <translation>Arte grande precedida por um grande logo do título.</translation>
+    </message>
+    <message>
+        <source>Titles shelved as book spines, with the featured one face out.</source>
+        <translation>Títulos aparecem como livros em uma prateleira, com o destacado aparente.</translation>
+    </message>
+    <message>
+        <source>The featured title opened up, with the next few lined up beside it.</source>
+        <translation>Título em destaque aberto, com os próximos alinhados ao seu lado.</translation>
+    </message>
+    <message>
+        <source>A shorter banner above your rows, so more of them fit on screen.</source>
+        <translation>Um banner mais curto sobre as linhas, para que a tela acomode mais deles.</translation>
+    </message>
+    <message>
+        <source>Artwork first in a framed panel, with your rows right underneath.</source>
+        <translation>Arte primeiro em um painel emoldurado, com suas linhas logo abaixo.</translation>
+    </message>
+    <message>
+        <source>No featured area. Home opens straight onto your rows.</source>
+        <translation>Sem área de destaque. A tela inicial abre direto nas suas linhas.</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Transmissão</translation>
+    </message>
 </context>
 </TS>

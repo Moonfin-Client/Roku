@@ -1,4 +1,6 @@
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/minimalistRules.bs"
+import "pkg:/source/utils/playedState.bs"
 
 ' Stage leads with the poster. It stands on the left with Play under it and a few circles under
 ' that, the title and everything about it sits beside the poster, and the rows of other titles run
@@ -7,8 +9,8 @@ import "pkg:/source/utils/minimalistRules.bs"
 ' It's Nouveau's page laid out another way, so the loading, the rails, the Seerr block and the
 ' scrolling come from there. This file places the parts and walks the remote through them.
 '
-' Premiere, Frost, Quick Look and the theme's tree are built on this page. They replace these by
-' name, so a rename here has to follow in each of them:
+' Premiere, Frost, Marquee, Quick Look and the theme's tree are built on this page. They replace
+' these by name, so a rename here has to follow in each of them:
 '   placeColumns, sizeHeroFonts, layoutHero, layoutPage, layoutButtonRow, applyBackdropTreatment,
 '   placeSections, startBlock, addSeerrSections, placePiece, revealPiece, rebuildSections, railSpec,
 '   railViewport, leadSpan, hasLead, buttonCap, showHeader, showPoster, loadSections,
@@ -225,7 +227,7 @@ sub loadSections()
     itemData = m.top.itemContent.json
     showHeader(itemData)
     ' Premiere and Frost lay out their own sections, which have no reviews
-    if inArray(["StageItemDetails", "LayoutItemDetails"], m.top.subtype()) then m.reviewsTask = tmdbReviews.StartTask(itemData, "onReviewsLoaded")
+    if inArray(["StageItemDetails", "LayoutItemDetails", "MarqueeItemDetails"], m.top.subtype()) then m.reviewsTask = tmdbReviews.StartTask(itemData, "onReviewsLoaded")
 
     ' Only a theme's person tree draws a person here
     if isPerson()
@@ -259,7 +261,7 @@ sub loadSections()
         m.sectionData.crew = people.crew
     end if
 
-    ' An episode's run comes from the task below, so the loader's one season of it isn't asked for
+    ' An episode's run comes from the task below, so the loader's one season of it isn't asked for.
     startExtrasTask(itemData, m.top.itemType, "onExtrasLoaded", { includeCollections: true, skips: ["moreEpisodes"] })
 
     ' The whole run comes at once and the season tabs pick which part of it shows. A season's own
@@ -301,9 +303,8 @@ sub showHeader(itemData as object)
     subtitle = ""
     if isEpisode()
         subtitle = itemData.Name ?? ""
-        season = itemData.ParentIndexNumber
-        episode = itemData.IndexNumber
-        if isValid(season) and isValid(episode) then subtitle = `S${season}:E${episode} ${fontApply.ThemeSeparator()} ${subtitle}`
+        episodeCode = episodeLabels.ItemCode(itemData)
+        if episodeCode <> "" then subtitle = `${episodeCode} ${fontApply.ThemeSeparator()} ${subtitle}`
         ' The line under the name already numbers the episode, and the facts line names its rating
         setFieldText("episodeNumber", "")
         if isValid(itemData.OfficialRating) then setFieldText("officialRating", itemData.OfficialRating)
@@ -367,7 +368,7 @@ sub updatePlayedIndicator()
     m.posterBadges.visible = true
 
     percent = chainLookupReturn(itemData, "UserData.PlayedPercentage", 0)
-    inProgress = not played and percent > 0 and percent < 100
+    inProgress = not played and playedState.ShowsProgressBar(percent)
     m.posterTrack.visible = inProgress
     m.posterProgress.visible = inProgress
     if not inProgress then return
@@ -506,6 +507,10 @@ sub rebuildSections()
     restoreStageFocus(held)
 end sub
 
+sub focusActionlessCollection()
+    focusBelowButtons()
+end sub
+
 ' A page that sizes its parts by what the others hold builds them again here
 sub placeSections(itemData as object)
     addSections(itemData)
@@ -568,13 +573,16 @@ end sub
 
 ' Seerr's block under its heading, then its two rails
 sub addSeerrSections()
-    seerrName = GetSeerrDisplayName()
+    addSeerrBlock()
+    addSeerrRails()
+end sub
+
+sub addSeerrBlock()
     m.seerrHeading.visible = m.seerrBlock.visible
     if m.seerrBlock.visible
-        m.seerrHeading.text = seerrName
+        m.seerrHeading.text = GetSeerrDisplayName()
         m.pieces.push({ zone: "seerr", rail: -1, beside: false })
     end if
-    addSeerrRails()
 end sub
 
 sub addSeerrRails()
@@ -686,20 +694,20 @@ sub addEpisodes(beside as boolean)
     if m.seasonNumbers.count() = 0 then return
 
     arrivedIn = invalid
+    startId = ""
     if isEpisode()
         arrivedIn = nouveauLayout.SeasonOf(m.top.itemContent)
     else
-        for each episode in m.sectionData.episodes
-            if chainLookupReturn(episode, "id", "") = m.sectionData.nextUpId
-                arrivedIn = nouveauLayout.SeasonOf(episode)
-                exit for
-            end if
-        end for
+        pickNextUpStart()
+        if isValid(m.nextUpStart)
+            arrivedIn = m.nextUpStart.season
+            startId = m.nextUpStart.id
+        end if
     end if
     m.activeSeason = nouveauLayout.EffectiveSeason(m.seasonNumbers, m.pickedSeason, arrivedIn)
 
     viewport = railViewport(beside)
-    if m.seasonNumbers.count() > 1
+    if nouveauLayout.ShowsSeasonTabs(m.seasonNumbers.count(), isSeason())
         tabs = []
         active = 0
         for each option in nouveauLayout.SeasonOptions(m.seasonNumbers, m.sectionData.seasons)
@@ -721,11 +729,28 @@ sub addEpisodes(beside as boolean)
     episodes = m.seasonBuckets[m.activeSeason.toStr()] ?? []
     currentId = ""
     if isEpisode() and isValid(m.top.itemContent) then currentId = m.top.itemContent.id
-    ' An episode's own season opens the rail on it, and any other season at its start
+    ' An episode's own season opens the rail on it, a show's on its next up, and any other season at its start
     card = m.episodeCard
-    built = minimalistRules.EpisodeCards(episodes, card.width, currentId, m.top.seerrOnly, true)
+    built = minimalistRules.EpisodeCards(episodes, card.width, currentId, m.top.seerrOnly, true, startId)
     addRail({ title: "", component: "MinimalistEpisodeCard", gap: card.gap, cardSize: [card.width, card.height], stopsPerCard: 1, cards: built.cards, viewport: viewport, textScale: card.textScale, startIndex: built.startIndex }, "episode", episodes)
     tagRail(beside)
+end sub
+
+' The episode up next, as its json, when it's among the episodes read
+function nextUpJson() as dynamic
+    for each episode in m.sectionData.episodes
+        if chainLookupReturn(episode, "id", "") = m.sectionData.nextUpId then return episode.json
+    end for
+    return invalid
+end function
+
+' A show opens on the season of the episode up next, with the rail on it. That's picked once, so
+' a next up that lands after the viewer went into the episodes leaves them where they are.
+sub pickNextUpStart()
+    if isValid(m.nextUpStart) then return
+
+    m.nextUpStart = nouveauLayout.NextUpStart(m.sectionData.episodes, m.sectionData.nextUpId)
+    if not isValid(m.nextUpStart) and (m.focusZone = "rail" or m.focusZone = "seasons") then m.nextUpStart = { id: "", season: invalid }
 end sub
 
 ' A series that's only in Seerr has nothing to play yet, so its seasons are cards that open the
@@ -965,6 +990,9 @@ function placePiece(piece as object, x as float, y as float) as float
     else if piece.zone = "seerrPart"
         piece.node.translation = [x, y]
         return piece.node.blockHeight
+    else if piece.zone = "section" or piece.zone = "footer"
+        piece.holder.translation = [x, y]
+        return piece.height
     end if
     return 0
 end function
@@ -1140,6 +1168,8 @@ function focusChainStop(entry as object) as boolean
         holdFocus(entry.zone, -1, row)
     else if entry.zone = "seasons"
         if not m.seasonBar.visible then return false
+        ' One season is no choice at all, so the rail is the way in and Up from it reaches the tab
+        if m.seasonNumbers.count() = 1 and not onEpisodeRail() then return false
         clearZoneFocus()
         m.seasonBar.setFocus(true)
         holdFocus("seasons", -1, m.seasonBar)
@@ -1168,12 +1198,21 @@ function focusChainStop(entry as object) as boolean
         clearZoneFocus()
         entry.node.setFocus(true)
         holdFocus("section", entry.rail, entry.node)
+    else if entry.zone = "footer"
+        clearZoneFocus()
+        m.footerIndex = 0
+        if not focusFooter(0) then return false
+        holdFocus("footer", -1, m.footer)
     else
         return false
     end if
 
     revealPiece(index)
     return true
+end function
+
+function onEpisodeRail() as boolean
+    return m.focusZone = "rail" and m.focusRail >= 0 and m.focusRail < m.rails.count() and m.rails[m.focusRail].kind = "episode"
 end function
 
 sub holdFocus(zone as string, rail as integer, node as object)
@@ -1184,6 +1223,7 @@ sub holdFocus(zone as string, rail as integer, node as object)
 end sub
 
 sub clearZoneFocus()
+    if m.focusZone = "footer" then m.footer.callFunc("clearFocus")
     if m.focusZone = "rail" and m.focusRail >= 0 and m.focusRail < m.rails.count()
         m.rails[m.focusRail].node.callFunc("clearFocus")
     else if m.focusZone = "chips" or m.focusZone = "facts"
@@ -1416,6 +1456,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if m.overflowMenu.visible then return false
+    if personDisplayOpen() then return true
 
     if key = KeyCode.OPTIONS and openRailItemMenu() then return true
 
@@ -1440,8 +1481,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if key = KeyCode.BACK
-        ' Back walks the page up before it leaves it
-        if m.currentScrollY < 0
+        ' Back walks the page up to the actions before it leaves it. A tree can keep its actions
+        ' below the first screen, so the page stays scrolled once they're reached.
+        if m.currentScrollY < 0 and m.focusZone <> "buttons" and m.buttonGroups.count() > 0
             toActions()
             return true
         end if
@@ -1616,6 +1658,7 @@ sub selectRailItem()
     rail = m.rails[m.focusRail]
     index = rail.node.callFunc("cardIndexForStop", rail.node.focusedStop)
     if index < 0 or index >= rail.items.count() then return
+    if playRailOrder(rail, index) then return
     item = rail.items[index]
 
     if rail.kind = "episode"

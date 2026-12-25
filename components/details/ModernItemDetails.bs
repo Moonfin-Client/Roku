@@ -8,6 +8,7 @@ import "pkg:/components/details/detailScreenHost.bs"
 import "pkg:/components/details/detailSeasonExtrasHost.bs"
 import "pkg:/components/details/detailTechRowHost.bs"
 import "pkg:/components/details/detailTrackHost.bs"
+import "pkg:/components/details/detailVersionBadgeHost.bs"
 import "pkg:/components/itemMenu/itemMenuDetailHost.bs"
 import "pkg:/components/personCreditsHost.bs"
 import "pkg:/components/userDataHost.bs"
@@ -19,11 +20,14 @@ import "pkg:/source/utils/detailActions.bs"
 import "pkg:/source/utils/detailButtons.bs"
 import "pkg:/source/utils/detailCompatibility.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
+import "pkg:/source/utils/episodeLabels.bs"
+import "pkg:/source/utils/extraKinds.bs"
 import "pkg:/source/utils/fileFacts.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/mediaBadges.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
+import "pkg:/source/utils/musicCategories.bs"
 import "pkg:/source/utils/nouveauLayout.bs"
 import "pkg:/source/utils/remoteSubtitles.bs"
 import "pkg:/source/utils/seerrButtons.bs"
@@ -133,6 +137,9 @@ sub init()
     m.logoShadow = m.top.findNode("logoShadow")
     m.titleNode = m.top.findNode("title")
     m.originalTitleLine = m.top.findNode("originalTitleLine")
+    findVersionBadge()
+    m.logoImage.observeField("loadStatus", "onVersionBadgeStale")
+    m.top.observeField("selectedVideoStreamId", "onVersionBadgeStale")
     m.personAvatar = m.top.findNode("personAvatar")
     m.personBorn = m.top.findNode("personBorn")
     m.overview = m.top.findNode("overview")
@@ -222,6 +229,7 @@ sub init()
     m.sectionTabs = []
     m.collectionSection = -1
     m.tabsBuilt = false
+    m.rowlessTabs = false
     m.tabBar.expanded = getExpandedTabsSetting()
     m.tabBar.observeField("selectedIndex", "onTabSelected")
     m.tabBar.observeField("escape", "onTabBarEscape")
@@ -284,23 +292,25 @@ end function
 ' The extras loader flips hasItems before the rows finish building, so build
 ' now if the rows are present, otherwise retry shortly.
 sub onExtrasContentReady()
-    if m.tabsBuilt then return
-    content = m.extrasGrid.content
-    if isValid(content) and not content.hasField("modernManaged") and content.getChildCount() > 0
-        buildTabsFromContent(content)
-    else
-        m.tabTimer.control = "start"
-    end if
+    if m.tabsBuilt and not m.rowlessTabs then return
+    m.tabPollCount = 0
+    onTabTimer()
 end sub
 
 sub onTabTimer()
-    if m.tabsBuilt then return
+    if m.tabsBuilt and not m.rowlessTabs then return
     content = m.extrasGrid.content
     if isValid(content) and not content.hasField("modernManaged") and content.getChildCount() > 0
+        m.rowlessTabs = false
         buildTabsFromContent(content)
     else if m.tabPollCount < 20
         m.tabPollCount = m.tabPollCount + 1
         m.tabTimer.control = "start"
+    else if not m.extrasTabsBuilt
+        ' No rows came, so the tabs the title fills itself go up alone, and rows that come late
+        ' rebuild them
+        m.rowlessTabs = true
+        buildTabsFromContent(CreateObject("roSGNode", "ContentNode"))
     end if
 end sub
 
@@ -332,6 +342,11 @@ sub buildTabsFromContent(content as object)
         for j = 0 to row.getChildCount() - 1
             items.push(row.getChild(j))
         end for
+
+        if extraKinds.OfRow(row) <> ""
+            m.showExtras.Append(items)
+            continue for
+        end if
 
         ' An episode lists the whole season it sits in as rows, the way a season does
         if row.hasField("seasonRun")
@@ -369,11 +384,6 @@ sub buildTabsFromContent(content as object)
         else if isStringEqual(rowTitle, tr("Seasons"))
             rank = TAB_RANK_SEASONS
             m.seriesSeasons = items
-        else if isStringEqual(rowTitle, tr("Special Features"))
-            label = tr("Extras")
-            rank = TAB_RANK_EXTRAS
-            m.showExtras = items
-            sz = extrasTabCardSize()
         end if
         pushSection(items, sz, label, "section", rank)
         ' A show lists its whole run next to its seasons, fetched the first time the tab opens
@@ -399,7 +409,7 @@ sub buildTabsFromContent(content as object)
     if isCollection() and detailSectionLayout.Shows("playlistOrder") and collectionQueue().count() > 0
         m.sectionTabs.push({ label: tr("Playlist"), kind: "collectionPlaylist", index: -1, rank: TAB_RANK_PLAYLIST })
     end if
-    if isSeries() then showSeriesExtras()
+    showExtrasTabs()
 
     ' The tabs run in a fixed order, whatever order the loader handed its rows over in. The sort
     ' is stable, so tabs of one rank keep theirs.
@@ -576,11 +586,9 @@ sub showUpNextCard()
     end if
 
     ep = m.upNextItem
-    season = chainLookupReturn(ep, "json.ParentIndexNumber", invalid)
-    episode = chainLookupReturn(ep, "json.IndexNumber", invalid)
-
     parts = [tr("Next Up")]
-    if isValid(season) and isValid(episode) then parts.push(`S${season}:E${episode}`)
+    episodeCode = episodeLabels.ItemCode(chainLookupReturn(ep, "json", invalid))
+    if episodeCode <> "" then parts.push(episodeCode)
     parts.push(chainLookupReturn(ep, "json.Name", ""))
     m.upNextCard.title = parts.join(" - ")
 
@@ -706,7 +714,7 @@ sub startStudioLogoFetch()
     if not moonfinPlugin.IsTmdbEnabled() then return
     itemData = m.top.itemContent.json
     tmdbId = moonfinPlugin.GetTmdbId(itemData.ProviderIds)
-    if not isValidAndNotEmpty(tmdbId) then return
+    if not isValidAndNotEmpty(tmdbId) or moonfinPlugin.GetTmdbType(itemData.LookupCI("Type") ?? "") = "" then return
     m.studioLogosTask.itemType = itemData.LookupCI("Type")
     m.studioLogosTask.tmdbId = tmdbId
     m.studioLogosTask.control = "RUN"
@@ -818,7 +826,9 @@ sub buildSeasonTabs()
     if people.cast.count() > 0 then pushSection(people.cast, [160, 265], tr("Cast"), "cast", TAB_RANK_CAST)
     if people.crew.count() > 0 then pushSection(people.crew, [160, 265], tr("Crew"), "cast", TAB_RANK_CREW)
     extras = seasonExtras(chainLookupReturn(m.top.itemContent, "json", invalid))
-    if extras.count() > 0 then pushSection(extras, extrasTabCardSize(), tr("Extras"), "section", TAB_RANK_EXTRAS)
+    for each group in extraKinds.Groups(extras)
+        pushSection(group.items, extrasTabCardSize(), group.title, "section", TAB_RANK_EXTRAS)
+    end for
     if hasDetailsInfo()
         m.sectionTabs.push({ label: tr("Details"), kind: "details", index: -1 })
     end if
@@ -849,35 +859,44 @@ sub seasonExtrasArrived()
         buildSeasonTabs()
         return
     end if
-    showSeriesExtras()
+    showExtrasTabs()
     buildTabBar()
-    ' The bar keeps a viewer already on Extras there, so the grid takes in the season's too
+    ' The bar keeps a viewer already on an extras tab there, so the grid takes in the season's too
     selected = m.tabBar.selectedIndex
-    if selected >= 0 and selected < m.sectionTabs.count() and m.sectionTabs[selected].label = tr("Extras") then onTabSelected()
+    if selected >= 0 and selected < m.sectionTabs.count() and isValid(m.sectionTabs[selected].extraKind) then onTabSelected()
 end sub
 
-' A show's Extras tab lists its own extras, then those of the season up next, else its first that
-' isn't Specials. Tabs past Extras keep their place when the season's land after the bar is up.
-sub showSeriesExtras()
-    extras = showThenSeasonExtras(m.showExtras, m.seriesSeasons, upNextSeasonNumber(m.seriesSeasons, m.upNextItem))
+' Each kind of extra gets its own tab. A show's tabs list its own extras, then those of the season
+' up next, else its first that isn't Specials. Tabs past them keep their place when the season's
+' land after the bar is up.
+sub showExtrasTabs()
+    extras = m.showExtras
+    if isSeries() then extras = showThenSeasonExtras(m.showExtras, m.seriesSeasons, upNextSeasonNumber(m.seriesSeasons, m.upNextItem))
+    placed = {}
+    tabs = []
     for each tabDef in m.sectionTabs
-        if tabDef.label = tr("Extras")
-            m.sectionItems[tabDef.index] = extras
-            return
-        end if
+        if isValid(tabDef.extraKind) then placed[tabDef.extraKind] = tabDef.index else tabs.push(tabDef)
     end for
-    if extras.count() = 0 then return
-
-    m.sectionItems.push(extras)
-    m.sectionSize.push(extrasTabCardSize())
-    at = m.sectionTabs.count()
-    for i = 0 to m.sectionTabs.count() - 1
-        if (m.sectionTabs[i].rank ?? TAB_RANK_OTHER) > TAB_RANK_EXTRAS
+    at = tabs.count()
+    for i = 0 to tabs.count() - 1
+        if (tabs[i].rank ?? TAB_RANK_OTHER) > TAB_RANK_EXTRAS
             at = i
             exit for
         end if
     end for
-    m.sectionTabs = tmdbReviews.InsertAt(m.sectionTabs, at, { label: tr("Extras"), kind: "section", index: m.sectionItems.count() - 1, rank: TAB_RANK_EXTRAS })
+    for each group in extraKinds.Groups(extras)
+        index = placed[group.kind]
+        if isValid(index)
+            m.sectionItems[index] = group.items
+        else
+            m.sectionItems.push(group.items)
+            m.sectionSize.push(extrasTabCardSize())
+            index = m.sectionItems.count() - 1
+        end if
+        tabs = tmdbReviews.InsertAt(tabs, at, { label: group.title, kind: "section", index: index, rank: TAB_RANK_EXTRAS, extraKind: group.kind })
+        at += 1
+    end for
+    m.sectionTabs = tabs
 end sub
 
 ' The grid cuts a card off at its cell, so an extra's cell reaches down past its title and kind
@@ -1015,6 +1034,7 @@ sub populateCollectionPlaylistGrid()
         tmp.seriesname = json.SeriesName ?? ""
         tmp.ParentIndexNumber = json.ParentIndexNumber ?? 0
         tmp.IndexNumber = json.IndexNumber ?? 0
+        tmp.IndexNumberEnd = json.IndexNumberEnd ?? 0
         content.appendChild(tmp)
     end for
     m.trackGrid.content = content
@@ -1071,7 +1091,7 @@ sub onChapterSelected()
     if not isValid(itemContent) then return
 
     itemContent.startingPoint = startTicks
-    selectPlaybackSource(itemContent, m.top.selectedVideoStreamId)
+    selectPlaybackSource(itemContent, m.top.selectedVideoStreamId, isValidAndNotEmpty(m.top.pickedVideoStreamId) and m.top.pickedVideoStreamId = m.top.selectedVideoStreamId)
     itemContent.selectedAudioStreamIndex = m.top.selectedAudioStreamIndex
     m.global.queueManager.callFunc("bypassNextPreferredSubtitleTrackReset")
     m.global.queueManager.callFunc("clear")
@@ -1156,6 +1176,11 @@ sub buildTabBar()
     m.tabsBuilt = tabDefs.count() > 0
 
     layoutContainer()
+    if m.top.seerrOnly and isCollection() and m.buttonGroups.count() = 0 and m.top.hasFocus() then focusActionlessCollection()
+end sub
+
+sub focusActionlessCollection()
+    if m.tabsBuilt then focusContentNode(m.tabBar)
 end sub
 
 sub onTabSelected()
@@ -1222,19 +1247,22 @@ sub onTabSelected()
         m.seerrBlock.visible = true
         m.activeGrid = m.seerrBlock
     else
-        showSectionGrid(tabDef.index)
+        showSectionGrid(tabDef)
         m.tabGrid.visible = true
         m.activeGrid = m.tabGrid
     end if
 end sub
 
-sub showSectionGrid(index as integer)
+sub showSectionGrid(tabDef as object)
+    index = tabDef.index
     if index < 0 or index >= m.sectionItems.count() then return
     items = m.sectionItems[index]
     size = m.sectionSize[index]
     cardW = size[0]
     cardH = size[1]
-    spacing = 30
+    ' Titles sit as far apart across a row as Home's cards, while extras and reviews keep more room
+    spacing = 20
+    if tabDef.rank = TAB_RANK_EXTRAS or tabDef.label = tr("Reviews") then spacing = 30
 
     m.tabGrid.focusBitmapBlendColor = chainLookupReturn(sessionNow(), "user.settings.colorCursor", ColorPalette.HIGHLIGHT)
 
@@ -1420,6 +1448,7 @@ sub renderDetailContent()
 
     setPosterImage(itemData)
     fillDetailHeader(item, ["releaseYear", "episodeNumber", "officialRating", "seasonCount", "runtime", "endsAt", "metaGenres", "tagline", "episodeHeader"], populateEpisodeMetadata, invalid, populateMusicMetadata)
+    updateEpisodeHeader()
     watchAnimeMarker(item, m.top.seerrOnly ? invalid : itemData)
     watchDetailIncompleteRecording(itemData)
 
@@ -1459,7 +1488,7 @@ sub renderPersonContent(itemData as object)
 
     setFieldText("title", itemData.name)
 
-    m.personBorn.text = personBornParts(itemData).join(` ${fontApply.ThemeSeparator()} `)
+    m.personBorn.text = personMetaParts(itemData).join(` ${fontApply.ThemeSeparator()} `)
     m.personBorn.visible = m.personBorn.text <> ""
 
     overviewText = ""
@@ -1477,24 +1506,14 @@ end sub
 sub personDisplayChanged()
     if not isValid(m.personEntries) and not isValid(m.personSeerrData) then return
 
-    ' The cards carry the title alone, like the other poster grids here
-    for each entry in m.personEntries ?? []
-        entry.subTitle = ""
-    end for
-
     m.sectionItems = []
     m.sectionSize = []
     m.sectionTabs = []
-    for each rail in personCreditRails(m.personEntries, m.personSeerrData, m.top.seerrOnly)
-        ' Seerr's credits come without the poster width and title the library's cards carry
-        if rail.key = "appearances" or rail.key = "crew"
-            for each entry in rail.items
-                if not entry.hasField("labelText") then entry.addField("labelText", "string", false)
-                entry.labelText = chainLookupReturn(entry, "json.Name", "")
-                entry.imageWidth = 180
-            end for
-        end if
-        pushSection(rail.items, [180, 305], rail.title, "section", TAB_RANK_OTHER)
+    for each rail in personCreditRails(m.personEntries, m.personSeerrData)
+        for each entry in rail.items
+            prepareCreditCard(entry)
+        end for
+        pushSection(rail.items, [180, 345], rail.title, "section", TAB_RANK_OTHER)
     end for
     buildTabBar()
 end sub
@@ -1526,7 +1545,7 @@ sub collectionPageAdded()
     if not isValid(tabDef) then return
     if tabDef.kind = "section" and tabDef.index = m.collectionSection
         focused = m.tabGrid.itemFocused
-        showSectionGrid(tabDef.index)
+        showSectionGrid(tabDef)
         m.tabGrid.jumpToItem = focused
     else if tabDef.kind = "collectionPlaylist"
         focused = m.trackGrid.itemFocused
@@ -1619,10 +1638,10 @@ sub onLogoImageURIChanged()
         m.logoShadow.uri = ""
     end if
 
-    ' An episode's logo belongs to the series, so its own name is still spelled
+    ' An episode's or season's logo belongs to the series, so its own name is still spelled
     ' out underneath. Everywhere else the logo stands in for the title.
     m.logoGroup.visible = hasLogo
-    m.titleNode.visible = isEpisode() or not hasLogo
+    m.titleNode.visible = isEpisode() or isSeason() or not hasLogo
 
     sizeLogo()
     updateEpisodeHeader()
@@ -1648,10 +1667,10 @@ sub sizeLogo()
     end for
 end sub
 
-' The series name above an episode title, needed only when there is no series
+' The series name above an episode or season title, needed only when there is no series
 ' logo to carry it. Other item types set their own header and keep it.
 sub updateEpisodeHeader()
-    if not isEpisode() then return
+    if not isEpisode() and not isSeason() then return
 
     header = m.top.findNode("episodeHeader")
     header.visible = not m.logoGroup.visible and isValidAndNotEmpty(header.text)
@@ -1673,9 +1692,8 @@ sub populateEpisodeMetadata(itemData as object, item as object)
 
     setFieldText("releaseYear", calendarEntries.DetailDate(itemData))
 
-    if isAllValid([itemData.ParentIndexNumber, itemData.IndexNumber])
-        setFieldText("episodeNumber", "S" + itemData.ParentIndexNumber.toStr() + ":E" + itemData.IndexNumber.toStr())
-    end if
+    episodeCode = episodeLabels.ItemCode(itemData)
+    if episodeCode <> "" then setFieldText("episodeNumber", episodeCode)
 
     if isValid(itemData.officialRating)
         setFieldText("officialRating", itemData.officialRating)
@@ -1702,7 +1720,7 @@ sub populateMusicMetadata(itemData as object)
             end if
         end if
         if listCount = 0 and isChainValid(itemData, "ChildCount") then listCount = itemData.ChildCount
-        if listCount > 0 then setFieldText("seasonCount", stri(listCount).trim() + " " + tr("Songs"))
+        if listCount > 0 then setFieldText("seasonCount", musicCategories.CountText(listCount, tr("1 song"), "{count} " + tr("Songs")))
         if isValid(itemData.RunTimeTicks) and itemData.RunTimeTicks > 0 then setFieldText("runtime", ticksToHuman(itemData.RunTimeTicks))
         if isValid(itemData.productionYear) then setFieldText("releaseYear", itemData.productionYear)
     else if isPlaylist()
@@ -1716,11 +1734,11 @@ sub populateMusicMetadata(itemData as object)
             setFieldText("seasonCount", "")
             setFieldText("runtime", "")
         end if
-        if listCount > 0 then setFieldText("seasonCount", stri(listCount).trim() + " " + tr("Songs"))
+        if listCount > 0 then setFieldText("seasonCount", musicCategories.CountText(listCount, tr("1 item"), "{count} " + tr("Items")))
         if ticks > 0 then setFieldText("runtime", ticksToHuman(ticks))
     else
         if isValid(episodeHeaderNode) then episodeHeaderNode.visible = false
-        if listCount > 0 then setFieldText("seasonCount", stri(listCount).trim() + " " + tr("Albums"))
+        if listCount > 0 then setFieldText("seasonCount", musicCategories.CountText(listCount, tr("1 album"), "{count} " + tr("Albums")))
     end if
 end sub
 
@@ -1752,8 +1770,19 @@ sub layoutContainer()
     if m.personAvatar.visible then placeHeroRow(m.personAvatar, m.personAvatar.boundingRect().height, HERO_GAP)
     header = m.top.findNode("episodeHeader")
     if header.visible then placeHeroRow(header, header.boundingRect().height, HERO_GAP)
-    if m.logoGroup.visible then placeHeroRow(m.logoGroup, m.logoImage.height, HERO_GAP)
-    if m.titleNode.visible then placeHeroRow(m.titleNode, m.titleNode.boundingRect().height, HERO_GAP)
+    updateVersionBadge()
+    if m.logoGroup.visible
+        placeHeroRow(m.logoGroup, m.logoImage.height, HERO_GAP)
+        placeVersionBadge(logoRightEdge(), m.logoGroup.translation[1], m.logoImage.height, titleWidth)
+    end if
+    if m.titleNode.visible
+        badgeOnTitle = m.versionBadge.visible and not m.logoGroup.visible
+        if badgeOnTitle then shareLineWithBadge(m.titleNode, titleWidth)
+        titleHeight = m.titleNode.boundingRect().height
+        placeHeroRow(m.titleNode, titleHeight, HERO_GAP)
+        if badgeOnTitle then placeVersionBadge(textLineEnd(m.titleNode), m.titleNode.translation[1], titleHeight, titleWidth)
+    end if
+    themeChrome.GlowTitle(m.titleNode)
     if showsOriginalTitleLine(m.originalTitleLine, m.logoGroup.visible, titleWidth) then placeHeroRow(m.originalTitleLine, m.originalTitleLine.boundingRect().height, HERO_GAP)
     if m.personBorn.visible then placeHeroRow(m.personBorn, m.personBorn.boundingRect().height, HERO_GAP)
 
@@ -1799,6 +1828,12 @@ sub layoutContainer()
     if m.collectionSortPill.visible then m.trackGrid.translation = [0, contentY + SORT_PILL_HEIGHT + SORT_PILL_GAP]
 
     m.layingOut = false
+end sub
+
+' The badge names the picked version and sits past the edge of the art in the logo, so either one
+' changing moves it
+sub onVersionBadgeStale()
+    if m.versionBadge.visible then layoutContainer()
 end sub
 
 ' Places one hero row under the last, leaving the gap it asked for
@@ -1933,14 +1968,7 @@ sub addMusicButtons()
         return
     end if
 
-    if isArtist()
-        addButton({ icon: "pkg:/images/icons/detail_play.webp", label: tr("Play"), action: "musicPlayArtist", id: "playButton" })
-        addButton({ icon: "pkg:/images/icons/instantMix.webp", label: tr("Instant Mix"), action: "musicInstantMix", id: "instantMixButton" })
-    else
-        addButton({ icon: "pkg:/images/icons/detail_play.webp", label: tr("Play All"), action: "musicPlayAlbum", id: "playButton" })
-        addButton({ icon: "pkg:/images/icons/detail_shuffle.webp", label: tr("Shuffle"), action: "musicShuffleAlbum", id: "shuffleButton" })
-        addButton({ icon: "pkg:/images/icons/instantMix.webp", label: tr("Instant Mix"), action: "musicInstantMix", id: "instantMixButton" })
-    end if
+    addMusicPlayButtons(isArtist())
 
     isFavorited = chainLookupReturn(m.top.itemContent, "json.UserData.IsFavorite", false)
     addButton({ icon: "pkg:/images/icons/detail_favorite.webp", label: isFavorited ? tr("Favorited") : tr("Favorite"), active: isFavorited, action: "favorite", id: "favoriteButton" })
@@ -2011,17 +2039,10 @@ end sub
 ' never draws
 sub handleScreenButtonAction(action as string)
     if playlistViewAction(action) then return
+    if musicButtonAction(action) then return
 
     if action = "collectionPlay" or action = "collectionShuffle"
         playCollection(action = "collectionShuffle")
-    else if action = "musicPlayAlbum"
-        m.top.playAlbumSelected = not m.top.playAlbumSelected
-    else if action = "musicShuffleAlbum"
-        m.top.shuffleAlbumSelected = not m.top.shuffleAlbumSelected
-    else if action = "musicInstantMix"
-        m.top.instantMixSelected = not m.top.instantMixSelected
-    else if action = "musicPlayArtist"
-        m.top.playArtistSelected = not m.top.playArtistSelected
     else if action = "personDisplay"
         openPersonDisplay()
     end if
@@ -2053,9 +2074,10 @@ end sub
 ' most of that height, so a title without one already sits high enough to leave alone.
 ' A person's headshot takes about as much room, so it counts the same way.
 function contentScrollOffset() as integer
-    if isPerson() and m.personAvatar.visible then return -500
-    if not isValid(m.overview) or not m.overview.visible then return 0
-    return -500
+    hasHeadshot = isPerson() and m.personAvatar.visible
+    hasOverview = isValid(m.overview) and m.overview.visible
+    if not hasHeadshot and not hasOverview then return 0
+    return pageScrollTo(m.tabBar)
 end function
 
 ' ============================================
@@ -2203,6 +2225,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
 
     if key = KeyCode.BACK
         if isValid(m.tabBar) and m.tabBar.isInFocusChain()
+            if m.buttonGroups.count() = 0 then return false
             focusButtonsFromTabs()
             return true
         end if

@@ -20,8 +20,9 @@ Moonfin for Roku is an enhanced fork of the official Jellyfin Roku client that w
 
 ## Features
 
-- **A modern home screen and nine detail screen styles.** The focused row item grows into a landscape card with metadata and ratings. Frost is the default detail screen, and Modern, Classic, Spotlight, Nouveau, Minimalist, Stage, Premiere and Quick Look stay selectable.
-- **Themes**, with built-in Moonfin, Neon Pulse, and 8-Bit Hero looks, a community Theme Store, and server-shared themes. Your choice syncs across devices.
+- **A modern home screen and ten detail screen styles.** The focused row item grows into a landscape card with metadata and ratings, and each Home row can have its own look. Frost is the default detail screen, and you can switch to Modern, Classic, Spotlight, Nouveau, Minimalist, Stage, Premiere, Quick Look or Marquee.
+- **Themes**, with built-in Moonfin, Neon Pulse, Glass, and 8-Bit Hero looks, community themes, and themes shared by your server. You can preview a theme before you pick it. A theme can bring its own layout for the details page, person pages and media bar, and Moonfin asks before it changes yours. Your choice syncs across devices.
+- **A top bar or a sidebar**, with Tabline and Atlas styles for the top bar and Reel and Mosaic for the sidebar.
 - **A featured media bar** with six styles: Moonfin, MakD, Banner, Gallery, Bookshelf, and the rounded Aya hero.
 - **A home screen full of rows** you pick and order yourself, with no cap on how many. Choose from Seerr rows, IMDb and TMDB charts, Watching on MDBList, Radarr and Sonarr calendars, Favorites, Collections, Genres, Playlists, Audio, Since You Watched, Rewatch, and Recently Released, plus rows for one specific collection, genre, or playlist. The whole layout syncs. See [Home Rows](https://github.com/Moonfin-Client/Plugin/wiki/Home-Rows).
 - **Seerr built into the detail screen.** Request in HD or 4K with smart season selection, track your requests and issues, filter NSFW content, and get Seerr results in global search. See [Seerr Setup](https://github.com/Moonfin-Client/Roku/wiki/Seerr-Setup).
@@ -30,12 +31,14 @@ Moonfin for Roku is an enhanced fork of the official Jellyfin Roku client that w
 - **Watch Parties and SyncPlay.** Watch together on your own devices, with a lobby, voting, chat and reactions, through Moonbase on Jellyfin, Emby and Plex and Silo's own rooms on Silo. Jellyfin's SyncPlay groups work too.
 - **A Calendar and Smart Search** through Moonbase. The Calendar shows what's coming up in Sonarr and Radarr and what aired recently, and Smart Search finds titles from a description in your own words.
 - **Settings sync** through the [Moonfin server plugin](https://github.com/Moonfin-Client/Plugin), or Moonbase for Plex and Moonbase for Silo on those servers. Your theme, layouts, row order, hidden items, and much more follow you between devices, and Settings is laid out the same way as the other Moonfin apps.
-- **Playback done right**: player controls rebuilt to match Moonfin-Core, trickplay previews while scrubbing, pre-playback track selection, an episode browser in the player, dual subtitles, HDR10+ and Dolby Vision with fallbacks, manual subtitle sync, theme music, and rearrangeable player buttons.
+- **Playback done right**: player controls rebuilt to match Moonfin-Core, trickplay previews while scrubbing, pre-playback track selection, an episode browser in the player, dual subtitles, HDR10+ and Dolby Vision with fallbacks, manual subtitle sync, theme music, live playback stats, and rearrangeable player buttons.
 - **Live TV** with a full screen guide, rewind and Jump to Live, and recording from the guide or the player, with series rules that pick which episodes to record.
+- **Kids Mode**, with its own home screen, simple show and movie pages, a player with big buttons, and a PIN on the way out. With Moonbase, kids can ask a grown-up to turn it off.
+- **Notifications and avatars** through Moonbase. Choose which alerts you get and look back at old ones, and pick a profile picture from a set of avatars on Jellyfin, Emby and Silo.
 - **Libraries and music your way**, with Classic, Modern and Docked library styles, three music library styles, and a rebuilt music player that keeps going while you browse.
 - **A setup wizard on first run** that shows live previews built from your own artwork, and skips anything you have already chosen, and a Settings screen that previews each change live.
 - **Ratings that follow your sources**, including TMDB episode ratings and extra sources like Letterboxd and MDBList through the plugin.
-- **Quality of life everywhere**: four keyboard styles, in-library search with a full sort and filter dialog, a shuffle dialog with five picks at a time, an account switcher on the navigation bar avatar, sign in PINs kept on your server, and in-app diagnostic logging with a log viewer.
+- **Quality of life everywhere**: four keyboard styles, in-library search with a full sort and filter dialog, a Surprise Me button that asks a few quick questions and picks something to watch, an account switcher on the navigation bar avatar, sign in PINs kept on your server, and in-app diagnostic logging with a log viewer.
 
 The full list is on the [Features](https://github.com/Moonfin-Client/Roku/wiki/Features) wiki page.
 
@@ -49,7 +52,7 @@ The full list is on the [Features](https://github.com/Moonfin-Client/Roku/wiki/F
   <img src="images/readme/5-livetv.png" width="49%" alt="Live TV guide, channel changer and player" />
 </p>
 <p align="center">
-  <img src="images/readme/3-details.png" width="49%" alt="The five detail screen styles" />
+  <img src="images/readme/3-details.png" width="49%" alt="Five of the detail screen styles" />
   <img src="images/readme/4-mediabars.png" width="49%" alt="The six media bar styles" />
 </p>
 <p align="center">

@@ -2,11 +2,20 @@ import "pkg:/source/utils/misc.bs"
 
 namespace themeSpec
 
-    ' The color without its alpha, the way the settings that have always taken a theme color keep it
-    function ColorToRoku(themeColor as dynamic) as dynamic
+    ' The color as the settings that have always taken a theme color keep it, #RRGGBB. A translucent
+    ' one is blended over the color under it, which is how it shows on the plain screen.
+    function ColorToRoku(themeColor as dynamic, under = invalid as dynamic) as dynamic
         argb = themeSpec.ArgbHex(themeColor)
         if not isValid(argb) then return invalid
-        return "#" + argb.mid(2)
+        base = themeSpec.ArgbHex(under)
+        alpha = Val(argb.left(2), 16)
+        if alpha = 255 or not isValid(base) then return "#" + argb.mid(2)
+        blended = "#"
+        for i = 2 to 6 step 2
+            channel = Int((Val(argb.mid(i, 2), 16) * alpha + Val(base.mid(i, 2), 16) * (255 - alpha)) / 255 + 0.5)
+            blended = blended + Right("0" + UCase(StrI(channel, 16)), 2)
+        end for
+        return blended
     end function
 
     ' The color with its alpha, in the 0xRRGGBBAA order SceneGraph reads
@@ -107,35 +116,67 @@ namespace themeSpec
             end for
             return fields
         end if
-        if valueType = "Integer" or valueType = "roInt" or valueType = "roInteger" or valueType = "LongInteger" or valueType = "roLongInteger" or valueType = "Float" or valueType = "roFloat" or valueType = "Double" or valueType = "roDouble" then return value
+        if themeSpec.IsNumber(value) then return value
         return invalid
+    end function
+
+    function IsNumber(value as dynamic) as boolean
+        return inArray(["Integer", "roInt", "roInteger", "LongInteger", "roLongInteger", "Float", "roFloat", "Double", "roDouble"], type(value))
+    end function
+
+    ' The colors a theme has to name before it's drawn
+    function RequiredColors() as object
+        return [
+            "background", "onBackground", "surface", "onSurface", "surfaceVariant", "scrim", "accent", "onAccent",
+            "buttonNormal", "buttonFocused", "buttonDisabled", "buttonActive", "onButtonNormal", "onButtonFocused", "onButtonDisabled",
+            "inputBackground", "inputFocused", "inputBorder", "inputBorderFocused", "rangeTrack", "rangeProgress", "rangeThumb", "seekbarBuffered",
+            "badgeBackground", "onBadge", "badgeUnplayed", "badgeWatched", "recordingActive", "recordingScheduled"
+        ]
+    end function
+
+    ' The borders a theme can't draw without: the chip fill, both corner radii, and any edge it names
+    ' as an object with a readable color and a width up to 16
+    function HasBorders(borders as dynamic) as boolean
+        if not themeSpec.IsObject(borders) or not isValid(themeSpec.ArgbHex(borders.chipBackground)) then return false
+        for each radius in [borders.cardRadius, borders.chipRadius]
+            if not themeSpec.IsObject(radius) and not (themeSpec.IsNumber(radius) and radius >= 0 and radius <= 9999) then return false
+        end for
+        for each edge in [borders.cardBorder, borders.chipBorder, borders.focusBorder]
+            if isValid(edge)
+                if not themeSpec.IsObject(edge) then return false
+                if isValid(edge.color) and not isValid(themeSpec.ArgbHex(edge.color)) then return false
+                if isValid(edge.width) and not (themeSpec.IsNumber(edge.width) and edge.width >= 0 and edge.width <= 16) then return false
+            end if
+        end for
+        return true
     end function
 
     function ParseTheme(raw as dynamic) as dynamic
         if not themeSpec.IsObject(raw) then return invalid
 
         ' Version 2 only adds fields, and a later version may take some away
-        if isValid(raw.schemaVersion) and val(toString(raw.schemaVersion)) > 2 then return invalid
+        version = raw.schemaVersion
+        if isValid(version) and not (themeSpec.IsNumber(version) and version = Int(version) and version >= 1 and version <= 2) then return invalid
 
-        if not themeSpec.IsValidThemeId(raw.id) then return invalid
-        id = LCase(raw.id)
+        id = raw.id
+        if not themeSpec.IsValidThemeId(id) or id <> LCase(id) or Len(id) < 2 or Len(id) > 40 then return invalid
 
         displayName = themeSpec.TextOf(raw.displayName)
-        if displayName = "" then displayName = id
+        if displayName = "" then return invalid
 
         colorsSource = raw.colors
-        if not themeSpec.IsObject(colorsSource) then return invalid
+        if not themeSpec.IsObject(colorsSource) or not themeSpec.HasBorders(raw.borders) then return invalid
 
         ' colors stays opaque for the settings that have always been written that way, and tokens
-        ' keeps every color with its alpha for the theme's own settings
+        ' keeps every color with its alpha for the theme's own settings. Any color the theme supplies
+        ' has to read, even one it could have left out.
         colors = {}
         tokens = {}
         for each token in colorsSource
-            rokuColor = themeSpec.ColorToRoku(colorsSource[token])
-            if isValid(rokuColor)
-                colors[token] = rokuColor
-                tokens[token] = themeSpec.ColorWithAlpha(colorsSource[token])
-            end if
+            rokuColor = themeSpec.ColorToRoku(colorsSource[token], colorsSource.background)
+            if not isValid(rokuColor) then return invalid
+            colors[token] = rokuColor
+            tokens[token] = themeSpec.ColorWithAlpha(colorsSource[token])
         end for
 
         ' Core keeps the status colors apart from the rest, and a color the theme already names
@@ -143,7 +184,8 @@ namespace themeSpec
         semanticSource = raw.semantic
         if themeSpec.IsObject(semanticSource)
             for each token in ["statusAvailable", "statusRequested", "statusPending", "statusDownloading", "statusError", "mediaTypeBadgeMovie", "mediaTypeBadgeShow"]
-                rokuColor = themeSpec.ColorToRoku(semanticSource[token])
+                rokuColor = themeSpec.ColorToRoku(semanticSource[token], colorsSource.background)
+                if semanticSource.DoesExist(token) and not isValid(rokuColor) then return invalid
                 if isValid(rokuColor) and not isValid(colors[token])
                     colors[token] = rokuColor
                     tokens[token] = themeSpec.ColorWithAlpha(semanticSource[token])
@@ -151,8 +193,7 @@ namespace themeSpec
             end for
         end if
 
-        requiredTokens = ["background", "onBackground", "surface", "onSurface", "scrim", "accent", "onAccent", "inputBorder", "rangeTrack", "badgeWatched", "onBadge"]
-        for each token in requiredTokens
+        for each token in themeSpec.RequiredColors()
             if not isValidAndNotEmpty(colors[token]) then return invalid
         end for
         if not isValid(tokens.accentSecondary) then tokens.accentSecondary = tokens.accent
@@ -161,7 +202,8 @@ namespace themeSpec
         if type(raw.navColorCycle) = "roArray" or type(raw.navColorCycle) = "Array"
             for each c in raw.navColorCycle
                 rokuColor = themeSpec.ColorToRoku(c)
-                if isValid(rokuColor) then navCycle.push(rokuColor)
+                if not isValid(rokuColor) then return invalid
+                navCycle.push(rokuColor)
             end for
         end if
 
@@ -169,8 +211,8 @@ namespace themeSpec
             tokens[flagName] = themeSpec.IsOn(raw[flagName]) ? "true" : "false"
         end for
 
-        navSurface = LCase(themeSpec.TextOf(raw.navSurface))
-        if not inArray(["solid", "translucent", "transparent", "glass"], navSurface)
+        navSurface = toString(raw.navSurface)
+        if not (navSurface = "solid" or navSurface = "translucent" or navSurface = "transparent" or navSurface = "glass")
             navSurface = themeSpec.IsOn(raw.transparentNavbarSurface) ? "transparent" : "solid"
         end if
         tokens.navSurface = navSurface
@@ -193,9 +235,9 @@ namespace themeSpec
         tokens.cardFocusScale = ""
         tokens.cardFocusEffect = "ring"
         if themeSpec.IsObject(card)
-            scale = val(toString(card.focusScale))
-            if scale >= 1 and scale <= 1.15 then tokens.cardFocusScale = toString(card.focusScale).Trim()
-            if isStringEqual(card.focusEffect, "glow") then tokens.cardFocusEffect = "glow"
+            scale = card.focusScale
+            if themeSpec.IsNumber(scale) and scale >= 1 and scale <= 1.15 then tokens.cardFocusScale = toString(scale).Trim()
+            if toString(card.focusEffect) = "glow" then tokens.cardFocusEffect = "glow"
         end if
 
         ' Layout picks only apply when someone picks the theme, so nothing here writes them

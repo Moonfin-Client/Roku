@@ -9,6 +9,7 @@ import "pkg:/source/enums/String.bs"
 import "pkg:/source/enums/TaskControl.bs"
 
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/musicCategories.bs"
 import "pkg:/source/utils/themeChrome.bs"
 
 const DOCK_BUTTON_SIZE = 88
@@ -28,6 +29,7 @@ sub init()
     m.showQueue = false
     m.isFavorite = false
     m.favoriteOverrides = {}
+    m.trackLinks = []
     m.dockFocus = "play"
 
     m.playlistTypeCount = m.global.queueManager.callFunc("getQueueUniqueTypes").count()
@@ -145,6 +147,7 @@ sub setupButtons()
     m.dockIcons = {
         "favorite": "pkg:/images/icons/heart.webp",
         "addToPlaylist": "pkg:/images/icons/add_to_playlist.webp",
+        "goTo": "pkg:/images/icons/album.webp",
         "shuffle": "pkg:/images/icons/shuffle.webp",
         "previous": "pkg:/images/icons/previous.webp",
         "next": "pkg:/images/playback/skip_next.webp",
@@ -154,7 +157,7 @@ sub setupButtons()
     }
 
     m.dock = {}
-    for each id in ["favorite", "addToPlaylist", "shuffle", "previous", "play", "next", "loop", "lyrics", "queue"]
+    for each id in ["favorite", "addToPlaylist", "goTo", "shuffle", "previous", "play", "next", "loop", "lyrics", "queue"]
         size = dockButtonSize(id)
         button = m.buttons.createChild("Group")
         button.id = id
@@ -191,6 +194,8 @@ end sub
 sub layoutDock()
     hidden = {}
     if m.playlistTypeCount > 1 then hidden = { "shuffle": true, "loop": true }
+    ' A mixed queue has no mini player to drop to
+    if m.trackLinks.count() = 0 or m.playlistTypeCount > 1 then hidden["goTo"] = true
 
     ' Without lyrics Up Next is the only panel, so there's nothing to toggle
     if not m.hasLyrics
@@ -199,7 +204,7 @@ sub layoutDock()
     end if
 
     dockGroups = [
-        { x: 80, align: 0, ids: ["favorite", "addToPlaylist"] },
+        { x: 80, align: 0, ids: ["favorite", "addToPlaylist", "goTo"] },
         { x: 960, align: 0.5, ids: ["shuffle", "previous", "play", "next", "loop"] },
         { x: 1840, align: 1, ids: ["lyrics", "queue"] }
     ]
@@ -303,6 +308,7 @@ function activateDockButton(id as string) as boolean
     if id = "loop" then return loopClicked()
     if id = "favorite" then return favoriteClicked()
     if id = "addToPlaylist" then return addToPlaylistClicked()
+    if id = "goTo" then return goToClicked()
 
     if id = "lyrics" or id = "queue"
         wantsQueue = id = "queue"
@@ -479,6 +485,51 @@ function addToPlaylistClicked() as boolean
     if isValidAndNotEmpty(itemJson.Id) then itemMenuLoadPicker(audioMenuSubject(itemJson), "playlists")
     return true
 end function
+
+' One place to go opens it, more are offered in a list
+function goToClicked() as boolean
+    if m.trackLinks.count() = 1
+        openTrackLink(m.trackLinks[0])
+        return true
+    end if
+
+    ' The list keeps the links it showed, since the track can change while it's open
+    m.goToLinks = m.trackLinks
+    names = []
+    details = []
+    for each link in m.goToLinks
+        detail = tr("Go to Artist")
+        if link.kind = "album" then detail = tr("Go to Album")
+        name = link.name
+        if name = "" then name = detail
+        names.push(name)
+        details.push(detail)
+    end for
+    m.goToPrompt = CreateObject("roSGNode", "ListPromptDialog")
+    m.goToPrompt.dialogTitle = tr("Go to Album or Artist")
+    m.goToPrompt.options = names
+    m.goToPrompt.optionDetails = details
+    m.goToPrompt.returnFocus = m.buttons
+    m.goToPrompt.observeField("optionSelected", "onGoToChosen")
+    m.top.getScene().appendChild(m.goToPrompt)
+    m.goToPrompt.callFunc("showDialog")
+    return true
+end function
+
+sub onGoToChosen(event as object)
+    index = event.getData()
+    m.goToPrompt.unobserveField("optionSelected")
+    m.top.getScene().removeChild(m.goToPrompt)
+    m.goToPrompt = invalid
+    if index >= 0 and index < m.goToLinks.count() then openTrackLink(m.goToLinks[index])
+end sub
+
+' Now Playing drops to the mini player first, the way Back leaves it
+sub openTrackLink(link as object)
+    displayMiniPlayer()
+    unobserveAll()
+    m.top.getScene().jumpTo = { selectionType: link.kind, id: link.id, name: link.name }
+end sub
 
 function audioMenuSubject(itemJson as object) as object
     return { card: invalid, json: itemJson, options: {}, entries: [], returnFocus: m.buttons }
@@ -779,6 +830,11 @@ sub onAudioDataChanged()
         end if
         loadLyricLines(data.lyricdata.Lyrics)
     end if
+
+    ' Album song lists queue bare song nodes, whose fields stand in for the json
+    itemJson = currentItemJson()
+    if type(itemJson) = "roSGNode" then itemJson = itemJson.getFields()
+    m.trackLinks = musicCategories.TrackLinks(itemJson)
 
     moveQueueMarker()
     layoutDock()

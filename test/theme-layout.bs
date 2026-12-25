@@ -21,6 +21,8 @@ sub testThemeLayout()
     assertEqual(settingsSync.LayoutChanges(unsupported, here, tree).Count(), 0, "A value Roku has no setting for is left out")
     mixed = settingsSync.LayoutChanges({ global: { navbarPosition: "bottom", posterSize: "large" } }, here, tree)
     assertEqual(mixed.Count() = 1 and mixed[0].key = "ui.posterSize", true, "one key at a time")
+    peek = settingsSync.LayoutChanges({ global: { mediaBarRowPeek: true } }, here, tree)
+    assertEqual(peek.Count() = 1 and peek[0].key = "ui.home.mediaBarRowPeek" and peek[0].value = "true", true, "Peek Home Rows is a layout pick too")
     assertEqual(settingsSync.LayoutChanges({ mobile: { posterSize: "large" }, desktop: { posterSize: "large" } }, here, tree).Count(), 0, "Only the global and TV picks count on a TV")
     assertEqual(settingsSync.LayoutChanges({ global: { navbarPosition: "top", posterSize: "medium", detailsBackdropEnabled: true, browsingBlur: 10 } }, here, tree).Count(), 0, "Nothing is offered when every pick is already set")
     assertEqual(settingsSync.LayoutChanges(invalid, here, tree).Count() + settingsSync.LayoutChanges("left", here, tree).Count(), 0, "and nothing for a theme without a layout")
@@ -60,6 +62,43 @@ sub testThemeLayout()
     assertEqual(shown["ui.theme.drawnThemeId"], "fixture_v2_maximal", "A preview draws the theme")
     assertEqual(before["ui.theme.drawnThemeId"] + " " + shown["navbar.position"], "moonfin top", "leaves the copy a revert puts back alone, and never applies the layout")
     assertEqual(m.registry["layout-user"].Count(), 0, "and saves nothing")
+    picked = {}
+    themeApply.WriteTheme(themeSpec.ParseTheme(maximal), picked, "layout-user")
+    assertEqual(FormatJson(m.registry["layout-user"]), FormatJson(picked), "while a pick saves everything it draws")
+    m.registry["layout-user"] = {}
+
+    screens = ParseJson(themeFixtures()["good/fixture_v2_screens.theme.json"]).screens
+    detailsTree = screenLayout.TreeJson(screens, "details")
+    before = { details: "", person: "", mediaBar: "" }
+    offers = settingsSync.TreeOffers(screens, before, { "ui.theme.screenLayouts": false })
+    assertEqual(isValid(offers["ui.theme.screenLayouts"]) and offers["ui.theme.screenLayouts"][0] = "Details Page Layout", true, "A theme's trees are offered while their switch is off")
+    before.details = detailsTree
+    before.person = screenLayout.TreeJson(screens, "person")
+    offers = settingsSync.TreeOffers(screens, before, { "ui.theme.screenLayouts": true })
+    assertEqual(isValid(offers["ui.theme.screenLayouts"]), false, "and not again with it on when the trees are the ones drawn")
+    before.details = "{}"
+    offers = settingsSync.TreeOffers(screens, before, { "ui.theme.screenLayouts": true })
+    assertEqual(offers["ui.theme.screenLayouts"].Count(), 1, "but a second theme's different tree is asked about with the switch on")
+
+    pick = { "ui.theme.screenLayouts": "true", "ui.theme.mediaBarLayout": false }
+    snapshot = ParseJson(settingsSync.LayoutSnapshot([{ key: "ui.theme.screenLayouts", value: "true" }, { key: "navbar.position", value: "left" }], { "ui.theme.screenLayouts": false, "navbar.position": "top" }))
+    assertEqual(FormatJson(snapshot), FormatJson([{ key: "ui.theme.screenLayouts", value: "false" }, { key: "navbar.position", value: "top" }]), "Restore puts back the switch a theme turned on along with its other picks")
+    settingsSync.HoldNewTrees(screens, before, pick, "")
+    assertEqual(pick["ui.theme.screenLayouts"], false, "A pick from another device turns off the switch that would draw its new trees unasked")
+    assertEqual(pick["ui.theme.layoutSnapshot"], FormatJson([{ key: "ui.theme.screenLayouts", value: "true" }]), "and Restore turns it back on")
+    pick = { "ui.theme.screenLayouts": "true" }
+    before.details = detailsTree
+    settingsSync.HoldNewTrees(screens, before, pick, "")
+    assertEqual(pick["ui.theme.screenLayouts"] + " " + toString(pick["ui.theme.layoutSnapshot"]), "true ", "Trees already drawn keep drawing")
+
+    beforeFirst = settingsSync.LayoutSnapshot([{ key: "ui.theme.screenLayouts" }, { key: "navbar.position" }], { "ui.theme.screenLayouts": false, "navbar.position": "top" })
+    held = [{ key: "ui.theme.screenLayouts", value: "false" }]
+    assertEqual(settingsSync.HeldSnapshot(held, { "ui.theme.screenLayouts": true, "navbar.position": "left", "ui.theme.layoutSnapshot": beforeFirst }), beforeFirst, "Keep mine on a second theme still restores the settings from before the first")
+    assertEqual(settingsSync.HeldSnapshot(held, { "ui.theme.screenLayouts": true, "ui.theme.layoutSnapshot": "[]" }), FormatJson([{ key: "ui.theme.screenLayouts", value: "true" }]), "and with nothing to restore it keeps the switch it turns off")
+    before.details = "{}"
+    pick = { "ui.theme.screenLayouts": "true", "ui.theme.layoutSnapshot": beforeFirst }
+    settingsSync.HoldNewTrees(screens, before, pick, "")
+    assertEqual(toString(pick["ui.theme.screenLayouts"]) + " " + pick["ui.theme.layoutSnapshot"], "false " + beforeFirst, "A pick from another device leaves it alone as well")
 
     m.global = savedGlobal
     m.registry.Delete("layout-user")

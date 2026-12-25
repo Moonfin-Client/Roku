@@ -1,0 +1,1354 @@
+import "pkg:/components/details/detailVersionBadgeHost.bs"
+import "pkg:/source/utils/episodeLabels.bs"
+import "pkg:/source/utils/marqueeRules.bs"
+
+' A theatre marquee. The title's tabs sit over its name as a pill of bulbs, a kicker word sits over
+' the tabs, and the name, the facts and the overview stack down the page with the action strip under
+' them. The rows of other titles run full width beneath, and which rows show follows the picked tab.
+'
+' It's Stage's page laid out another way, so the loading, the rails, the Seerr block, the pickers,
+' the buttons and the scrolling come from there. This file places the marquee header, builds the tab
+' bar, filters the rows to the picked tab, and walks the remote through the tabs, the strip and the
+' rows.
+'
+' The page is laid out on the 1920 by 1080 screen, sized like Stage so the rails keep the same shape.
+const MARQUEE_TOP = 150
+const MARQUEE_SIDEBAR_INSET = 200
+const MARQUEE_TOP_NAV_INSET = 80
+const MARQUEE_RIGHT_INSET = 80
+const MARQUEE_TEXT_WIDTH = 1436
+
+const MARQUEE_TAB_HEIGHT = 63
+const MARQUEE_TAB_PAD = 8
+const MARQUEE_TAB_SEGMENT_PAD = 24
+const MARQUEE_TAB_TEXT = 24
+
+const MARQUEE_KICKER_SIZE = 26
+const MARQUEE_STATUS_SIZE = 22
+const MARQUEE_PICK_SIZE = 30
+const MARQUEE_PICK_NOTE_SIZE = 22
+
+const MARQUEE_HERO_GAP = 18
+const MARQUEE_TEXT_GAP = 20
+const MARQUEE_PART_GAP = 16
+const MARQUEE_STRIP_GAP = 30
+const MARQUEE_SECTION_GAP = 30
+const MARQUEE_PAGE_TAIL = 80
+const MARQUEE_RULE_HEIGHT = 2
+
+const MARQUEE_BUTTON_HEIGHT = 90
+const MARQUEE_BUTTON_GAP = 13
+const MARQUEE_LABEL_ROOM = 40
+
+' Books, music, playlists and people put their cover beside the title, a book's in its own shape
+const MARQUEE_COVER = 284
+const MARQUEE_BOOK_COVER = 189
+const MARQUEE_COVER_GAP = 54
+const MARQUEE_BYLINE_SIZE = 29
+
+' An album lists its tracks in two columns and a playlist its entries one to a row with their art.
+' A long list scrolls inside its own rows.
+const MARQUEE_LIST_GAP = 54
+const MARQUEE_ROW_GAP = 6
+const MARQUEE_TRACK_HEIGHT = 92
+const MARQUEE_TRACK_ROWS = 8
+const MARQUEE_ENTRY_HEIGHT = 144
+const MARQUEE_ENTRY_ROWS = 6
+const MARQUEE_THUMB_HEIGHT = 120
+const MARQUEE_THUMB_SLOT = 213
+const MARQUEE_HEADING_HEIGHT = 66
+
+sub init()
+    ' Nouveau's own hero and Stage's poster column go, and the marquee header takes their place under
+    ' the dialogs Nouveau draws last
+    page = m.sectionsGroup.getParent()
+    m.posterColumn.visible = false
+    m.hero.visible = false
+    m.seerrBlock.showCollection = true
+
+    parts = m.top.findNode("marqueeParts")
+    parts.reparent(page, false)
+    parts.translation = [0, MARQUEE_TOP]
+    parts.visible = true
+
+    for each id in ["marqueeTabs", "kicker", "fullHeader", "pickHeader", "pickLine", "pickOverview", "headerRule", "statusLine", "byline", "marqueeList", "listHeading", "marqueeTracks", "marqueeBio", "bioHeading", "bioText"]
+        m[id] = m.top.findNode(id)
+    end for
+    ' The track list and the biography sit with the rows, placed on the page the way the rails are
+    m.marqueeList.reparent(page, false)
+    m.marqueeBio.reparent(page, false)
+    m.marqueeVersion = m.top.findNode("marqueeVersion")
+    m.marqueeVersion.color = themeChrome.Accent()
+
+    ' The title, its facts and the overview move into the marquee header, and the buttons into the
+    ' action strip under it
+    for each node in [m.titleNode, m.logoGroup, m.stageSubtitle, m.originalTitleLine, m.metadataRow, m.ratingsRow, m.tagline, m.overview]
+        node.reparent(m.fullHeader, false)
+    end for
+    m.buttonRowContainer.reparent(m.fullHeader, false)
+
+    m.kicker.font.size = fontApply.ThemeTextSize(MARQUEE_KICKER_SIZE)
+    m.statusLine.font.size = fontApply.ThemeTextSize(MARQUEE_STATUS_SIZE)
+    m.pickLine.font.size = fontApply.ThemeTextSize(MARQUEE_PICK_SIZE)
+    m.pickOverview.font.size = fontApply.ThemeTextSize(MARQUEE_PICK_NOTE_SIZE)
+    m.byline.font.size = fontApply.ThemeTextSize(MARQUEE_BYLINE_SIZE)
+    for each heading in [m.listHeading, m.bioHeading]
+        heading.font.size = fontApply.ThemeTextSize(STAGE_ROW_TITLE)
+    end for
+    m.bioText.font.size = fontApply.ThemeTextSize(MARQUEE_PICK_NOTE_SIZE + 4)
+    m.marqueeTracks.focusBitmapBlendColor = coreFocusColor()
+    m.marqueeTracks.observeField("itemSelected", "onMarqueeTrackSelected")
+
+    m.logoGroup.translation = [0, 0]
+
+    ' The tab bar is the title's own tabs plus a show's seasons. The picked tab is lit by the bar's
+    ' thumb and ring, which is the closest this platform gets to the marquee's ring of bulbs.
+    m.marqueeTabs.thumbColor = themeChrome.Accent()
+    m.marqueeTabs.thumbInk = themeChrome.OnAccent()
+    m.marqueeTabs.textSize = MARQUEE_TAB_TEXT
+    m.marqueeTabs.segmentHeight = MARQUEE_TAB_HEIGHT
+    m.marqueeTabs.segmentPadX = MARQUEE_TAB_SEGMENT_PAD
+    m.marqueeTabs.barPad = MARQUEE_TAB_PAD
+    m.marqueeTabs.observeField("activated", "onMarqueeTabActivated")
+    m.marqueeTabs.observeField("escape", "onMarqueeTabEscape")
+    m.pickSettle = m.top.findNode("pickSettle")
+    m.pickSettle.observeField("fire", "onPickSettled")
+
+    m.tabs = []
+    m.tabId = "main"
+    m.seenTabs = {}
+    m.tabIndex = 0
+    m.tabSignature = ""
+    m.pickedEpisode = invalid
+    m.pickHeight = 0
+
+    m.hasCover = false
+    m.marqueeLoadedFor = ""
+    m.marqueeTasks = []
+    m.marqueeLists = { tracks: [], albums: [], artistAlbums: [], books: [] }
+    m.marqueeArtistCard = invalid
+    m.playlistJson = []
+    m.listOrder = []
+    m.listKey = ""
+    placeColumns()
+end sub
+
+' The marquee header runs full width in from whichever side the nav takes, with no poster column.
+' Stage's init runs this before Marquee's parts are found, and Marquee's own init runs it again.
+sub placeColumns()
+    if not isValid(m.marqueeTabs) then return
+    m.inset = MARQUEE_TOP_NAV_INSET
+    if sidebarShown() then m.inset = MARQUEE_SIDEBAR_INSET
+    m.besideX = m.inset
+    m.besideWidth = 1920 - MARQUEE_RIGHT_INSET - m.inset
+    sizeTextColumn(m.besideWidth)
+    m.marqueeTabs.maxWidth = m.besideWidth
+end sub
+
+' The name, the facts and the overview wrap at the width given, never past the marquee's text width
+sub sizeTextColumn(available as float)
+    textWidth = available
+    if textWidth > MARQUEE_TEXT_WIDTH then textWidth = MARQUEE_TEXT_WIDTH
+    m.titleNode.width = textWidth
+    m.originalTitleLine.width = textWidth
+    m.metadataRow.width = textWidth
+    m.ratingsRow.maxWidth = textWidth
+    m.tagline.width = textWidth
+    m.overview.maxWidth = textWidth
+    m.metaRowWrapWidth = textWidth
+    m.byline.width = textWidth
+end sub
+
+' Books, music, playlists and people show their cover beside the title, round for a person. Every
+' other title leaves Stage's poster out. Stage's showHeader calls this first, so the line under a
+' cover's title is set here too.
+sub showPoster(itemData as object)
+    bylineText = marqueeRules.Byline(itemData)
+    if isPerson() then bylineText = personMetaParts(itemData).join(` ${fontApply.ThemeSeparator()} `)
+    m.byline.text = bylineText
+
+    ' An audiobook plays from this page's own item, which needs a start point of its own so Restart
+    ' and Start over begin at the top rather than where it was left
+    if LCase(m.top.itemType) = "audiobook" and not m.top.itemContent.hasField("startingPoint") then m.top.itemContent.addFields({ startingPoint: 0& })
+
+    m.hasCover = marqueeRules.HasCover(m.top.itemType)
+    if not m.hasCover then return
+    m.coverHeight = MARQUEE_COVER
+    m.coverWidth = MARQUEE_COVER
+    if LCase(m.top.itemType) = "book" then m.coverWidth = MARQUEE_BOOK_COVER
+
+    m.posterMask.maskUri = "pkg:/images/details/poster_mask.webp"
+    if isPerson() then m.posterMask.maskUri = "pkg:/images/icons/circle.webp"
+    m.posterMask.size = [m.coverWidth, m.coverHeight]
+    m.posterBg.width = m.coverWidth
+    m.posterBg.height = m.coverHeight
+    m.posterImage.width = m.coverWidth
+    m.posterImage.height = m.coverHeight
+
+    url = chainLookupReturn(itemData, "_externalPosterUrl", "")
+    tag = chainLookupReturn(itemData, "ImageTags.Primary", "")
+    if url = "" and tag <> "" then url = minimalistRules.ImageUrlFor(itemData, itemData.id, ImageType.PRIMARY, tag, m.coverWidth, m.coverHeight)
+    m.posterImage.uri = url
+end sub
+
+sub updatePlayedIndicator()
+    layoutContainer()
+end sub
+
+' The word over the tabs. A title that isn't out yet says Coming soon, and a collection counts its
+' films after it.
+sub layoutKicker()
+    nowIso = CreateObject("roDateTime").ToISOString()
+    itemData = chainLookupReturn(m.top.itemContent, "json", {})
+    kickerText = marqueeRules.Kicker(itemData, nowIso)
+    note = marqueeRules.KickerNote(m.top.itemType, marqueeKickerCount())
+    if note <> "" and kickerText <> ""
+        kickerText = `${kickerText} ${fontApply.ThemeSeparator()} ${note}`
+    else if note <> ""
+        kickerText = note
+    end if
+    m.kicker.text = kickerText
+    m.kicker.visible = kickerText <> ""
+end sub
+
+' What the kicker counts: a collection's films, an artist's albums, a playlist's items or a person's
+' titles
+function marqueeKickerCount() as integer
+    kind = LCase(m.top.itemType)
+    if isCollection() then return loadedCollection().count()
+    if kind = "musicartist" then return m.marqueeLists.albums.count()
+    if kind = "playlist" then return m.playlistJson.count()
+    if isPerson() then return marqueeRules.PersonTitleCount(m.personEntries ?? [], personRailItems("guest"), detailSectionLayout.Shows("musicVideos"))
+    return 0
+end function
+
+' The line under the name. A title the viewer is part way through says how far, a title only Seerr
+' has says where Seerr has got to with it, a playlist says what it holds, and a series says where the
+' next episode is.
+sub layoutStatus()
+    m.statusLine.text = marqueeStatusLine()
+    m.statusLine.visible = m.statusLine.text <> ""
+end sub
+
+function marqueeStatusLine() as string
+    if m.top.seerrOnly then return seerrStatusText()
+    if LCase(m.top.itemType) = "playlist" then return marqueeRules.PlaylistKinds(m.playlistJson).join(` ${fontApply.ThemeSeparator()} `)
+
+    target = chainLookupReturn(m.top.itemContent, "json", invalid)
+    number = ""
+    pick = seasonPick()
+    if isValid(pick)
+        target = pick.json
+    else if isSeries()
+        target = nextUpJson()
+        code = episodeLabels.ItemCode(target)
+        if code <> "" then number = `${code} ${fontApply.ThemeSeparator()} `
+    end if
+
+    runtime = chainLookupReturn(target, "RunTimeTicks", 0)
+    position = chainLookupReturn(target, "UserData.PlaybackPositionTicks", 0)
+    if runtime <= 0 or position <= 0 or position >= runtime then return ""
+    return number + tr("%1 remaining").Replace("%1", getFormattedRuntime(runtime - position))
+end function
+
+function seerrStatusText() as string
+    if not isValid(m.seerrDetails) then return ""
+    pills = seerrStatusPills.Build(m.seerrDetails)
+    if pills.count() = 0 then return ""
+    texts = []
+    for each pill in pills
+        texts.push(pill.text)
+    end for
+    return texts.join(` ${fontApply.ThemeSeparator()} `)
+end function
+
+' ===== Tabs =====
+
+' The title's own tabs, then a show's seasons, as the bar's { id, label }. A tab shows once a part of
+' it that's on has something, and stays after that so the tabs don't jump about.
+function marqueeTabList() as object
+    fixed = marqueeRules.TabsFor(m.top.itemType, m.top.seerrOnly)
+    tabs = []
+    for each tabId in marqueeRules.VisibleTabs(fixed, marqueeTabParts(fixed), m.seenTabs)
+        tabs.push({ id: tabId, label: marqueeRules.TabLabel(tabId, m.top.itemType) })
+    end for
+    if isSeries() and not m.top.seerrOnly
+        for each season in marqueeRules.SeasonTabs(m.sectionData.seasons ?? [])
+            tabs.push({ id: marqueeRules.SeasonTabId(season), label: marqueeSeasonLabel(season) })
+        end for
+    end if
+    return tabs
+end function
+
+' A season's tab reads its name, else its number
+function marqueeSeasonLabel(season as object) as string
+    name = toString(chainLookupReturn(season, "json.Name", "")).Trim()
+    if name <> "" then return name
+    return nouveauLayout.SeasonLabel(chainLookupReturn(season, "json.IndexNumber", 0))
+end function
+
+' What each fixed tab after the first holds, as the parts the rules check for whether to show it.
+' The first tab always shows, so its parts aren't asked for.
+function marqueeTabParts(fixed as object) as object
+    parts = {}
+    for i = 1 to fixed.count() - 1
+        tabId = fixed[i]
+        entries = []
+        for each section in marqueeRules.SectionsFor(tabId, m.top.itemType, m.top.seerrOnly)
+            entries.push({ on: detailSectionLayout.Shows(section), has: marqueeSectionHas(section) })
+        end for
+        parts[tabId] = entries
+    end for
+    return parts
+end function
+
+' Whether a section the tab would draw has anything in it
+function marqueeSectionHas(section as string) as boolean
+    if section = "mediaInfo"
+        item = m.top.itemContent.json
+        return not m.top.seerrOnly and detailSectionLayout.Shows(section) and fileFacts.HasInfo(item, fileFacts.PickedSource(item, m.top.selectedVideoStreamId))
+    end if
+    if section = "cast" then return m.sectionData.cast.count() > 0
+    if section = "crew" then return m.sectionData.crew.count() > 0
+    if section = "extras" then return shownExtras(m.activeSeason).count() > 0
+    if section = "similar" then return m.sectionData.similar.count() + m.sectionData.seerrRecommendations.count() + m.sectionData.seerrSimilar.count() > 0
+    if section = "facts" then return showsFacts() and factChoices(chainLookupReturn(m.top.itemContent, "json", {})).count() > 0
+    if section = "seerr" then return m.seerrBlock.hasContent
+    if section = "reviews" then return m.sectionData.reviews.count() > 0
+    if section = "collection" then return m.sectionData.collection.count() > 0
+    if section = "collections" then return m.sectionData.parentCollections.count() > 0
+    if section = "chapters" then return m.sectionData.chapters.count() > 0
+    if section = "seasons" then return marqueeRules.SeasonTabs(m.sectionData.seasons ?? []).count() > 0
+    if section = "episodes" then return m.sectionData.episodes.count() > 0
+    if section = "seerrSeasons" then return seerrSeasonList().count() > 0
+    if section = "seasonEpisodes" then return marqueeSeasonEpisodes().count() > 0
+    if section = "seasonExtras" then return shownExtras(marqueeSeasonNumber()).count() > 0
+    if section = "filmography" then return marqueeRules.PersonTitles(m.personEntries ?? [], detailSectionLayout.Shows("musicVideos")).count() > 0
+    personKeys = { "movies": "movies", "series": "series", "guestAppearances": "guest", "musicVideos": "music", "seerrPersonCrew": "crew" }
+    if personKeys.DoesExist(section) then return personRailItems(personKeys[section]).count() > 0
+    if section = "seerrMovies" then return marqueeRules.SeerrCredits(personRailItems("appearances"), "movie").count() > 0
+    if section = "seerrShows" then return marqueeRules.SeerrCredits(personRailItems("appearances"), "tv").count() > 0
+    if section = "biography" then return marqueeBioText() <> ""
+    if section = "tracks" then return m.marqueeLists.tracks.count() > 0
+    if section = "entries" then return m.playlistJson.count() > 0
+    if section = "albums" then return m.marqueeLists.albums.count() > 0
+    if section = "albumArtist" then return isValid(m.marqueeArtistCard) or m.marqueeLists.artistAlbums.count() > 0
+    ' A series needs a second book to be worth a row
+    if section = "seriesBooks" then return m.marqueeLists.books.count() > 1
+    return true
+end function
+
+' The season the picked tab names, its number, and its episodes out of the whole run
+function marqueeTabSeason() as dynamic
+    for each season in m.sectionData.seasons ?? []
+        if marqueeRules.SeasonTabId(season) = m.tabId then return season
+    end for
+    return invalid
+end function
+
+function marqueeSeasonNumber() as dynamic
+    return chainLookupReturn(marqueeTabSeason(), "json.IndexNumber", invalid)
+end function
+
+function marqueeSeasonEpisodes() as object
+    season = marqueeTabSeason()
+    if not isValid(season) then return []
+    return marqueeRules.SeasonEpisodes(m.sectionData.episodes ?? [], season)
+end function
+
+' Builds the pill of tabs over the title, with the picked tab the one whose content shows. The bar
+' builds its labels again whenever it's handed tabs, so it's handed them only when they change.
+sub buildMarqueeTabBar()
+    tabs = marqueeTabList()
+    m.tabs = []
+    for each entry in tabs
+        m.tabs.push(entry.id)
+    end for
+
+    active = marqueeTabIndex(m.tabId)
+    if active < 0 then active = 0
+    m.tabIndex = active
+
+    signature = FormatJson(tabs) + active.toStr()
+    if signature <> m.tabSignature
+        m.tabSignature = signature
+        m.marqueeTabs.focusIndex = active
+        m.marqueeTabs.selectedIndex = active
+        m.marqueeTabs.tabs = tabs
+    end if
+    m.marqueeTabs.visible = tabs.count() > 1
+end sub
+
+function marqueeTabIndex(tabId as string) as integer
+    for i = 0 to m.tabs.count() - 1
+        if m.tabs[i] = tabId then return i
+    end for
+    return -1
+end function
+
+' The viewer pressed a tab, so its content shows and the header follows
+sub onMarqueeTabActivated()
+    index = m.marqueeTabs.activated
+    if index >= 0 and index < m.tabs.count() then showMarqueeTab(m.tabs[index])
+end sub
+
+sub showMarqueeTab(tabId as string)
+    if tabId = m.tabId then return
+    m.tabId = tabId
+    m.pickedEpisode = invalid
+    m.pickHeight = 0
+    rebuildSections()
+end sub
+
+' OK on a show's season card opens that season's tab
+function openSeasonTab() as boolean
+    if m.focusRail < 0 or m.focusRail >= m.rails.count() then return false
+    rail = m.rails[m.focusRail]
+    if rail.kind <> "seasonTab" then return false
+    index = rail.node.callFunc("cardIndexForStop", rail.node.focusedStop)
+    if index < 0 or index >= rail.items.count() then return false
+    tabId = marqueeRules.SeasonTabId(rail.items[index])
+    if not inArray(m.tabs, tabId) then return false
+    showMarqueeTab(tabId)
+    return true
+end function
+
+' Up off the tab bar reaches a nav along the top, and Down the strip under the title
+sub onMarqueeTabEscape()
+    direction = m.marqueeTabs.escape
+    if direction = "up"
+        focusTopNav()
+    else if direction = "down"
+        if m.buttonGroups.count() > 0 then toActions() else focusBelowButtons()
+    end if
+end sub
+
+' ===== Pick header =====
+
+' On a season's tab the picked episode shows over the rows. The season opens on the episode stopped
+' part way, else the first one not watched, else the first.
+sub layoutPickHeader()
+    if not marqueeRules.IsSeasonTab(m.tabId)
+        m.pickHeader.visible = false
+        return
+    end if
+
+    episodes = marqueeSeasonEpisodes()
+    if episodes.count() = 0
+        m.pickHeader.visible = false
+        return
+    end if
+
+    if not isValid(m.pickedEpisode) then m.pickedEpisode = episodes[marqueeRules.DefaultPick(episodes)]
+
+    m.pickLine.text = marqueeRules.EpisodeLine(m.pickedEpisode, fontApply.ThemeSeparator())
+    m.pickLine.visible = m.pickLine.text <> ""
+    overview = chainLookupReturn(m.pickedEpisode, "json.Overview", "")
+    m.pickOverview.text = overview
+    m.pickOverview.visible = overview <> ""
+    fitWrappedLabel(m.pickOverview)
+    m.pickHeader.visible = true
+end sub
+
+' The episode picked on a season's tab, which the header shows and Play plays, or invalid elsewhere
+function seasonPick() as dynamic
+    if not marqueeRules.IsSeasonTab(m.tabId) then return invalid
+    return m.pickedEpisode
+end function
+
+' An episode that keeps focus for a moment becomes the pick, so the header doesn't flicker past each one
+sub onPickSettled()
+    if m.focusZone <> "rail" or not marqueeRules.IsSeasonTab(m.tabId) then return
+    if m.focusRail < 0 or m.focusRail >= m.rails.count() then return
+    rail = m.rails[m.focusRail]
+    if rail.kind <> "episode" then return
+    index = rail.node.callFunc("cardIndexForStop", rail.node.focusedStop)
+    if index < 0 or index >= rail.items.count() then return
+    if chainLookupReturn(rail.items[index], "id", "") = chainLookupReturn(m.pickedEpisode, "id", "") then return
+    m.pickedEpisode = rail.items[index]
+
+    ' Focus coming back to the row lands on the pick, and the pick keeps its ring once focus leaves
+    rail.node.entryStop = rail.node.focusedStop
+    for each card in rail.node.findNode("track").getChildren(-1, 0)
+        data = card.cardData
+        isPick = card.cardIndex = index
+        if data.current <> isPick
+            data.current = isPick
+            card.cardData = data
+        end if
+    end for
+
+    layoutPickHeader()
+    layoutStatus()
+    showTicket()
+    layoutContainer()
+    revealPiece(pieceIndex({ zone: "rail", rail: m.focusRail }))
+end sub
+
+' ===== Sections =====
+
+' Every loader that lands draws the tabs again, keeping the one on screen and where the remote is
+sub rebuildSections()
+    if not isChainValid(m.top.itemContent, "json") then return
+
+    held = { zone: m.focusZone, key: "", stop: -1, node: m.top.lastFocus }
+    if held.zone = "rail" and m.focusRail >= 0 and m.focusRail < m.rails.count()
+        held.key = m.rails[m.focusRail].key
+        held.stop = m.rails[m.focusRail].node.focusedStop
+    end if
+
+    startMarqueeLoaders()
+    layoutKicker()
+    buildMarqueeTabBar()
+    if not inArray(m.tabs, m.tabId) then m.tabId = "main"
+
+    buildMarqueeSections()
+    dropUnusedRails()
+    ' A season's tab picks its episode as its rows are built, and the status line and Play follow it
+    layoutStatus()
+    showTicket()
+    ' The kicker, the tabs, the cover and the status line can all change with what landed
+    layoutContainer()
+    buildChain()
+    if held.zone = "footer" and m.footer.visible
+        focusFooter(m.footerIndex)
+        return
+    end if
+    ' The track list or the biography keeps the remote while it's still on the page
+    if held.zone = "section" and isValid(held.node)
+        for each piece in m.pieces
+            if piece.zone = "section" and piece.node.isSameNode(held.node) then return
+        end for
+    end if
+    restoreStageFocus(held)
+end sub
+
+' The rows the picked tab holds, top to bottom. A first tab with nothing of its own borrows the
+' fallback, and a season's tab holds its episodes and its own extras.
+sub buildMarqueeSections()
+    releaseRails()
+    m.rails = []
+    m.pieces = []
+    m.seasonBar.visible = false
+    m.marqueeList.visible = false
+    m.marqueeBio.visible = false
+    m.footer.visible = false
+    ' The chips and Seerr's block stay where the last tab put them unless this one draws them
+    m.factChoices = []
+    m.factChips.visible = false
+    m.seerrBlock.visible = false
+    m.seerrHeading.visible = false
+    ' The season's episode rail opens on the episode picked
+    layoutPickHeader()
+
+    ' The audio and subtitle pickers are chips, the way Stage keeps them out of the button row
+    m.trackChoices = trackChoices(m.top.itemContent.json)
+    showChips(m.trackChips, m.trackChoices)
+    if m.trackChoices.count() > 0 then m.pieces.push({ zone: "chips", rail: -1, beside: false })
+
+    ownStart = m.pieces.count()
+    for each section in marqueeRules.SectionsFor(m.tabId, m.top.itemType, m.top.seerrOnly)
+        if section = "fallback"
+            if m.pieces.count() = ownStart then addMarqueeSection(section)
+        else if marqueeSectionHas(section)
+            addMarqueeSection(section)
+        end if
+    end for
+
+    if m.pieces.count() = 0 and not marqueeRules.IsSeasonTab(m.tabId) then addMarqueeSection("fallback")
+end sub
+
+' Draws one section the way Stage draws it, so the rails, the Seerr block and the episodes keep the
+' shape the rest of the page uses
+sub addMarqueeSection(section as string)
+    if section = "chapters"
+        addChaptersRail()
+    else if section = "cast"
+        addCastRail()
+    else if section = "crew" or section = "facts"
+        addCrewFacts()
+    else if section = "extras"
+        addExtrasRail()
+    else if section = "similar"
+        addPosterRail(tr("More Like This"), m.sectionData.similar)
+        addSeerrRails()
+    else if section = "seerr"
+        m.seerrBlock.visible = m.seerrBlock.hasContent
+        addSeerrBlock()
+    else if section = "reviews"
+        addReviewsRail()
+    else if section = "collection"
+        for each group in collectionGroups(m.sectionData.collection)
+            addPosterRail(group.title, group.items)
+        end for
+        addPlaylistOrderRail()
+    else if section = "mediaInfo"
+        buildFooter(true)
+        if m.footer.visible
+            m.pieces.push({ zone: "footer", rail: -1, beside: false, holder: m.footer, height: m.footer.footerHeight })
+            item = m.top.itemContent.json
+            probeKey = FormatJson([item.Id, m.top.selectedVideoStreamId, m.top.selectedAudioStreamIndex, detailSubtitlePick()])
+            if m.marqueeProbeKey <> probeKey
+                m.marqueeProbeKey = probeKey
+                probeDirectPlay()
+            end if
+        end if
+    else if section = "collections"
+        addPartOfRail()
+    else if section = "seasons"
+        addSeasonRail()
+    else if section = "episodes"
+        addEpisodes(false)
+    else if section = "seasonEpisodes"
+        addSeasonEpisodeRail()
+    else if section = "seasonExtras"
+        ' Stage draws the extras of its active season, which here is the tab's
+        held = m.activeSeason
+        m.activeSeason = marqueeSeasonNumber()
+        addExtrasRail()
+        m.activeSeason = held
+    else if section = "seerrSeasons"
+        addSeerrSeasons()
+        ' Stage stands these beside its poster, and here they run under the strip with the other rows
+        m.rails.Peek().beside = false
+        m.pieces.Peek().beside = false
+    else if section = "fallback"
+        addFallbackSections()
+    else if section = "filmography"
+        addPosterRail(tr("Filmography"), marqueeRules.PersonTitles(sortedPersonEntries(), detailSectionLayout.Shows("musicVideos")))
+    else if section = "movies"
+        addPosterRail(tr("Movies"), personRailItems("movies"))
+    else if section = "series"
+        addPosterRail(tr("Series"), personRailItems("series"))
+    else if section = "guestAppearances"
+        addPosterRail(tr("Guest Appearances"), personRailItems("guest"))
+    else if section = "musicVideos"
+        addPosterRail(tr("Music Videos"), personRailItems("music"))
+    else if section = "seerrMovies"
+        addPosterRail(SeerrCreditsTitle("appearances"), marqueeRules.SeerrCredits(personRailItems("appearances"), "movie"))
+    else if section = "seerrShows"
+        addPosterRail(SeerrCreditsTitle("appearances"), marqueeRules.SeerrCredits(personRailItems("appearances"), "tv"))
+    else if section = "seerrPersonCrew"
+        addPosterRail(SeerrCreditsTitle("crew"), personRailItems("crew"))
+    else if section = "biography"
+        addBiography()
+    else if section = "tracks" or section = "entries"
+        addTrackList()
+    else if section = "albums"
+        addCardRail(tr("Albums"), m.marqueeLists.albums, true, 0)
+    else if section = "albumArtist"
+        addArtistRail()
+    else if section = "seriesBooks"
+        addSeriesBooks()
+    end if
+end sub
+
+' The collections the title is in, each as its own card, since the loader leads each with the collection
+sub addPartOfRail()
+    collections = []
+    for each collection in m.sectionData.parentCollections
+        if collection.items.count() > 0 then collections.push(collection.items[0])
+    end for
+    addPosterRail(tr("Part of"), collections)
+end sub
+
+sub drawPlaylistOrder(label as string, items as object)
+    addPosterRail(label, items)
+end sub
+
+' The people behind the camera and the studios, as chips the way Stage writes them beside the poster
+sub addCrewFacts()
+    m.factChoices = factChoices(chainLookupReturn(m.top.itemContent, "json", {}))
+    showChips(m.factChips, m.factChoices)
+    if m.factChoices.count() > 0 then m.pieces.push({ zone: "facts", rail: -1, beside: false })
+end sub
+
+' A show's seasons, as cards that open the season's tab. Each is one of the tabs, so a season the
+' server says is empty is left out here too.
+sub addSeasonRail()
+    seasons = marqueeRules.SeasonTabs(m.sectionData.seasons ?? [])
+    if seasons.count() = 0 then return
+    cards = []
+    for each season in seasons
+        childCount = chainLookupReturn(season, "json.ChildCount", -1)
+        name = chainLookupReturn(season, "json.Name", "")
+        note = ""
+        if childCount = 1 then note = tr("1 episode")
+        if childCount > 1 then note = childCount.toStr() + ` ${fontApply.ThemeSeparator()} ` + tr("episodes")
+        cards.push({ imageUrl: detailImages.ItemImageUrl(season), title: name, subtitle: note, placeholder: name })
+    end for
+    spec = { title: tr("Seasons"), component: "NouveauCaptionCard", gap: STAGE_POSTER_CARD_GAP, cardSize: [STAGE_POSTER_CARD_WIDTH, STAGE_POSTER_CARD_HEIGHT], stopsPerCard: 1, cards: cards }
+    addRail(railSpec(spec, false), "seasonTab", seasons)
+    tagRail(false)
+end sub
+
+' A season's episodes, as the rail the rest of the page uses, opening on the picked episode
+sub addSeasonEpisodeRail()
+    episodes = marqueeSeasonEpisodes()
+    if episodes.count() = 0 then return
+    currentId = ""
+    if isValid(m.pickedEpisode) then currentId = chainLookupReturn(m.pickedEpisode, "id", "")
+    card = m.episodeCard
+    built = minimalistRules.EpisodeCards(episodes, card.width, currentId, m.top.seerrOnly, true)
+    addRail({ title: "", component: "MinimalistEpisodeCard", gap: card.gap, cardSize: [card.width, card.height], stopsPerCard: 1, cards: built.cards, viewport: railViewport(false), textScale: card.textScale, startIndex: built.startIndex }, "episode", episodes)
+    tagRail(false)
+end sub
+
+' A first tab with nothing of its own borrows the rows the title does have. Each leaves itself out
+' when it has nothing.
+sub addFallbackSections()
+    addCastRail()
+    addPosterRail(tr("More Like This"), m.sectionData.similar)
+    addExtrasRail()
+    addReviewsRail()
+end sub
+
+' ===== Layout =====
+
+' The marquee header stacks from the top: the kicker, the tabs, the name, the facts, the overview,
+' the action strip and the status. The picked episode sits over the rows on a season's tab.
+sub layoutHero()
+    m.layingOut = true
+    placeColumns()
+    compact = marqueeRules.IsCompact(marqueeRules.TabsFor(m.top.itemType, m.top.seerrOnly), m.tabId)
+    ' The cover shows on the first tab only, with the title and its facts beside it
+    cover = m.hasCover and not compact
+    m.posterColumn.visible = cover
+    textX = m.inset
+    if cover
+        textX = m.inset + m.coverWidth + MARQUEE_COVER_GAP
+        sizeTextColumn(m.besideWidth - m.coverWidth - MARQUEE_COVER_GAP)
+    end if
+    layoutMetadataRow()
+    hideEpisodeHeader()
+    m.personMeta.visible = false
+    y = 0
+
+    if m.kicker.visible
+        m.kicker.translation = [m.inset, y]
+        y += m.kicker.boundingRect().height + MARQUEE_PART_GAP
+    end if
+
+    if m.marqueeTabs.visible
+        m.marqueeTabs.translation = [m.inset, y]
+        y += MARQUEE_TAB_HEIGHT + MARQUEE_TAB_PAD * 2 + MARQUEE_HERO_GAP
+    end if
+
+    coverTop = y
+    if cover then m.posterColumn.translation = [m.inset, MARQUEE_TOP + y]
+
+    if m.logoGroup.visible
+        m.logoGroup.translation = [textX, y]
+        y = y + m.logoImage.height + MARQUEE_HERO_GAP
+    else if m.titleNode.visible
+        m.titleNode.translation = [textX, y]
+        y += m.titleNode.boundingRect().height
+    end if
+
+    m.byline.visible = cover and m.byline.text <> ""
+    if m.byline.visible
+        y += MARQUEE_PART_GAP
+        m.byline.translation = [textX, y]
+        y += m.byline.boundingRect().height
+    end if
+
+    if m.stageSubtitle.visible
+        y += MARQUEE_PART_GAP
+        m.stageSubtitle.translation = [textX, y]
+        m.stageSubtitle.width = m.titleNode.width
+        y += m.stageSubtitle.boundingRect().height
+    end if
+
+    if showsOriginalTitleLine(m.originalTitleLine, m.logoGroup.visible, m.titleNode.width)
+        y += MARQUEE_PART_GAP
+        m.originalTitleLine.translation = [textX, y]
+        y += m.originalTitleLine.boundingRect().height
+    end if
+
+    m.marqueeVersion.text = compact ? "" : versionBadgeLabel()
+    m.marqueeVersion.visible = m.marqueeVersion.text <> ""
+    if m.marqueeVersion.visible
+        m.marqueeVersion.width = m.titleNode.width
+        y += MARQUEE_PART_GAP
+        m.marqueeVersion.translation = [textX, y]
+        y += m.marqueeVersion.boundingRect().height
+    end if
+
+    if m.metaRowHeight > 0
+        y += MARQUEE_HERO_GAP
+        m.metadataRow.translation = [textX, y]
+        y += m.metaRowHeight
+    end if
+
+    if m.ratingsRow.visible
+        y += MARQUEE_HERO_GAP
+        m.ratingsRow.translation = [textX, y]
+        y += m.ratingsRow.boundingRect().height
+    end if
+
+    if m.tagline.visible
+        y += MARQUEE_TEXT_GAP
+        m.tagline.translation = [textX, y]
+        y += m.tagline.height
+    end if
+
+    ' A person's Details tab shows the whole biography under the header, so the header leaves it out
+    bioBelow = m.marqueeBio.visible
+    m.overview.opacity = bioBelow ? 0 : 1
+    if m.overview.visible and not bioBelow
+        y += MARQUEE_TEXT_GAP
+        m.overview.translation = [textX, y]
+        y += m.overview.boxHeight
+    end if
+
+    ' The strip runs under whichever is taller, the cover or the text beside it
+    if cover and y < coverTop + m.coverHeight then y = coverTop + m.coverHeight
+
+    ' The action strip sits under the overview, and the headerRule and pick header close the header
+    ' on the tabs after the first
+    y += MARQUEE_STRIP_GAP
+    stripHeight = marqueeStripHeight()
+    m.buttonRowContainer.translation = [m.inset, y]
+    m.buttonRowContainer.width = m.besideWidth
+    y += stripHeight
+
+    m.headerRule.visible = compact
+    if compact
+        y += MARQUEE_HERO_GAP
+        m.headerRule.translation = [m.inset, y]
+        m.headerRule.width = m.besideWidth
+        y += MARQUEE_RULE_HEIGHT
+    end if
+
+    if m.pickHeader.visible
+        y += MARQUEE_HERO_GAP
+        m.pickHeader.translation = [m.inset, y]
+        m.pickOverview.translation = [0, m.pickLine.boundingRect().height + 6]
+        ' The rows under it only ever move down as the pick changes, so they mostly hold still
+        pickHeight = m.pickLine.boundingRect().height + 6 + m.pickOverview.boundingRect().height
+        if pickHeight > m.pickHeight then m.pickHeight = pickHeight
+        y += m.pickHeight
+    end if
+
+    if m.statusLine.visible
+        y += MARQUEE_PART_GAP
+        m.statusLine.translation = [m.inset, y]
+        y += m.statusLine.boundingRect().height
+    end if
+
+    m.heroHeight = y
+    m.layingOut = false
+end sub
+
+function marqueeStripHeight() as float
+    if m.buttonGroups.count() = 0 then return 0
+    return MARQUEE_BUTTON_HEIGHT + MARQUEE_LABEL_ROOM
+end function
+
+' The rows run full width under the header, the way Stage lays them out beneath the poster column
+sub layoutPage()
+    y = MARQUEE_TOP + m.heroHeight
+    for each piece in m.pieces
+        y += MARQUEE_SECTION_GAP
+        piece.top = y
+        y += placePiece(piece, m.inset, y)
+        piece.bottom = y
+    end for
+    m.pageHeight = y + MARQUEE_PAGE_TAIL
+end sub
+
+' ===== Buttons =====
+
+' Play leads as a ticket and the rest are icon tiles. The row holds at most six buttons counting Play
+' and More.
+sub appendButtonNode(config as object)
+    if config.id = "audioTrackButton" or config.id = "subtitleButton" or config.id = "versionButton" then return
+
+    if m.buttonGroups.count() = 0 and config.id = "resumeButton" and isValidAndNotEmpty(config.detail)
+        config.label = tr("Resume from ") + config.detail
+        config.detail = ""
+    end if
+
+    buttonGroup = detailButtons.createModernButton(config, m.buttonGroups.count())
+    buttonGroup.frosted = true
+    lead = m.buttonGroups.count() = 0 and (buttonGroup.primary or m.top.seerrOnly)
+    if lead then buttonGroup.leading = true
+    buttonGroup.ticket = lead
+    m.buttonRow.appendChild(buttonGroup)
+    m.buttonGroups.push(buttonGroup)
+    if lead
+        m.ticketBase = { label: config.label, action: config.action }
+        showTicket()
+    end if
+end sub
+
+' The ticket is for the episode picked on a season's tab and for the page's own title elsewhere. Its
+' stub can land after the buttons do, so this runs again as the page fills in.
+sub showTicket()
+    if m.buttonGroups.count() = 0 or not m.buttonGroups[0].ticket then return
+    ticket = m.buttonGroups[0]
+    label = m.ticketBase.label
+    action = m.ticketBase.action
+    pick = seasonPick()
+    if isValid(pick)
+        action = "playPicked"
+        label = tr("Play")
+        position = chainLookupReturn(pick, "json.UserData.PlaybackPositionTicks", 0)
+        if position > 0 then label = tr("Resume from ") + getFormattedRuntime(position)
+    end if
+    ticket.buttonAction = action
+    stubText = ticketStub(pick)
+    if ticket.labelText = label and ticket.stubText = stubText then return
+    ticket.labelText = label
+    ticket.stubText = stubText
+    layoutButtonRow(m.currentButtonIndex)
+end sub
+
+' What the ticket's stub says, from what the page has loaded so far
+function ticketStub(pick as dynamic) as string
+    if isValid(pick) then return marqueeRules.Stub(pick.json, {})
+    itemData = chainLookupReturn(m.top.itemContent, "json", {})
+    facts = {}
+    if m.top.seerrOnly
+        facts.requests = chainLookupReturn(m.seerrDetails, "mediaInfo.requests", [])
+    else if isSeries()
+        facts.next = nextUpJson()
+    else if isSeason()
+        at = marqueeRules.DefaultPick(m.sectionData.episodes)
+        if at >= 0 then facts.next = m.sectionData.episodes[at].json
+    else if isCollection()
+        facts.films = []
+        for each film in collectionQueue()
+            facts.films.push(film.json)
+        end for
+    else
+        facts.tracks = m.marqueeLists.tracks
+        facts.count = marqueeKickerCount()
+    end if
+    return marqueeRules.Stub(itemData, facts)
+end function
+
+' Play, five more buttons and More are what fit, or fewer when the viewer set a lower limit. The row
+' holds at most six counting Play and More, and the limit can only lower that.
+function buttonCap() as object
+    cap = { maxVisible: marqueeRules.BUTTON_CAP, overflowAsMenu: true, countCapped: true }
+    limit = viewerButtonLimit()
+    if limit > 0 and limit + 1 < marqueeRules.BUTTON_CAP then cap.maxVisible = limit + 1
+    return cap
+end function
+
+' The buttons run left to right as an action strip under the overview, with Play leading
+sub layoutButtonRow(_focusIndex as integer)
+    x = 0
+    for each button in m.buttonGroups
+        button.translation = [x, 0]
+        x += button.faceWidth + MARQUEE_BUTTON_GAP
+    end for
+end sub
+
+' ===== Focus =====
+
+' The tabs take focus on the one that's open
+function focusMarqueeTabs() as boolean
+    if not m.marqueeTabs.visible then return false
+    unhighlightAllButtons()
+    m.marqueeTabs.focusIndex = m.tabIndex
+    m.marqueeTabs.selectedIndex = m.tabIndex
+    m.marqueeTabs.setFocus(true)
+    m.top.lastFocus = m.marqueeTabs
+    setLastFocus(m.marqueeTabs)
+    return true
+end function
+
+' ===== Keys =====
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+
+    picker = openTrackPicker()
+    if isValid(picker)
+        picker.setFocus(true)
+        return true
+    end if
+    if m.overflowMenu.visible then return false
+    if personDisplayOpen() then return true
+
+    ' Left off the first tab with no sidebar to take it stays on the tabs
+    if key = KeyCode.LEFT and m.marqueeTabs.hasFocus() then return true
+
+    if key = KeyCode.OPTIONS and (openRailSort() or openRailItemMenu() or openTrackMenu()) then return true
+
+    if m.focusZone = "buttons"
+        if key = KeyCode.UP and focusMarqueeTabs() then return true
+        if buttonKey(key) then return true
+    else if m.focusZone = "rail"
+        if key = KeyCode.OK and openSeasonTab() then return true
+        if railKey(key)
+            m.pickSettle.control = "start"
+            return true
+        end if
+    else if m.focusZone = "chips" or m.focusZone = "facts"
+        if chipKey(key) then return true
+    else if m.focusZone = "footer"
+        if key = KeyCode.UP then return stopUp()
+        if footerKey(key) then return true
+    else if m.focusZone = "section" or m.focusZone = "seerr"
+        ' The track list, the biography and Seerr's block walk their own stops and hand back only the
+        ' presses past their edges
+        if key = KeyCode.UP then return stopUp()
+        if key = KeyCode.DOWN then return moveDown()
+        if key = KeyCode.LEFT or key = KeyCode.RIGHT then return true
+    end if
+
+    if key = KeyCode.BACK
+        if m.currentScrollY < 0 and m.buttonGroups.count() > 0
+            toActions()
+            return true
+        end if
+        m.global.sceneManager.callFunc("popScene")
+        return true
+    end if
+
+    return false
+end function
+
+' ===== Music, books and people =====
+
+' An album's tracks and its artist's albums, an artist's albums, or a book's series, asked for once a
+' page. A playlist's rows come from the main loop, and a person's titles from Stage.
+sub startMarqueeLoaders()
+    itemData = m.top.itemContent.json
+    itemId = chainLookupReturn(itemData, "Id", "")
+    if itemId = "" or itemId = m.marqueeLoadedFor then return
+    m.marqueeLoadedFor = itemId
+    m.marqueeLists = { tracks: [], albums: [], artistAlbums: [], books: [] }
+    m.marqueeArtistCard = invalid
+    m.listKey = ""
+
+    kind = LCase(m.top.itemType)
+    if kind = "musicalbum"
+        startMarqueeList("tracks", itemData)
+        artist = marqueeRules.AlbumArtist(itemData)
+        if isValid(artist) and artist.id <> ""
+            artistJson = { "Id": artist.id, "Name": artist.name, "Type": "MusicArtist" }
+            ' An album from another server finds its artist there too
+            for each serverKey in ["_serverUrl", "_userId", "_authToken", "_serverId", "_serverName"]
+                if itemData.DoesExist(serverKey) then artistJson[serverKey] = itemData[serverKey]
+            end for
+            m.marqueeArtistCard = CreateObject("roSGNode", "HomeData")
+            m.marqueeArtistCard.json = artistJson
+            startMarqueeList("artistAlbums", artistJson)
+        end if
+    else if kind = "musicartist"
+        startMarqueeList("albums", itemData)
+    else if kind = "book" or kind = "audiobook"
+        startMarqueeList("books", itemData)
+    end if
+end sub
+
+sub startMarqueeList(listId as string, itemJson as object)
+    task = CreateObject("roSGNode", "LoadMusicListTask")
+    task.id = listId
+    task.itemJson = itemJson
+    task.observeField("done", "onMarqueeListLoaded")
+    task.control = "RUN"
+    m.marqueeTasks.push(task)
+end sub
+
+' Tracks stay as the server's item json, and albums and books become cards for their rows
+sub onMarqueeListLoaded(event as object)
+    task = event.getRoSGNode()
+    task.unobserveField("done")
+    items = task.items ?? []
+    if task.id = "tracks"
+        m.marqueeLists.tracks = items
+    else
+        cards = []
+        imageContext = activeImageContext()
+        for each json in items
+            card = CreateObject("roSGNode", "HomeData")
+            ' Set before the json, which builds the card's image URLs from it
+            card.imageContext = imageContext
+            card.json = json
+            cards.push(card)
+        end for
+        m.marqueeLists[task.id] = cards
+    end if
+    rebuildSections()
+end sub
+
+' A person's titles in the order their Display options ask for
+function sortedPersonEntries() as object
+    if not isValid(m.personEntries) then return []
+    return personCredits.SortCards(m.personEntries, personCredits.SortOption())
+end function
+
+' One of the person rails Stage builds, by its key, or nothing when it has none
+function personRailItems(key as string) as object
+    for each rail in m.sectionData.person ?? []
+        if rail.key = key then return rail.items
+    end for
+    return []
+end function
+
+function marqueeBioText() as string
+    if not isPerson() then return ""
+    return readableText(chainLookupReturn(m.top.itemContent, "json.Overview", ""))
+end function
+
+' A person's whole biography, which the page scrolls through
+sub addBiography()
+    bio = marqueeBioText()
+    if bio = "" then return
+    m.bioHeading.text = tr("Biography")
+    bioWidth = m.besideWidth
+    if bioWidth > MARQUEE_TEXT_WIDTH then bioWidth = MARQUEE_TEXT_WIDTH
+    m.bioText.width = bioWidth
+    m.bioText.translation = [0, MARQUEE_HEADING_HEIGHT]
+    m.bioText.text = bio
+    m.marqueeBio.visible = true
+    m.pieces.push({ zone: "section", rail: -1, beside: false, node: m.marqueeBio, holder: m.marqueeBio, height: MARQUEE_HEADING_HEIGHT + m.bioText.boundingRect().height })
+end sub
+
+' An album's tracks in two columns that read down, or a playlist's entries one to a row with their
+' art. A started album's list opens on the track Play resumes on.
+sub addTrackList()
+    playlist = LCase(m.top.itemType) = "playlist"
+    entries = m.marqueeLists.tracks
+    if playlist then entries = m.playlistJson
+    if entries.count() = 0 then return
+
+    columns = 2
+    rowHeight = MARQUEE_TRACK_HEIGHT
+    rowCap = MARQUEE_TRACK_ROWS
+    if playlist
+        columns = 1
+        rowHeight = MARQUEE_ENTRY_HEIGHT
+        rowCap = MARQUEE_ENTRY_ROWS
+    end if
+    cellWidth = (m.besideWidth - (columns - 1) * MARQUEE_LIST_GAP) / columns
+    shownRows = (entries.count() + columns - 1) \ columns
+    if shownRows > rowCap then shownRows = rowCap
+
+    grid = m.marqueeTracks
+    grid.numColumns = columns
+    grid.numRows = shownRows
+    grid.itemSize = [cellWidth, rowHeight]
+    grid.itemSpacing = [MARQUEE_LIST_GAP, MARQUEE_ROW_GAP]
+    grid.translation = [0, MARQUEE_HEADING_HEIGHT]
+    m.listHeading.text = playlist ? tr("Items") : tr("Tracks")
+
+    ' The rows are drawn again only when what they show changes, so the list keeps its place
+    ids = []
+    for each entry in entries
+        ids.push(chainLookupReturn(entry, "Id", ""))
+    end for
+    listKey = `${cellWidth}|${ids.join(",")}`
+    if listKey <> m.listKey
+        m.listKey = listKey
+        if playlist
+            m.listOrder = []
+            for i = 0 to entries.count() - 1
+                m.listOrder.push(i)
+            end for
+        else
+            m.listOrder = marqueeRules.ColumnOrder(entries.count())
+        end if
+        current = -1
+        if not playlist then current = marqueeRules.AlbumCurrent(m.top.itemContent.json, entries)
+        grid.content = marqueeListContent(entries, playlist, cellWidth, rowHeight, current)
+        if current >= 0
+            for i = 0 to m.listOrder.count() - 1
+                if m.listOrder[i] = current then grid.jumpToItem = i
+            end for
+        end if
+    end if
+
+    m.marqueeList.visible = true
+    height = MARQUEE_HEADING_HEIGHT + shownRows * rowHeight + (shownRows - 1) * MARQUEE_ROW_GAP
+    m.pieces.push({ zone: "section", rail: -1, beside: false, node: grid, holder: m.marqueeList, height: height })
+end sub
+
+function marqueeListContent(entries as object, playlist as boolean, cellWidth as float, rowHeight as float, current as integer) as object
+    content = CreateObject("roSGNode", "ContentNode")
+    imageContext = invalid
+    if playlist then imageContext = activeImageContext()
+    for each index in m.listOrder
+        entry = entries[index]
+        row = content.createChild("MarqueeTrackData")
+        row.title = chainLookupReturn(entry, "Name", "")
+        row.number = (index + 1).toStr()
+        if not playlist then row.number = toString(chainLookupReturn(entry, "IndexNumber", index + 1))
+        ticks = chainLookupReturn(entry, "RunTimeTicks", 0)
+        if ticks > 0 then row.runtime = ticksToHuman(ticks)
+        row.rowWidth = cellWidth
+        row.rowHeight = rowHeight
+        if index = current then row.markColor = themeChrome.Accent()
+        if playlist
+            row.line = marqueeRules.EntryLine(entry)
+            thumbWidth = MARQUEE_THUMB_HEIGHT * marqueeRules.EntryAspect(entry)
+            if thumbWidth > MARQUEE_THUMB_SLOT then thumbWidth = MARQUEE_THUMB_SLOT
+            row.thumbWidth = thumbWidth
+            art = marqueeRules.EntryThumb(entry)
+            if isValid(art) then row.thumb = getImageURL(art.id, ImageType.PRIMARY, { "maxWidth": Int(thumbWidth), "maxHeight": MARQUEE_THUMB_HEIGHT, "quality": 90, "Tag": art.tag }, { serverUrl: entry._serverUrl, imageContext: imageContext }) ?? ""
+        end if
+    end for
+    return content
+end function
+
+' OK on a track plays the album from it, and on an entry plays the playlist from there
+sub onMarqueeTrackSelected()
+    picked = m.marqueeTracks.itemSelected
+    if picked < 0 or picked >= m.listOrder.count() then return
+    if LCase(m.top.itemType) = "playlist"
+        m.top.playlistItemSelected = picked
+        return
+    end if
+    m.top.playSong = albumDataIndex(m.listOrder[picked])
+end sub
+
+' Where a track sits in the album list the main loop plays from, which it may have sorted another way
+function albumDataIndex(trackIndex as integer) as integer
+    wanted = chainLookupReturn(m.marqueeLists.tracks[trackIndex], "Id", "")
+    if isValid(m.top.albumData)
+        children = m.top.albumData.getChildren(-1, 0)
+        for i = 0 to children.count() - 1
+            if children[i].id = wanted then return i
+        end for
+    end if
+    return trackIndex
+end function
+
+' A row of cards, square for music and audiobooks, opening on the card at startIndex
+sub addCardRail(title as string, items as object, square as boolean, startIndex as integer)
+    if items.count() = 0 then return
+    spec = posterSpec(title, items, false, true)
+    spec.cardSize = [STAGE_POSTER_CARD_WIDTH, STAGE_POSTER_CARD_HEIGHT]
+    if square then spec.cardSize = [STAGE_POSTER_CARD_WIDTH, STAGE_POSTER_CARD_WIDTH]
+    spec.gap = STAGE_POSTER_CARD_GAP
+    spec.startIndex = startIndex
+    addRail(railSpec(spec, false), "poster", items)
+    tagRail(false)
+end sub
+
+' An album's Artist tab: the artist, then their albums, opening on this one
+sub addArtistRail()
+    cards = []
+    title = ""
+    if isValid(m.marqueeArtistCard)
+        cards.push(m.marqueeArtistCard)
+        title = chainLookupReturn(m.marqueeArtistCard, "json.Name", "")
+    end if
+    cards.append(m.marqueeLists.artistAlbums)
+    addCardRail(title, cards, true, marqueeCardIndex(cards))
+end sub
+
+' A book's series, opening on the book itself, with an audiobook's covers square
+sub addSeriesBooks()
+    books = m.marqueeLists.books
+    title = chainLookupReturn(m.top.itemContent, "json.SeriesName", "")
+    addCardRail(title, books, LCase(m.top.itemType) = "audiobook", marqueeCardIndex(books))
+end sub
+
+function marqueeCardIndex(cards as object) as integer
+    itemId = chainLookupReturn(m.top.itemContent, "json.Id", "")
+    for i = 0 to cards.count() - 1
+        if cards[i].id = itemId then return i
+    end for
+    return 0
+end function
+
+' The playlist's rows as they show, sorted and filtered the way the viewer asked, kept as item json
+' since a node hands out a copy of its json on every read
+sub readPlaylistRows()
+    playlistViewRows(m.top.listData)
+    m.playlistJson = []
+    for each row in m.playlistViewShown
+        m.playlistJson.push(row.json ?? {})
+    end for
+end sub
+
+' A playlist's rows arrive from the main loop. An album's or an artist's list is read by this page,
+' with each track's progress.
+sub onMusicDataChanged()
+    if LCase(m.top.itemType) <> "playlist" or not isValid(m.top.listData) then return
+    ' A row the menu moves or takes out notifies here too, and playlistRowsChanged draws that
+    if isValid(m.playlistViewSource) and m.playlistViewSource.isSameNode(m.top.listData) then return
+    requestPlaylistPermission(chainLookupReturn(m.top, "itemContent.json.Id", ""))
+    readPlaylistRows()
+    rebuildSections()
+end sub
+
+' A row moved or taken out by the menu, with the list going to the row now at index, or a new sort or
+' filter with -1. The buttons draw again, since Play and Shuffle follow how many rows show.
+sub playlistRowsChanged(index as integer)
+    if not isValid(m.top.listData) or not isChainValid(m.top.itemContent, "json") then return
+    if index < 0 or not playlistViewInOrder() then index = m.marqueeTracks.itemFocused
+    readPlaylistRows()
+    m.listKey = ""
+    rebuildButtonRow()
+    rebuildSections()
+    shown = playlistViewCount()
+    if shown > 0
+        if index > shown - 1 then index = shown - 1
+        if index < 0 then index = 0
+        m.marqueeTracks.jumpToItem = index
+    end if
+end sub
+
+' The menu for the playlist entry the list has in focus
+function openTrackMenu() as boolean
+    if m.focusZone <> "section" or LCase(m.top.itemType) <> "playlist" or not m.marqueeTracks.hasFocus() then return false
+    row = playlistViewRow(m.marqueeTracks.itemFocused)
+    if not isValid(row) then return false
+    return showItemMenu(row, playlistViewRowOptions(row, chainLookupReturn(m.top, "itemContent.json.Id", "")))
+end function
+
+' ===== Buttons for music, books and people =====
+
+' Music and books own their action row, and a person and a collection keep Stage's. A book has no
+' reader here, so it offers only its watched and favorite marks.
+function typeSpecificButtons() as boolean
+    kind = LCase(m.top.itemType)
+    itemData = chainLookupReturn(m.top.itemContent, "json", {})
+    if kind = "playlist"
+        addPlaylistButtons()
+        return true
+    end if
+    if kind = "musicartist" or kind = "musicalbum"
+        addMusicPlayButtons(kind = "musicartist")
+    else if kind = "book"
+        addArrangedButtons([watchedCandidate(itemData), favoriteCandidate(itemData)])
+        return true
+    else if isPerson()
+        addArrangedButtons([favoriteCandidate(itemData)], true)
+        return true
+    else if isCollection()
+        addCollectionButtons()
+        return true
+    else
+        return false
+    end if
+    addArrangedButtons([favoriteCandidate(itemData)])
+    return true
+end function
+
+sub handleScreenButtonAction(action as string)
+    if playlistViewAction(action) then return
+    if musicButtonAction(action) then return
+
+    if action = "collectionPlay" or action = "collectionShuffle"
+        playCollection(action = "collectionShuffle")
+    else if action = "play" or action = "resume"
+        m.global.queueManager.callFunc("clear")
+        m.global.queueManager.callFunc("push", m.top.itemContent)
+        m.global.queueManager.callFunc("playQueue")
+    else if action = "playPicked"
+        pick = seasonPick()
+        if isValid(pick) then m.top.quickPlayNode = pick
+    else if action = "favorite"
+        toggleFavorite()
+    else if action = "personDisplay"
+        openPersonDisplay()
+    end if
+end sub

@@ -1,0 +1,136 @@
+sub testPlexBridge()
+    savedRegistry = m.registry
+    savedGlobal = m.global
+    m.registry = {}
+    m.global = { plexServerState: {} }
+    m.testPlexAnswers = {
+        "/identity": { machineIdentifier: "machine-1" },
+        "/": { machineIdentifier: "machine-1" },
+        "/library/sections": { Directory: [{ key: "1", type: "movie", title: "Movies" }, { key: "2", type: "show", title: "TV Shows" }, { key: "3", type: "movie", title: "Docs" }] }
+    }
+    m.testPlexAsked = []
+    ctx = { base: "http://plex.test:32400", token: "tok-1", userId: "user-1" }
+
+    ' Plex keeps no app settings for its users, so the library order and hidden libraries stay on the device
+    assertEqual(plexNames(plexItems.Libraries(ctx, false)), "Movies,TV Shows,Docs,Playlists", "Plex's own library order to start, with the account's playlists")
+    saved = plexBridge.Users(ctx, "POST", ["Users", "Configuration"], ["users", "configuration"], { MyMediaExcludes: ["section-3"], OrderedViews: ["section-2", "section-3"] })
+    assertEqual(saved.status, 204, "The library order and hidden libraries are taken")
+    assertEqual(m.registry[PLEX_LIBRARY_SETTINGS_SECTION].DoesExist("machine-1|user-1"), true, "and kept per server and user")
+    config = plexItems.ReadUser(ctx, "user-1").Configuration
+    assertEqual(FormatJson(config.OrderedViews) + " " + FormatJson(config.MyMediaExcludes) + " " + config.EnableNextEpisodeAutoPlay.ToStr(), "[""section-2"",""section-3""] [""section-3""] true", "The user's configuration carries them back")
+    assertEqual(plexNames(plexItems.Libraries(ctx, false)), "TV Shows,Movies,Playlists", "Hidden libraries are left out, the rest in the saved order")
+    assertEqual(plexNames(plexItems.Libraries(ctx, true)), "TV Shows,Docs,Movies,Playlists", "Library Order lists every library in the saved order")
+    plexBridge.Users(ctx, "POST", ["Users", "user-1", "Configuration"], ["users", "user-1", "configuration"], { EnableNextEpisodeAutoPlay: true })
+    assertEqual(plexNames(plexItems.Libraries(ctx, false)), "TV Shows,Movies,Playlists", "A configuration saved without them leaves them as they are")
+    assertEqual(plexNames(plexItems.Libraries({ base: ctx.base, token: "tok-2", userId: "user-2" }, false)), "Movies,TV Shows,Docs,Playlists", "Another user on the same server keeps their own")
+    m.testPlexAnswers.Delete("/identity")
+    refused = plexBridge.Users({ base: "http://other.test:32400", token: "tok-3", userId: "user-1" }, "POST", ["Users", "Configuration"], ["users", "configuration"], { OrderedViews: ["section-1"] })
+    assertEqual(refused.status, 500, "A server whose id can't be read keeps nothing, and the save says so")
+
+    ' Playlists are a library of their own, browsed from Plex's playlist list
+    m.testPlexAnswers["/playlists"] = { Metadata: [{ ratingKey: "50", type: "playlist", title: "Road Trip" }, { ratingKey: "51", type: "playlist", title: "|My List|" }], totalSize: 2 }
+    assertEqual(plexItems.GetItem(ctx, PLEX_PLAYLISTS_VIEW_ID).CollectionType, "playlists", "The playlists library is a library")
+    m.testPlexAsked = []
+    assertEqual(plexNames(plexItems.GetItems(ctx, { ParentId: PLEX_PLAYLISTS_VIEW_ID, IncludeItemTypes: "Playlist" })), "Road Trip,|My List|", "It lists the account's playlists")
+    assertEqual(plexNames(plexItems.GetItems(ctx, { ParentId: PLEX_PLAYLISTS_VIEW_ID, Recursive: "false" })), "Road Trip,|My List|", "with or without a type")
+    assertEqual(plexNames(plexItems.GetItems(ctx, { ParentId: PLEX_PLAYLISTS_VIEW_ID, IncludeItemTypes: "Movie" })), "", "and anything else asked of it comes back empty")
+    assertEqual(m.testPlexAsked.Join(","), "/playlists,/playlists", "It never reads the library id as an item")
+    assertEqual(plexNames(plexItems.GetItems(ctx, { ParentId: PLEX_PLAYLISTS_VIEW_ID, IncludeItemTypes: "Playlist", NameStartsWith: "|My List|" })), "|My List|", "The My List lookup finds its playlist by name")
+
+    ' Folder View lists one level of a library's folders on disk, subfolders ahead of files
+    directories = "Folder,CollectionFolder,UserView,PhotoAlbum"
+    m.testPlexAnswers["/library/sections/2/folder"] = { Metadata: [{ key: "/library/sections/2/folder?parent=571", title: "Air" }, { key: "/library/sections/2/folder?parent=572", title: "Bay" }, { ratingKey: "1715", type: "movie", title: "Cove" }, { ratingKey: "1716", type: "movie", title: "Dune" }] }
+    m.testPlexAnswers["/library/sections/2/folder?parent=571"] = { Metadata: [{ key: "/library/sections/2/folder?parent=590", title: "Season 1" }] }
+    browsed = plexItems.GetItems(ctx, { ParentId: "section-2", Recursive: "false" })
+    assertEqual(browsed.TotalRecordCount, 4, "A library browsed one level at a time lists its folders and files")
+    assertEqual(browsed.Items[0].Id + " " + browsed.Items[0].Name + " " + browsed.Items[0].Type + " " + browsed.Items[0].ParentId, "folder-2-571 Air Folder section-2", "A folder leads back to its library")
+    assertEqual(plexIds(plexItems.GetItems(ctx, { ParentId: "section-2", Recursive: "false", IncludeItemTypes: directories })), "folder-2-571,folder-2-572", "Folders come ahead of files")
+    m.testPlexAsked = []
+    files = plexItems.GetItems(ctx, { ParentId: "section-2", Recursive: "false", ExcludeItemTypes: directories, StartIndex: "1", Limit: "1" })
+    assertEqual(files.TotalRecordCount.ToStr() + " " + files.StartIndex.ToStr() + " " + plexNames(files), "2 1 Dune", "Types and paging apply on the device")
+    assertEqual(m.testPlexAsked.Count(), 0, "and a later page reuses the folder's last read")
+    inside = plexItems.GetItems(ctx, { ParentId: "folder-2-571", SortBy: "SortName" })
+    assertEqual(inside.Items[0].Id + " " + inside.Items[0].ParentId, "folder-2-590 folder-2-571", "Inside a folder the list is its own level")
+    m.testPlexAsked = []
+    assertEqual(plexItems.GetItem(ctx, "folder-2-590").Name, "Season 1", "A folder's name comes from its parent's list")
+    assertEqual(plexItems.GetItem(ctx, "folder-2-571").ParentId, "section-2", "A listed folder leads back to its library")
+    unlisted = plexItems.GetItem(ctx, "folder-4-33806")
+    assertEqual(unlisted.Type + " " + unlisted.ParentId, "Folder section-4", "A folder not listed yet still leads back to its library")
+    assertEqual(plexItems.GetItems(ctx, { ParentId: "section-2", Recursive: "false", Filters: "IsUnplayed" }).Items.Count(), 0, "Plex ignores filters on folders, so a filtered folder answers with nothing")
+    assertEqual(plexItems.GetItems(ctx, { ParentId: "folder-2-571", Genres: "Drama" }).Items.Count(), 0, "A genre is a filter too")
+    assertEqual(m.testPlexAsked.Count(), 0, "No folder is read by its id")
+    plexItems.GetItems(ctx, { ParentId: "section-2" })
+    assertEqual(m.testPlexAsked.Join(","), "/library/sections/2/all", "A library browsed whole keeps its flat list")
+
+    ' A server that won't convert video turns down a subtitle burned into a transcode
+    film = { ratingKey: "7", key: "/library/metadata/7", type: "movie", title: "Film", duration: 1000, Media: [{ id: 1, duration: 1000, Part: [{ id: 11, key: "/library/parts/11/file.mkv", duration: 1000, Stream: [
+        { id: 100, index: 0, streamType: 1, codec: "mpeg2video" },
+        { id: 101, index: 1, streamType: 2, codec: "ac3", selected: true },
+        { id: 102, index: 2, streamType: 3, codec: "srt", selected: true },
+        { id: 103, index: 3, streamType: 3, codec: "vobsub" }
+    ] }] }] }
+    general = "Neither direct play nor conversion is available."
+    why = "The server cannot convert video."
+    refusal = { generalDecisionText: general, transcodeDecisionText: why, Metadata: [{ Media: [{ Part: [{}] }] }] }
+    m.testPlexAnswers["/library/metadata/7"] = { Metadata: [film] }
+    m.testPlexAnswers["/video/:/transcode/universal/decision"] = { Metadata: [{ Media: [{ Part: [{ decision: "transcode" }] }] }] }
+    m.testPlexAnswers["/video/:/transcode/universal/decision?burn"] = refusal
+    m.testPlexPuts = []
+    refused = plexPlayback.PlaybackInfo(ctx, "7", { SubtitleStreamIndex: "3", EnableDirectPlay: "false", IsPlayback: "true" }, {})
+    assertEqual(refused.status.ToStr() + " " + refused.data.ErrorCode, "500 PlexBurnRefused", "The refused burn fails the play in a way the player can tell apart")
+    assertEqual(refused.data.Message, why, "and carries Plex's reason for turning the conversion down")
+    assertEqual(m.testPlexPuts.Join(","), "103,102", "The picked subtitle is stored on the part, then the one Plex had goes back")
+    film.Media[0].Part[0].Stream[2].selected = false
+    film.Media[0].Part[0].Stream[3].selected = true
+    m.testPlexPuts = []
+    refused = plexPlayback.PlaybackInfo(ctx, "7", { EnableDirectPlay: "false", IsPlayback: "true" }, {})
+    assertEqual(refused.data.ErrorCode, "PlexBurnRefused", "Burning the part's own subtitle can be turned down too")
+    assertEqual(m.testPlexPuts.Count(), 0, "and with nothing picked, nothing goes back")
+    off = plexPlayback.PlaybackInfo(ctx, "7", { SubtitleStreamIndex: "-1", EnableDirectPlay: "false", IsPlayback: "false" }, {})
+    assertEqual(off.status.ToStr() + " " + off.data.MediaSources[0].DefaultSubtitleStreamIndex.ToStr(), "200 -1", "Subtitles off is a pick that plays")
+    assertEqual(m.testPlexPuts.Join(","), "0", "and is stored as no subtitle")
+    m.testPlexAnswers["/video/:/transcode/universal/decision"] = refusal
+    m.testPlexPuts = []
+    refused = plexPlayback.PlaybackInfo(ctx, "7", { SubtitleStreamIndex: "2", EnableDirectPlay: "false", IsPlayback: "true" }, {})
+    assertEqual(refused.data.ErrorCode + " " + refused.data.Message, "NoCompatibleStream " + general + " " + why, "A play turned down without a burn says so in full")
+    assertEqual(m.testPlexPuts.Join(","), "102", "and leaves the picked subtitle stored")
+
+    m.testPlexPuts = invalid
+    m.testPlexAnswers = invalid
+    m.testPlexAsked = invalid
+    m.registry = savedRegistry
+    m.global = savedGlobal
+end sub
+
+' Stands in for Plex's own answers (server-compatibility.mjs swaps it in for plexHttp.Container)
+function testPlexContainer(_ctx as object, path as string, query = {} as object, _timeoutMs = 0 as integer) as object
+    asked = path
+    if query.DoesExist("parent") then asked = path + "?parent=" + query.parent.ToStr()
+    if query.LookupCI("subtitles") = "burn" then asked = path + "?burn"
+    m.testPlexAsked.Push(asked)
+    answer = m.testPlexAnswers[asked]
+    if answer = invalid then return {}
+    return answer
+end function
+
+' Only the owner may read the account, and these tests sign in as someone else. A subtitle stored on a part is noted.
+function testPlexSend(_ctx as object, _path as string, query = {} as object, method = "GET" as string, _timeoutMs = 0 as integer, _headers = {} as object, _body = "" as string) as object
+    if method = "PUT" and type(m.testPlexPuts) = "roArray" then m.testPlexPuts.Push(FormatJson(query.LookupCI("subtitleStreamID")))
+    return { status: 403, data: invalid }
+end function
+
+function plexNames(result as object) as string
+    names = []
+    for each item in result.Items
+        names.push(item.Name)
+    end for
+    return names.Join(",")
+end function
+
+function plexIds(result as object) as string
+    ids = []
+    for each item in result.Items
+        ids.push(item.Id)
+    end for
+    return ids.Join(",")
+end function

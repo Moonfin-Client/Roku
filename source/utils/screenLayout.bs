@@ -9,8 +9,9 @@ namespace screenLayout
     const MAX_DEPTH = 6
     const MAX_CHILDREN = 24
     const MAX_NODES = 64
-    ' Kept on this device only
+    ' Kept on this device only, one for the details and person pages and one for the media bar
     const SWITCH_SETTING = "ui.theme.screenLayouts"
+    const MEDIA_BAR_SWITCH_SETTING = "ui.theme.mediaBarLayout"
     ' A tree's sizes are in points, which the details page draws at 1.67 and the media bar at 2
     const DETAILS_SCALE = 1.67
     const BAR_SCALE = 2
@@ -34,6 +35,12 @@ namespace screenLayout
         return ["details", "person", "mediaBar"]
     end function
 
+    ' The Use the Theme's Layout switch that lets a screen draw by its tree
+    function SwitchOf(screen as string) as string
+        if screen = "mediaBar" then return screenLayout.MEDIA_BAR_SWITCH_SETTING
+        return screenLayout.SWITCH_SETTING
+    end function
+
     ' What a screen's tree can hold: its block ids, the ones that take focus, the ones it must place,
     ' the content that comes back when a tree leaves it out, the blocks that always have something to
     ' show, and each block's options. Also the setting the tree is kept in and the name it's offered by.
@@ -48,7 +55,8 @@ namespace screenLayout
                 appendOrder: screenLayout.Joined(["title", "info"], focusable),
                 always: ["backdrop", "poster", "title", "info", "actions"],
                 rootType: "column",
-                options: { "backdrop": { "scrim": ["flat", "bottom", "start", "none"] } },
+                options: { "backdrop": { "scrim": screenLayout.Scrims(), "position": screenLayout.Alignments() } },
+                looks: [],
                 setting: "ui.theme.detailsTree",
                 label: "Details Page Layout"
             }
@@ -62,7 +70,8 @@ namespace screenLayout
                 appendOrder: screenLayout.Joined(["title", "info"], focusable),
                 always: ["backdrop", "poster", "title"],
                 rootType: "column",
-                options: { "backdrop": { "scrim": ["flat", "bottom", "start", "none"] } },
+                options: { "backdrop": { "scrim": screenLayout.Scrims(), "position": screenLayout.Alignments() } },
+                looks: [],
                 setting: "ui.theme.personTree",
                 label: "Person Page Layout"
             }
@@ -78,10 +87,11 @@ namespace screenLayout
                 always: [],
                 rootType: "overlay",
                 options: {
-                    "backdrop": { "scrim": ["flat", "bottom", "start", "none"] },
+                    "backdrop": { "scrim": screenLayout.Scrims(), "image": ["backdrop", "thumb", "banner"], "position": screenLayout.Alignments() },
                     "dots": { "style": ["dots", "bars"] },
                     "arrows": { "style": ["edges", "pair"] }
                 },
+                looks: ["moonfin", "makd", "aya", "banner"],
                 setting: "ui.theme.mediaBarTree",
                 label: "Media Bar Layout"
             }
@@ -115,7 +125,31 @@ namespace screenLayout
         if trees.DoesExist("tv") then scope = "tv"
         if not trees.DoesExist(scope) then return ""
         if not isValid(screenLayout.Parse(trees[scope], catalog).root) then return ""
-        return FormatJson(trees[scope])
+        ' Three trees share the 32 KB registry with the settings, and what's kept is all ASCII, so Len
+        ' counts its bytes
+        json = FormatJson(screenLayout.KnownKeys(trees[scope]))
+        if Len(json) > 4096 then return ""
+        return json
+    end function
+
+    function KnownKeys(raw as dynamic) as dynamic
+        if type(raw) <> "roAssociativeArray" then return raw
+        kept = {}
+        isBlock = raw.DoesExist("block")
+        fields = ["type", "flex", "align", "look", "gap", "surface", "columns", "itemwidth", "height"]
+        if isBlock then fields = ["block", "flex", "align", "scrim", "position", "image", "style"]
+        for each field in raw
+            if not isBlock and LCase(field) = "children" and type(raw[field]) = "roArray"
+                kids = []
+                for each child in raw[field]
+                    kids.push(screenLayout.KnownKeys(child))
+                end for
+                kept[field] = kids
+            else if screenLayout.Has(fields, LCase(field))
+                kept[field] = raw[field]
+            end if
+        end for
+        return kept
     end function
 
     ' A tree kept by TreeJson, read for drawing. The content blocks it leaves out go at the end of the
@@ -187,6 +221,10 @@ namespace screenLayout
         return ["topStart", "top", "topEnd", "start", "center", "end", "bottomStart", "bottom", "bottomEnd"]
     end function
 
+    function Scrims() as object
+        return ["flat", "bottom", "start", "none"]
+    end function
+
     ' Where a node sits in its space, as -1, 0 or 1 across and down. topStart when it says nothing.
     function AlignAt(name as string) as object
         across = { "topStart": -1, "top": 0, "topEnd": 1, "start": -1, "center": 0, "end": 1, "bottomStart": -1, "bottom": 0, "bottomEnd": 1 }
@@ -204,7 +242,7 @@ namespace screenLayout
 
     ' The tree, or invalid with the reasons it breaks a rule. A block is { block, path, flex, align,
     ' options } and a container { type, children, path, flex, align, gap, columns, itemWidth, height,
-    ' surface }. Each path is where the node sits as the theme wrote it, such as 0.2.1.
+    ' surface, look }. Each path is where the node sits as the theme wrote it, such as 0.2.1.
     function Parse(raw as dynamic, catalog as object, where = "tree" as string) as object
         optionKeys = []
         for each owner in catalog.options
@@ -260,6 +298,13 @@ namespace screenLayout
             end if
         end if
 
+        barLook = ""
+        if node.DoesExist("look") and (path <> "0" or state.catalog.looks.Count() = 0)
+            state.errors.push(`${at}.look only applies to the top box of a media bar tree`)
+        else
+            barLook = screenLayout.Named(state, node, "look", state.catalog.looks, "", at)
+        end if
+
         if node.DoesExist("block") then return screenLayout.ReadBlock(state, node, path, at, flex, align)
 
         containerType = node.type
@@ -306,7 +351,7 @@ namespace screenLayout
         end for
         if containerType = "overlay" and focusableChildren > 1 then state.errors.push(`${at} holds more than one part that takes focus`)
 
-        return { type: containerType, children: children, path: path, flex: flex, align: align, gap: gap, columns: columns, itemWidth: itemWidth, height: height, surface: surface }
+        return { type: containerType, children: children, path: path, flex: flex, align: align, gap: gap, columns: columns, itemWidth: itemWidth, height: height, surface: surface, look: barLook }
     end function
 
     function ReadBlock(state as object, node as object, path as string, at as string, flex as integer, align as string) as dynamic
@@ -812,6 +857,14 @@ namespace screenLayout
         node.clippingRect = [(clip[0] - x) / drawScale, -screenLayout.OPEN, (clip[1] - clip[0]) / drawScale, 2 * screenLayout.OPEN]
     end sub
 
+    ' The clipping rect of a picture at x that's always cut to its own box, which its cell's span can
+    ' only narrow
+    function BoxClip(width as float, height as float, clip as object, x as float) as object
+        left = screenLayout.Greater(0, clip[0] - x)
+        right = screenLayout.Lesser(width, clip[1] - x)
+        return [left, 0, screenLayout.Greater(0, right - left), height]
+    end function
+
     ' Outside an overlay a backdrop stands as a wide picture
     function ArtHeight(width as float) as float
         return width * 9 / 16
@@ -849,6 +902,36 @@ namespace screenLayout
         art.loadDisplayMode = "scaleToZoom"
         return { art: art, scrim: screenLayout.MakeScrim(parent, kind) }
     end function
+
+    ' Lays a picture over width by height, cropped to keep the part position names in view. A Poster's
+    ' own zoom crops from the center, so for any other part the picture is drawn at its covering size
+    ' once it loads and moved, and the node it sits in clips it. The mode is picked before the load
+    ' and only changed when it differs, so the picture isn't loaded again.
+    sub CoverAt(art as object, width as float, height as float, position as string)
+        mode = "scaleToZoom"
+        size = [width, height]
+        offset = [0, 0]
+        if position <> "" and position <> "center"
+            mode = "scaleToFill"
+            if art.bitmapWidth > 0 and art.bitmapHeight > 0
+                scale = width / art.bitmapWidth
+                if art.bitmapHeight * scale < height then scale = height / art.bitmapHeight
+                size = [art.bitmapWidth * scale, art.bitmapHeight * scale]
+                at = screenLayout.AlignAt(position)
+                offset = [(width - size[0]) * (at[0] + 1) / 2, (height - size[1]) * (at[1] + 1) / 2]
+            end if
+        end if
+        if art.loadDisplayMode <> mode then art.loadDisplayMode = mode
+        art.width = size[0]
+        art.height = size[1]
+        art.translation = offset
+    end sub
+
+    ' CoverAt over the clipping rect of the node the picture sits in
+    sub CoverToClip(art as object, position as string)
+        rect = art.getParent().clippingRect
+        screenLayout.CoverAt(art, rect.width, rect.height, position)
+    end sub
 
     ' A flat wash or a fade, or invalid for none
     function MakeScrim(parent as object, kind as string) as dynamic

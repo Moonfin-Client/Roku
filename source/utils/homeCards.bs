@@ -1,4 +1,5 @@
 import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/homeRowTypes.bs"
 import "pkg:/source/utils/libraryCard.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/settingsSync.bs"
@@ -77,23 +78,12 @@ namespace homeCards
         return [Int(tall * aspect + 0.5), Int(tall + 0.5)]
     end function
 
-    ' Core's image type for a Classic row. Audio rows and music only rows stay square posters,
-    ' and Seerr's browse rows stay wide. The settings preview passes the type a picker is trying
-    ' for the row, which stands in for the saved one.
-    function RowImageType(rowId as string, posterOnly as boolean, tried = invalid as dynamic) as string
+    ' Core's image type for a Classic row, as the row types [rt] set it. Audio rows and music only
+    ' rows stay square posters, and Seerr's browse rows stay wide.
+    function RowImageType(rowId as string, posterOnly as boolean, rt as object) as string
         if posterOnly then return "poster"
         if isSeerrFilterRow(rowId) or rowId = "watch_parties" then return "thumb"
-        if get_user_setting_bool("ui.home.rowsImageTypeOverride", false) then return settingsSync.ImageTypeName(get_user_setting("ui.home.rowsImageType"), "thumb")
-        if isValid(tried) then return settingsSync.ImageTypeName(tried, homeCards.StoredType(rowId))
-        return homeCards.StoredType(rowId)
-    end function
-
-    ' What a row was set to here, or Core's default, a thumbnail for My Media and a poster for
-    ' every other row
-    function StoredType(rowId as string) as string
-        fallback = "poster"
-        if rowId = "smalllibrarytiles" then fallback = "thumb"
-        return settingsSync.ImageTypeName(get_user_setting(settingsSync.ROW_IMAGE_TYPE_KEY + rowId), fallback)
+        return settingsSync.ImageTypeName(homeRowTypes.ImageTypeFor(rt, rowId), homeRowTypes.DefaultImageType(rowId))
     end function
 
     ' A server image asked for at the size its card draws it. Only the size in the query changes, so
@@ -110,14 +100,44 @@ namespace homeCards
         return m.imageSizeQuery[2].ReplaceAll(sized, "\1" + homeCards.CARD_IMAGE_QUALITY)
     end function
 
+    ' The two colors of the tile My Media draws for a library with no art, by its glyph
+    function LibraryTileColors(glyph as string) as object
+        colors = {
+            movie_rounded: ["0x2D5E8FFF", "0x123242FF"],
+            tv_rounded: ["0x2D8F8FFF", "0x12423AFF"],
+            music_note_rounded: ["0x8F2D5EFF", "0x421232FF"],
+            menu_book_rounded: ["0x8F562DFF", "0x421E12FF"],
+            live_tv_rounded: ["0x8E2932FF", "0x41101DFF"],
+            photo_library_rounded: ["0x2D8F4EFF", "0x12421AFF"],
+            collections_bookmark_rounded: ["0x8F772DFF", "0x422E12FF"],
+            playlist_play_rounded: ["0x8F2D8FFF", "0x3A1242FF"],
+            sports_esports: ["0x593091FF", "0x1F1443FF"]
+        }
+        return colors[glyph] ?? ["0x454E5EFF", "0x1D242AFF"]
+    end function
+
+    ' What LibraryTile draws for a library, at the size of the card's art
+    function LibraryTileFor(json as object, art as object) as object
+        return { name: chainLookupReturn(json, "Name", ""), collectionType: chainLookupReturn(json, "CollectionType", ""), width: art.width, height: art.height }
+    end function
+
     function AspectFor(itemType as dynamic, rowId as string, audioRow as boolean, imageType as string) as float
         if rowId = "mdblist_watching_now" or rowId = "watch_parties" or isSeerrFilterRow(rowId) then return 16 / 9
         if audioRow then return 1.0
         if imageType = "banner" then return homeCards.BANNER_RATIO
         kind = LCase(toString(itemType))
         if inArray(["musicalbum", "musicartist", "audio", "playlist", "person"], kind) then return 1.0
-        if imageType = "thumb" or kind = "studio" or kind = "network" then return 16 / 9
+        if imageType = "thumb" or kind = "studio" or kind = "network" or kind = "wideprogram" then return 16 / 9
         return 2 / 3
+    end function
+
+    ' The kind of card an item sizes as. A guide gives a show a wide picture as its Primary and a film
+    ' a poster, so a program with a wide one sizes as a wide card.
+    function CardKind(item as object) as dynamic
+        if not isStringEqual(item.type, "Program") then return item.type
+        ratio = chainLookupReturn(item.json, "PrimaryImageAspectRatio", 0)
+        if isValid(ratio) and ratio > 1 then return "WideProgram"
+        return item.type
     end function
 
 end namespace

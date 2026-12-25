@@ -1,6 +1,8 @@
 import "pkg:/components/recordings/incompleteRecordingWatch.bs"
 import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/MoonfinPlugin.bs"
+import "pkg:/source/api/recordingOwners.bs"
 import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/utils/incompleteRecordings.bs"
 import "pkg:/source/utils/liveTvGuide.bs"
@@ -16,6 +18,10 @@ const BODY_TOP = 95
 const BODY_BOTTOM_PAD = 36
 const PILL_HEIGHT = 44
 const RECORDING_DANGER = "#F44336"
+' Mine or Everyone, kept on this device for each user
+const SCOPE_SETTING = "livetv.recordingsScope"
+const OWNER_SIZE = 60
+const OWNER_STEP = 42
 
 sub init()
     m.top.optionsAvailable = false
@@ -47,6 +53,16 @@ sub init()
     ' The schedule is read again whenever a series rule changes, and those reads can finish in any
     ' order, so each is numbered and only one newer than the last applied replaces the list
     m.timerReads = { started: 0, applied: 0 }
+    ' What the user owns, while the plugin keeps owners. Invalid hides Mine, My Recordings and the
+    ' owner badges.
+    m.mine = invalid
+    m.myItems = []
+    m.scope = "everyone"
+    m.owners = { timer: {}, series: {}, item: {} }
+    m.ownerImages = {}
+    m.myId = chainLookupReturn(m.global, "session.user.id", "")
+    ' Counts every dialog opened or closed, so an owners read answering after the user moved on is dropped
+    m.dialogGen = 0
 
     ' Only this screen reads the plugin's list again once it's a few minutes old
     incompleteRecordingStore().callFunc("refresh")
@@ -84,6 +100,18 @@ sub onResponse(event as object)
     m.tasks = kept
 
     response = event.getData()
+    if response.kind = "ownersLookup"
+        onOwnersRead(response)
+        return
+    end if
+    if response.kind = "ownersMine"
+        if not response.ok then return
+        m.mine = response.mine
+        m.myItems = response.myItems
+        buildPills()
+        buildBody()
+        return
+    end if
     if response.kind = "timers"
         if response.ok and applyTimers(response.tag.read, response.timers)
             buildPills()
@@ -101,13 +129,23 @@ sub onResponse(event as object)
         m.rows = response.rows
         applyTimers(response.tag.read, response.timers ?? [])
         m.seriesTimers = response.seriesTimers ?? []
+        m.mine = response.mine
+        m.myItems = response.myItems ?? []
+        m.scope = recordingsScope()
         buildPills()
         buildBody()
+        lookupAllOwners()
     else if response.kind = "deleteItem"
         for each name in m.rows
             m.rows[name] = withoutId(m.rows[name], response.tag.id)
         end for
+        m.myItems = withoutId(m.myItems, response.tag.id)
         finishAction()
+    else if response.kind = "ownersClaim"
+        ' A claim changes what the user owns, so My Recordings and Mine read it again
+        m.owners[response.tag.ownedKind][response.tag.key] = response.owners
+        closeDialog()
+        sendRequest({ kind: "ownersMine" })
     else if response.kind = "cancelTimer"
         ' A read started before the cancel can still return the canceled timer
         m.timerReads.started++
@@ -160,23 +198,64 @@ end sub
 ' The header
 ' ------------------------------------------------------------------------------------------------
 
-function recordingsCount() as integer
+' A recording can sit in several rows, Recent and TV Series say, so each counts once
+function recordingsCount(view as object) as integer
     if not isValid(m.rows) then return 0
-    total = 0
-    for each name in ["recent", "series", "movies", "sports", "kids"]
-        total += (m.rows[name] ?? []).count()
+    lists = [view.rows.recent, view.rows.series, view.rows.movies, view.rows.sports, view.rows.kids]
+    if not mineOnly() then lists.push(m.myItems)
+    seen = {}
+    for each list in lists
+        for each item in list ?? []
+            seen[item.Id] = true
+        end for
     end for
-    return total
+    return seen.count()
+end function
+
+' A first visit opens on Mine only when the user owns a recording, or a timer or rule the server
+' still has
+function recordingsScope() as string
+    if not isValid(m.mine) then return "everyone"
+    saved = get_user_setting(SCOPE_SETTING)
+    if isString(saved) and (saved = "mine" or saved = "everyone") then return saved
+    if m.mine.itemIds.count() > 0 or recordingOwners.Owned(m.timers, m.mine.timer).count() > 0 or recordingOwners.Owned(m.seriesTimers, m.mine.series).count() > 0 then return "mine"
+    return "everyone"
+end function
+
+function mineOnly() as boolean
+    return isValid(m.mine) and m.scope = "mine"
+end function
+
+' In Mine every row, timer and series rule is the user's own
+function shownView() as object
+    if not mineOnly() then return { rows: m.rows, timers: m.timers, seriesTimers: m.seriesTimers }
+    return { rows: recordingOwners.MineRows(m.myItems), timers: recordingOwners.Owned(m.timers, m.mine.timer), seriesTimers: recordingOwners.Owned(m.seriesTimers, m.mine.series) }
 end function
 
 sub buildPills()
+    focusedTab = ""
+    if isValid(m.pillNodes) and m.pillIndex < m.pillNodes.count() then focusedTab = m.pillNodes[m.pillIndex].tab
     m.pills.removeChildrenIndex(m.pills.getChildCount(), 0)
+    view = shownView()
     specs = [
-        { tab: "recordings", text: tr("Recordings") + " (" + recordingsCount().toStr() + ")" },
-        { tab: "schedule", text: tr("Schedule") + " (" + m.timers.count().toStr() + ")" },
-        { tab: "series", text: tr("Series Recordings") + " (" + m.seriesTimers.count().toStr() + ")" },
+        { tab: "recordings", text: tr("Recordings") + " (" + recordingsCount(view).toStr() + ")" },
+        { tab: "schedule", text: tr("Schedule") + " (" + view.timers.count().toStr() + ")" },
+        { tab: "series", text: tr("Series Recordings") + " (" + view.seriesTimers.count().toStr() + ")" },
         { tab: "back", text: "" }
     ]
+    ' Mine and Everyone sit on one track left of the tabs, so they read as a switch rather than two
+    ' more tabs
+    scopes = 0
+    track = invalid
+    if isValid(m.mine)
+        specs.unshift({ tab: "everyone", text: tr("Everyone"), isScope: true })
+        specs.unshift({ tab: "mine", text: tr("Mine"), isScope: true })
+        scopes = 2
+        track = CreateObject("roSGNode", "Poster")
+        track.uri = "pkg:/images/livetv/fill22.9.png"
+        track.blendColor = "#FFFFFF1A"
+        m.pills.appendChild(track)
+    end if
     m.pillNodes = []
     for each spec in specs
         pill = CreateObject("roSGNode", "Group")
@@ -206,7 +285,7 @@ sub buildPills()
         fill.width = width
         fill.height = PILL_HEIGHT
         m.pills.appendChild(pill)
-        m.pillNodes.push({ tab: spec.tab, group: pill, fill: fill, label: label, icon: icon, width: width })
+        m.pillNodes.push({ tab: spec.tab, isScope: spec.DoesExist("isScope"), group: pill, fill: fill, label: label, icon: icon, width: width })
     end for
 
     ' Right aligned, with the back arrow further out than the gap between the tabs
@@ -215,8 +294,26 @@ sub buildPills()
         pill = m.pillNodes[i]
         right -= pill.width
         pill.group.translation = [right, 30 + (47 - PILL_HEIGHT) / 2]
-        if i = m.pillNodes.count() - 1 then right -= 18 else right -= 12
+        if i = m.pillNodes.count() - 1
+            right -= 18
+        else if i = scopes
+            right -= 24
+        else if i > scopes
+            right -= 12
+        end if
     end for
+    if isValid(track)
+        track.translation = [right - 2, 30 + (47 - PILL_HEIGHT) / 2 - 2]
+        track.width = m.pillNodes[scopes].group.translation[0] - 24 - right + 4
+        track.height = PILL_HEIGHT + 4
+    end if
+
+    ' Focus stays on the pill it was on as the switch comes and goes
+    m.pillIndex = 0
+    for i = 0 to m.pillNodes.count() - 1
+        if m.pillNodes[i].tab = focusedTab then m.pillIndex = i
+    end for
+    if focusedTab = "" then m.pillIndex = scopes
     drawPills()
 end sub
 
@@ -224,7 +321,7 @@ sub drawPills()
     for i = 0 to m.pillNodes.count() - 1
         pill = m.pillNodes[i]
         focused = m.area = "pills" and i = m.pillIndex
-        selected = pill.tab = m.activeTab
+        selected = pill.tab = m.activeTab or (pill.isScope and pill.tab = m.scope)
         ink = "#FFFFFFCC"
         if focused
             pill.fill.blendColor = "#" + GUIDE_ACCENT
@@ -232,6 +329,8 @@ sub drawPills()
         else if selected
             pill.fill.blendColor = liveTvGuide.Tint(GUIDE_ACCENT, 0.7)
             ink = "#FFFFFF"
+        else if pill.isScope
+            pill.fill.blendColor = "#00000000"
         else
             pill.fill.blendColor = "#FFFFFF1A"
         end if
@@ -283,18 +382,27 @@ end function
 
 function railsForTab() as object
     rails = []
+    view = shownView()
     if m.activeTab = "recordings"
+        ' Everyone's view starts with the user's own. In Mine every row is already theirs.
+        if isValid(m.mine) and not mineOnly()
+            cards = []
+            for each item in m.myItems
+                cards.push(recordingCard(item))
+            end for
+            rails.push({ title: tr("My Recordings"), cards: cards })
+        end if
         ' Timers airing within a day open the recordings tab
         cutoff = liveTvGuide.NowSeconds() + 86400
         soon = []
-        for each timer in m.timers
+        for each timer in view.timers
             start = liveTvGuide.ParseTime(timer.LookupCI("StartDate"))
             if start > 0 and start < cutoff then soon.push(timerCard(timer))
         end for
         rails.push({ title: tr("Scheduled in Next 24 Hours"), cards: soon })
         for each spec in [["recent", "Recent Recordings"], ["series", "TV Series"], ["movies", "Movies"], ["sports", "Sports"], ["kids", "Kids"]]
             cards = []
-            for each item in m.rows[spec[0]] ?? []
+            for each item in view.rows[spec[0]] ?? []
                 cards.push(recordingCard(item))
             end for
             rails.push({ title: tr(spec[1]), cards: cards })
@@ -302,7 +410,7 @@ function railsForTab() as object
     else if m.activeTab = "schedule"
         groups = {}
         order = []
-        for each timer in m.timers
+        for each timer in view.timers
             start = liveTvGuide.ParseTime(timer.LookupCI("StartDate"))
             if start = 0 then continue for
             day = liveTvGuide.StartOfDay(start)
@@ -319,7 +427,7 @@ function railsForTab() as object
         end for
     else
         cards = []
-        for each seriesTimer in m.seriesTimers
+        for each seriesTimer in view.seriesTimers
             channelText = seriesTimer.LookupCI("ChannelName")
             if seriesTimer.LookupCI("RecordAnyChannel") = true then channelText = tr("All channels")
             dayPattern = seriesTimer.LookupCI("DayPattern")
@@ -347,6 +455,7 @@ sub buildBody()
     m.empty.visible = rails.count() = 0
     if rails.count() = 0
         messages = { recordings: "No recordings found", schedule: "No scheduled recordings", series: "No series recordings" }
+        if mineOnly() then messages.recordings = "Recordings you schedule will show up here."
         m.empty.text = tr(messages[m.activeTab])
         m.empty.translation = [0, BODY_TOP + 120]
         if m.area = "rails" then m.area = "pills"
@@ -430,6 +539,7 @@ function buildCard(card as object) as object
 
     badge = invalid
     if card.kind = "recording" then badge = drawIncompleteBadge(invalid, group, incompleteRecordingStore().callFunc("entryFor", card.item.Id), [INCOMPLETE_BADGE_EDGE, INCOMPLETE_BADGE_EDGE])
+    ownerBadge = drawOwnerBadge(invalid, group, card)
 
     border = CreateObject("roSGNode", "Poster")
     border.uri = "pkg:/images/livetv/stroke6w3.9.png"
@@ -456,8 +566,208 @@ function buildCard(card as object) as object
         group.appendChild(subtitle)
     end if
 
-    return { card: card, group: group, border: border, icon: icon, badge: badge, x: 0 }
+    return { card: card, group: group, border: border, icon: icon, badge: badge, ownerBadge: ownerBadge, x: 0 }
 end function
+
+' A card's kind as the plugin knows it, and its id in the owners cache, where a recording's goes by
+' its guidKey
+function ownedKindOf(card as object) as string
+    if card.kind = "recording" then return "item"
+    if card.kind = "timer" then return "timer"
+    return "series"
+end function
+
+function ownerKey(card as object) as string
+    id = toString(card.item.LookupCI("Id") ?? "")
+    if card.kind = "recording" then return guidKey(id)
+    return id
+end function
+
+function cachedOwners(card as object) as dynamic
+    return m.owners[ownedKindOf(card)][ownerKey(card)]
+end function
+
+' The owners in the thumbnail's bottom right corner, clear of the Incomplete badge top left.
+' Everyone's view names every owner, the user first and ringed. Mine names only the others, so a
+' card that's only yours stays clean.
+function drawOwnerBadge(previous as dynamic, group as object, card as object) as dynamic
+    if isValid(previous) then group.removeChild(previous)
+    if not isValid(m.mine) then return invalid
+    owners = cachedOwners(card)
+    if mineOnly() then owners = recordingOwners.Others(owners, m.myId)
+    shown = recordingOwners.Badge(owners, m.myId, not mineOnly())
+    count = shown.shown.count()
+    if shown.extra > 0 then count++
+    if count = 0 then return invalid
+
+    holder = CreateObject("roSGNode", "Group")
+    holder.translation = [CARD_WIDTH - 9 - OWNER_SIZE - OWNER_STEP * (count - 1), CARD_THUMB_HEIGHT - 9 - OWNER_SIZE]
+    x = 0
+    for each entry in shown.shown
+        face = CreateObject("roSGNode", "ProfileFace")
+        face.size = OWNER_SIZE
+        face.translation = [x, 0]
+        face.itemContent = { id: entry.owner.userId, name: entry.owner.name, imageURL: ownerImageUrl(entry.owner) }
+        holder.appendChild(face)
+        ' The user's own picture is ringed in the accent, and everyone else's thinly outlined so a
+        ' dark picture still shows on dark artwork
+        ring = CreateObject("roSGNode", "Poster")
+        ring.uri = "pkg:/images/login/stroke30w1.9.png"
+        ring.blendColor = "#FFFFFF80"
+        if entry.ring
+            ring.uri = "pkg:/images/pill/ring30.9.png"
+            ring.blendColor = "#" + GUIDE_ACCENT
+        end if
+        ring.width = OWNER_SIZE
+        ring.height = OWNER_SIZE
+        ring.translation = [x, 0]
+        holder.appendChild(ring)
+        x += OWNER_STEP
+    end for
+    if shown.extra > 0
+        chip = CreateObject("roSGNode", "Poster")
+        chip.uri = "pkg:/images/icons/circle.webp"
+        chip.blendColor = "#000000CC"
+        chip.width = OWNER_SIZE
+        chip.height = OWNER_SIZE
+        chip.translation = [x, 0]
+        holder.appendChild(chip)
+        more = CreateObject("roSGNode", "Label")
+        liveTvGuide.SetFont(more, 24, true)
+        more.color = "#FFFFFF"
+        more.text = "+" + shown.extra.toStr()
+        more.width = OWNER_SIZE
+        more.height = OWNER_SIZE
+        more.horizAlign = "center"
+        more.vertAlign = "center"
+        more.translation = [x, 0]
+        holder.appendChild(more)
+    end if
+    group.appendChild(holder)
+    return holder
+end function
+
+' Built once per picture, since each address reads the registry
+function ownerImageUrl(owner as object) as string
+    key = owner.userId + "|" + toString(owner.imageTag ?? "")
+    if m.ownerImages.DoesExist(key) then return m.ownerImages[key]
+    url = ""
+    ' Emby leaves the picture tag out, so its pictures are asked for regardless
+    if isValidAndNotEmpty(owner.imageTag) or isEmbyServer()
+        params = { maxHeight: "120", maxWidth: "120" }
+        if isValidAndNotEmpty(owner.imageTag) then params.tag = owner.imageTag
+        url = UserImageURL(owner.userId, params) ?? ""
+    end if
+    m.ownerImages[key] = url
+    return url
+end function
+
+' One owners read for everything the page holds
+sub lookupAllOwners()
+    if not isValid(m.mine) then return
+    itemIds = []
+    for each name in m.rows
+        for each item in m.rows[name]
+            itemIds.push(item.Id)
+        end for
+    end for
+    for each item in m.myItems
+        itemIds.push(item.Id)
+    end for
+    timerIds = []
+    for each timer in m.timers
+        timerIds.push(timer.Id)
+    end for
+    seriesTimerIds = []
+    for each rule in m.seriesTimers
+        seriesTimerIds.push(rule.Id)
+    end for
+    sendRequest({ kind: "ownersLookup", timerIds: timerIds, seriesTimerIds: seriesTimerIds, itemIds: itemIds, tag: { purpose: "badges" } })
+end sub
+
+sub onOwnersRead(response as object)
+    if response.ok then recordingOwners.Merge(m.owners, response.owners)
+    tag = response.tag
+    if tag.purpose = "badges"
+        for each rail in m.rails
+            for each visual in rail.cards
+                visual.ownerBadge = drawOwnerBadge(visual.ownerBadge, visual.group, visual.card)
+            end for
+        end for
+        return
+    end if
+
+    ' Dropped once the user has moved on from the card or dialog that asked
+    if tag.gen <> m.dialogGen then return
+    if isValid(m.dialog) then m.dialog.busy = false
+    people = recordingOwners.Others(cachedOwners(tag.card), m.myId)
+    if people.count() > 0
+        openSharedWarning(tag.warning, tag.card, people)
+    else if tag.warning = "sharedTimer"
+        openCard(tag.card)
+    else
+        runWarned(tag.warning, tag.card)
+    end if
+end sub
+
+' Other users who own it are named first, in place of the usual dialog or change. warning names
+' what follows: sharedTimer, sharedDelete, sharedChange or sharedSeries.
+sub warnFirst(card as object, warning as string)
+    if not isValid(m.mine)
+        if warning = "sharedTimer" then openCard(card) else runWarned(warning, card)
+        return
+    end if
+    if isValid(m.dialog) then m.dialog.busy = true
+    ' A newer press drops the answer to an older one
+    m.dialogGen++
+    id = card.item.Id
+    request = { kind: "ownersLookup", timerIds: [], seriesTimerIds: [], itemIds: [], timeoutMs: 5000, tag: { purpose: "warn", card: card, warning: warning, gen: m.dialogGen } }
+    ownedKind = ownedKindOf(card)
+    if ownedKind = "item"
+        request.itemIds.push(id)
+    else if ownedKind = "timer"
+        request.timerIds.push(id)
+    else
+        request.seriesTimerIds.push(id)
+    end if
+    sendRequest(request)
+end sub
+
+sub openSharedWarning(warning as string, card as object, people as object)
+    kind = "cancel"
+    if warning = "sharedDelete" then kind = "delete"
+    if warning = "sharedChange" then kind = "change"
+    model = recordingOwners.SharedWarning(kind, people)
+    model.surfaceColor = "#1A1A2EFF"
+    model.dangerColor = RECORDING_DANGER.Mid(1)
+    closeDialog()
+    m.selected = { kind: warning, item: card.item, source: card }
+    openDialog(model)
+end sub
+
+' The change the warning was about, once nobody else owns it or the user said to go ahead
+sub runWarned(warning as string, card as object)
+    if warning = "sharedChange"
+        openSeriesChoices(card)
+        return
+    end if
+    if not isValid(m.dialog) then return
+    id = card.item.Id
+    m.dialog.busy = true
+    if warning = "sharedTimer"
+        sendRequest({ kind: "cancelTimer", timerId: id, tag: { id: id } })
+    else if warning = "sharedDelete"
+        sendRequest({ kind: "deleteItem", itemId: id, tag: { id: id } })
+    else
+        sendRequest({ kind: "cancelSeriesTimer", timerId: id, tag: { id: id } })
+    end if
+end sub
+
+sub claimRecording(card as object)
+    ownedKind = ownedKindOf(card)
+    m.dialog.busy = true
+    sendRequest({ kind: "ownersClaim", ownedKind: ownedKind, id: toString(card.item.Id), tag: { ownedKind: ownedKind, key: ownerKey(card) } })
+end sub
 
 ' The list changed, so every recording card's badge follows it, and an open recording popup picks
 ' up its line and Keep as Complete
@@ -533,6 +843,7 @@ end sub
 ' ------------------------------------------------------------------------------------------------
 
 sub openDialog(model as object)
+    m.dialogGen++
     m.dialog = CreateObject("roSGNode", "LiveTvGuideDialog")
     m.dialog.observeField("action", "onDialogAction")
     m.dialog.observeField("dismissed", "closeDialog")
@@ -543,6 +854,7 @@ end sub
 
 sub closeDialog()
     if not isValid(m.dialog) then return
+    m.dialogGen++
     m.dialog.unobserveField("action")
     m.dialog.unobserveField("dismissed")
     m.top.removeChild(m.dialog)
@@ -564,6 +876,9 @@ sub openCard(card as object)
         m.selectedIncomplete = incompleteRecordingStore().callFunc("entryFor", item.Id)
         incomplete = ""
         buttons = [{ id: "play", label: tr("Play"), isDefault: true }]
+        if isValid(m.mine) and liveTvGuide.CanManageRecordings() and recordingOwners.Includes(cachedOwners(card), m.myId) = false
+            buttons.push({ id: "claim", label: tr("Add to My Recordings") })
+        end if
         if isValid(m.selectedIncomplete)
             incomplete = incompleteRecordings.DetailText(m.selectedIncomplete, liveTvGuide.use24Hour())
             if moonfinPlugin.CanKeepAsComplete() then buttons.push({ id: "keepAsComplete", label: tr("Keep as Complete") })
@@ -586,6 +901,14 @@ sub openCard(card as object)
     end if
 
     if card.kind = "seriesTimer"
+        ' Someone not recording the series is offered to join it in place of its settings
+        middle = { id: "seriesSettings", label: tr("Series Settings") }
+        ownerLine = ""
+        if isValid(m.mine)
+            owners = cachedOwners(card)
+            if recordingOwners.Includes(owners, m.myId) = false then middle = { id: "joinSeries", label: tr("Add Series to My Recordings") }
+            ownerLine = recordingOwners.OwnerLine(recordingOwners.Others(owners, m.myId))
+        end if
         openDialog({
             type: "confirm",
             width: 700,
@@ -593,9 +916,10 @@ sub openCard(card as object)
             surfaceColor: "#1A1A2EFF",
             dangerColor: RECORDING_DANGER.Mid(1),
             title: card.title,
+            text: ownerLine,
             buttons: [
                 { id: "close", label: tr("Close"), isDefault: true },
-                { id: "seriesSettings", label: tr("Series Settings") },
+                middle,
                 { id: "yes", label: tr("Cancel Series Recording"), danger: true }
             ]
         })
@@ -657,10 +981,16 @@ sub onDialogAction(event as object)
         sendRequest({ kind: "updateSeriesTimer", rule: rule, tag: { rule: rule } })
         return
     end if
+    if card.kind.Left(6) = "shared"
+        if action.id = "go" then runWarned(card.kind, card.source) else closeDialog()
+        return
+    end if
     if action.id = "seriesSettings"
-        openSeriesChoices(card)
+        warnFirst(card, "sharedChange")
     else if action.id = "close" or action.id = "no"
         closeDialog()
+    else if action.id = "claim" or action.id = "joinSeries"
+        claimRecording(card)
     else if action.id = "play"
         closeDialog()
         queue = m.global.queueManager
@@ -671,15 +1001,11 @@ sub onDialogAction(event as object)
         m.dialog.busy = true
         incompleteRecordingStore().callFunc("keepAsComplete", id)
     else if action.id = "delete"
-        m.dialog.busy = true
-        sendRequest({ kind: "deleteItem", itemId: id, tag: { id: id } })
+        warnFirst(card, "sharedDelete")
+    else if action.id = "yes" and card.kind = "seriesTimer"
+        warnFirst(card, "sharedSeries")
     else if action.id = "yes"
-        m.dialog.busy = true
-        if card.kind = "timer"
-            sendRequest({ kind: "cancelTimer", timerId: id, tag: { id: id } })
-        else
-            sendRequest({ kind: "cancelSeriesTimer", timerId: id, tag: { id: id } })
-        end if
+        runWarned("sharedTimer", card)
     end if
 end sub
 
@@ -705,12 +1031,18 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.area = "rails"
             m.rowIndex = 0
         else if key = KeyCode.OK
-            picked = m.pillNodes[m.pillIndex].tab
-            if picked = "back"
+            picked = m.pillNodes[m.pillIndex]
+            if picked.tab = "back"
                 m.global.sceneManager.callFunc("popScene")
                 return true
             end if
-            m.activeTab = picked
+            if picked.isScope
+                if picked.tab = m.scope then return true
+                m.scope = picked.tab
+                set_user_setting(SCOPE_SETTING, m.scope)
+            else
+                m.activeTab = picked.tab
+            end if
             m.rowIndex = 0
             buildPills()
             buildBody()
@@ -735,11 +1067,22 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.rowIndex++
         m.rails[m.rowIndex].focus = nearestCard(m.rails[m.rowIndex], rail.cards[rail.focus].x - rail.offset)
     else if key = KeyCode.OK
-        openCard(rail.cards[rail.focus].card)
+        selectCard(rail.cards[rail.focus].card)
     end if
     drawFocus()
     return true
 end function
+
+' A timer or series rule only opens for a user who may manage recordings, since all it offers is
+' changing it
+sub selectCard(card as object)
+    if card.kind <> "recording" and not liveTvGuide.CanManageRecordings() then return
+    if card.kind = "timer"
+        warnFirst(card, "sharedTimer")
+    else
+        openCard(card)
+    end if
+end sub
 
 ' The card in another rail that sits closest on screen to where focus was
 function nearestCard(rail as object, screenX as float) as integer

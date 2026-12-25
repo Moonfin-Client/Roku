@@ -13,6 +13,7 @@ sub redraw()
     end while
 
     pal = setupPreviewDraw.Palette()
+    setupPreviewDraw.TakeThemeFonts()
     m.items = m.top.items
     ' The settings live preview hands in what the details settings draw, and the wizard leaves it
     ' empty for the default page
@@ -37,6 +38,8 @@ sub redraw()
         drawQuickLook(pal)
     else if style = "frost"
         drawFrost(pal)
+    else if style = "marquee"
+        drawMarquee(pal)
     else if style = "layout"
         drawLayout(pal)
     else
@@ -192,7 +195,15 @@ sub drawMinimalist(pal as object)
         scrim.opacity = 0.35 + scrimFactor() * 0.5
     end if
 
-    setupPreviewDraw.Logo(m.top, m.items, 0, 56, 639, 440, 104)
+    lift = 0
+    if m.live
+        scoresRow = setupPreviewDraw.RatingsLine(m.top, m.top.ratings, 56, 0, { maxWidth: 760 })
+        if isValid(scoresRow)
+            lift = scoresRow.boundingRect().height + 14
+            scoresRow.translation = [56, 759 - lift]
+        end if
+    end if
+    setupPreviewDraw.Logo(m.top, m.items, 0, 56, 639 - lift, 440, 104)
     drawPillButtons(56, 771, rowButtons(["detail_shuffle", "detail_favorite"]))
 
     for i = 0 to 3
@@ -556,7 +567,8 @@ sub drawFrost(pal as object)
     title.width = 1470
     order = invalid
     if m.live then order = m.pageLayout.metadata
-    setupPreviewDraw.MetaLine(m.top, m.items, 0, leadScore(m.top, 120, 393, 27, "0xFFFFFFFF"), 393, 27, "0xEBEBF5C7", order)
+    factsEnd = setupPreviewDraw.MetaLine(m.top, m.items, 0, leadScore(m.top, 120, 393, 27, "0xFFFFFFFF"), 393, 27, "0xEBEBF5C7", order)
+    if m.live and m.pageLayout.technical then drawTechChips(factsEnd + 8, 393, invalid, { height: 33, pad: 9, size: 18, bold: true, border: "0xEBEBF58C", ink: "0xEBEBF5D9" })
     ' The scores in a strip of columns between two hairlines, over the overview
     frostScores = { columns: true, labelFont: "font:SmallestBoldSystemFont", valueFont: "font:SmallestBoldSystemFont", nameSize: 18, valueSize: 42, columnsWidth: 1560, columnsHeight: 150 }
     if isValid(setupPreviewDraw.RatingsLine(m.top, m.top.ratings, 120, 462, frostScores))
@@ -595,13 +607,12 @@ sub drawFrost(pal as object)
 
     ' The tabs under the buttons, with Overview open
     tabs = []
-    kept = sectionsShown([["", "smart_display_outlined", tr("Overview")], ["cast", "people_outline", tr("Cast & Crew")], ["moreLikeThis", "grid_view", tr("More Like This")], ["", "info_outline", tr("Details")]])
+    kept = sectionsShown([["", "smart_display_outlined", tr("Overview")], ["cast", "people_outline", tr("Cast & Crew")], ["extras", "video_library_outlined", tr("Extras")], ["chapters", "movie_outlined", tr("Chapters")], ["moreLikeThis", "grid_view", tr("More Like This")], ["collections", "collections_bookmark_outlined", tr("Collections")], ["", "info_outline", tr("Details")]])
     for each shownTab in kept
         tabs.push([shownTab[1], shownTab[2]])
     end for
     measure = CreateObject("roSGNode", "Label")
-    measure.font = "font:SmallBoldSystemFont"
-    measure.font.size = 24
+    setupPreviewDraw.SetFont(measure, 24, true)
     widths = []
     barWidth = 18 - 6
     for each entry in tabs
@@ -619,6 +630,79 @@ sub drawFrost(pal as object)
         label.height = 72
         label.vertAlign = "center"
         x += widths[i] + 6
+    end for
+end sub
+
+' A movie's tabs over its name with the first one picked, the word over them, then the name, the facts
+' and the overview, with Play as a ticket leading the icon tiles and the chapters under them
+sub drawMarquee(pal as object)
+    drawStageBackdrop(pal)
+    x = 80
+    setupPreviewDraw.TextLabel(m.top, tr("Now showing"), x, 150, 26, "0xFFFFFF9E", true)
+
+    bar = setupPreviewDraw.Round(m.top, x, 198, 0, 79, 39, "0xFFFFFFFF")
+    bar.opacity = 0.08
+    tabX = x + 8
+    tabs = sectionsShown([["", tr("Movie")], ["extras", tr("Extras")], ["moreLikeThis", tr("Similar")], ["", tr("Details")]])
+    for i = 0 to tabs.count() - 1
+        thumb = invalid
+        ink = "0xFFFFFFBF"
+        if i = 0
+            thumb = setupPreviewDraw.Round(m.top, tabX, 206, 0, 63, 31, pal.accent)
+            ink = pal.onAccent
+        end if
+        label = setupPreviewDraw.TextLabel(m.top, tabs[i][1], tabX + 24, 206, 24, ink, true)
+        tabWidth = label.boundingRect().width + 48
+        label.height = 63
+        label.vertAlign = "center"
+        if isValid(thumb) then thumb.width = tabWidth
+        tabX += tabWidth
+    end for
+    bar.width = tabX + 8 - x
+
+    setupPreviewDraw.Logo(m.top, m.items, 0, x, 295, 601, 150)
+    shift = drawFacts(pal, x, 463, stageScores(1436))
+    drawOverview(pal, x, 519 + shift, 1436, 3)
+    y = 655 + shift
+    drawMarqueeButtons(x, y, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "add_to_playlist", "dotDotDot"]))
+
+    ' The first tab's rows run full width under the buttons, and move up into the place of one that's off
+    rowY = y + 160
+    if sectionShown("chapters")
+        drawRail(pal, tr("Chapters"), rowY, 6, 300, 169, "backdropUrl")
+        rowY += 250
+    end if
+    if sectionShown("cast") then drawRail(pal, tr("Cast"), rowY, 10, 150, 225, "posterUrl")
+end sub
+
+' Play as a ticket with focus on it, the runtime on the stub past the dotted line, and the rest as bare
+' icons
+sub drawMarqueeButtons(x as float, y as float, icons as object)
+    focusInk = themeChrome.Token("onButtonFocused", "#000000FF")
+    play = setupPreviewDraw.TextLabel(m.top, tr("Play"), x + 86, y, 29, focusInk, true)
+    stubX = x + 128 + play.boundingRect().width
+    stub = setupPreviewDraw.TextLabel(m.top, setupPreviewDraw.ItemField(m.items, 0, "runtime"), stubX + 34, y, 25, focusInk, true)
+    ticketWidth = stubX - x
+    if stub.text <> "" then ticketWidth += 61 + stub.boundingRect().width
+    setupPreviewDraw.Round(m.top, x, y, ticketWidth, 90, 45, themeChrome.Token("buttonFocused", "#FFFFFF"))
+    setupPreviewDraw.Icon(m.top, "pkg:/images/icons/detail_play.webp", x + 42, y + 30.5, 29, focusInk)
+    if stub.text <> ""
+        for i = 0 to 5
+            setupPreviewDraw.Shape(m.top, "pkg:/images/icons/circle.webp", stubX, y + 6 + i * 14, 7, 7, focusInk)
+        end for
+    end if
+    ' They were measured before the ticket was drawn, so they go back on top of it
+    for each label in [play, stub]
+        m.top.removeChild(label)
+        m.top.appendChild(label)
+        label.height = 90
+        label.vertAlign = "center"
+    end for
+
+    bx = x + ticketWidth + 13
+    for each icon in icons
+        setupPreviewDraw.Icon(m.top, `pkg:/images/icons/${icon}.webp`, bx + 26, y + 26, 38, themeChrome.Token("onButtonNormal", "#FFFFFFFF"))
+        bx += 103
     end for
 end sub
 
@@ -689,18 +773,19 @@ function stageScores(maxWidth as float) as object
 end function
 
 ' Sample chips for what the file is, outlined like the real ones. Returns their height.
-function drawTechChips(x as float, y as float, parent = invalid as dynamic) as float
+function drawTechChips(x as float, y as float, parent = invalid as dynamic, look = invalid as dynamic) as float
     if parent = invalid then parent = m.top
+    if look = invalid then look = { height: 36, pad: 12, size: 22, bold: false, border: "0xFFFFFF4D", ink: "0xFFFFFFCC" }
     at = x
     for each text in ["4K", "HDR10", "HEVC", "MKV", "5.1", "EAC3"]
-        label = setupPreviewDraw.TextLabel(parent, text, at + 12, y, 22, "0xFFFFFFCC", false)
-        chipWidth = label.boundingRect().width + 24
-        label.height = 36
+        label = setupPreviewDraw.TextLabel(parent, text, at + look.pad, y, look.size, look.ink, look.bold)
+        chipWidth = label.boundingRect().width + look.pad * 2
+        label.height = look.height
         label.vertAlign = "center"
-        setupPreviewDraw.Ring(parent, at, y, chipWidth, 36, 6, "0xFFFFFF4D")
+        setupPreviewDraw.Ring(parent, at, y, chipWidth, look.height, 6, look.border)
         at += chipWidth + 9
     end for
-    return 36
+    return look.height
 end function
 
 ' The buttons after Play, the saved arrangement's once the settings preview hands one in

@@ -10,11 +10,11 @@ import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
 import "pkg:/source/utils/seerrDetailItem.bs"
-import "pkg:/source/utils/SeerrUtils.bs"
+import "pkg:/source/utils/seerrLookup.bs"
+import "pkg:/source/utils/themeChrome.bs"
 
 const META_ROW_GAP = "   •   "
 const LINK_COLOR = "#00A4DC"
-const PERSON_FILMOGRAPHY_LIMIT = 100
 ' Where the filmography row sits (PersonDetails.xml), 20 under the tab bar's foot at 711 the way
 ' cards sit under a heading
 const PERSON_FILMOGRAPHY_TOP = 731
@@ -27,8 +27,9 @@ sub init()
     m.overviewToggle = m.top.findNode("overviewToggle")
     m.overviewGroup = m.top.findNode("overviewGroup")
     m.personImage = m.top.findNode("personImage")
-    m.personImageRing = m.top.findNode("personImageRing")
-    m.noImage = m.top.findNode("noImage")
+    m.personPlaceholder = m.top.findNode("personPlaceholder")
+    m.personPlaceholderBg = m.top.findNode("personPlaceholderBg")
+    m.personPlaceholderIcon = m.top.findNode("personPlaceholderIcon")
     m.ratings = m.top.findNode("ratings")
 
     m.buttonRow = m.top.findNode("buttonRow")
@@ -43,11 +44,19 @@ sub init()
     m.displayButtonLabel.text = tr("Display")
     m.displayButtonGroup.observeField("focusedChild", "onDisplayButtonFocusChanged")
 
+    showFavoriteFor("")
+
     m.tabBar = m.top.findNode("tabBar")
     m.filmographyRow = m.top.findNode("filmographyRow")
 
-    if isValid(m.personImageRing)
-        m.personImageRing.blendColor = chainLookupReturn(m.global.session, "user.settings.colorCursor", LINK_COLOR)
+    if isValid(m.personPlaceholderBg)
+        m.personPlaceholderBg.blendColor = themeChrome.Surface()
+    end if
+    if isValid(m.personPlaceholderIcon)
+        m.personPlaceholderIcon.blendColor = themeChrome.WithAlpha(themeChrome.OnBackground(), "61")
+    end if
+    if isValid(m.personImage)
+        m.personImage.observeField("loadStatus", "onPersonImageLoadStatusChange")
     end if
 
     m.seerrPerson = false
@@ -96,10 +105,11 @@ sub loadPerson()
     m.top.Id = itemData.id
 
     m.isFavorite = chainLookupReturn(itemData, "UserData.IsFavorite", false) = true
+    showFavoriteFor(chainLookupReturn(itemData, "_serverUrl", "") ?? "")
 
     populateHeader(itemData)
 
-    startPersonCredits(itemData, false, PERSON_FILMOGRAPHY_LIMIT)
+    startPersonCredits(itemData, false)
 
     loadRatings(itemData)
     updateFavoriteVisual()
@@ -111,32 +121,17 @@ sub loadSeerrPerson()
 
     startLoadingSpinner()
     m.seerrPerson = true
-    ' A person drawn from Seerr alone lists every credit by title, so there's nothing to display
-    m.displayButtonGroup.visible = false
-
-    config = GetSeerrConfig()
-    if not IsValidSeerrConfig(config)
-        stopLoadingSpinner()
-        return
-    end if
-
-    task = CreateObject("roSGNode", "SeerrAPITask")
-    task.request = {
-        method: "GET",
-        endpoint: `/api/v1/person/${seerrId}`
-    }
-    task.observeField("response", "onSeerrPersonLoaded")
-    task.control = "RUN"
+    m.favoriteButtonGroup.visible = false
+    m.displayButtonGroup.translation = [0, 0]
+    onSeerrTargetChanged()
 end sub
 
-sub onSeerrPersonLoaded(event as object)
-    response = event.getData()
-    if not response.success or not isValid(response.data)
-        stopLoadingSpinner()
+sub showSeerrOnly()
+    person = seerrDetailItem.Build(m.seerrDetails, "person")
+    if not isValid(person)
+        showSeerrNotFound()
         return
     end if
-
-    person = seerrDetailItem.Build(response.data, "person")
     populateHeader(person)
 
     startPersonCredits(person, true)
@@ -178,6 +173,10 @@ sub populateHeader(itemData as object)
         end if
     end if
 
+    ' A person with no buttons leaves focus on the screen itself until something can take it, and
+    ' the overview may only show now
+    if m.top.hasFocus() then focusPersonButtons()
+
     posterUrl = chainLookupReturn(itemData, "_externalImageUrl", "")
     if not isValidAndNotEmpty(posterUrl)
         libraryId = chainLookupReturn(itemData, "Id", "")
@@ -187,19 +186,20 @@ sub populateHeader(itemData as object)
     end if
 
     if isValidAndNotEmpty(posterUrl)
+        if isValid(m.personPlaceholder) then m.personPlaceholder.visible = false
         if isValid(m.personImage) then m.personImage.uri = posterUrl
-        if isValid(m.noImage) then m.noImage.visible = false
-        if isValid(m.personImageRing) then m.personImageRing.visible = false
     else
-        initial = ""
-        nameValue = chainLookupReturn(itemData, "Name", "")
-        if isValidAndNotEmpty(nameValue) then initial = nameValue.left(1)
-        if isValid(m.noImage)
-            m.noImage.text = initial
-            m.noImage.visible = true
-        end if
         if isValid(m.personImage) then m.personImage.uri = ""
-        if isValid(m.personImageRing) then m.personImageRing.visible = true
+        if isValid(m.personPlaceholder) then m.personPlaceholder.visible = true
+    end if
+end sub
+
+sub onPersonImageLoadStatusChange()
+    if not isValid(m.personImage) or not isValid(m.personPlaceholder) then return
+    if m.personImage.loadStatus = "failed"
+        m.personPlaceholder.visible = true
+    else if m.personImage.loadStatus = "ready"
+        m.personPlaceholder.visible = false
     end if
 end sub
 
@@ -209,7 +209,7 @@ end sub
 sub personDisplayChanged()
     openKey = ""
     if isValid(m.tabBar) and m.tabBar.selectedIndex > 0 and m.tabBar.selectedIndex < m.filmographyTabs.count() then openKey = m.filmographyTabs[m.tabBar.selectedIndex].key
-    m.filmographyTabs = personCreditRails(m.personEntries, m.personSeerrData, m.seerrPerson, true)
+    m.filmographyTabs = personCreditRails(m.personEntries, m.personSeerrData, true)
 
     ' One of their movies or shows stands behind the page, unless something already does
     backdropCandidates = []
@@ -264,12 +264,6 @@ sub showTab(index as integer)
     filmTab = m.filmographyTabs[index]
     if not isValid(filmTab) then return
 
-    ' Guest spots are episodes, so they get the wider still that the extras rows use
-    ' for episodes everywhere else
-    isEpisodeTab = filmTab.key = "guest"
-    imageWidth = isEpisodeTab ? 502 : 180
-    rowSize = isEpisodeTab ? [502, 320] : [180, 350]
-
     ' The cards may still be in the row on screen. Moving them out one at a time redraws the row
     ' for each card, and on a long filmography that runs long enough for the system to stop the app.
     if isValid(m.filmographyRow) then m.filmographyRow.content = invalid
@@ -278,21 +272,8 @@ sub showTab(index as integer)
     row = rowContent.createChild("ContentNode")
 
     for each entry in filmTab.items
-        if not entry.hasField("labelText") then entry.addField("labelText", "string", false)
-        if not entry.hasField("imageWidth") then entry.addField("imageWidth", "integer", false)
-
-        entry.labelText = chainLookupReturn(entry, "json.Name", "")
-        entry.imageWidth = imageWidth
-
-        if isEpisodeTab and isChainValid(entry, "json.ParentIndexNumber") and isChainValid(entry, "json.IndexNumber")
-            entry.subTitle = `S${entry.json.ParentIndexNumber}:E${entry.json.IndexNumber} - ${chainLookupReturn(entry, "json.Name", "")}`
-            entry.labelText = chainLookupReturn(entry, "json.SeriesName", entry.labelText)
-        else
-            year = chainLookupReturn(entry, "json.ProductionYear", invalid)
-            entry.subTitle = chainLookupReturn(entry, "json.PersonRole", "")
-            if entry.subTitle = "" and isValid(year) then entry.subTitle = year.toStr()
-        end if
-
+        ' A guest spot carries its show's poster, so every tab draws the same cards
+        prepareCreditCard(entry)
         row.appendChild(entry)
     end for
 
@@ -301,7 +282,7 @@ sub showTab(index as integer)
     m.filmographyRow.translation = [m.filmographyRow.translation[0], PERSON_FILMOGRAPHY_TOP]
 
     ' The row list draws nothing until it is told how big its items are
-    m.filmographyRow.rowItemSize = [rowSize]
+    m.filmographyRow.rowItemSize = [[180, 350]]
     m.filmographyRow.content = rowContent
     m.filmographyRow.visible = row.getChildCount() > 0
 end sub
@@ -348,6 +329,10 @@ sub OnScreenShown(_isReturning = false as boolean)
     end if
 end sub
 
+sub OnScreenClosed()
+    releaseUserData()
+end sub
+
 sub setOverviewExpanded(expanded as boolean)
     m.overviewExpanded = expanded
 
@@ -382,24 +367,38 @@ sub onOverviewFocusChanged()
     m.overviewToggle.color = isFocused ? "#FFFFFF" : LINK_COLOR
 end sub
 
-sub focusPersonButtons()
-    if isValid(m.favoriteButtonGroup)
-        timer = CreateObject("roSGNode", "Timer")
-        timer.duration = 0.05
-        timer.repeat = false
-        timer.observeField("fire", "onFocusTimerFired")
-        timer.control = "start"
-        m.focusTimer = timer
-    end if
+' Silo and Plex can't favorite a person, so Display takes the first slot. serverUrl is the server
+' the person came from ("" for the active one)
+sub showFavoriteFor(serverUrl as string)
+    if not isValid(m.favoriteButtonGroup) then return
+    canFavorite = not isSiloServer(serverUrl) and not isPlexServer(serverUrl)
+    m.favoriteButtonGroup.visible = canFavorite
+    m.displayButtonGroup.translation = canFavorite ? [240, 0] : [0, 0]
 end sub
 
+' Favorite, or Display for a person who can't be favorited
+function firstPersonButton() as object
+    if isValid(m.favoriteButtonGroup) and m.favoriteButtonGroup.visible then return m.favoriteButtonGroup
+    return m.displayButtonGroup
+end function
+
+sub focusPersonButtons()
+    timer = CreateObject("roSGNode", "Timer")
+    timer.duration = 0.05
+    timer.repeat = false
+    timer.observeField("fire", "onFocusTimerFired")
+    timer.control = "start"
+    m.focusTimer = timer
+end sub
+
+' Decided when the timer fires: a Seerr person hides Favorite after the screen is shown
 sub onFocusTimerFired()
-    if isValid(m.favoriteButtonGroup)
-        m.favoriteButtonGroup.setFocus(true)
-        setLastFocus(m.favoriteButtonGroup)
-        m.top.lastFocus = m.favoriteButtonGroup
-    end if
+    target = firstPersonButton()
+    target.setFocus(true)
+    setLastFocus(target)
+    m.top.lastFocus = target
     updateFavoriteVisual()
+    onOverviewFocusChanged()
 end sub
 
 sub onFavoriteButtonFocusChanged()
@@ -495,12 +494,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if key = KeyCode.DOWN
         if isValid(m.overviewGroup) and m.overviewGroup.hasFocus()
             if m.overviewExpanded and isValid(m.buttonRow) and not m.buttonRow.visible then return true
-            if isValid(m.favoriteButtonGroup)
-                m.favoriteButtonGroup.setFocus(true)
-                updateFavoriteVisual()
-                onOverviewFocusChanged()
-                return true
-            end if
+            button = firstPersonButton()
+            button.setFocus(true)
+            setLastFocus(button)
+            m.top.lastFocus = button
+            updateFavoriteVisual()
+            onOverviewFocusChanged()
+            return true
         end if
         if personButtonFocused()
             if isValid(m.tabBar) and m.tabBar.visible
@@ -527,16 +527,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
             end if
         end if
     else if key = KeyCode.LEFT
+        if firstPersonButton().hasFocus() then return FocusSidebar(m.top)
         if m.displayButtonGroup.hasFocus()
             m.favoriteButtonGroup.setFocus(true)
             m.top.lastFocus = m.favoriteButtonGroup
             return true
         end if
-        if isValid(m.favoriteButtonGroup) and m.favoriteButtonGroup.hasFocus()
-            return FocusSidebar(m.top)
-        end if
     else if key = KeyCode.RIGHT
-        if isValid(m.favoriteButtonGroup) and m.favoriteButtonGroup.hasFocus() and m.displayButtonGroup.visible
+        if isValid(m.favoriteButtonGroup) and m.favoriteButtonGroup.hasFocus()
             m.displayButtonGroup.setFocus(true)
             m.top.lastFocus = m.displayButtonGroup
             return true

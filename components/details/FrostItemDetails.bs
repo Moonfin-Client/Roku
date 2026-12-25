@@ -1,4 +1,5 @@
 import "pkg:/components/posterLabels/posterLabelsDraw.bs"
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/seerrFacts.bs"
 
 ' Frost floats the title in a glass window over a blurred, dimmed copy of its own art. The buttons sit
@@ -36,6 +37,7 @@ const FROST_MAX_BUTTONS = 6
 const FROST_PAD_X = 84
 const FROST_TEXT_WIDTH = 1470
 const FROST_TITLE_GAP = 18
+const FROST_SHOW_GAP = 6
 const FROST_PART_GAP = 21
 const FROST_BADGE_GAP = 21
 const FROST_STATUS_HEIGHT = 33
@@ -108,7 +110,7 @@ sub init()
     parts.reparent(m.scrollableContent, false)
     parts.visible = true
 
-    for each id in ["frostStage", "frostWindowGlass", "frostWindowRim", "frostArt", "frostArtImage", "frostFadeUp", "frostFadeRight", "frostOverview", "frostColumn", "frostStatus", "frostStatusDot", "frostStatusTrack", "frostStatusFill", "frostStatusText", "frostStatusNote", "frostRatings", "frostRow", "frostHeader", "frostCaps", "frostTabName", "frostPane", "frostPaneTrack", "frostPicker", "frostTabBar", "frostTabBarGlass", "frostTabBarRim", "frostTabRow", "frostToolbar", "frostToolbarGlass", "frostToolbarRim", "frostReadMore", "frostReadMoreShade", "frostReadMorePanel", "frostReadMoreTitle", "frostReadMoreMeta", "frostReadMoreText", "frostFocus", "frostFonts", "frostArtAnim", "frostArtInterp", "frostScrollAnim", "frostScrollInterp"]
+    for each id in ["frostStage", "frostWindowGlass", "frostWindowRim", "frostArt", "frostArtImage", "frostFadeUp", "frostFadeRight", "frostOverview", "frostColumn", "frostShowLine", "frostStatus", "frostStatusDot", "frostStatusTrack", "frostStatusFill", "frostStatusText", "frostStatusNote", "frostRatings", "frostRow", "frostHeader", "frostCaps", "frostTabName", "frostPane", "frostPaneTrack", "frostPicker", "frostTabBar", "frostTabBarGlass", "frostTabBarRim", "frostTabRow", "frostToolbar", "frostToolbarGlass", "frostToolbarRim", "frostReadMore", "frostReadMoreShade", "frostReadMorePanel", "frostReadMoreTitle", "frostReadMoreMeta", "frostReadMoreText", "frostFocus", "frostFonts", "frostArtAnim", "frostArtInterp", "frostScrollAnim", "frostScrollInterp"]
         m[id] = m.top.findNode(id)
     end for
 
@@ -142,6 +144,8 @@ sub init()
     m.frostStatusNote.font = frostFont(false, 20)
     m.frostStatusNote.width = FROST_TEXT_WIDTH
     m.frostCaps.font = frostFont(true, 21)
+    m.frostShowLine.font = frostFont(true, 33)
+    m.frostShowLine.width = FROST_TEXT_WIDTH
     m.frostTabName.font = frostFont(true, 54)
     m.frostReadMoreTitle.font = frostFont(true, 54)
     m.frostReadMoreMeta.font = frostFont(false, 24)
@@ -216,11 +220,24 @@ end sub
 
 ' ===== Content =====
 
-' The title in words, never its logo, with an episode's rating on its facts line the way Stage writes it
+' The title in words, never its logo, with an episode's rating on its facts line the way Stage writes it.
+' A season or an episode names its show above, and an episode's number moves up beside it.
 sub showHeader(itemData as object)
     m.titleNode.text = shownTitle(toString(itemData.Name), itemData)
     m.titleNode.visible = true
     if isEpisode() and isValid(itemData.OfficialRating) then setFieldText("officialRating", itemData.OfficialRating)
+    showLine = []
+    if isEpisode() or isSeason()
+        show = toString(itemData.SeriesName).Trim()
+        if show <> "" then showLine.push(show)
+        episodeCode = isEpisode() ? episodeLabels.ItemCode(itemData) : ""
+        if episodeCode <> ""
+            showLine.push(episodeCode)
+            setFieldText("episodeNumber", "")
+        end if
+    end if
+    m.frostShowLine.text = showLine.join(` ${fontApply.ThemeSeparator()} `)
+    m.frostShowLine.visible = m.frostShowLine.text <> ""
     m.tagline.visible = m.tagline.text <> ""
     layoutContainer()
 end sub
@@ -263,8 +280,9 @@ end sub
 ' ===== Data =====
 
 ' A library title: Overview, a collection's titles, its episodes or its cast, extras, titles like it,
-' Seerr's tab and the details. A title only Seerr has: Overview, its seasons or its cast, what Seerr
-' finds related and the details. Each shows only with something in it and its section switched on.
+' the collections it's in, Seerr's tab and the details. A title only Seerr has: Overview, its seasons
+' or its cast, what Seerr finds related and the details. Each shows only with something in it and
+' its section switched on.
 function frostTabs() as object
     tabs = ["overview"]
     if m.sectionData.collection.count() > 0 then tabs.push("items")
@@ -280,6 +298,7 @@ function frostTabs() as object
         if detailSectionLayout.Shows("extras") and shownExtras(shownSeason()).count() > 0 then tabs.push("extras")
         if detailSectionLayout.Shows("chapters") and m.sectionData.chapters.count() > 0 then tabs.push("chapters")
         if detailSectionLayout.Shows("moreLikeThis") and m.sectionData.similar.count() > 0 then tabs.push("related")
+        if detailSectionLayout.Shows("collections") and m.sectionData.parentCollections.count() > 0 then tabs.push("collections")
         if tabSegments("seerr").count() > 0 then tabs.push("seerr")
     end if
     tabs.push("details")
@@ -289,14 +308,14 @@ end function
 function tabLabel(tabId as string) as string
     if tabId = "seerr" then return GetSeerrDisplayName()
     if tabId = "items" then return collectionLabel(collectionGroups(m.sectionData.collection))
-    labels = { overview: tr("Overview"), episodes: tr("Episodes"), seasons: tr("Seasons"), cast: tr("Cast & Crew"), extras: tr("Extras"), chapters: tr("Chapters"), related: tr("More Like This") }
+    labels = { overview: tr("Overview"), episodes: tr("Episodes"), seasons: tr("Seasons"), cast: tr("Cast & Crew"), extras: tr("Extras"), chapters: tr("Chapters"), related: tr("More Like This"), collections: tr("Collections") }
     return labels[tabId] ?? tr("Details")
 end function
 
 function tabIcon(tabId as string) as string
     ' Seerr's tab wears the icon the nav gives Seerr
     if tabId = "seerr" then return "pkg:/images/icons/settings/seerr.webp"
-    icons = { overview: "smart_display_outlined", items: "collections_bookmark_outlined", episodes: "format_list_bulleted", seasons: "layers_outlined", cast: "people_outline", extras: "video_library_outlined", chapters: "movie_outlined", related: "grid_view" }
+    icons = { overview: "smart_display_outlined", items: "collections_bookmark_outlined", episodes: "format_list_bulleted", seasons: "layers_outlined", cast: "people_outline", extras: "video_library_outlined", chapters: "movie_outlined", related: "grid_view", collections: "collections_bookmark_outlined" }
     glyph = icons[tabId] ?? "info_outline"
     return `pkg:/images/icons/${glyph}.webp`
 end function
@@ -379,9 +398,8 @@ function statusLine() as dynamic
     number = ""
     if isSeries()
         target = nextUpJson()
-        season = chainLookupReturn(target, "ParentIndexNumber", invalid)
-        episode = chainLookupReturn(target, "IndexNumber", invalid)
-        if isValid(season) and isValid(episode) then number = `S${season}:E${episode} ${fontApply.ThemeSeparator()} `
+        episodeCode = episodeLabels.ItemCode(target)
+        if episodeCode <> "" then number = `${episodeCode} ${fontApply.ThemeSeparator()} `
     end if
 
     runtime = chainLookupReturn(target, "RunTimeTicks", 0)
@@ -411,13 +429,6 @@ function seerrStatusLine() as dynamic
         texts.push(pill.text)
     end for
     return { dot: seerrStatusPills.Colors(pills[0].tone).border, bar: -1, barColor: "", label: texts.join(` ${fontApply.ThemeSeparator()} `) }
-end function
-
-function nextUpJson() as dynamic
-    for each episode in m.sectionData.episodes
-        if chainLookupReturn(episode, "id", "") = m.sectionData.nextUpId then return episode.json
-    end for
-    return invalid
 end function
 
 ' The season picked, else the one the viewer is in, else the first that isn't Specials
@@ -459,7 +470,7 @@ function infoGroups(itemData as object) as object
         date.FromISO8601String(Left(released, 10) + "T00:00:00Z")
         information.push([tr("Release Date"), date.AsDateString("short-month-no-weekday")])
     end if
-    runtime = itemData.RunTimeTicks ?? 0
+    runtime = detailRuntimeTicks(itemData)
     if runtime > 0 then information.push([tr("Runtime"), getFormattedRuntime(runtime)])
     if isValidAndNotEmpty(itemData.OfficialRating) then information.push([tr("Parental Rating"), itemData.OfficialRating])
     if detailSectionLayout.Shows("crew")
@@ -604,6 +615,10 @@ sub rebuildSections()
     end if
 end sub
 
+sub focusActionlessCollection()
+    if inArray(m.tabs, "items") then focusTab(tabIndex("items"))
+end sub
+
 function tabSignature(tabs as object) as string
     return `${tabs.join(",")}|${tabSegments("seerr").join(",")}|${tabSegments("related").join(",")}`
 end function
@@ -738,9 +753,11 @@ sub layoutHero()
     hideEpisodeHeader()
     m.personMeta.visible = false
 
+    y = 0
+    if m.frostShowLine.visible then y = m.frostShowLine.boundingRect().height + FROST_SHOW_GAP
     fitWrappedLabel(m.titleNode)
-    m.titleNode.translation = [0, 0]
-    y = m.titleNode.height
+    m.titleNode.translation = [0, y]
+    y += m.titleNode.height
     if showsOriginalTitleLine(m.originalTitleLine, false, FROST_TEXT_WIDTH)
         m.originalTitleLine.translation = [0, y]
         y += m.originalTitleLine.boundingRect().height
@@ -990,7 +1007,7 @@ sub buildPane()
         buildPicker(labels, keys, shown)
         m.paneKind = "posters"
         if shown = "about" then m.paneKind = "about"
-    else if m.tabId = "related" or m.tabId = "items"
+    else if m.tabId = "related" or m.tabId = "items" or m.tabId = "collections"
         m.paneKind = "posters"
     end if
 
@@ -1047,7 +1064,7 @@ sub buildEpisodes()
     season = shownSeason()
     if not isValid(season) then return
     m.paneItems = m.seasonBuckets[season.toStr()] ?? []
-    if m.seasonNumbers.count() > 1
+    if nouveauLayout.ShowsSeasonTabs(m.seasonNumbers.count(), isSeason())
         labels = []
         for each option in nouveauLayout.SeasonOptions(m.seasonNumbers, m.sectionData.seasons)
             labels.push(option.label)
@@ -1069,8 +1086,8 @@ sub buildEpisodes()
         drawPosterLabels(invalid, tile.grows, m.paneItems[i].LookupCI("posterLabels"), posterLabelFrame(FROST_STILL_WIDTH, FROST_STILL_HEIGHT, POSTER_LABEL_EDGE, POSTER_LABEL_EDGE, POSTER_LABEL_EDGE, POSTER_LABEL_EDGE), POSTER_LABEL_EPISODE_SCALE)
 
         parts = []
-        number = json.IndexNumber
-        if isValid(number) then parts.push(frostLabel(tile.group, UCase(`${tr("Episode")} ${number}`), frostFont(true, 20), frostInk(FROST_MUTED)))
+        spelled = episodeLabels.Spelled(json.IndexNumber, json.IndexNumberEnd)
+        if spelled <> "" then parts.push(frostLabel(tile.group, UCase(spelled), frostFont(true, 20), frostInk(FROST_MUTED)))
         name = frostLabel(tile.group, json.Name ?? "", frostFont(true, 30), frostInk("#FFFFFF"))
         name.width = textWidth
         parts.push(name)
@@ -1092,7 +1109,7 @@ sub buildEpisodes()
             length = frostLabel(tile.group, getFormattedRuntime(runtime), frostFont(false, 23), frostInk("#EBEBF5B8"))
             side.push(length)
         end if
-        partial = not played and percent > 0
+        partial = not played and playedState.ShowsProgressBar(percent)
         left = invalid
         if partial and runtime > 0
             left = frostLabel(tile.group, tr("%1 remaining").Replace("%1", getFormattedRuntime(runtime * (100 - percent) / 100)), frostFont(false, 21), frostInk("#EBEBF5B8"))
@@ -1191,7 +1208,10 @@ sub buildSeasons()
         caps = UCase(nouveauLayout.SeasonLabel(season.number))
         if Len(season.airDate) >= 4 then caps += ` ${fontApply.ThemeSeparator()} ${Left(season.airDate, 4)}`
         parts = [frostLabel(tile.group, caps, frostFont(true, 20), frostInk(FROST_MUTED)), frostLabel(tile.group, season.name, frostFont(true, 33), frostInk("#FFFFFF"))]
-        if season.episodeCount > 0 then parts.push(frostLabel(tile.group, `${season.episodeCount} ${tr("Episodes")}`, frostFont(false, 23), frostInk(FROST_SOFT)))
+        if season.episodeCount > 0
+            episodes = season.episodeCount = 1 ? tr("1 episode") : `${season.episodeCount} ${tr("Episodes")}`
+            parts.push(frostLabel(tile.group, episodes, frostFont(false, 23), frostInk(FROST_SOFT)))
+        end if
         stackCentered(parts, 150, FROST_ROW_HEIGHT, 3)
 
         status = season.status
@@ -1321,6 +1341,11 @@ sub buildPosters()
         end for
     else if m.tabId = "related" and not m.top.seerrOnly
         m.paneItems = m.sectionData.similar
+    else if m.tabId = "collections"
+        m.paneItems = []
+        for each collection in m.sectionData.parentCollections
+            m.paneItems.append(collection.items)
+        end for
     else if shownSegment(m.tabId) = "sim"
         m.paneItems = m.sectionData.seerrSimilar
     else
@@ -1460,7 +1485,7 @@ sub themeParts()
     m.frostStatusTrack.color = frostColor("rangeTrack", "#FFFFFF40")
     m.frostReadMoreShade.color = frostColor("background", "#00000080")
     m.frostReadMorePanel.blendColor = frostColor("surface", "#242428F7")
-    for each part in [[m.titleNode, "#FFFFFF"], [m.frostStatusText, "#EBEBF5CC"], [m.frostCaps, "#EBEBF59E"], [m.frostTabName, "#FFFFFF"], [m.frostReadMoreTitle, "#FFFFFF"], [m.frostReadMoreMeta, "#EBEBF5A6"], [m.frostReadMoreText, "#FFFFFFEB"]]
+    for each part in [[m.titleNode, "#FFFFFF"], [m.frostStatusText, "#EBEBF5CC"], [m.frostCaps, "#EBEBF59E"], [m.frostShowLine, "#EBEBF599"], [m.frostTabName, "#FFFFFF"], [m.frostReadMoreTitle, "#FFFFFF"], [m.frostReadMoreMeta, "#EBEBF5A6"], [m.frostReadMoreText, "#FFFFFFEB"]]
         part[0].color = frostInk(part[1])
     end for
 end sub
@@ -1655,7 +1680,7 @@ sub enterContent()
     if isValid(spot)
         focusSpot(spot)
     else
-        focusTab(tabIndex(m.tabId))
+        frostToActions()
     end if
 end sub
 
@@ -1735,11 +1760,14 @@ sub selectSpot()
     else if spot.kind = "track"
         runButtonAction(m.trackChoices[spot.index].action)
     else if spot.kind = "chip"
-        key = m.chipParts[spot.index].key
-        if m.paneKind = "episodes"
-            m.pickedSeason = key
+        chip = m.chipParts[spot.index]
+        if m.paneKind <> "episodes"
+            m.segment[m.tabId] = chip.key
+        else if chip.selected
+            openSeasonPage(m.sectionData.seasons, m.sectionData.episodes, chip.key)
+            return
         else
-            m.segment[m.tabId] = key
+            m.pickedSeason = chip.key
         end if
         m.memory.Delete(m.tabId)
         buildPane()

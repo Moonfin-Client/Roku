@@ -1,0 +1,110 @@
+import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/SeerrUtils.bs"
+
+' Each host draws unmatched results in its own showSeerrOnly.
+sub onSeerrTargetChanged()
+    target = m.top.seerrTarget
+    if not isValid(target) or not isValidAndNotEmpty(target.tmdbId) then return
+
+    if m.top.hasField("seerrOnly") then m.top.seerrOnly = true
+    EnsureSeerrPublicSettings()
+    EnsureSeerrUserSettings()
+
+    m.seerrDetailsTask = CreateObject("roSGNode", "SeerrAPITask")
+    m.seerrDetailsTask.request = {
+        method: "GET",
+        endpoint: `/api/v1/${target.mediaType}/${target.tmdbId}`
+    }
+    m.seerrDetailsTask.observeField("response", "onSeerrDetailsLoaded")
+    m.seerrDetailsTask.control = "RUN"
+end sub
+
+sub onSeerrDetailsLoaded(event as object)
+    response = event.getData()
+    if not isValid(response) or not response.success or not isValid(response.data)
+        showSeerrNotFound()
+        return
+    end if
+
+    m.seerrDetails = response.data
+
+    ' A title or a person the library has opens as the library's own, once the server says it's
+    ' there. Seerr names the title's id, and a person is looked for by name and then TMDB id.
+    if m.top.seerrTarget.mediaType = "person"
+        name = toString(response.data.name)
+        if name <> ""
+            askLibrary({ path: "Persons", params: { searchTerm: name, limit: 20, fields: "ProviderIds", userId: sessionNow().user.id } })
+            return
+        end if
+    else
+        libraryId = toString(chainLookupReturn(response.data, "mediaInfo.jellyfinMediaId", ""))
+        m.alternateLibraryId = toString(chainLookupReturn(response.data, "mediaInfo.jellyfinMediaId4k", ""))
+        if libraryId = "" then libraryId = m.alternateLibraryId
+        if libraryId = m.alternateLibraryId then m.alternateLibraryId = ""
+        if libraryId <> ""
+            askLibrary({ path: `Items/${libraryId}`, params: { userId: sessionNow().user.id } })
+            return
+        end if
+    end if
+    showSeerrOnly()
+end sub
+
+sub askLibrary(request as object)
+    m.seerrLibraryTask = CreateObject("roSGNode", "JellyfinAPITask")
+    m.seerrLibraryTask.request = request
+    m.seerrLibraryTask.observeField("response", "onSeerrLibraryCopy")
+    m.seerrLibraryTask.control = "RUN"
+end sub
+
+' The main loop opens the library's page and takes this one away under it
+sub onSeerrLibraryCopy(event as object)
+    response = event.getData()
+    data = invalid
+    if isValid(response) and response.success = true and type(response.data) = "roAssociativeArray" then data = response.data
+    tmdbId = m.top.seerrTarget.tmdbId
+    item = invalid
+    if m.top.seerrTarget.mediaType = "person"
+        for each person in chainLookupReturn(data, "Items", [])
+            if toString(chainLookupReturn(person, "ProviderIds.Tmdb", "")) = tmdbId then item = person
+        end for
+    else if inArray(["movie", "series"], chainLookupReturn(data, "Type", ""))
+        item = data
+    end if
+    if not isValid(item) and isValidAndNotEmpty(m.alternateLibraryId)
+        libraryId = m.alternateLibraryId
+        m.alternateLibraryId = ""
+        askLibrary({ path: `Items/${libraryId}`, params: { userId: sessionNow().user.id } })
+        return
+    end if
+    if not isValid(item)
+        showSeerrOnly()
+        return
+    end if
+
+    if not m.top.isSameNode(m.global.sceneManager.callFunc("getActiveScene")) then return
+    item._seerrPageTmdbId = tmdbId
+    node = CreateObject("roSGNode", "HomeData")
+    node.json = item
+    node.id = item.Id
+    node.type = item.Type
+    m.top.selectedItem = node
+end sub
+
+' Seerr had nothing for the title, so the page says so and closes rather than stay blank
+sub showSeerrNotFound()
+    stopLoadingSpinner()
+    if not m.top.isSameNode(m.global.sceneManager.callFunc("getActiveScene")) then return
+    m.seerrMissingDialog = CreateObject("roSGNode", "Dialog")
+    m.seerrMissingDialog.title = tr("Media not found on Seerr")
+    m.seerrMissingDialog.buttons = [tr("OK")]
+    m.seerrMissingDialog.observeField("buttonSelected", "onSeerrNotFoundClosed")
+    m.seerrMissingDialog.observeField("wasClosed", "onSeerrNotFoundClosed")
+    m.top.getScene().dialog = m.seerrMissingDialog
+end sub
+
+sub onSeerrNotFoundClosed()
+    if not isValid(m.seerrMissingDialog) then return
+    m.seerrMissingDialog.close = true
+    m.seerrMissingDialog = invalid
+    if m.top.isSameNode(m.global.sceneManager.callFunc("getActiveScene")) then m.global.sceneManager.callFunc("popScene")
+end sub

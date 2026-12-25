@@ -1,13 +1,13 @@
 sub testItemMenuPlaylistRows()
     movie = { Id: "m1", Type: "Movie", Name: "A movie", UserData: {} }
 
-    assertEqual(menuEntryIds(movie, { canManage: true, first: false, last: false }), "play,viewDetails,watched,favorite,addToPlaylist,removeFromPlaylist,moveUp,moveDown", "A playlist row gets its own entries, View Details right after Play")
+    assertEqual(menuEntryIds(movie, { canManage: true, first: false, last: false }), "play,viewDetails,markWatched,favorite,addToPlaylist,removeFromPlaylist,moveUp,moveDown", "A playlist row gets its own entries, View Details right after Play")
     assertEqual(menuEntryIds(movie, { canManage: true, first: true, last: false }).Instr("moveUp"), -1, "The first row cant move up")
     assertEqual(menuEntryIds(movie, { canManage: true, first: false, last: true }).Instr("moveDown"), -1, "The last row cant move down")
-    assertEqual(menuEntryIds(movie, { canManage: false }), "play,viewDetails,watched,favorite,addToPlaylist", "A playlist that cant be changed only adds View Details")
+    assertEqual(menuEntryIds(movie, { canManage: false }), "play,viewDetails,markWatched,favorite,addToPlaylist", "A playlist that can't be changed only adds View Details")
 
     song = { Id: "a1", Type: "Audio", Name: "A song", UserData: {} }
-    assertEqual(menuEntryIds(song, { canManage: true, first: true, last: true }), "play,watched,favorite,addToPlaylist,removeFromPlaylist", "A song has no page to open")
+    assertEqual(menuEntryIds(song, { canManage: true, first: true, last: true }), "play,markWatched,favorite,addToPlaylist,removeFromPlaylist", "A song has no page to open")
 
     homeVideo = { Id: "v1", Type: "Video", Name: "A home video", UserData: {} }
     assertEqual(menuEntryIds(homeVideo, { canManage: true, first: false, last: false }), "removeFromPlaylist,moveUp,moveDown", "A home video in a playlist can still be taken out or moved")
@@ -16,7 +16,12 @@ sub testItemMenuPlaylistRows()
     assertEqual(menuEntryIds(musicVideo, { canManage: true, first: true, last: true }), "removeFromPlaylist", "A music video in a playlist can still be taken out")
     assertEqual(menuEntryIds(homeVideo, invalid), "", "A home video outside a playlist still gets no menu")
 
-    assertEqual(menuEntryIds(movie, invalid), "play,watched,favorite,addToPlaylist", "A card outside a playlist gets none of them")
+    assertEqual(menuEntryIds(movie, invalid), "play,markWatched,favorite,addToPlaylist", "A card outside a playlist gets none of them")
+
+    episode = { Id: "e1", Type: "Episode", Name: "An episode", SeriesId: "show", SeasonId: "s1", UserData: {} }
+    assertEqual(menuEntryIds(episode, invalid), "play,markWatched,hideNextUp,favorite,addToPlaylist,goToSeason,goToSeries", "An episode offers its season before its show")
+    episode.SeasonId = invalid
+    assertEqual(menuEntryIds(episode, invalid).Instr("goToSeason"), -1, "and no season when it doesn't name one")
 
     underway = { Id: "m2", Type: "Movie", Name: "A movie under way", UserData: { PlaybackPositionTicks: 600000000 } }
     cwFlagsDefault = { isAdmin: false, isJellyfin: true, canManageCollections: false, inCollection: false, playImmediately: false }
@@ -28,6 +33,16 @@ sub testItemMenuPlaylistRows()
     entriesFlipped = itemMenu.BuildEntries(underway, cwFlagsFlipped)
     assertEqual(entriesFlipped[0].id, "viewDetails", "Flipped CW&NU setting has viewDetails at the top")
     assertEqual(entriesFlipped[0].label, "Go to Details", "Flipped CW&NU setting label is Go to Details")
+    assertEqual(entriesFlipped[1].id, "restart", "Restart still follows it there")
+
+    assertEqual(menuEntryIds(underway, invalid), "play,restart,markWatched,hideContinueWatching,favorite,addToPlaylist", "A card under way can restart and still be marked watched")
+    rewatch = { Id: "m3", Type: "Movie", Name: "A rewatch", UserData: { Played: true, PlaybackPositionTicks: 600000000 } }
+    assertEqual(menuEntryIds(rewatch, invalid), "play,restart,markWatched,markUnwatched,hideContinueWatching,favorite,addToPlaylist", "A rewatch can be marked watched or unwatched")
+    finished = { Id: "m4", Type: "Movie", Name: "A finished movie", UserData: { Played: true } }
+    assertEqual(menuEntryIds(finished, invalid), "play,markUnwatched,favorite,addToPlaylist", "A finished one can only be marked unwatched, with nothing to restart")
+    assertEqual(menuEntryIds(underway, { canManage: false }), "play,viewDetails,restart,markWatched,hideContinueWatching,favorite,addToPlaylist", "A playlist row under way can restart too")
+    rewatchedSong = { Id: "a2", Type: "Audio", MediaType: "Audio", Name: "A song heard again", UserData: { Played: true, PlaybackPositionTicks: 600000000 } }
+    assertEqual(menuEntryIds(rewatchedSong, invalid), "play,restart,markWatched,markUnwatched,hideContinueWatching,favorite,addToPlaylist", "Watched audio with a resume point can be hidden from Continue Watching")
 
     savedGlobal = m.global
     m.global = { serverIdentity: { url: "https://emby.test", serverType: "emby" }, session: { server: { url: "https://emby.test", serverType: "emby", version: "4.10.0.40" } } }
@@ -51,10 +66,13 @@ sub testItemMenuPlaylistRows()
     assertEqual(playlistRenumbered(playlistEntries(["a", "a"], ["10", "11"]), twice), true, "A title in the playlist twice is matched in order")
     assertEqual(playlistRenumbered(playlistEntries(["a", "c"], ["10", "11"]), []), true, "Nothing left to compare isnt waited on")
 
-    assertEqual(itemMenu.KeepsProgressOnHide({ Type: "Movie" }, true), true, "Hiding a movie on Emby keeps its progress")
-    assertEqual(itemMenu.KeepsProgressOnHide({ Type: "Movie" }, false), false, "and on Jellyfin clears the play state")
-    assertEqual(itemMenu.KeepsProgressOnHide({ Type: "AudioBook" }, true), false, "Audio is always cleared")
-    assertEqual(itemMenu.KeepsProgressOnHide({ Type: "Audio", MediaType: "Audio" }, true), false, "a track as well")
+    for each serverType in ["silo", "emby", "plex"]
+        assertEqual(itemMenu.KeepsProgressOnHide({ Type: "Movie" }, serverType), true, serverType + " keeps movie progress")
+    end for
+    assertEqual(itemMenu.KeepsProgressOnHide({ Type: "Episode", UserData: { Played: true } }, "silo"), true, "Rewatched episodes use dismissals")
+    assertEqual(itemMenu.KeepsProgressOnHide({ Type: "Movie" }, "jellyfin"), false, "A server without dismissals clears progress")
+    assertEqual(itemMenu.KeepsProgressOnHide({ Type: "AudioBook" }, "emby"), false, "Audiobooks still clear progress")
+    assertEqual(itemMenu.KeepsProgressOnHide({ Type: "Audio", MediaType: "Audio" }, "plex"), false, "Tracks still clear progress")
 end sub
 
 function playlistEntries(itemIds as object, entryIds as object) as object

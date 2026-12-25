@@ -7,6 +7,8 @@ namespace screenPicker
 
     ' The kinds a theme's details tree lays out, and the ones Stage and Minimalist draw themselves
     const TITLE_KINDS = ["movie", "series", "season", "episode", "video", "musicvideo", "boxset"]
+    ' What Marquee draws besides the title kinds
+    const MARQUEE_KINDS = ["person", "musicalbum", "musicartist", "playlist", "book", "audiobook"]
 
     ' The screen for one kind of item, given choice as { style, kids, detailsTree, personTree,
     ' inQuickLook }. A kind a style or a tree doesn't draw goes where that style sends it with no
@@ -28,13 +30,15 @@ namespace screenPicker
             own = { "season": "SeasonDetails", "person": "PersonDetails", "musicalbum": "AlbumDetails", "musicartist": "ArtistDetails", "playlist": "PlaylistDetails" }
             return own[kind] ?? "ItemDetails"
         end if
+        ' Marquee draws music, books, playlists and people as well as titles
+        if style = "marquee" and (titleKind or inArray(screenPicker.MARQUEE_KINDS, kind)) then return "MarqueeItemDetails"
         ' Modern is the only other style with a track list, so a playlist opens there
         if kind = "playlist" then return "ModernItemDetails"
         if style = "spotlight" then return "SpotlightItemDetails"
         if style = "nouveau"
-            ' Nouveau is a page of rails built around a title, so music keeps its own screens
-            if kind = "musicalbum" then return "AlbumDetails"
-            if kind = "musicartist" then return "ArtistDetails"
+            ' Nouveau is a page of rails built around a title, with no track list or book content, so
+            ' music and books go to Modern
+            if inArray(["musicalbum", "musicartist", "audiobook", "book"], kind) then return "ModernItemDetails"
             return "NouveauItemDetails"
         end if
         ' A person or an album falls through to Spotlight, which already knows how to draw one
@@ -59,7 +63,7 @@ namespace screenPicker
     ' to request. The other screens draw one as a movie and list its seasons in their rows.
     function SeerrItemType(kind as string, screen as string) as string
         if kind <> "series" then return kind
-        if inArray(["NouveauItemDetails", "StageItemDetails", "PremiereItemDetails", "FrostItemDetails", "LayoutItemDetails", "QuickLookItemDetails", "MinimalistItemDetails"], screen) then return "series"
+        if inArray(["NouveauItemDetails", "StageItemDetails", "PremiereItemDetails", "FrostItemDetails", "MarqueeItemDetails", "LayoutItemDetails", "QuickLookItemDetails", "MinimalistItemDetails"], screen) then return "series"
         return "movie"
     end function
 
@@ -81,7 +85,7 @@ namespace screenPicker
     ' What the pick reads from the session. A tree is kept only once it passed the theme format's
     ' rules, so a tree here is one that draws.
     function Settings() as object
-        userSettings = chainLookupReturn(m.global, "session.user.settings", invalid)
+        userSettings = chainLookupReturn(sessionNow(), "user.settings", invalid)
         if type(userSettings) <> "roAssociativeArray" then userSettings = {}
         detailsTree = ""
         personTree = ""
@@ -129,7 +133,8 @@ end namespace
 ' Opens a Seerr title, collection or person on the screen the picker gives its kind. The screen asks
 ' Seerr for the rest itself, so a title already in the library can open as the library item instead.
 ' @param mediaItem - ContentNode or object with tmdbId and mediaType: movie, tv, collection or person
-sub ShowSeerrDetails(mediaItem as object)
+' @param screen - the screen to draw it on, when not the one the style picks
+sub ShowSeerrDetails(mediaItem as object, screen = "" as string)
     if mediaItem = invalid then return
     if mediaItem.tmdbId = invalid then return
 
@@ -137,7 +142,8 @@ sub ShowSeerrDetails(mediaItem as object)
     if isValidStringValue(mediaItem.mediaType) then mediaType = mediaItem.mediaType
     kind = screenPicker.SeerrKind(mediaType)
 
-    detailsScreen = CreateObject("roSGNode", screenPicker.ScreenFor(kind))
+    if screen = "" then screen = screenPicker.ScreenFor(kind)
+    detailsScreen = CreateObject("roSGNode", screen)
     if detailsScreen.hasField("itemType") then detailsScreen.itemType = screenPicker.SeerrItemType(kind, detailsScreen.subtype())
     detailsScreen.seerrTarget = {
         tmdbId: mediaItem.tmdbId.toStr(),
@@ -154,6 +160,13 @@ sub ShowSeerrDetails(mediaItem as object)
             picker.observeFieldScoped("selectedItem", "onSeerrDetailsPicked")
         end if
     end for
+    if detailsScreen.hasField("studioSelected")
+        if type(m.port) = "roMessagePort"
+            detailsScreen.observeField("studioSelected", m.port)
+        else
+            detailsScreen.observeFieldScoped("studioSelected", "onSeerrStudioPicked")
+        end if
+    end if
     m.global.sceneManager.callFunc("pushScene", detailsScreen)
 end sub
 
@@ -162,4 +175,9 @@ sub onSeerrDetailsPicked(event as object)
     if not isValid(picked) then return
     m.global.seerrPagePick = picked
     m.global.seerrPagePick = invalid
+end sub
+
+sub onSeerrStudioPicked(event as object)
+    picked = event.getData()
+    if isValid(picked) then m.global.seerrStudioPick = picked
 end sub

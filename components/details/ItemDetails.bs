@@ -14,11 +14,14 @@ import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/detailActions.bs"
 import "pkg:/source/utils/detailButtons.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
+import "pkg:/source/utils/episodeLabels.bs"
+import "pkg:/source/utils/extraKinds.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/mediaBadges.bs"
 import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/multiserver.bs"
+import "pkg:/source/utils/playedState.bs"
 import "pkg:/source/utils/remoteSubtitles.bs"
 import "pkg:/source/utils/seerrButtons.bs"
 import "pkg:/source/utils/seerrDetailHost.bs"
@@ -393,9 +396,10 @@ sub layoutEpisodeHeader(itemData as object, item as object)
     nameNode.visible = showName <> ""
     nameNode.translation = [0, 0]
 
-    pill.visible = isAllValid([itemData.ParentIndexNumber, itemData.IndexNumber])
+    episodeCode = episodeLabels.ItemCode(itemData)
+    pill.visible = episodeCode <> ""
     if pill.visible
-        pillText.text = "S" + itemData.ParentIndexNumber.toStr() + " E" + itemData.IndexNumber.toStr()
+        pillText.text = episodeCode
         layoutBadge(pillBg, pillText, CLASSIC_PILL_PAD_X, CLASSIC_PILL_PAD_Y)
     end if
 
@@ -653,6 +657,9 @@ sub updateColumnDividers()
     dividers = [m.top.findNode("divider1"), m.top.findNode("divider2"), m.top.findNode("divider3")]
     metadataColumnsBg = m.top.findNode("metadataColumnsBg")
     metadataColumnsBorder = m.top.findNode("metadataColumnsBorder")
+    outline = themeChrome.CardLook().panel
+    metadataColumnsBorder.blendColor = outline ?? "#FFFFFF"
+    metadataColumnsBorder.opacity = isValid(outline) ? 1 : 0.06
 
     ' Hide all dividers first
     for each div in dividers
@@ -931,6 +938,7 @@ sub layoutContainer()
         titleNode.translation = [0, yPos]
         yPos += titleNode.boundingRect().height + 12
     end if
+    themeChrome.GlowTitle(titleNode)
 
     if showsOriginalTitleLine(m.originalTitleLine, isValid(logoGroup) and logoGroup.visible, m.titleNode.width)
         m.originalTitleLine.translation = [0, yPos]
@@ -982,8 +990,7 @@ sub layoutContainer()
         yPos += overviewNode.boxHeight
     end if
 
-    placePoster(yPos)
-    yPos += 23
+    yPos = placePoster(yPos) + 23
 
     buttonRowContainer = m.top.findNode("buttonRowContainer")
     if isValid(buttonRowContainer)
@@ -1024,6 +1031,7 @@ sub layoutContainer()
 
     if isValid(m.seerrBlock) and m.seerrBlock.visible
         m.seerrBlock.translation = [m.seerrBlock.translation[0], yPos + 40]
+        if m.seerrBlock.isInFocusChain() then scrollToSeerrFocus()
     end if
 
     m.layingOut = false
@@ -1071,31 +1079,36 @@ sub onExtrasRowsLoaded()
     m.seasonExtrasTimer.control = "start"
 end sub
 
-' Special Features add the season up next, else the show's first that isn't Specials, after the
-' show's own. The row is marked once they're in, and a show with none of its own gets the row then.
+' The extras rows add the season up next, else the show's first that isn't Specials, after the
+' show's own. A kind the show has none of gets its row then.
 sub seasonExtrasArrived()
     content = m.extrasGrid.content
-    if not isValid(content) then return
+    if not isValid(content) or content.hasField("seasonExtrasIn") then return
     seasons = []
     nextUp = invalid
-    row = invalid
+    rows = {}
     for each candidate in content.getChildren(-1, 0)
         if candidate.Title = tr("Seasons") then seasons = candidate.getChildren(-1, 0)
         if candidate.Title = tr("Next Episode") then nextUp = candidate.getChild(0)
-        if candidate.Title = tr("Special Features") then row = candidate
+        kind = extraKinds.OfRow(candidate)
+        if kind <> "" then rows[kind] = candidate
     end for
     extras = showThenSeasonExtras([], seasons, upNextSeasonNumber(seasons, nextUp))
-    if extras.count() = 0 or (isValid(row) and row.hasField("seasonExtrasIn")) then return
-    if not isValid(row)
-        row = content.createChild("ContentNode")
-        row.Title = tr("Special Features")
-        sizes = []
-        sizes.Append(m.extrasGrid.rowItemSize)
-        sizes.push([180, 270])
-        m.extrasGrid.rowItemSize = sizes
-    end if
-    row.addFields({ seasonExtrasIn: true })
-    row.appendChildren(extras)
+    if extras.count() = 0 then return
+    content.addFields({ seasonExtrasIn: true })
+    sizes = []
+    sizes.Append(m.extrasGrid.rowItemSize)
+    for each group in extraKinds.Groups(extras)
+        row = rows[group.kind]
+        if not isValid(row)
+            row = content.createChild("ContentNode")
+            row.Title = group.title
+            row.addFields({ extraKind: group.kind })
+            sizes.push([180, 270])
+        end if
+        row.appendChildren(group.items)
+    end for
+    if sizes.count() > m.extrasGrid.rowItemSize.count() then m.extrasGrid.rowItemSize = sizes
 end sub
 
 sub onCollectionNearEnd()
@@ -1108,6 +1121,17 @@ sub collectionPageAdded()
     if not isValid(row) then return
     row.removeChildrenIndex(row.getChildCount(), 0)
     row.appendChildren(loadedCollection())
+end sub
+
+sub focusActionlessCollection()
+    if extrasRowCount() > 0 then focusExtrasGrid()
+end sub
+
+sub focusExtrasGrid()
+    m.extrasGrid.setFocus(true)
+    m.top.lastFocus = m.extrasGrid
+    setLastFocus(m.extrasGrid)
+    scrollContentTo(contentScrollOffset())
 end sub
 
 sub onSeerrBlockChanged()
@@ -1123,19 +1147,20 @@ sub scrollToSeerrFocus()
     scrollContentTo(- (top - 200))
 end sub
 
-' The poster ends level with the text beside it, but stays put rather than riding
-' off the top when there is little text to sit against. It hangs off the scrolling
-' group rather than the text container, so the foot of the text is carried across
-sub placePoster(headerBottom as integer)
-    if not isValid(m.posterMask) or not m.posterMask.visible then return
+' The poster ends level with the text beside it, or starts level with it when the text is shorter.
+' Gives back where the lower of the two ends, so the buttons stay clear of both. The poster hangs off
+' the scrolling group rather than the text container, so the foot of the text is carried across.
+function placePoster(textBottom as integer) as integer
+    if not isValid(m.posterMask) or not m.posterMask.visible then return textBottom
 
     posterHeight = m.posterMask.boundingRect().height
-    yPos = CLASSIC_CONTAINER_TOP + headerBottom - posterHeight
-    if yPos < CLASSIC_CONTAINER_TOP then yPos = CLASSIC_CONTAINER_TOP
+    headerBottom = textBottom
+    if posterHeight > headerBottom then headerBottom = posterHeight
 
-    m.posterMask.translation = [m.posterMask.translation[0], yPos]
+    m.posterMask.translation = [m.posterMask.translation[0], CLASSIC_CONTAINER_TOP + headerBottom - posterHeight]
     updatePlayedIndicator()
-end sub
+    return headerBottom
+end function
 
 sub setPosterImage(itemData as object)
     if not isValid(m.posterImage) or not isValid(m.posterMask) then return
@@ -1269,6 +1294,7 @@ sub updatePlayedIndicator()
         played: chainLookupReturn(itemData, "UserData.Played", false),
         favorite: chainLookupReturn(itemData, "UserData.IsFavorite", false)
     }
+    playedState.PlaceProgressBar(m.top.findNode("posterProgressTrack"), m.top.findNode("posterProgressFill"), chainLookupReturn(itemData, "UserData.PlayedPercentage", invalid), posterW, m.posterImage.height)
 end sub
 
 ' ============================================
@@ -1425,7 +1451,6 @@ end sub
 
 sub appendButton(config as object, row as object)
     buttonGroup = detailButtons.createButton(config, m.buttonGroups.count())
-    buttonGroup.observeField("focusedChild", "onButtonFocusChanged")
     row.appendChild(buttonGroup)
     m.buttonGroups.push(buttonGroup)
 end sub
@@ -1483,10 +1508,8 @@ sub refreshAfterVersionChange()
     layoutContainer()
 end sub
 
-' How far the page scrolls to put the content area in view. The classic screen
-' keeps a fixed offset, the modern one works it out from the overview
 function contentScrollOffset() as integer
-    return -500
+    return pageScrollTo(m.extrasGrid)
 end function
 
 ' ============================================
@@ -1552,11 +1575,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
 
         if key = KeyCode.UP and m.seerrBlock.isInFocusChain()
-            if isValid(m.extrasGrid) and isValid(m.extrasGrid.content)
-                m.extrasGrid.setFocus(true)
-                setLastFocus(m.extrasGrid)
-                m.top.lastFocus = m.extrasGrid
-                scrollContentTo(contentScrollOffset())
+            if extrasRowCount() > 0
+                focusExtrasGrid()
             else if m.buttonGroups.count() > 0
                 m.buttonGroups[m.currentButtonIndex].setFocus(true)
                 m.top.lastFocus = m.buttonGroups[m.currentButtonIndex]
@@ -1620,12 +1640,9 @@ function onKeyEvent(key as string, press as boolean) as boolean
             focusButton(m.primaryCount + column)
             return true
         else if key = KeyCode.DOWN
-            if m.extrasGrid <> invalid and m.extrasGrid.content <> invalid
-                m.extrasGrid.setFocus(true)
-                m.top.lastFocus = m.extrasGrid
-                setLastFocus(m.extrasGrid)
+            if extrasRowCount() > 0
+                focusExtrasGrid()
                 unhighlightAllButtons()
-                scrollContentTo(contentScrollOffset())
             else if isValid(m.seerrBlock) and m.seerrBlock.visible and m.seerrBlock.callFunc("focusFirst")
                 m.top.lastFocus = m.seerrBlock
                 setLastFocus(m.seerrBlock)
@@ -1637,24 +1654,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if key = KeyCode.BACK
+        if m.buttonGroups.count() = 0 then return false
         if m.extrasGrid <> invalid and m.extrasGrid.isInFocusChain()
-            if m.buttonGroups.count() > 0
-                m.buttonGroups[m.currentButtonIndex].setFocus(true)
-                m.top.lastFocus = m.buttonGroups[m.currentButtonIndex]
-                highlightButton(m.currentButtonIndex)
-                setLastFocus(m.buttonGroups[m.currentButtonIndex])
-            end if
+            focusButton(m.currentButtonIndex)
             scrollContentTo(0)
             return true
         end if
 
         if isValid(m.overview) and m.overview.isInFocusChain()
-            if m.buttonGroups.count() > 0
-                m.buttonGroups[m.currentButtonIndex].setFocus(true)
-                m.top.lastFocus = m.buttonGroups[m.currentButtonIndex]
-                highlightButton(m.currentButtonIndex)
-                setLastFocus(m.buttonGroups[m.currentButtonIndex])
-            end if
+            focusButton(m.currentButtonIndex)
             return true
         end if
 

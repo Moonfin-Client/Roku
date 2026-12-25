@@ -1,7 +1,12 @@
 import "pkg:/components/anime/animeMarkerWatch.bs"
 import "pkg:/components/posterLabels/posterLabelsDraw.bs"
 import "pkg:/components/recordings/incompleteRecordingWatch.bs"
+import "pkg:/components/seerr/mediaTypeBadgeDraw.bs"
+import "pkg:/source/utils/homeCards.bs"
 import "pkg:/source/utils/misc.bs"
+
+' How many cards past the focused one make room for it, which is more than any card size fits on screen
+const REFLOW_AHEAD = 30
 
 sub init()
     m.mfImageA = m.top.findNode("mfImageA")
@@ -24,6 +29,7 @@ sub init()
     m.mfInfoFadeOut.observeField("state", "onModernInfoFadedOut")
     m.mfCardItem = invalid
     m.mfLabelsNode = invalid
+    m.mfPillIsLabel = false
     m.mfInfoPending = invalid
     m.mfInfoPendingDetails = invalid
     m.mfInfoPendingRatings = invalid
@@ -70,9 +76,9 @@ sub init()
     m.mfSettling = false
     m.modernCardShown = false
 
-    m.reflowContent = invalid
-    m.prevReflowRow = invalid
+    m.reflowRow = invalid
     m.prevReflowCol = -1
+    m.reflowCount = 0
 
     ' Where the overview sits under the title, with and without a ratings row above it
     m.overviewTop = 75
@@ -127,13 +133,29 @@ sub showCard(params as object)
     if m.modernCardShown and isValid(m.mfCardItem) and m.mfCardItem.isSameNode(focusedItem) then return
     m.mfCardItem = focusedItem
 
+    m.mfLabelEntries = focusedItem.LookupCI("posterLabels")
     watchAnimeMarker(focusedItem, focusedItem.json, true)
     watchIncompleteRecording(chainLookupReturn(focusedItem.json, "Id", ""))
     watchPosterLabels(focusedItem)
-    showPosterLabels(focusedItem.LookupCI("posterLabels"))
+    showPosterLabels(m.mfLabelEntries)
 
-    ' The card carries the same Seerr status as its cell in the row
+    ' The card carries the same Seerr status and MOVIE or SERIES pill as its cell in the row
     m.mfSeerrStatus = drawSeerrStatus(m.mfSeerrStatus, m.mfImageA.getParent(), seerrCardStatus(focusedItem), m.mfImageA.width)
+    parentRow = focusedItem.getParent()
+    mediaType = ""
+    if isValid(parentRow) and parentRow.typeBadges = true then mediaType = mediaTypeBadgeKind(focusedItem.json)
+    m.mfTypeBadge = drawMediaTypeBadge(m.mfTypeBadge, m.mfImageA.getParent(), mediaType, m.mfSeerrStatus)
+
+    ' A library with no art keeps its tile, over the images and under the marks
+    noArt = isValid(parentRow) and parentRow.id = "smalllibrarytiles" and not isValidAndNotEmpty(chainLookupReturn(focusedItem.json, "ImageTags.Primary", ""))
+    if noArt and not isValid(m.mfLibraryTile)
+        m.mfLibraryTile = CreateObject("roSGNode", "LibraryTile")
+        m.mfImageA.getParent().insertChild(m.mfLibraryTile, 3)
+    end if
+    if isValid(m.mfLibraryTile)
+        m.mfLibraryTile.visible = noArt
+        if noArt then m.mfLibraryTile.tile = homeCards.LibraryTileFor(focusedItem.json, m.mfImageA)
+    end if
 
     m.top.visible = true
 
@@ -488,16 +510,13 @@ sub hideCard()
     m.modernCardShown = false
     if m.top.cardShown then m.top.cardShown = false
 
-    if isValid(m.prevReflowRow)
-        resetRowReflow(m.prevReflowRow)
-        m.prevReflowRow = invalid
-    end if
+    resetRowReflow()
 end sub
 
 ' The focused card carries the same pill as its cell in the row, over the wide artwork
 sub showAnimeMarker(marker as dynamic)
-    m.mfAnimePill = drawAnimeCardPill(m.mfAnimePill, m.mfImageA.getParent(), marker, m.mfImageA.width, m.mfImageA.height, false)
-    if isValid(m.mfPosterLabels) and m.mfPosterLabels.visible then m.mfPosterLabels.frame = posterLabelSpots()
+    m.mfAnimeMarker = marker
+    showCardLabels(true)
 end sub
 
 ' The focused card has no heart of its own, so the Incomplete badge takes the artwork's corner
@@ -526,6 +545,21 @@ end sub
 
 ' The focused card carries the same labels as its cell in the row
 sub showPosterLabels(entries as dynamic)
+    m.mfLabelEntries = entries
+    showCardLabels(false)
+end sub
+
+' The anime pill sits among the labels or over them as its own outlined pill, as on the cell
+sub showCardLabels(markerChanged as boolean)
+    entries = animeLabels(m.mfAnimeMarker, m.mfLabelEntries, m.mfCardItem)
+    pillIsLabel = isValid(entries)
+    if not pillIsLabel then entries = m.mfLabelEntries
+    if markerChanged or pillIsLabel <> m.mfPillIsLabel
+        marker = m.mfAnimeMarker
+        if pillIsLabel then marker = {}
+        m.mfAnimePill = drawAnimeCardPill(m.mfAnimePill, m.mfImageA.getParent(), marker, m.mfImageA.width, m.mfImageA.height, false)
+        m.mfPillIsLabel = pillIsLabel
+    end if
     if not isValid(entries) and not isValid(m.mfPosterLabels) then return
     m.mfPosterLabels = drawPosterLabels(m.mfPosterLabels, m.mfImageA.getParent(), entries, posterLabelSpots(), POSTER_LABEL_CARD_SCALE)
 end sub
@@ -540,8 +574,9 @@ function posterLabelSpots() as object
 end function
 
 ' Slides the items after the focused one to the right so the focused landscape card has room
-' and nothing is hidden behind it. RowList doesnt clip cells to their slots, so a translated
-' cell shows in the gap it opens. The cells watch modernShift on their content.
+' and nothing is hidden behind it. Only the cards near it slide, since a row can hold hundreds.
+' RowList doesn't clip cells to their slots, so a translated cell shows in the gap it opens. The cells
+' watch modernShift on their content.
 sub reflow(params as object)
     content = params.content
     rowIndex = params.row
@@ -549,42 +584,62 @@ sub reflow(params as object)
     if not isValid(content) or not isValid(rowIndex) or not isValid(focusedCol) then return
     if rowIndex < 0 or focusedCol < 0 then return
 
-    if isValid(m.prevReflowRow)
-        sameContent = isValid(m.reflowContent) and m.reflowContent.isSameNode(content)
-        if sameContent and m.prevReflowRow = rowIndex and m.prevReflowCol = focusedCol then return
-
-        ' Reset the previously reflowed row if the focus moved to a different row
-        if not sameContent or m.prevReflowRow <> rowIndex then resetRowReflow(m.prevReflowRow)
-    end if
-
-    m.reflowContent = content
     row = content.getChild(rowIndex)
     if not isValid(row) then return
 
+    ' Holds the row node rather than its index, since a row that loads late moves the ones below it,
+    ' and keeps its card count, since a new page of cards needs shifting too
+    count = row.getChildCount()
+    if isValid(m.reflowRow)
+        if m.reflowRow.isSameNode(row) and m.prevReflowCol = focusedCol and m.reflowCount = count then return
+        if not m.reflowRow.isSameNode(row) then resetRowReflow()
+    end if
+
+    ' The cards the last move slid are covered too, so they go back. A row whose cards changed is gone
+    ' over whole.
+    lastShifted = focusedCol + REFLOW_AHEAD
+    first = focusedCol
+    last = lastShifted
+    if isValid(m.reflowRow)
+        if m.reflowCount <> count
+            first = 0
+            last = count
+        else if m.prevReflowCol < focusedCol
+            first = m.prevReflowCol
+        else
+            last = m.prevReflowCol + REFLOW_AHEAD
+        end if
+    end if
+
     shiftAmount = m.top.shiftAmount
-    items = row.getChildren(-1, 0)
+    items = row.getChildren(last - first + 1, first)
     for i = 0 to items.count() - 1
+        col = first + i
         shift = 0
-        if i = focusedCol
+        if col = focusedCol
             shift = -1
-        else if i > focusedCol
+        else if col > focusedCol and col <= lastShifted
             shift = shiftAmount
         end if
         setItemShift(items[i], shift)
     end for
 
-    m.prevReflowRow = rowIndex
+    m.reflowRow = row
     m.prevReflowCol = focusedCol
+    m.reflowCount = count
 end sub
 
-sub resetRowReflow(rowIndex as integer)
-    if not isValid(m.reflowContent) then return
-    row = m.reflowContent.getChild(rowIndex)
-    if not isValid(row) then return
-    items = row.getChildren(-1, 0)
+sub resetRowReflow()
+    if not isValid(m.reflowRow) then return
+    if m.reflowRow.getChildCount() = m.reflowCount
+        items = m.reflowRow.getChildren(REFLOW_AHEAD + 1, m.prevReflowCol)
+    else
+        items = m.reflowRow.getChildren(-1, 0)
+    end if
     for each item in items
         setItemShift(item, 0)
     end for
+    m.reflowRow = invalid
 end sub
 
 sub setItemShift(node as object, shift as integer)

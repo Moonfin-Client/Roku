@@ -1,0 +1,277 @@
+import "pkg:/source/api/baserequest.bs"
+import "pkg:/source/api/MoonfinPlugin.bs"
+import "pkg:/source/utils/misc.bs"
+
+' Who owns each Live TV timer, series rule and recording (My Recordings), as the Moonfin plugin keeps
+' it. Owners come back as lists of { userId, name, imageTag }. Without the plugin's
+' recordingOwnersSupported, or once its owner endpoints go away, recording falls back to the plain
+' Live TV calls and no owners are known.
+namespace recordingOwners
+    const NOT_AVAILABLE = "Recording owners are not available"
+    const ITEMS_PER_READ = 50
+
+    ' 405, 501 and 503 mean the owner endpoints are switched off, downgraded or still starting. A 404
+    ' that names another reason means what was asked for wasn't found.
+    function Gone(status as integer, text as dynamic) as boolean
+        if status = 405 or status = 501 or status = 503 then return true
+        if status <> 404 then return false
+        reason = ""
+        if isString(text) and text.Trim().Left(1) = "{"
+            parsed = ParseJson(text)
+            if type(parsed) = "roAssociativeArray" then reason = toString(parsed.LookupCI("error") ?? "")
+        end if
+        return reason = "" or reason = recordingOwners.NOT_AVAILABLE
+    end function
+
+    ' One call to the owner endpoints. Their going away turns them off until the next ping.
+    function Send(method as string, path as string, body as dynamic, timeoutMs = 30000 as integer) as object
+        req = APIRequest("/Moonfin/LiveTv/Owners/" + path)
+        if not isValid(req) then return { status: 0, data: invalid }
+        req.RetainBodyOnError(true)
+        payload = ""
+        if isValid(body)
+            req.AddHeader("Content-Type", "application/json")
+            payload = FormatJson(body)
+        end if
+        answer = requestResponse(req, method, payload, timeoutMs)
+        if recordingOwners.Gone(answer.status, answer.text) then moonfinPlugin.StopRecordingOwners()
+        return answer
+    end function
+
+    ' Records through the owner endpoint, so the plugin knows who asked. Invalid means the plain Live
+    ' TV call should be made instead: the plugin keeps no owners, its endpoints went away, or a 404
+    ' said the program isn't there. Any other refusal is the answer, as the plain call's would be.
+    function Record(path as string, body as object) as dynamic
+        if not moonfinPlugin.RecordingOwnersSupported() then return invalid
+        answer = recordingOwners.Send("POST", path, body)
+        if answer.status >= 200 and answer.status < 300 then return { ok: true }
+        if answer.status = 404 or recordingOwners.Gone(answer.status, answer.text) then return invalid
+        return { ok: false }
+    end function
+
+    ' The owners of these timers, series rules and recordings as { timer, series, item }, each a map
+    ' from id to owners that holds every id asked for. Recordings are keyed by guidKey. Invalid when
+    ' they couldn't be read.
+    function Lookup(timerIds as object, seriesTimerIds as object, itemIds as object, timeoutMs = 30000 as integer) as dynamic
+        if not moonfinPlugin.RecordingOwnersSupported() then return invalid
+        timers = recordingOwners.Unique(timerIds, false)
+        series = recordingOwners.Unique(seriesTimerIds, false)
+        items = recordingOwners.Unique(itemIds, true)
+        if timers.count() + series.count() + items.count() = 0 then return { timer: {}, series: {}, item: {} }
+        answer = recordingOwners.Send("POST", "Lookup", { "timerIds": timers, "seriesTimerIds": series, "itemIds": items }, timeoutMs)
+        if answer.status < 200 or answer.status >= 300 or type(answer.data) <> "roAssociativeArray" then return invalid
+        return {
+            timer: recordingOwners.Fill(timers, answer.data.LookupCI("timers"), false),
+            series: recordingOwners.Fill(series, answer.data.LookupCI("seriesTimers"), false),
+            item: recordingOwners.Fill(items, answer.data.LookupCI("items"), true)
+        }
+    end function
+
+    ' Each id once, without the empty ones. Recording ids lose their dashes and case.
+    function Unique(ids as dynamic, asItems as boolean) as object
+        seen = {}
+        kept = []
+        if type(ids) <> "roArray" then return kept
+        for each id in ids
+            key = toString(id ?? "")
+            if asItems then key = guidKey(key)
+            if key <> "" and not seen.DoesExist(key)
+                seen[key] = true
+                kept.push(key)
+            end if
+        end for
+        return kept
+    end function
+
+    ' Every id asked for, owned by nobody unless the answer names its owners
+    function Fill(ids as object, answered as dynamic, asItems as boolean) as object
+        byId = {}
+        for each id in ids
+            byId[id] = []
+        end for
+        if type(answered) <> "roAssociativeArray" then return byId
+        for each id in answered
+            key = id
+            if asItems then key = guidKey(id)
+            byId[key] = recordingOwners.OwnersFrom(answered[id])
+        end for
+        return byId
+    end function
+
+    ' Puts a lookup's answer into a screen's cache of owners
+    sub Merge(cache as object, found as dynamic)
+        if not isValid(found) then return
+        for each ownedKind in ["timer", "series", "item"]
+            cache[ownedKind].append(found[ownedKind] ?? {})
+        end for
+    end sub
+
+    function OwnersFrom(list as dynamic) as object
+        kept = []
+        if type(list) <> "roArray" then return kept
+        for each entry in list
+            if type(entry) = "roAssociativeArray" and isValidAndNotEmpty(entry.LookupCI("userId"))
+                kept.push({ userId: toString(entry.LookupCI("userId")), name: toString(entry.LookupCI("name") ?? ""), imageTag: entry.LookupCI("imageTag") })
+            end if
+        end for
+        return kept
+    end function
+
+    ' What the user owns: their timers and series rules as sets of guidKey ids, and their recordings'
+    ' ids in the plugin's order. Invalid when it couldn't be read. Timer and rule ids can be stale, so
+    ' they're only ever matched against the server's own lists.
+    function ReadMine() as dynamic
+        if not moonfinPlugin.RecordingOwnersSupported() then return invalid
+        answer = recordingOwners.Send("GET", "Mine", invalid, 8000)
+        if answer.status < 200 or answer.status >= 300 or type(answer.data) <> "roAssociativeArray" then return invalid
+        return {
+            timer: recordingOwners.SetOf(answer.data.LookupCI("timerIds")),
+            series: recordingOwners.SetOf(answer.data.LookupCI("seriesTimerIds")),
+            itemIds: recordingOwners.Unique(answer.data.LookupCI("itemIds"), true)
+        }
+    end function
+
+    function SetOf(ids as dynamic) as object
+        found = {}
+        for each key in recordingOwners.Unique(ids, true)
+            found[key] = true
+        end for
+        return found
+    end function
+
+    ' The user's own recordings the server still has, newest first, read a batch at a time
+    function ReadItems(itemIds as object, userId as string) as object
+        found = []
+        for start = 0 to itemIds.count() - 1 step recordingOwners.ITEMS_PER_READ
+            batch = []
+            for i = start to start + recordingOwners.ITEMS_PER_READ - 1
+                if i < itemIds.count() then batch.push(itemIds[i])
+            end for
+            params = { UserId: userId, Ids: batch.join(","), Fields: "ImageTags,Overview,Genres,DateCreated", EnableImages: true }
+            listed = chainLookupReturn(requestResponse(APIRequest("/Items", params)), "data.Items", invalid)
+            if type(listed) = "roArray" then found.append(listed)
+        end for
+        found.SortBy("DateCreated", "r")
+        return found
+    end function
+
+    ' Adds the user to the owners of a timer ("timer"), series rule ("series") or recording ("item"),
+    ' and gives back its owners now, or invalid when the plugin refused
+    function Claim(ownedKind as string, id as string) as dynamic
+        if not moonfinPlugin.RecordingOwnersSupported() then return invalid
+        if ownedKind = "item" then id = guidKey(id)
+        answer = recordingOwners.Send("POST", "Claim", { "kind": ownedKind, "id": id })
+        if answer.status < 200 or answer.status >= 300 then return invalid
+        return recordingOwners.OwnersFrom(chainLookupReturn(answer, "data.owners", invalid))
+    end function
+
+    ' The owners other than the user
+    function Others(owners as dynamic, meId as string) as object
+        kept = []
+        if type(owners) <> "roArray" then return kept
+        myKey = guidKey(meId)
+        for each owner in owners
+            if guidKey(owner.userId) <> myKey then kept.push(owner)
+        end for
+        return kept
+    end function
+
+    ' Whether the user is one of the owners, or invalid while the owners aren't known
+    function Includes(owners as dynamic, meId as string) as dynamic
+        if type(owners) <> "roArray" or meId = "" then return invalid
+        return recordingOwners.Others(owners, meId).count() < owners.count()
+    end function
+
+    ' What a guide program's popup shows of its owners: the other users recording it, and whether the
+    ' user can join the one-off timer or the series rule. A series episode is joined through its series.
+    function ProgramOwners(program as object, cache as object, meId as string) as object
+        timerId = toString(program.LookupCI("TimerId") ?? "")
+        seriesId = toString(program.LookupCI("SeriesTimerId") ?? "")
+        timerOwners = invalid
+        seriesOwners = invalid
+        if timerId <> "" then timerOwners = cache.timer[timerId]
+        if seriesId <> "" then seriesOwners = cache.series[seriesId]
+        people = recordingOwners.Others(timerOwners, meId)
+        for each owner in recordingOwners.Others(seriesOwners, meId)
+            if recordingOwners.Includes(people, owner.userId) <> true then people.push(owner)
+        end for
+        return {
+            others: people,
+            joinProgram: seriesId = "" and recordingOwners.Includes(timerOwners, meId) = false,
+            joinSeries: recordingOwners.Includes(seriesOwners, meId) = false
+        }
+    end function
+
+    ' "Alex", "Alex and Sam", or a count from three, put into the matching one of three wordings
+    function Phrase(people as object, one as string, two as string, many as string) as string
+        if people.count() = 0 then return ""
+        if people.count() = 1 then return tr(one).Replace("{name}", people[0].name)
+        if people.count() = 2 then return tr(two).Replace("{first}", people[0].name).Replace("{second}", people[1].name)
+        return tr(many).Replace("{count}", people.count().toStr())
+    end function
+
+    function OwnerLine(people as object) as string
+        return recordingOwners.Phrase(people, "{name} is recording this", "{first} and {second} are recording this", "{count} other users are recording this")
+    end function
+
+    ' The dialog that names the other owners before a "cancel", "delete" or "change". Focus starts on
+    ' Keep, so a stray OK changes nothing.
+    function SharedWarning(kind as string, people as object) as object
+        keep = tr("Keep")
+        if kind = "change"
+            text = tr("Other users also record this series. Changes apply to everyone.")
+            keep = tr("Keep As Is")
+            go = tr("Change for Everyone")
+        else if kind = "delete"
+            text = recordingOwners.Phrase(people, "{name} also has this in My Recordings. Deleting removes it for everyone.", "{first} and {second} also have this in My Recordings. Deleting removes it for everyone.", "{count} other users also have this in My Recordings. Deleting removes it for everyone.")
+            go = tr("Delete for Everyone")
+        else
+            text = recordingOwners.Phrase(people, "{name} also has this in My Recordings. Canceling stops it for everyone.", "{first} and {second} also have this in My Recordings. Canceling stops it for everyone.", "{count} other users also have this in My Recordings. Canceling stops it for everyone.")
+            go = tr("Cancel for Everyone")
+        end if
+        return { type: "confirm", width: 840, titleGap: 0, title: "", text: text, buttons: [{ id: "keep", label: keep, isDefault: true }, { id: "go", label: go, danger: true }] }
+    end function
+
+    ' A card's owner badge: at most two owners, the user's own first and ringed when ringMe is set,
+    ' then how many more there are
+    function Badge(owners as dynamic, meId as string, ringMe as boolean) as object
+        ordered = []
+        if type(owners) = "roArray" then ordered.append(owners)
+        if ringMe
+            rest = recordingOwners.Others(ordered, meId)
+            for each owner in ordered
+                if guidKey(owner.userId) = guidKey(meId) then rest.unshift(owner)
+            end for
+            ordered = rest
+        end if
+        shown = []
+        for i = 0 to ordered.count() - 1
+            if i < 2 then shown.push({ owner: ordered[i], ring: ringMe and guidKey(ordered[i].userId) = guidKey(meId) })
+        end for
+        return { shown: shown, extra: ordered.count() - shown.count() }
+    end function
+
+    ' The Mine view's rows: the user's own recordings split the way the server splits its own
+    function MineRows(items as object) as object
+        rows = { recent: items, series: [], movies: [], sports: [], kids: [] }
+        for each item in items
+            itemType = toString(item.LookupCI("Type") ?? "")
+            genres = item.LookupCI("Genres")
+            if type(genres) <> "roArray" then genres = []
+            if item.LookupCI("IsSeries") = true or itemType = "Episode" then rows.series.push(item)
+            if item.LookupCI("IsMovie") = true or itemType = "Movie" then rows.movies.push(item)
+            if item.LookupCI("IsSports") = true or inArray(genres, "Sports") then rows.sports.push(item)
+            if item.LookupCI("IsKids") = true or inArray(genres, "Kids") or inArray(genres, "Children") or inArray(genres, "Family") then rows.kids.push(item)
+        end for
+        return rows
+    end function
+
+    ' The timers or series rules in the list whose ids are in the set
+    function Owned(list as object, ids as object) as object
+        kept = []
+        for each entry in list
+            if ids.DoesExist(guidKey(entry.LookupCI("Id"))) then kept.push(entry)
+        end for
+        return kept
+    end function
+end namespace

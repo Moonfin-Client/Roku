@@ -12,6 +12,7 @@ import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/mediaBarNewRelease.bs"
 import "pkg:/source/utils/mediaBarSavedSet.bs"
 import "pkg:/source/utils/misc.bs"
+import "pkg:/source/utils/ratingsRow.bs"
 import "pkg:/source/utils/recentRows.bs"
 import "pkg:/source/utils/themeApply.bs"
 import "pkg:/source/utils/themeChrome.bs"
@@ -23,6 +24,9 @@ const AYA_FRAME_HEIGHT = 702
 ' With the rows peeking in, the frame ends 32 above them
 const AYA_PEEK_FRAME_HEIGHT = 708
 const AYA_TITLE_SIZE = 34
+' The logo or title sits this far in from the frame's top left corner
+const AYA_CONTENT_LEFT = 44
+const AYA_CONTENT_TOP = 40
 const AYA_INDICATOR_TOP = 22
 const AYA_INDICATOR_RIGHT = 24
 const AYA_INDICATOR_WIDTH = 10
@@ -195,6 +199,8 @@ sub init()
     m.ayaLogo = m.top.findNode("ayaLogo")
     m.ayaLogo.observeFieldScoped("loadStatus", "onAyaLogoStatus")
     m.ayaTitle = m.top.findNode("ayaTitle")
+    m.ayaLogo.translation = [AYA_CONTENT_LEFT, AYA_CONTENT_TOP]
+    m.ayaTitle.translation = [AYA_CONTENT_LEFT, AYA_CONTENT_TOP]
     m.ayaRelease = m.top.findNode("ayaRelease")
     m.ayaIndicators = m.top.findNode("ayaIndicators")
     m.ayaFocusRing = m.top.findNode("ayaFocusRing")
@@ -210,8 +216,11 @@ sub init()
     m.makdTitle.width = MAKD_COLUMN_WIDTH
     m.makdInfo = m.top.findNode("makdInfo")
     m.makdGenres = m.top.findNode("makdGenres")
+    m.makdScores = m.top.findNode("makdScores")
     m.makdFactNodes = { parent: m.makdInfo, nodes: [], used: 0 }
     m.makdFactMarks = { parent: m.makdInfo, nodes: [], used: 0 }
+    m.makdScoreNodes = { parent: m.makdScores, nodes: [], used: 0 }
+    m.makdScoreMarks = { parent: m.makdScores, nodes: [], used: 0 }
     m.makdGenreLabels = { parent: m.makdGenres, nodes: [], used: 0 }
     m.makdGenreMarks = { parent: m.makdGenres, nodes: [], used: 0 }
     m.makdOverview = m.top.findNode("makdOverview")
@@ -225,6 +234,8 @@ sub init()
     m.makdDotGrow = m.top.findNode("makdDotGrow")
     m.makdDotShrink = m.top.findNode("makdDotShrink")
     m.makdFade = m.top.findNode("makdFade")
+    m.makdShade = m.top.findNode("makdShade")
+    m.makdWash = m.top.findNode("makdWash")
     m.top.findNode("makdArrowRight").translation = [MAKD_ARROWS_RIGHT - MAKD_ARROW, 540 - MAKD_ARROW / 2]
     m.top.findNode("makdArrowLeft").translation = [MAKD_ARROWS_RIGHT - MAKD_ARROW * 2 - MAKD_ARROW_GAP, 540 - MAKD_ARROW / 2]
     ' Which of Info, Play and Favorite carries the focus ring while the bar has focus
@@ -338,7 +349,7 @@ sub applyCurrentStyle()
     settings = sessionNow().user.settings
     mode = settings["ui.home.mediaBarMode"] ?? "moonfin"
     m.barTree = themeTrees.MediaBarTree(settings)
-    if isValid(m.barTree) then mode = "moonfin" else releaseBarTree()
+    if isValid(m.barTree) then mode = themeTrees.DrawnMediaBarMode(settings) else releaseBarTree()
     m.mediaBarMode = mode
     forgetShownItem()
     m.ayaGroup.visible = false
@@ -387,7 +398,6 @@ sub applyCurrentStyle()
         layoutFeatured()
 
         m.pauseIndicator.translation = "[1772, 808]"
-        if isValid(m.barTree) then applyBarTreeStyle()
     else if mode = "makd"
         if isValid(m.contentFadeOut) then m.contentFadeOut.control = "stop"
         if isValid(m.contentFadeIn) then m.contentFadeIn.control = "stop"
@@ -528,6 +538,7 @@ sub applyCurrentStyle()
 
         m.pauseIndicator.translation = "[1698, 239]"
     end if
+    if isValid(m.barTree) then applyBarTreeStyle()
     if m.rowPeek and mode <> "makd" then m.pauseIndicator.translation = [m.pauseIndicator.translation[0], m.pauseIndicator.translation[1] - (1080 - ROW_PEEK_LINE)]
 
     updateInfoBackgroundSize()
@@ -539,7 +550,7 @@ sub updateArrowVisibility()
     sidebarActive = isValid(dockedSidebar())
 
     showArrows = false
-    if isValid(m.mediaBarItems) and m.mediaBarMode = "moonfin"
+    if isValid(m.mediaBarItems) and (m.mediaBarMode = "moonfin" or barTreeHoldsArrows())
         showArrows = m.mediaBarItems.count() > 1
     end if
     if barButtonsShown() then updateMakdFocus()
@@ -623,14 +634,12 @@ sub applyOverlaySettings()
 
     ' MakD's shade and corner wash, which the default 0.5 puts at the original's 20% and 65%
     tint = makdTint(color)
-    shade = m.top.findNode("makdShade")
-    shade.color = tint
-    shade.opacity = opacity * 0.4
+    m.makdShade.color = tint
+    m.makdShade.opacity = opacity * 0.4
     washOpacity = opacity * 1.3
     if washOpacity > 1 then washOpacity = 1
-    wash = m.top.findNode("makdWash")
-    wash.blendColor = tint
-    wash.opacity = washOpacity
+    m.makdWash.blendColor = tint
+    m.makdWash.opacity = washOpacity
 end sub
 
 ' Home pressed while Home is showing draws a new set, while the current one stays up and is kept
@@ -656,6 +665,8 @@ sub loadMediaBarItems()
     m.loadSkipped = mode = "off" or mode = "" or kidsMode.Enabled()
     if m.loadSkipped then return
     m.mediaBarTask = createObject("roSGNode", "MediaBarTask")
+    ' A look draws its bar's own art, so it takes the same titles that bar does
+    tree = themeTrees.MediaBarTree(settings)
     config = {
         userId: currentSession.user.id,
         contentType: settings["ui.home.mediaBarContentType"] ?? "both",
@@ -672,7 +683,8 @@ sub loadMediaBarItems()
         newMovieLabels: get_user_setting_bool("ui.home.mediaBarNewReleaseBanner", true) and mediaBarNewRelease.KindsOf(newReleaseKinds()).DoesExist("newMovie"),
         newMovieTagline: get_user_setting_bool("ui.home.mediaBarNewMovieDetail", true),
         followedFirst: get_user_setting_bool("ui.home.mediaBarFollowedFirst", false),
-        seriesType: settings["ui.home.recentlyReleasedSeriesType"] ?? "series"
+        seriesType: settings["ui.home.recentlyReleasedSeriesType"] ?? "series",
+        thumbArt: isValid(tree) and tree.look = ""
     }
     ' Only ids are saved, so the key is what picks them and the server they're on
     config.savedSetKey = homeCache.Signature([toString(get_url()), config])
@@ -840,12 +852,15 @@ sub onNewReleasesLoaded(event as object)
     else if m.mediaBarMode = "makd"
         m.makdRelease.release = release
         layoutMakd()
+        layoutBarTree()
     else if m.mediaBarMode = "banner"
         m.bannerRelease.release = release
         layoutBannerContent()
+        layoutBarTree()
     else if m.mediaBarMode = "aya"
         m.ayaRelease.release = release
         layoutAyaRelease()
+        layoutBarTree()
     end if
 end sub
 
@@ -897,6 +912,7 @@ function processItem(item as object) as object
     end if
 
     processed.bannerTag = chainLookupReturn(item, "imageTags.Banner", "")
+    processed.thumbTag = chainLookupReturn(item, "imageTags.Thumb", "")
 
     if isChainValid(item, "providerIds")
         processed.tmdbId = moonfinPlugin.GetTmdbId(item.providerIds)
@@ -954,12 +970,26 @@ function buildBackdropUrl(item as object) as string
         if m.mediaBarMode = "bookshelf" then return item.externalPosterUrl
         return item.externalBackdropUrl
     end if
-    if not isValid(item.backdropTag) or item.backdropTag = "" then return ""
+    backdropTag = item.backdropTag ?? ""
     if m.mediaBarMode = "bookshelf"
+        if backdropTag = "" then return ""
         return ImageURL(item.id, "Primary", { maxHeight: 850, maxWidth: 420, quality: 90 })
-    else
-        return ImageURL(item.id, "Backdrop", { maxHeight: 1080, maxWidth: 1920, quality: 90, Tag: item.backdropTag })
     end if
+    ' A theme's tree can show the thumb or banner instead, falling back to the backdrop and then the thumb
+    tags = { Backdrop: backdropTag, Thumb: "", Banner: "" }
+    order = ["Backdrop"]
+    if isValid(m.barTree)
+        tags.Thumb = item.thumbTag ?? ""
+        tags.Banner = item.bannerTag ?? ""
+        image = themeTrees.MediaBarBackdropOption(sessionNow().user.settings, "image")
+        order = ["Backdrop", "Thumb"]
+        if image = "thumb" then order = ["Thumb", "Backdrop"]
+        if image = "banner" then order = ["Banner", "Backdrop", "Thumb"]
+    end if
+    for each kind in order
+        if tags[kind] <> "" then return ImageURL(item.id, kind, { maxHeight: 1080, maxWidth: 1920, quality: 90, Tag: tags[kind] })
+    end for
+    return ""
 end function
 
 ' Build backdrop and logo URLs for a single media item
@@ -1010,7 +1040,7 @@ sub setupGalleryPages()
         for i = pageIndex to finish
             item = allItems[i]
             page.push(item)
-            child = createItemContentNode(item, { isActive: false, itemNumber: i + 1, panelHeight: m.galleryPanelHeight, ownRatings: ownRatings(item) })
+            child = createItemContentNode(item, { isActive: false, itemNumber: i + 1, panelHeight: m.galleryPanelHeight, ownRatings: ratingsRow.TitleScores(item) })
             content.appendChild(child)
         end for
         m.galleryPages.push(page)
@@ -1266,7 +1296,7 @@ end function
 
 sub renderFeaturedRatings(pluginRatings as object)
     moonfinPlugin.StyleRatingsRow(m.ratingsRow, "mediaBar")
-    m.ratingsRow.ratingsData = { data: withPluginRatings(m.featuredOwnRatings ?? [], pluginRatings) }
+    m.ratingsRow.ratingsData = { data: ratingsRow.WithPlugin(m.featuredOwnRatings ?? [], pluginRatings) }
 end sub
 
 ' The hero fills the screen, so everything in it is placed against the screen
@@ -1288,9 +1318,9 @@ sub layoutFeatured()
     m.featuredDocked = docked
     m.featuredPeek = m.rowPeek
 
-    logoLeft = docked ? FEATURED_LOGO_LEFT_DOCKED : FEATURED_LOGO_LEFT
-    ' Without a sidebar the navbar runs across the top, so the logo clears it
-    logoTop = docked ? FEATURED_LOGO_TOP : FEATURED_LOGO_TOP_TOPBAR
+    logoAt = featuredLogoAt(docked)
+    logoLeft = logoAt[0]
+    logoTop = logoAt[1]
 
     m.logoImage.width = FEATURED_LOGO_WIDTH
     m.logoImage.height = FEATURED_LOGO_HEIGHT
@@ -1304,8 +1334,7 @@ sub layoutFeatured()
     m.titleText.translation = [logoLeft, logoTop - MEDIA_BAR_TOP]
     m.featuredRelease.translation = [logoLeft, logoTop + FEATURED_LOGO_HEIGHT + NEW_RELEASE_GAP - MEDIA_BAR_TOP]
 
-    edge = docked ? FEATURED_EDGE_DOCKED : FEATURED_EDGE
-    if m.rowPeek and not docked then edge = FEATURED_EDGE_PEEK
+    edge = featuredEdge(docked)
     boxWidth = 1920 - (edge * 2)
 
     m.infoBackground.width = boxWidth
@@ -1329,6 +1358,20 @@ sub layoutFeatured()
     m.dotsBgY = m.barBottom - FEATURED_DOTS_BOTTOM - pillHeight - MEDIA_BAR_TOP
     m.dotsY = m.dotsBgY + FEATURED_DOTS_PAD_Y
 end sub
+
+' Where the logo's top left corner sits. Without a sidebar the navbar runs across the top, so the
+' logo clears it.
+function featuredLogoAt(docked as boolean) as object
+    if docked then return [FEATURED_LOGO_LEFT_DOCKED, FEATURED_LOGO_TOP]
+    return [FEATURED_LOGO_LEFT, FEATURED_LOGO_TOP_TOPBAR]
+end function
+
+' How far in the info box sits from either side of the screen
+function featuredEdge(docked as boolean) as integer
+    if docked then return FEATURED_EDGE_DOCKED
+    if m.rowPeek then return FEATURED_EDGE_PEEK
+    return FEATURED_EDGE
+end function
 
 sub buildFeaturedMeta(item as object)
     m.metadataRow.removeChildrenIndex(m.metadataRow.getChildCount(), 0)
@@ -1428,7 +1471,7 @@ sub showBannerItem(item as object)
     m.bannerMeta.visible = m.bannerMeta.text <> ""
     m.bannerRelease.release = item.newRelease ?? {}
 
-    m.bannerOwnRatings = ownRatings(item)
+    m.bannerOwnRatings = ratingsRow.TitleScores(item)
     renderBannerRatings([])
     if moonfinPlugin.IsRatingsEnabled("mediaBar") then fetchMediaBarRatings(item)
 
@@ -1456,6 +1499,7 @@ sub onBannerLogoStatus()
         if drawnWidth < BANNER_LOGO_WIDTH then m.bannerLogo.width = drawnWidth
     end if
     layoutBannerContent()
+    layoutBarTree()
 end sub
 
 sub onBannerArtStatus()
@@ -1463,7 +1507,10 @@ sub onBannerArtStatus()
     m.failedBannerId = m.bannerArtItemId
     if not isValid(m.mediaBarItems) or m.currentIndex >= m.mediaBarItems.count() then return
     current = m.mediaBarItems[m.currentIndex]
-    if current.id = m.failedBannerId then showBannerItem(current)
+    if current.id = m.failedBannerId
+        showBannerItem(current)
+        layoutBarTree()
+    end if
 end sub
 
 function bannerMetaText(item as object) as string
@@ -1483,7 +1530,7 @@ end function
 
 sub renderBannerRatings(pluginRatings as object)
     moonfinPlugin.StyleRatingsRow(m.bannerRatings, "mediaBar")
-    m.bannerRatings.ratingsData = { data: withPluginRatings(m.bannerOwnRatings ?? [], pluginRatings) }
+    m.bannerRatings.ratingsData = { data: ratingsRow.WithPlugin(m.bannerOwnRatings ?? [], pluginRatings) }
 end sub
 
 ' The card runs to the right edge of the screen from wherever the sidebar leaves
@@ -1634,25 +1681,37 @@ sub showMakdItem(item as object)
 end sub
 
 ' The community star, the critic tomato, any plugin scores, year, the rating on its badge, and
-' when it ends or how many seasons it has, with a dot between each one
+' when it ends or how many seasons it has, with a dot between each one. A theme's tree that places
+' the ratings itself gets the scores on a line of their own.
 sub buildMakdFacts(item as object)
+    apart = barTreeShown() and m.barTreeBlocks.DoesExist("ratings")
+    font = m.top.findNode("makdFontMedium").font
+    badgeFont = m.top.findNode("makdFontBold").font
+    fillMakdFacts(m.makdFactNodes, m.makdFactMarks, makdFactList(item, not apart, true), font, badgeFont)
+    fillMakdFacts(m.makdScoreNodes, m.makdScoreMarks, makdFactList(item, apart, false), font, badgeFont)
+end sub
+
+function makdFactList(item as object, scores as boolean, rest as boolean) as object
     facts = []
-    community = item.communityRatingDisplay ?? ""
-    if community <> "" then facts.push({ icon: "pkg:/images/sharp_star_white_18dp.webp", size: MAKD_STAR, blend: "#F2B01E", iconGap: 4, text: community })
-    hasCritic = isValid(item.criticScore)
-    if hasCritic
-        tomato = "pkg:/images/icons/ratings/rt-rotten.webp"
-        if item.criticScore >= 60 then tomato = "pkg:/images/icons/ratings/rt-fresh.webp"
-        facts.push({ icon: tomato, size: MAKD_TOMATO, iconGap: 5, text: item.criticScore.toStr() + "%" })
-    end if
-    for each rating in m.makdPluginRatings
-        source = LCase(rating.source ?? "")
-        if source <> "stars" and not (source = "tomatoes" and hasCritic)
-            iconWidth = MAKD_RATING_ICON
-            if source = "imdb" then iconWidth = MAKD_RATING_ICON * 2
-            facts.push({ icon: rating.iconPath ?? "", size: MAKD_RATING_ICON, width: iconWidth, blend: rating.iconBlendColor ?? "", iconGap: 4, text: rating.formatted ?? "" })
+    if scores
+        community = item.communityRatingDisplay ?? ""
+        if community <> "" then facts.push({ icon: "pkg:/images/sharp_star_white_18dp.webp", size: MAKD_STAR, blend: "#F2B01E", iconGap: 4, text: community })
+        hasCritic = isValid(item.criticScore)
+        if hasCritic
+            tomato = "pkg:/images/icons/ratings/rt-rotten.webp"
+            if item.criticScore >= 60 then tomato = "pkg:/images/icons/ratings/rt-fresh.webp"
+            facts.push({ icon: tomato, size: MAKD_TOMATO, iconGap: 5, text: item.criticScore.toStr() + "%" })
         end if
-    end for
+        for each rating in m.makdPluginRatings
+            source = LCase(rating.source ?? "")
+            if source <> "stars" and not (source = "tomatoes" and hasCritic)
+                iconWidth = MAKD_RATING_ICON
+                if source = "imdb" then iconWidth = MAKD_RATING_ICON * 2
+                facts.push({ icon: rating.iconPath ?? "", size: MAKD_RATING_ICON, width: iconWidth, blend: rating.iconBlendColor ?? "", iconGap: 4, text: rating.formatted ?? "" })
+            end if
+        end for
+    end if
+    if not rest then return facts
     if isValid(item.year) and item.year > 0 then facts.push({ text: item.year.toStr() })
     officialRating = item.rating ?? ""
     if officialRating <> "" then facts.push({ text: officialRating, badge: true })
@@ -1663,18 +1722,19 @@ sub buildMakdFacts(item as object)
     else if isValid(item.runTimeTicks) and item.runTimeTicks > 0
         facts.push({ text: tr("Ends at %1").Replace("%1", getEndTimeFromTicks(item.runTimeTicks).Trim()) })
     end if
+    return facts
+end function
 
-    font = m.top.findNode("makdFontMedium").font
-    badgeFont = m.top.findNode("makdFontBold").font
-    m.makdFactNodes.used = 0
-    m.makdFactMarks.used = 0
+sub fillMakdFacts(pool as object, marks as object, facts as object, font as object, badgeFont as object)
+    pool.used = 0
+    marks.used = 0
     x = 0
     for i = 0 to facts.count() - 1
-        if i > 0 then x = makdSeparator(m.makdFactMarks, x, MAKD_FACTS_HEIGHT, MAKD_FACT_GAP)
-        x = makdFact(x, facts[i], font, badgeFont)
+        if i > 0 then x = makdSeparator(marks, x, MAKD_FACTS_HEIGHT, MAKD_FACT_GAP)
+        x = makdFact(pool, x, facts[i], font, badgeFont)
     end for
-    makdHideUnused(m.makdFactNodes)
-    makdHideUnused(m.makdFactMarks)
+    makdHideUnused(pool)
+    makdHideUnused(marks)
 end sub
 
 ' The rows keep their nodes from one title to the next, since making them costs far more than
@@ -1693,11 +1753,11 @@ sub makdHideUnused(pool as object)
 end sub
 
 ' One fact on the row, its icon first when it has one. Returns where it ends.
-function makdFact(x as float, fact as object, font as object, badgeFont as object) as float
-    group = makdPooled(m.makdFactNodes)
+function makdFact(pool as object, x as float, fact as object, font as object, badgeFont as object) as float
+    group = makdPooled(pool)
     if not isValid(group)
         ' The badge is made before the label so it sits under it
-        group = m.makdInfo.createChild("Group")
+        group = pool.parent.createChild("Group")
         icon = group.createChild("Poster")
         icon.loadDisplayMode = "scaleToFit"
         badge = group.createChild("Poster")
@@ -1707,7 +1767,7 @@ function makdFact(x as float, fact as object, font as object, badgeFont as objec
         label = group.createChild("Label")
         label.height = MAKD_FACTS_HEIGHT
         label.vertAlign = "center"
-        m.makdFactNodes.nodes.push(group)
+        pool.nodes.push(group)
     end if
     group.translation = [x, 0]
     icon = group.getChild(0)
@@ -1869,36 +1929,10 @@ sub styleMakdFavorite(item as object)
     end for
 end sub
 
-' The community and critic scores the title carries itself
-function ownRatings(item as object) as object
-    entries = []
-    community = item.communityRatingDisplay ?? ""
-    if community <> "" then entries.push({ source: "stars", name: tr("Community"), iconPath: "pkg:/images/sharp_star_white_18dp.webp", iconBlendColor: "#FFD700", formatted: community })
-    if isValid(item.criticScore) then entries.push({ source: "tomatoes", name: tr("Rotten Tomatoes"), iconPath: moonfinPlugin.GetIconPath("tomatoes", { score: item.criticScore }), formatted: item.criticScore.toStr() + "%" })
-    return entries
-end function
-
-' The title's own score wins over the plugin's for the same source
-function withPluginRatings(own as object, pluginRatings as object) as object
-    entries = []
-    entries.Append(own)
-    for each rating in pluginRatings
-        source = LCase(rating.source ?? "")
-        shared = false
-        for each mine in own
-            if mine.source = source then shared = true
-        end for
-        if not shared then entries.push(rating)
-    end for
-    return entries
-end function
-
 ' The column stacks up from its foot over the first row: buttons, overview, genres, facts, the
 ' new release label, then the logo box, which is what gives way if it all runs too tall
 sub layoutMakd()
-    columnLeft = MAKD_GUTTER
-    if isValid(dockedSidebar()) then columnLeft += MAKD_SIDEBAR_RAIL
-    m.makdContent.translation = [columnLeft, 0]
+    m.makdContent.translation = [makdColumnLeft(isValid(dockedSidebar())), 0]
 
     y = m.makdColumnBottom - MAKD_BUTTON
     m.makdButtons.translation = [0, y]
@@ -1941,6 +1975,11 @@ sub layoutMakd()
     layoutMakdLogo()
 end sub
 
+function makdColumnLeft(docked as boolean) as integer
+    if docked then return MAKD_GUTTER + MAKD_SIDEBAR_RAIL
+    return MAKD_GUTTER
+end function
+
 ' Shown at its own size up to the box, sitting on the box's foot at the left
 sub layoutMakdLogo()
     bitmapWidth = m.makdLogo.bitmapWidth
@@ -1959,6 +1998,7 @@ sub onMakdLogoStatus()
     if status = "ready" and m.makdLogo.uri <> ""
         m.makdTitle.visible = false
         layoutMakdLogo()
+        layoutBarTree()
         m.makdLogoIn.control = "start"
     else if status = "failed"
         m.makdLogo.opacity = 0
@@ -1988,9 +2028,9 @@ sub updateMakdDots()
             dot.scaleRotateCenter = [MAKD_DOT / 2, MAKD_DOT / 2]
         end for
     end if
-    dotsLeft = MAKD_DOTS_RIGHT - count * MAKD_DOT_SLOT
+    m.makdDots.translation = [MAKD_DOTS_RIGHT - count * MAKD_DOT_SLOT, m.makdColumnBottom - MAKD_DOT]
     for i = 0 to count - 1
-        m.makdDots.getChild(i).translation = [dotsLeft + i * MAKD_DOT_SLOT + (MAKD_DOT_SLOT - MAKD_DOT) / 2, m.makdColumnBottom - MAKD_DOT]
+        m.makdDots.getChild(i).translation = [i * MAKD_DOT_SLOT + (MAKD_DOT_SLOT - MAKD_DOT) / 2, 0]
     end for
 
     active = m.currentIndex
@@ -2026,7 +2066,7 @@ sub updateMakdFocus()
     for i = 0 to count - 1
         m.makdButtonNodes[i].focusRing.visible = focused and i = m.makdButton
     end for
-    m.makdArrows.visible = focused and m.mediaBarMode = "makd" and m.mediaBarItems.count() > 1
+    m.makdArrows.visible = m.mediaBarMode = "makd" and m.top.isInFocusChain() and m.mediaBarItems.count() > 1
 end sub
 
 ' Left and Right step along the buttons. Past either end onKeyEvent turns the slide, as the original
@@ -2093,15 +2133,12 @@ sub onMediaBarFocusChanged()
     if m.mediaBarMode = "aya"
         m.ayaFocusRing.visible = focused
         m.ayaGroup.scale = (focused and get_user_setting_bool("ui.cardFocusExpansion", true)) ? [AYA_FOCUS_SCALE, AYA_FOCUS_SCALE] : [1.0, 1.0]
-        return
-    end if
-
-    if m.mediaBarMode = "banner"
+    else if m.mediaBarMode = "banner"
         m.bannerFocus.visible = focused
         m.bannerGlow.visible = focused
     end if
 
-    if barButtonsShown() then updateMakdFocus()
+    if barButtonsShown() or m.mediaBarMode = "makd" then updateMakdFocus()
 end sub
 
 sub showAyaItem(item as object)
@@ -2125,6 +2162,7 @@ sub onAyaLogoStatus()
     if m.ayaLogo.uri = "" or (status <> "ready" and status <> "failed") then return
     showAyaLogo(status = "ready")
     layoutAyaRelease()
+    layoutBarTree()
 end sub
 
 sub layoutAyaRelease()
@@ -2232,30 +2270,28 @@ sub showMediaBarItem(index as integer)
 
     if m.mediaBarMode = "aya"
         showAyaItem(item)
-        return
-    end if
-
-    if m.mediaBarMode = "makd"
+    else if m.mediaBarMode = "makd"
         showMakdItem(item)
-        return
-    end if
-
-    if m.mediaBarMode = "banner"
+    else if m.mediaBarMode = "banner"
         showBannerItem(item)
+    else
+        layoutFeatured()
+
+        m.titleText.text = item.title
+        m.logoImage.uri = item.logoUrl
+        m.logoShadow.uri = item.logoUrl
+        showFeaturedLogo(item.logoUrl <> "" and m.logoImage.loadStatus <> "failed")
+
+        m.featuredRelease.release = item.newRelease ?? {}
+    end if
+    if m.mediaBarMode <> "moonfin" and not barTreeDrawsMoonfinFacts()
+        showBarTreeItem(item)
         return
     end if
 
-    layoutFeatured()
-
-    m.titleText.text = item.title
-    m.logoImage.uri = item.logoUrl
-    m.logoShadow.uri = item.logoUrl
-    showFeaturedLogo(item.logoUrl <> "" and m.logoImage.loadStatus <> "failed")
-
-    m.featuredRelease.release = item.newRelease ?? {}
     buildFeaturedMeta(item)
 
-    m.featuredOwnRatings = ownRatings(item)
+    m.featuredOwnRatings = ratingsRow.TitleScores(item)
     renderFeaturedRatings([])
     if moonfinPlugin.IsRatingsEnabled("mediaBar")
         fetchMediaBarRatings(item)
@@ -2347,12 +2383,14 @@ sub onMediaBarRatingsLoaded(event as object)
         m.makdPluginRatings = displayRatings
         buildMakdFacts(current)
         layoutMakd()
+        layoutBarTree()
         return
     end if
 
     if m.mediaBarMode = "banner"
         renderBannerRatings(displayRatings)
         layoutBannerContent()
+        layoutBarTree()
         return
     end if
 

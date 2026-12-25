@@ -311,6 +311,10 @@
         <translation>Go to Series</translation>
     </message>
     <message>
+        <source>Go to Season</source>
+        <translation>Go to Season</translation>
+    </message>
+    <message>
         <source>Habits</source>
         <extracomment>Heading over when and how often the viewer watches</extracomment>
         <translation>Habits</translation>
@@ -331,6 +335,16 @@
     <message>
         <source>How should a movie or show look when you open it?</source>
         <translation>How should a movie or show look when you open it?</translation>
+    </message>
+    <message>
+        <source>How should the sidebar look?</source>
+        <extracomment>Setup wizard question for the sidebar style</extracomment>
+        <translation>How should the sidebar look?</translation>
+    </message>
+    <message>
+        <source>How should the top bar look?</source>
+        <extracomment>Setup wizard question for the top bar style</extracomment>
+        <translation>How should the top bar look?</translation>
     </message>
     <message>
         <source>How should the top of your Home screen look?</source>
@@ -1324,6 +1338,16 @@
         <source>The title in a glass window over its blurred art, with tabs under the buttons.</source>
         <extracomment>Setup wizard description of the Frost details screen</extracomment>
         <translation>The title in a glass window over its blurred art, with tabs under the buttons.</translation>
+    </message>
+    <message>
+        <source>Marquee</source>
+        <extracomment>The details screen style with tabs over the title, each holding one part of the page</extracomment>
+        <translation>Marquee</translation>
+    </message>
+    <message>
+        <source>Tabs over the title, with each part of the page behind its own tab.</source>
+        <extracomment>Setup wizard description of the Marquee details screen</extracomment>
+        <translation>Tabs over the title, with each part of the page behind its own tab.</translation>
     </message>
     <message>
         <source>Open full page</source>
@@ -7055,6 +7079,10 @@
         <translation>How a movie or show looks when you open it.</translation>
     </message>
     <message>
+        <source>Used for music, books and playlists while {0}'s layout is on</source>
+        <translation>Used for music, books and playlists while {0}'s layout is on</translation>
+    </message>
+    <message>
         <source>Classic keeps per-row image type and info overlay. Modern uses portrait-to-backdrop rows.</source>
         <translation>Classic keeps per-row image type and info overlay. Modern uses portrait-to-backdrop rows.</translation>
     </message>
@@ -8778,9 +8806,9 @@
         <translation>The descriptions differ, so this may be a different program.</translation>
     </message>
     <message>
-        <source>Same episode (S{season}E{episode})</source>
-        <extracomment>Record prompt note when the future showing is the same episode</extracomment>
-        <translation>Same episode (S{season}E{episode})</translation>
+        <source>Same episode ({episode})</source>
+        <extracomment>Record prompt note when the future showing is the same episode, like Same episode (S1:E3). Keep {episode}</extracomment>
+        <translation>Same episode ({episode})</translation>
     </message>
     <message>
         <source>Also record the future showing to get a complete recording?</source>
@@ -9378,19 +9406,79 @@
         <translation>Grandparents</translation>
     </message>
     <message>
-        <source>Image Type per Row</source>
-        <extracomment>Home Screen setting that opens a list of the home rows, each with a choice of poster, thumbnail or banner art</extracomment>
-        <translation>Image Type per Row</translation>
+        <source>Carousel, Modern or Classic for all rows or each row, with its details and image type</source>
+        <extracomment>Description of the Home Screen Row Type setting, which opens the look of all rows and of each row</extracomment>
+        <translation>Carousel, Modern or Classic for all rows or each row, with its details and image type</translation>
     </message>
     <message>
-        <source>Configure image type for each enabled home row</source>
-        <extracomment>Description of the Image Type per Row setting</extracomment>
-        <translation>Configure image type for each enabled home row</translation>
+        <source>All rows</source>
+        <extracomment>Header over the Row Type, Details and Image Type every Home row follows unless it has a type of its own</extracomment>
+        <translation>All rows</translation>
     </message>
     <message>
-        <source>Images</source>
-        <extracomment>Header over the list of home rows on the Image Type per Row screen</extracomment>
-        <translation>Images</translation>
+        <source>Rows set to Follow All rows use this</source>
+        <extracomment>Description of the Row Type under All rows on the Home Screen Row Type screen</extracomment>
+        <translation>Rows set to Follow All rows use this</translation>
+    </message>
+    <message>
+        <source>Follow All rows</source>
+        <extracomment>Row Type choice for one Home row, which takes the type, details and image type set under All rows</extracomment>
+        <translation>Follow All rows</translation>
+    </message>
+    <message>
+        <source>{0} right now</source>
+        <extracomment>Description of a Home row&apos;s Row Type while it follows All rows. {0} is Carousel, Modern or Classic</extracomment>
+        <translation>{0} right now</translation>
+    </message>
+    <message>
+        <source>Follow All rows ({0})</source>
+        <extracomment>Line under a Home row on the Row Type screen while it follows All rows. {0} is Carousel, Modern or Classic</extracomment>
+        <translation>Follow All rows ({0})</translation>
+    </message>
+    <message>
+        <source>Details on</source>
+        <extracomment>Part of the line under a Home row on the Row Type screen, after its type, when the row shows the focused item&apos;s details</extracomment>
+        <translation>Details on</translation>
+    </message>
+    <message>
+        <source>Details off</source>
+        <extracomment>Part of the line under a Home row on the Row Type screen, after its type, when the row doesn&apos;t show the focused item&apos;s details</extracomment>
+        <translation>Details off</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details in the panel under the row</source>
+        <extracomment>Description of the Details switch for a Carousel Home row</extracomment>
+        <translation>Show the focused item&apos;s details in the panel under the row</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s ratings and overview under its card</source>
+        <extracomment>Description of the Details switch for a Modern Home row</extracomment>
+        <translation>Show the focused item&apos;s ratings and overview under its card</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details at the top of Home</source>
+        <extracomment>Description of the Details switch for a Classic Home row</extracomment>
+        <translation>Show the focused item&apos;s details at the top of Home</translation>
+    </message>
+    <message>
+        <source>Card image for rows set to Follow All rows</source>
+        <extracomment>Description of the Image Type under All rows on the Home Screen Row Type screen</extracomment>
+        <translation>Card image for rows set to Follow All rows</translation>
+    </message>
+    <message>
+        <source>Card image for this row</source>
+        <extracomment>Description of the Image Type on one Home row&apos;s Row Type screen</extracomment>
+        <translation>Card image for this row</translation>
+    </message>
+    <message>
+        <source>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <extracomment>Note on a music row&apos;s Row Type screen</extracomment>
+        <translation>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</translation>
+    </message>
+    <message>
+        <source>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <extracomment>Note on the My Media row&apos;s Row Type screen</extracomment>
+        <translation>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</translation>
     </message>
     <message>
         <source>Calendar</source>
@@ -9523,9 +9611,14 @@
         <translation>Request</translation>
     </message>
     <message>
-        <source>S{season} E{episode}</source>
-        <extracomment>Season and episode number on a calendar entry, like S1 E2. Keep {season} and {episode}</extracomment>
-        <translation>S{season} E{episode}</translation>
+        <source>S{season}:E{episode}</source>
+        <extracomment>Season and episode number everywhere an episode is named, like S1:E2, or S1:E2-3 for a file holding two episodes. Keep {season} and {episode}</extracomment>
+        <translation>S{season}:E{episode}</translation>
+    </message>
+    <message>
+        <source>E{episode}</source>
+        <extracomment>An episode number where the season isn&apos;t named, like E2, or E2-3 for a file holding two episodes. Keep {episode}</extracomment>
+        <translation>E{episode}</translation>
     </message>
     <message>
         <source>In {days} days ({date})</source>
@@ -11523,6 +11616,36 @@
         <translation>Mosaic</translation>
     </message>
     <message>
+        <source>The standard bar</source>
+        <extracomment>Setup wizard description of the Classic top bar style</extracomment>
+        <translation>The standard bar</translation>
+    </message>
+    <message>
+        <source>Text tabs with an underline, no pill</source>
+        <extracomment>Setup wizard description of the Tabline top bar style</extracomment>
+        <translation>Text tabs with an underline, no pill</translation>
+    </message>
+    <message>
+        <source>Tabs open a panel with shortcuts and artwork</source>
+        <extracomment>Setup wizard description of the Atlas top bar style</extracomment>
+        <translation>Tabs open a panel with shortcuts and artwork</translation>
+    </message>
+    <message>
+        <source>The standard sidebar</source>
+        <extracomment>Setup wizard description of the Classic sidebar style</extracomment>
+        <translation>The standard sidebar</translation>
+    </message>
+    <message>
+        <source>A wheel that turns through the destinations</source>
+        <extracomment>Setup wizard description of the Reel sidebar style</extracomment>
+        <translation>A wheel that turns through the destinations</translation>
+    </message>
+    <message>
+        <source>A panel of tiles with library artwork</source>
+        <extracomment>Setup wizard description of the Mosaic sidebar style</extracomment>
+        <translation>A panel of tiles with library artwork</translation>
+    </message>
+    <message>
         <source>Browse all</source>
         <extracomment>Atlas top bar panel, the link that opens the whole library or section</extracomment>
         <translation>Browse all</translation>
@@ -11638,6 +11761,11 @@
         <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
         <extracomment>Action Buttons on Screen, on the details styles that cap their button row</extracomment>
         <translation>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</translation>
+    </message>
+    <message>
+        <source>Marquee shows at most 6 buttons. The rest are under More.</source>
+        <extracomment>Action Buttons on Screen, when the details style is Marquee</extracomment>
+        <translation>Marquee shows at most 6 buttons. The rest are under More.</translation>
     </message>
     <message>
         <source>^0 has its own layout</source>
@@ -12571,6 +12699,371 @@
         <source>Almost done!</source>
         <extracomment>Shown next to the Kids Mode player&apos;s progress bar near the end of an episode or movie. Written for a young child</extracomment>
         <translation>Almost done!</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <extracomment>Settings Menu - Title for the Home setting that puts a MOVIE or SERIES label on cards of titles from outside the library</extracomment>
+        <translation>Media type badges</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <extracomment>Settings Menu - Description for Media type badges</extracomment>
+        <translation>Show MOVIE / SERIES labels on external home-row cards</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <extracomment>Media type badges option - every row shows the labels</extracomment>
+        <translation>Always</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <extracomment>Media type badges option - only rows with both movies and series show the labels</extracomment>
+        <translation>Mixed rows only</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <extracomment>Media type badges option - no row shows the labels</extracomment>
+        <translation>Never</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <extracomment>Button on the user switcher, and the title of the screen it opens, for picking a profile picture from the server&apos;s avatar pack</extracomment>
+        <translation>Choose an avatar</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <extracomment>Small heading over the title of the avatar picker</extracomment>
+        <translation>Profile picture</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <extracomment>Avatar picker tab with the animal pictures, next to People</extracomment>
+        <translation>Animals</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <extracomment>Avatar picker - Label beside the user&apos;s current profile picture</extracomment>
+        <translation>Your picture now</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <extracomment>Avatar picker - What the OK button does, shown beside it</extracomment>
+        <translation>Use this avatar</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <extracomment>Avatar picker - What the Back button does, shown beside it</extracomment>
+        <translation>Keep your current picture</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <extracomment>Avatar picker - Shown once the server has the new profile picture</extracomment>
+        <translation>Profile picture updated</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <extracomment>Avatar picker - Shown when the server didn&apos;t take the picture</extracomment>
+        <translation>Couldn&apos;t update the profile picture</translation>
+    </message>
+    <message>
+        <source>Still searching {sources}</source>
+        <extracomment>Search - Shown while a source like Seerr hasn&apos;t answered yet. {sources} is the source&apos;s name</extracomment>
+        <translation>Still searching {sources}</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <extracomment>Time&apos;s up screen - {name} is the signed in user</extracomment>
+        <translation>{name}&apos;s account isn&apos;t available right now.</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <extracomment>Time&apos;s up screen - When the account opens again in under a minute</extracomment>
+        <translation>Back in 1 minute</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <extracomment>Time&apos;s up screen - When the account opens again within the hour</extracomment>
+        <translation>Back in {minutes} minutes</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
+        <extracomment>Library Order panel - Explains the panel on a Plex server, which keeps no library order</extracomment>
+        <translation>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</translation>
+    </message>
+    <message>
+        <source>Watch from the start</source>
+        <extracomment>Live TV guide - Plays a program that&apos;s being recorded from its beginning</extracomment>
+        <translation>Watch from the start</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <extracomment>Live TV guide - Shown when picking a channel whose current program is being recorded</extracomment>
+        <translation>This program is being recorded, so you can watch it from the beginning.</translation>
+    </message>
+    <message>
+        <source>Add to My Recordings</source>
+        <extracomment>Live TV guide and Recordings - Adds a program or recording someone else scheduled to the user&apos;s own list</extracomment>
+        <translation>Add to My Recordings</translation>
+    </message>
+    <message>
+        <source>Add Series to My Recordings</source>
+        <extracomment>Live TV guide and Recordings - Adds a series rule someone else made to the user&apos;s own list</extracomment>
+        <translation>Add Series to My Recordings</translation>
+    </message>
+    <message>
+        <source>{name} is recording this</source>
+        <extracomment>Live TV guide and Recordings - The other user recording a program or series</extracomment>
+        <translation>{name} is recording this</translation>
+    </message>
+    <message>
+        <source>{first} and {second} are recording this</source>
+        <extracomment>Live TV guide and Recordings - The two other users recording a program or series</extracomment>
+        <translation>{first} and {second} are recording this</translation>
+    </message>
+    <message>
+        <source>{count} other users are recording this</source>
+        <extracomment>Live TV guide and Recordings - How many other users are recording a program or series</extracomment>
+        <translation>{count} other users are recording this</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Canceling stops it for everyone.</source>
+        <extracomment>Live TV guide and Recordings - Warning before canceling a recording one other user also has</extracomment>
+        <translation>{name} also has this in My Recordings. Canceling stops it for everyone.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</source>
+        <extracomment>Live TV guide and Recordings - Warning before canceling a recording two other users also have</extracomment>
+        <translation>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Canceling stops it for everyone.</source>
+        <extracomment>Live TV guide and Recordings - Warning before canceling a recording several other users also have</extracomment>
+        <translation>{count} other users also have this in My Recordings. Canceling stops it for everyone.</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Deleting removes it for everyone.</source>
+        <extracomment>Recordings - Warning before deleting a recording one other user also has</extracomment>
+        <translation>{name} also has this in My Recordings. Deleting removes it for everyone.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</source>
+        <extracomment>Recordings - Warning before deleting a recording two other users also have</extracomment>
+        <translation>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Deleting removes it for everyone.</source>
+        <extracomment>Recordings - Warning before deleting a recording several other users also have</extracomment>
+        <translation>{count} other users also have this in My Recordings. Deleting removes it for everyone.</translation>
+    </message>
+    <message>
+        <source>Other users also record this series. Changes apply to everyone.</source>
+        <extracomment>Live TV guide and Recordings - Warning before changing a series rule other users also have</extracomment>
+        <translation>Other users also record this series. Changes apply to everyone.</translation>
+    </message>
+    <message>
+        <source>Cancel for Everyone</source>
+        <extracomment>Live TV guide and Recordings - Cancels a recording other users also have</extracomment>
+        <translation>Cancel for Everyone</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <extracomment>Recordings - Deletes a recording other users also have</extracomment>
+        <translation>Delete for Everyone</translation>
+    </message>
+    <message>
+        <source>Change for Everyone</source>
+        <extracomment>Live TV guide and Recordings - Changes a series rule other users also have</extracomment>
+        <translation>Change for Everyone</translation>
+    </message>
+    <message>
+        <source>Keep As Is</source>
+        <extracomment>Live TV guide and Recordings - Leaves a shared series rule unchanged</extracomment>
+        <translation>Keep As Is</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <extracomment>Recordings - Shows only the user&apos;s own recordings</extracomment>
+        <translation>Mine</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <extracomment>Recordings - Shows every user&apos;s recordings</extracomment>
+        <translation>Everyone</translation>
+    </message>
+    <message>
+        <source>My Recordings</source>
+        <extracomment>Recordings - The row of the user&apos;s own recordings</extracomment>
+        <translation>My Recordings</translation>
+    </message>
+    <message>
+        <source>Recordings you schedule will show up here.</source>
+        <extracomment>Recordings - Shown when the user has no recordings of their own</extracomment>
+        <translation>Recordings you schedule will show up here.</translation>
+    </message>
+    <message>
+        <source>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</source>
+        <extracomment>Playback Information - Why the file isn&apos;t played directly, when the server&apos;s own limit is under the file&apos;s bitrate. {fileBitrate} and {maxBitrate} are amounts like 20.0 Mbps</extracomment>
+        <translation>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</translation>
+    </message>
+    <message>
+        <source>File bitrate exceeds the streaming limit.</source>
+        <extracomment>Playback Information - Why the file isn&apos;t played directly, when a limit on the server is in the way but its amount isn&apos;t known</extracomment>
+        <translation>File bitrate exceeds the streaming limit.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video and audio to stay under the streaming limit.</source>
+        <extracomment>Playback Information - Note under the transcode facts when a bitrate limit is the only reason</extracomment>
+        <translation>The server is converting the video and audio to stay under the streaming limit.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video to stay under the streaming limit.</source>
+        <extracomment>Playback Information - Note under the transcode facts when a bitrate limit is the only reason</extracomment>
+        <translation>The server is converting the video to stay under the streaming limit.</translation>
+    </message>
+    <message>
+        <source>The server is converting the audio to stay under the streaming limit.</source>
+        <extracomment>Playback Information - Note under the transcode facts when a bitrate limit is the only reason</extracomment>
+        <translation>The server is converting the audio to stay under the streaming limit.</translation>
+    </message>
+    <message>
+        <source>The server is converting this file to stay under the streaming limit.</source>
+        <extracomment>Playback Information - Note under the transcode facts when a bitrate limit is the only reason</extracomment>
+        <translation>The server is converting this file to stay under the streaming limit.</translation>
+    </message>
+    <message>
+        <source>Subtitles on Short Rewind</source>
+        <extracomment>Settings - Subtitles - Name of the switch that shows subtitles for a moment after going back a little</extracomment>
+        <translation>Subtitles on Short Rewind</translation>
+    </message>
+    <message>
+        <source>With subtitles off, going back 30 seconds or less shows them until playback catches up.</source>
+        <extracomment>Settings - Subtitles - Description of the Subtitles on Short Rewind switch</extracomment>
+        <translation>With subtitles off, going back 30 seconds or less shows them until playback catches up.</translation>
+    </message>
+    <message>
+        <source>Playback queue</source>
+        <extracomment>Video player - Button and panel title listing everything queued from a playlist</extracomment>
+        <translation>Playback queue</translation>
+    </message>
+    <message>
+        <source>Show Playback Stats</source>
+        <extracomment>Playback Information - Button that shows network and buffer figures in the corner of the video</extracomment>
+        <translation>Show Playback Stats</translation>
+    </message>
+    <message>
+        <source>Hide Playback Stats</source>
+        <extracomment>Playback Information - Button that takes the network and buffer figures away again</extracomment>
+        <translation>Hide Playback Stats</translation>
+    </message>
+    <message>
+        <source>Network Activity</source>
+        <extracomment>Video player - Playback stats - How fast the stream is downloading</extracomment>
+        <translation>Network Activity</translation>
+    </message>
+    <message>
+        <source>Buffer Health</source>
+        <extracomment>Video player - Playback stats - How much video is loaded ahead</extracomment>
+        <translation>Buffer Health</translation>
+    </message>
+    <message>
+        <source>Not reported by this device&apos;s player</source>
+        <extracomment>Video player - Playback stats - Shown when the TV&apos;s own player doesn&apos;t give this figure</extracomment>
+        <translation>Not reported by this device&apos;s player</translation>
+    </message>
+    <message>
+        <source>Rebuffers</source>
+        <extracomment>Video player - Playback stats - How many times playback stopped to load more</extracomment>
+        <translation>Rebuffers</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <extracomment>Now Playing - Opens the playing song&apos;s album</extracomment>
+        <translation>Go to Album</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <extracomment>Now Playing - Opens one of the playing song&apos;s artists</extracomment>
+        <translation>Go to Artist</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <extracomment>Now Playing - Title of the list of the playing song&apos;s album and artists to open</extracomment>
+        <translation>Go to Album or Artist</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <extracomment>Details screen - Status pill on a series that hasn&apos;t aired yet</extracomment>
+        <translation>Unreleased</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <extracomment>Details screen - Marquee&apos;s first tab on a person&apos;s page</extracomment>
+        <translation>Person</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <extracomment>Details screen - The word over the title of an album, an artist, a playlist or an audiobook in Marquee</extracomment>
+        <translation>Now Playing</translation>
+    </message>
+    <message>
+        <source>Now reading</source>
+        <extracomment>Details screen - The word over the title of a book in Marquee</extracomment>
+        <translation>Now reading</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <extracomment>Details screen - The word over the title of something not out yet in Marquee</extracomment>
+        <translation>Coming soon</translation>
+    </message>
+    <message>
+        <source>Now showing</source>
+        <extracomment>Details screen - The word over the title of something already out in Marquee</extracomment>
+        <translation>Now showing</translation>
+    </message>
+    <message>
+        <source>In 1 title</source>
+        <extracomment>Details screen - How many titles a person is in, after the word over their name in Marquee</extracomment>
+        <translation>In 1 title</translation>
+    </message>
+    <message>
+        <source>In {count} titles</source>
+        <extracomment>Details screen - How many titles a person is in, after the word over their name in Marquee</extracomment>
+        <translation>In {count} titles</translation>
+    </message>
+    <message>
+        <source>1 film</source>
+        <extracomment>Details screen - How many films a collection or a playlist holds in Marquee</extracomment>
+        <translation>1 film</translation>
+    </message>
+    <message>
+        <source>{count} films</source>
+        <extracomment>Details screen - How many films a collection or a playlist holds in Marquee</extracomment>
+        <translation>{count} films</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <extracomment>Details screen - The track a started album picks up on, beside Play in Marquee. Keep {number}</extracomment>
+        <translation>Track {number}</translation>
+    </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <extracomment>Details screen - A Seerr title or person that Seerr had nothing for, before the page closes</extracomment>
+        <translation>Media not found on Seerr</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <extracomment>Details screen - Marquee's row of the collections a title is in</extracomment>
+        <translation>Part of</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <extracomment>Details screen - The name of the collection a title is in. {0} is the collection</extracomment>
+        <translation>Part of {0}</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <extracomment>Details screen - Under the title of Spotlight's card when the services streaming a title are all it holds</extracomment>
+        <translation>Streaming</translation>
     </message>
 </context>
 </TS>

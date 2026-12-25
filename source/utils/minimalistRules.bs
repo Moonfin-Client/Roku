@@ -1,7 +1,7 @@
 import "pkg:/source/api/Image.bs"
 import "pkg:/source/api/MoonfinPlugin.bs"
 import "pkg:/source/enums/ImageType.bs"
-import "pkg:/source/utils/fontApply.bs"
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/kidsMode.bs"
 import "pkg:/source/utils/mediaDescription.bs"
 import "pkg:/source/utils/misc.bs"
@@ -59,7 +59,7 @@ namespace minimalistRules
 
     ' Whether stills are kept out of sight, which is the parent's choice everywhere but Kids Mode.
     function UsesSeriesThumbnails() as boolean
-        chosen = moonfinPlugin.ParseBoolSetting(chainLookupReturn(m.global.session, "user.settings.`ui.itemdetail.useSeriesThumbnails`", false), false)
+        chosen = moonfinPlugin.ParseBoolSetting(chainLookupReturn(sessionNow(), "user.settings.`ui.itemdetail.useSeriesThumbnails`", false), false)
         return kidsMode.SeriesThumbnails(chosen)
     end function
 
@@ -79,52 +79,52 @@ namespace minimalistRules
     '
     ' Specials are the case worth knowing about: an episode outside a numbered season often has no
     ' still of its own, so the series thumbnail is all there is.
-    function CardUrl(episodeData as object, cardWidth as integer) as string
-        if UsesSeriesThumbnails()
-            series = SeriesUrl(episodeData, cardWidth)
+    function CardUrl(episodeData as object, cardWidth as integer, seriesThumbs as boolean, context as object) as string
+        if seriesThumbs
+            series = SeriesUrl(episodeData, cardWidth, context)
             if series <> "" then return series
         end if
 
         own = chainLookupReturn(episodeData, "ImageTags.Primary", invalid)
-        if isValid(own) then return ImageUrlFor(episodeData, episodeData.id, ImageType.PRIMARY, own, cardWidth * 2)
+        if isValid(own) then return ImageUrlFor(episodeData, episodeData.id, ImageType.PRIMARY, own, cardWidth * 2, 0, context)
 
-        return SeriesUrl(episodeData, cardWidth)
+        return SeriesUrl(episodeData, cardWidth, context)
     end function
 
     ' Whether Minimalist's episode cards carry the description, runtime and progress. Off, they're
     ' just the number and the title.
     function ShowsEpisodeDetails() as boolean
-        return moonfinPlugin.ParseBoolSetting(chainLookupReturn(m.global.session, "user.settings.`ui.itemdetail.minimalistEpisodeDetails`", false), false)
+        return moonfinPlugin.ParseBoolSetting(chainLookupReturn(sessionNow(), "user.settings.`ui.itemdetail.minimalistEpisodeDetails`", false), false)
     end function
 
-    ' The cards for a rail of MinimalistEpisodeCard, and the one the rail opens on. Minimalist, Stage
-    ' and the pages built on Stage all use it. With details, the runtime and description run together
-    ' under the title, and every card keeps room for two lines of that, or one for the runtime when
-    ' descriptions are hidden. Without, there's only the title.
-    function EpisodeCards(episodes as object, cardWidth as integer, currentId as string, seerrOnly as boolean, withDetails as boolean) as object
+    ' The cards for a rail of MinimalistEpisodeCard, and the one the rail opens on, which is the page's
+    ' own episode (marked as current) or else the startId card, such as a show's next up. Minimalist, Stage
+    ' and the pages built on Stage all use it. With details, the runtime sits on the still and the
+    ' description takes two lines under the title, which every card keeps room for. Without, there's
+    ' only the title.
+    function EpisodeCards(episodes as object, cardWidth as integer, currentId as string, seerrOnly as boolean, withDetails as boolean, startId = "" as string) as object
         describe = withDetails and not mediaDescription.Hidden("Episode", seerrOnly)
-        separator = ` ${fontApply.ThemeSeparator()} `
-        lines = 0
-        if withDetails then lines = describe ? 2 : 1
+        lines = describe ? 2 : 0
         startIndex = 0
         cards = []
+        ' Read once, since a registry read for every card can hold the screen up on a long season
+        seriesThumbs = UsesSeriesThumbnails()
+        context = activeImageContext()
         for each episode in episodes
             json = episode.json
             isCurrent = currentId <> "" and isStringEqual(chainLookupReturn(json, "Id", ""), currentId)
-            if isCurrent then startIndex = cards.count()
-            info = []
+            if isCurrent or (startId <> "" and isStringEqual(chainLookupReturn(json, "Id", ""), startId)) then startIndex = cards.count()
             ticks = chainLookupReturn(json, "RunTimeTicks", 0)
-            if withDetails and ticks > 0 then info.push(getFormattedRuntime(ticks))
-            overview = describe ? chainLookupReturn(json, "Overview", "") : ""
-            if overview <> "" then info.push(overview)
             cards.push({
-                imageUrl: minimalistRules.CardUrl(json, cardWidth),
+                imageUrl: minimalistRules.CardUrl(json, cardWidth, seriesThumbs, context),
                 title: chainLookupReturn(json, "Name", ""),
                 ' invalid doesn't survive the trip into a node's field, so a card with no number says so
                 number: chainLookupReturn(json, "IndexNumber", -1),
+                numberText: episodeLabels.NumberRange(chainLookupReturn(json, "IndexNumber", invalid), chainLookupReturn(json, "IndexNumberEnd", invalid)),
                 watched: chainLookupReturn(json, "UserData.Played", false),
                 progress: withDetails ? chainLookupReturn(json, "UserData.PlayedPercentage", 0) : 0,
-                info: info.Join(separator),
+                runtime: (withDetails and ticks > 0) ? getFormattedRuntime(ticks) : "",
+                info: describe ? chainLookupReturn(json, "Overview", "") : "",
                 infoLines: lines,
                 current: isCurrent,
                 posterLabels: episode.LookupCI("posterLabels") ?? []
@@ -133,21 +133,22 @@ namespace minimalistRules
         return { cards: cards, startIndex: startIndex }
     end function
 
-    function SeriesUrl(episodeData as object, cardWidth as integer) as string
+    function SeriesUrl(episodeData as object, cardWidth as integer, context as object) as string
         source = getSeriesThumbnailSource(episodeData)
         if not isValid(source) then return ""
 
-        return ImageUrlFor(episodeData, source.id, source.imageType, source.tag, cardWidth * 2)
+        return ImageUrlFor(episodeData, source.id, source.imageType, source.tag, cardWidth * 2, 0, context)
     end function
 
     ' An item carries the server it came from when more than one is signed in, so the picture is
     ' asked of that server rather than whichever one the session happens to be pointed at.
-    function ImageUrlFor(itemData as object, itemId as string, imageVersion as string, tag as string, maxWidth as integer, maxHeight = 0 as integer) as string
+    function ImageUrlFor(itemData as object, itemId as string, imageVersion as string, tag as string, maxWidth as integer, maxHeight = 0 as integer, context = invalid as dynamic) as string
         params = { "maxWidth": maxWidth, "quality": 90, "Tag": tag }
         ' Left out, ImageURL asks for its default height, which is shorter than a poster
         if maxHeight > 0 then params.maxHeight = maxHeight
 
         serverUrl = chainLookupReturn(itemData, "_serverUrl", "")
+        if isValid(context) and isValid(context.serverUrl) and (serverUrl = "" or serverUrl = context.serverUrl) then return contextImageURL(context, itemId, imageVersion, params) ?? ""
         if isValidAndNotEmpty(serverUrl) then return buildImageURLForServer(serverUrl, itemId, imageVersion, params)
 
         return ImageURL(itemId, imageVersion, params)

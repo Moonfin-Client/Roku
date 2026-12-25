@@ -7,6 +7,7 @@ import "pkg:/components/details/detailScreenHost.bs"
 import "pkg:/components/details/detailSeasonExtrasHost.bs"
 import "pkg:/components/details/detailTechRowHost.bs"
 import "pkg:/components/details/detailTrackHost.bs"
+import "pkg:/components/details/detailVersionBadgeHost.bs"
 import "pkg:/components/details/SpotlightCards.bs"
 import "pkg:/components/itemMenu/itemMenuDetailHost.bs"
 import "pkg:/components/personCreditsHost.bs"
@@ -17,7 +18,7 @@ import "pkg:/source/utils/buttonLayout.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/detailActions.bs"
 import "pkg:/source/utils/detailButtons.bs"
-import "pkg:/source/utils/fileFacts.bs"
+import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/fontApply.bs"
 import "pkg:/source/utils/mediaBadges.bs"
 import "pkg:/source/utils/misc.bs"
@@ -68,9 +69,6 @@ const BUTTON_LABEL_PAD = 41
 const SPOTLIGHT_MAX_BUTTONS = 5
 ' The row runs the width of the page when it scrolls
 const SPOTLIGHT_ROW_WIDTH = 1728
-const VERSION_BADGE_HEIGHT = 28
-const VERSION_BADGE_GAP = 16
-const VERSION_BADGE_PAD = 24
 ' A person's headshot with its ring, and the name and born line in a column beside it
 const SPOTLIGHT_AVATAR_SIZE = 126
 const SPOTLIGHT_AVATAR_GAP = 24
@@ -94,7 +92,6 @@ sub init()
     m.overview.observeField("boxHeight", "onOverviewHeightChanged")
     m.statusBadge = m.top.findNode("statusBadge")
     m.upcomingBadge = m.top.findNode("upcomingBadge")
-    m.statusShowsAnyValue = true
     m.metaSeparators = m.top.findNode("metaSeparators")
     m.runtimeGroup = m.top.findNode("runtimeGroup")
     m.techRow = m.top.findNode("techRow")
@@ -106,10 +103,6 @@ sub init()
     m.buttonRow = m.top.findNode("buttonRow")
     m.buttonRowContainer = m.top.findNode("buttonRowContainer")
     m.buttonRowExtra = m.top.findNode("buttonRowExtra")
-    m.upNextCard = m.top.findNode("upNextCard")
-    m.upNextCard.observeField("selected", "onUpNextSelected")
-    m.upNextCard.observeField("escape", "onUpNextEscape")
-    m.upNextItem = invalid
 
     m.backdrop = m.top.findNode("backdrop")
     m.backdropScrim = m.top.findNode("backdropScrim")
@@ -145,9 +138,7 @@ sub init()
     m.cardBandY = 0
     m.cardWidth = 0
 
-    m.versionBadge = m.top.findNode("versionBadge")
-    m.versionBadgeBg = m.top.findNode("versionBadgeBg")
-    m.versionBadgeText = m.top.findNode("versionBadgeText")
+    findVersionBadge()
     m.titleFullWidth = m.titleNode.width
     m.headerFullWidth = m.top.findNode("episodeHeader").width
     m.logoImage.observeField("loadStatus", "onSpotlightLogoLoaded")
@@ -347,7 +338,7 @@ sub personDisplayChanged()
     over = {}
     if isValid(m.personEntries) then over.Append({ personMovies: [], personSeries: [], personGuest: [] })
     if isValid(m.personSeerrData) then over.Append({ seerrAppearances: [], seerrCrewCredits: [] })
-    for each rail in personCreditRails(m.personEntries, m.personSeerrData, m.top.seerrOnly)
+    for each rail in personCreditRails(m.personEntries, m.personSeerrData)
         if rail.key = "movies" then over.personMovies = rail.items
         if rail.key = "series" then over.personSeries = rail.items
         if rail.key = "guest" or rail.key = "music" then over.personGuest.Append(rail.items)
@@ -378,10 +369,16 @@ end sub
 ' the tag lists travel with the card, not the whole payload.
 function spotlightSeerrState() as object
     details = m.seerrDetails
-    state = { seerrChipCount: 0, seerrFacts: [], seerrStreaming: [], seerrTags: {}, seerrMediaType: seerrMediaType() }
+    state = { seerrChipCount: 0, seerrFacts: [], seerrStreaming: [], seerrTags: {}, seerrMediaType: seerrMediaType(), seerrCollection: invalid }
     if not isValid(details) then return state
 
     hidden = detailSectionLayout.HiddenIds()
+    collection = details.collection
+    if not hidden.DoesExist("seerrCollection") and isValid(collection) and isValid(collection.id) and isValidAndNotEmpty(collection.name)
+        backdrop = ""
+        if isValidAndNotEmpty(collection.backdropPath) then backdrop = GetTmdbImageBaseUrls().backdropW780 + collection.backdropPath
+        state.seerrCollection = { kind: "seerrCollection", name: collection.name, tmdbId: toString(collection.id), backdrop: backdrop }
+    end if
     if not hidden.DoesExist("seerrGenresTags")
         for each key in ["genres", "networks", "keywords"]
             list = details[key]
@@ -484,7 +481,7 @@ sub loadStudios(itemData as object)
 
     if m.studioData.count() = 0 or not moonfinPlugin.IsTmdbEnabled() then return
     tmdbId = moonfinPlugin.GetTmdbId(itemData.ProviderIds)
-    if not isValidAndNotEmpty(tmdbId) then return
+    if not isValidAndNotEmpty(tmdbId) or moonfinPlugin.GetTmdbType(itemData.LookupCI("Type") ?? "") = "" then return
 
     m.studioLogosTask.itemType = itemData.LookupCI("Type")
     m.studioLogosTask.tmdbId = tmdbId
@@ -849,6 +846,10 @@ sub drawCardBand()
     if focusedIndex >= 0 then focusCard(focusedIndex)
 end sub
 
+sub focusActionlessCollection()
+    if m.cardBand.getChildCount() > 0 then focusCard(0)
+end sub
+
 sub onCardFocusChanged(event as object)
     focused = event.getRoSGNode()
     if not isValid(focused) then return
@@ -876,9 +877,8 @@ sub populateEpisodeMetadataCompact(itemData as object, _item = invalid as dynami
 
     setFieldText("releaseYear", calendarEntries.DetailDate(itemData))
 
-    if itemData.ParentIndexNumber <> invalid and itemData.IndexNumber <> invalid
-        setFieldText("episodeNumber", "S" + itemData.ParentIndexNumber.toStr() + ":E" + itemData.IndexNumber.toStr())
-    end if
+    episodeCode = episodeLabels.ItemCode(itemData)
+    if episodeCode <> "" then setFieldText("episodeNumber", episodeCode)
     if isValid(itemData.OfficialRating) then setFieldText("officialRating", itemData.OfficialRating)
 
     buildStreamSummary(itemData)
@@ -907,10 +907,10 @@ function isMusic() as boolean
     return isAlbum() or isArtist() or isPlaylist()
 end function
 
-' A person's hero is their headshot beside their name, with the year they were born and where
-' under it
+' A person's hero is their headshot beside their name, with when they were born, their age or when
+' they died, and where under it
 sub populatePersonHeader(itemData as object)
-    m.personBorn.text = personBornParts(itemData).join(" · ")
+    m.personBorn.text = personMetaParts(itemData).join(" · ")
     m.personBorn.visible = m.personBorn.text <> ""
 
     ' A person only Seerr knows carries TMDB's headshot
@@ -931,15 +931,6 @@ sub populateMusicMetadata(itemData as object)
 end sub
 
 ' The season path shares the series metadata host
-
-' ===== Up next =====
-
-sub onUpNextSelected()
-    if isValid(m.upNextItem) then m.top.selectedItem = m.upNextItem
-end sub
-
-sub onUpNextEscape()
-end sub
 
 ' ===== Button host hooks =====
 
@@ -1121,7 +1112,7 @@ sub onModalChapterChosen(event as object)
 
     closeSectionModal()
     itemContent.startingPoint = event.getData()
-    selectPlaybackSource(itemContent, m.top.selectedVideoStreamId)
+    selectPlaybackSource(itemContent, m.top.selectedVideoStreamId, isValidAndNotEmpty(m.top.pickedVideoStreamId) and m.top.pickedVideoStreamId = m.top.selectedVideoStreamId)
     itemContent.selectedAudioStreamIndex = m.top.selectedAudioStreamIndex
     m.global.queueManager.callFunc("bypassNextPreferredSubtitleTrackReset")
     m.global.queueManager.callFunc("clear")
@@ -1433,26 +1424,27 @@ sub layoutHero()
     if m.logoGroup.visible
         m.logoGroup.translation = [0, m.heroY]
         m.heroY += m.logoImage.height + SPOTLIGHT_HERO_GAP
-        placeVersionBadge(logoRightEdge(), m.logoGroup.translation[1], m.logoImage.height)
+        placeVersionBadge(logoRightEdge(), m.logoGroup.translation[1], m.logoImage.height, SPOTLIGHT_HERO_WIDTH)
     end if
 
     badgeOnText = m.versionBadge.visible and not m.logoGroup.visible
     if header.visible
-        if badgeOnText then shareLineWithBadge(header)
+        if badgeOnText then shareLineWithBadge(header, SPOTLIGHT_HERO_WIDTH)
         header.translation = [0, m.heroY]
         m.heroY += header.boundingRect().height + SPOTLIGHT_HERO_GAP
-        if badgeOnText then placeVersionBadge(textLineEnd(header), header.translation[1], header.boundingRect().height)
+        if badgeOnText then placeVersionBadge(textLineEnd(header), header.translation[1], header.boundingRect().height, SPOTLIGHT_HERO_WIDTH)
         badgeOnText = false
     end if
 
     if isPerson()
         layoutPersonHeader()
     else if m.titleNode.visible
-        if badgeOnText then shareLineWithBadge(m.titleNode)
+        if badgeOnText then shareLineWithBadge(m.titleNode, SPOTLIGHT_HERO_WIDTH)
         m.titleNode.translation = [0, m.heroY]
         m.heroY += m.titleNode.boundingRect().height + SPOTLIGHT_HERO_GAP
-        if badgeOnText then placeVersionBadge(textLineEnd(m.titleNode), m.titleNode.translation[1], m.titleNode.boundingRect().height)
+        if badgeOnText then placeVersionBadge(textLineEnd(m.titleNode), m.titleNode.translation[1], m.titleNode.boundingRect().height, SPOTLIGHT_HERO_WIDTH)
     end if
+    themeChrome.GlowTitle(m.titleNode)
     if not isPerson() and showsOriginalTitleLine(m.originalTitleLine, m.logoGroup.visible, m.titleFullWidth)
         m.originalTitleLine.translation = [0, m.heroY]
         m.heroY += m.originalTitleLine.boundingRect().height + SPOTLIGHT_HERO_GAP
@@ -1513,66 +1505,6 @@ sub layoutPersonHeader()
     m.personBorn.translation = [infoLeft, infoTop + titleHeight + SPOTLIGHT_PERSON_INFO_GAP]
     m.heroY += headerHeight + SPOTLIGHT_HERO_GAP
 end sub
-
-' The picked version's name, for an item that has more than one, sized to its text
-sub updateVersionBadge()
-    m.versionBadge.visible = false
-    itemJson = chainLookupReturn(m.top.itemContent, "json", invalid)
-    if chainLookupReturn(itemJson, "MediaSources", []).count() <= 1 or not detailSectionLayout.Shows("versionBadge") then return
-
-    versionName = chainLookupReturn(fileFacts.PickedSource(itemJson, m.top.selectedVideoStreamId), "Name", "")
-    if not isValidAndNotEmpty(versionName) then versionName = tr("Default")
-    m.versionBadgeText.text = `[ ${versionName} ]`
-    m.versionBadgeWidth = spotlightTextWidth(m.versionBadgeText) + VERSION_BADGE_PAD
-    m.versionBadgeBg.height = VERSION_BADGE_HEIGHT
-    m.versionBadgeText.height = VERSION_BADGE_HEIGHT
-    m.versionBadge.visible = true
-end sub
-
-' Beside what it follows, cut short with an ellipsis when the line runs out of room
-sub placeVersionBadge(anchorRight as float, anchorTop as float, anchorHeight as float)
-    if not m.versionBadge.visible then return
-
-    badgeLeft = anchorRight + VERSION_BADGE_GAP
-    badgeWidth = m.versionBadgeWidth
-    if badgeLeft + badgeWidth > SPOTLIGHT_HERO_WIDTH then badgeWidth = SPOTLIGHT_HERO_WIDTH - badgeLeft
-    m.versionBadgeBg.width = badgeWidth
-    m.versionBadgeText.width = badgeWidth
-    m.versionBadge.translation = [badgeLeft, anchorTop + (anchorHeight - VERSION_BADGE_HEIGHT) / 2]
-end sub
-
-' A long name gives up width so the badge still fits on its line, splitting the line at most in half
-sub shareLineWithBadge(node as object)
-    room = SPOTLIGHT_HERO_WIDTH - VERSION_BADGE_GAP - m.versionBadgeWidth
-    half = (SPOTLIGHT_HERO_WIDTH - VERSION_BADGE_GAP) / 2
-    if room < half then room = half
-    if room < node.width then node.width = room
-end sub
-
-' Where a line of text ends. A label that wraps fills its width before it breaks
-function textLineEnd(node as object) as float
-    width = spotlightTextWidth(node)
-    if width > node.width then return node.width
-    return width
-end function
-
-' A sized label reports its box rather than its text, so the text is measured on a bare one
-function spotlightTextWidth(node as object) as float
-    measure = CreateObject("roSGNode", "Label")
-    measure.font = node.font
-    measure.text = node.text
-    return measure.boundingRect().width
-end function
-
-' scaleToFit centers the logo in its box, so a narrow one ends short of the box
-function logoRightEdge() as float
-    boxWidth = m.logoImage.width
-    if m.logoImage.bitmapWidth <= 0 or m.logoImage.bitmapHeight <= 0 then return boxWidth
-
-    scale = boxWidth / m.logoImage.bitmapWidth
-    if m.logoImage.height / m.logoImage.bitmapHeight < scale then scale = m.logoImage.height / m.logoImage.bitmapHeight
-    return (boxWidth + m.logoImage.bitmapWidth * scale) / 2
-end function
 
 sub onSpotlightLogoLoaded()
     if m.versionBadge.visible and LCase(m.logoImage.loadStatus) = "ready" then layoutHero()

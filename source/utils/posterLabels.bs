@@ -1,5 +1,6 @@
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/api/MoonfinPlugin.bs"
+import "pkg:/source/utils/animeMarkers.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/misc.bs"
 import "pkg:/source/utils/plexUrls.bs"
@@ -23,13 +24,13 @@ namespace posterLabels
     const FALLBACK_COLOR = &h2563EB
 
     ' The Material icons Moonbase can send that this app bundles
-    const ICONS = "contrast hdr_on high_quality movie theaters aspect_ratio surround_sound speaker graphic_eq album translate subtitles record_voice_over star check_circle"
+    const ICONS = "contrast hdr_on high_quality movie theaters aspect_ratio surround_sound speaker graphic_eq album translate subtitles record_voice_over star check_circle 18_up_rating escalator_warning warning"
 
     ' The flags Moonbase can send as flag-xx. Roku can't draw SVG, so each one loads from Moonbase as
     ' an image.
     const FLAGS = "ad ae af ag ai al am ao aq ar arab as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cefta cf cg ch ci ck cl cm cn co cp cr cu cv cw cx cy cz de dg dj dk dm do dz eac ec ee eg eh er es es-ct es-ga es-pv et eu fi fj fk fm fo fr ga gb gb-eng gb-nir gb-sct gb-wls gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu ic id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pc pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh sh-ac sh-hl sh-ta si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um un us uy uz va vc ve vg vi vn vu wf ws xk ye yt za zm zw"
 
-    ' Asks Moonbase about the server's own movies and episodes among the nodes and hangs each one's
+    ' Asks Moonbase about the server's own movies, shows and episodes among the nodes and hangs each one's
     ' labels on it as posterLabels. A node with none gets no field at all. Runs in a task, and hands
     ' the nodes back.
     function Attach(nodes as dynamic) as dynamic
@@ -139,6 +140,10 @@ namespace posterLabels
             perCorner = Int(Val(toString(body.LookupCI("maxPerCorner"))))
             if perCorner < 1 then perCorner = 2
 
+            ' Home's cards watch the look, so it's only written when it changes
+            labelLook = posterLabels.Look(body.LookupCI("defaults"))
+            if FormatJson(labelLook) <> FormatJson(m.global.posterLabelLook) then m.global.posterLabelLook = labelLook
+
             items = body.LookupCI("items")
             if type(items) = "roAssociativeArray" and items.count() > 0
                 if lookups = invalid then lookups = posterLabels.Context(posterLabels.FlagsAt())
@@ -177,8 +182,8 @@ namespace posterLabels
         return found
     end function
 
-    ' The id to ask about, or empty for a card that isn't one of the server's own movies, episodes or
-    ' videos.
+    ' The id to ask about, or empty for a card that isn't one of the server's own movies, shows, seasons,
+    ' episodes or videos. A missing season or episode has nothing to label.
     ' A Seerr title, an upcoming release or a Watching Now entry carries an id the server could
     ' mistake for one of its own.
     function ItemIdOf(json as dynamic, home as string) as string
@@ -186,7 +191,8 @@ namespace posterLabels
         if isValid(json.LookupCI("SeerrTmdbId")) or isValid(json.LookupCI("CalendarDate")) or isValid(json.LookupCI("WatchingNow")) then return ""
 
         kind = LCase(toString(json.LookupCI("Type")))
-        if kind <> "movie" and kind <> "episode" and kind <> "video" and kind <> "musicvideo" then return ""
+        if not inArray(["movie", "series", "season", "episode", "video", "musicvideo"], kind) then return ""
+        if toString(json.LookupCI("LocationType")) = "Virtual" then return ""
 
         ' Another server's item in a pooled row would be asked about on the wrong server
         owner = toString(json.LookupCI("_serverUrl"))
@@ -271,6 +277,35 @@ namespace posterLabels
 
         pill.Append(tones)
         return pill
+    end function
+
+    ' The admin's default look for labels, or an empty one from a server that sends none
+    function Look(defaults as dynamic) as object
+        if type(defaults) <> "roAssociativeArray" then return {}
+        labelLook = { "style": "solid", "opacity": 100, "size": "medium", "shape": "rounded" }
+        for each key in ["style", "size", "shape"]
+            value = toString(defaults.LookupCI(key))
+            if value <> "" then labelLook[key] = value
+        end for
+        if toString(defaults.LookupCI("opacity")) <> "" then labelLook.opacity = defaults.LookupCI("opacity")
+        return labelLook
+    end function
+
+    ' A card's labels with its anime pill as the first top left one, in the admin's look and the pill's
+    ' own tone. It doesn't take one of the corner's places. Invalid without a pill or a look.
+    function WithAnimePill(entries as dynamic, marker as dynamic, labelLook as dynamic) as dynamic
+        if type(labelLook) <> "roAssociativeArray" or labelLook.count() = 0 then return invalid
+        pills = animeMarkers.PillsFor(marker)
+        if pills.count() = 0 then return invalid
+
+        badge = { label: pills[0].label, color: Left(animeMarkers.ToneColors(pills[0].tone).border, 7), corner: "topLeft" }
+        badge.Append(labelLook)
+        pill = posterLabels.Entry(badge, { icons: {}, flags: {}, flagBase: "", hex: CreateObject("roRegex", "^#[0-9A-Fa-f]{6}$", "") })
+        if not isValid(pill) then return invalid
+
+        labels = [pill]
+        if type(entries) = "roArray" then labels.Append(entries)
+        return labels
     end function
 
     function SizeFactor(size as string) as float

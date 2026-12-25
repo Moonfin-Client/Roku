@@ -46,7 +46,7 @@ namespace seerrDetailItem
             },
             MediaSources: [],
             MediaStreams: [],
-            RemoteTrailers: [],
+            RemoteTrailers: seerrDetailItem.Trailers(details),
             Studios: seerrDetailItem.Studios(details, isTv),
             Chapters: []
         }
@@ -63,6 +63,9 @@ namespace seerrDetailItem
         if isTv and isValidStringValue(details.status)
             item.Status = isStringEqual(details.status, "Returning Series") ? "Continuing" : details.status
         end if
+
+        rating = seerrDetailItem.ParentalRating(details, SeerrDiscoverRegion())
+        if rating <> "" then item.OfficialRating = rating
 
         if isValidAndNotEmpty(details.posterPath)
             item._externalPosterUrl = urls.posterW500 + details.posterPath
@@ -153,6 +156,34 @@ namespace seerrDetailItem
         return year
     end function
 
+    ' The age rating Seerr's own page shows: a film's first release in the region that has one, a
+    ' series' rating there, or else the single rating Silo sends
+    function ParentalRating(details as object, region as string) as string
+        for each entry in seerrDetailItem.ListAt(details, "releases.results")
+            if isStringEqual(chainLookupReturn(entry, "iso_3166_1", ""), region)
+                for each dated in seerrDetailItem.ListAt(entry, "release_dates")
+                    certification = toString(chainLookupReturn(dated, "certification", "")).Trim()
+                    if certification <> "" then return certification
+                end for
+            end if
+        end for
+
+        for each entry in seerrDetailItem.ListAt(details, "contentRatings.results")
+            if isStringEqual(chainLookupReturn(entry, "iso_3166_1", ""), region)
+                shown = toString(chainLookupReturn(entry, "rating", "")).Trim()
+                if shown <> "" then return shown
+            end if
+        end for
+
+        return toString(chainLookupReturn(details, "contentRating", "")).Trim()
+    end function
+
+    function ListAt(source as dynamic, path as string) as object
+        found = chainLookupReturn(source, path, invalid)
+        if type(found) = "roArray" then return found
+        return []
+    end function
+
     ' Seerr gives a rating out of 10, which is what the library uses too
     function RatingOf(details as object) as dynamic
         if not isValid(details.voteAverage) then return invalid
@@ -176,6 +207,32 @@ namespace seerrDetailItem
         total = int(val(minutes.toStr()))
         if total <= 0 then return invalid
         return total * seerrDetailItem.TICKS_PER_MINUTE
+    end function
+
+    ' The one trailer Seerr lists that plays best: a YouTube trailer, then any trailer, then any
+    ' YouTube video, then whatever comes first
+    function Trailers(details as object) as object
+        videos = details.relatedVideos
+        if type(videos) <> "roArray" or videos.count() = 0 then return []
+        best = [invalid, invalid, invalid, videos[0]]
+        for each video in videos
+            if type(video) <> "roAssociativeArray" then continue for
+            youTube = LCase(toString(video.site)) = "youtube"
+            trailer = LCase(toString(video.type)) = "trailer"
+            rank = 3
+            if youTube and trailer
+                rank = 0
+            else if trailer
+                rank = 1
+            else if youTube
+                rank = 2
+            end if
+            if not isValid(best[rank]) then best[rank] = video
+        end for
+        for each video in best
+            if type(video) = "roAssociativeArray" and isValidAndNotEmpty(video.url) then return [{ Url: video.url, Name: toString(video.name) }]
+        end for
+        return []
     end function
 
     function GenreNames(details as object) as object
@@ -203,11 +260,20 @@ namespace seerrDetailItem
             end for
         end if
 
+        ' TMDB files most writers under Screenplay, Story or Novel, all in the Writing department
         if isValidAndNotEmpty(credits.crew)
+            seen = {}
             for each member in credits.crew
-                job = member.job ?? ""
-                if not isStringEqual(job, "Director") and not isStringEqual(job, "Writer") then continue for
-                credited.push(seerrDetailItem.Person(member, job, job))
+                personType = ""
+                if isStringEqual(member.job, "Director")
+                    personType = "Director"
+                else if isStringEqual(member.department, "Writing")
+                    personType = "Writer"
+                end if
+                key = `${personType}:${member.id}`
+                if personType = "" or seen.DoesExist(key) then continue for
+                seen[key] = true
+                credited.push(seerrDetailItem.Person(member, personType, member.job))
             end for
         end if
 

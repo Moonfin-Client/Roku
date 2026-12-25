@@ -8681,5 +8681,65 @@
         <source>New issues, replies, and resolutions</source>
         <translation>Nouveaux problèmes, réponses et résolutions</translation>
     </message>
+    <message>
+        <source>None selected</source>
+        <translation>Aucune sélection</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 jours</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 jours</translation>
+    </message>
+    <message>
+        <source>Always</source>
+        <translation>Toujours</translation>
+    </message>
+    <message>
+        <source>Mixed rows only</source>
+        <translation>Rangées mixtes uniquement</translation>
+    </message>
+    <message>
+        <source>Never</source>
+        <translation>Jamais</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>Impossible de changer l&apos;image de profil</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>Le compte de {name} n&apos;est pas disponible pour le moment.</translation>
+    </message>
+    <message>
+        <source>Go to Album</source>
+        <translation>Aller à l&apos;album</translation>
+    </message>
+    <message>
+        <source>Go to Artist</source>
+        <translation>Aller à l&apos;artiste</translation>
+    </message>
+    <message>
+        <source>Unreleased</source>
+        <translation>Non sorti</translation>
+    </message>
+    <message>
+        <source>Person</source>
+        <translation>Personne</translation>
+    </message>
+    <message>
+        <source>Now Playing</source>
+        <translation>Lecture en cours</translation>
+    </message>
+    <message>
+        <source>Track {number}</source>
+        <translation>Suivre {number}</translation>
+    </message>
+    <message>
+        <source>Streaming</source>
+        <translation>Streaming</translation>
+    </message>
 </context>
 </TS>

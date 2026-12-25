@@ -1,5 +1,12 @@
 import "pkg:/source/utils/misc.bs"
 
+' Keeps the glow with a title its screen moves or clips after the header is laid out
+sub onGlowTitleMoved()
+    if not isValid(m.displayGlow) or not isValid(m.displayGlow.node) then return
+    m.displayGlow.node.translation = m.displayGlow.title.translation
+    m.displayGlow.node.clippingRect = m.displayGlow.title.clippingRect
+end sub
+
 namespace themeChrome
 
     ' Every read of m.global.session copies the whole session across threads, about a millisecond on
@@ -103,15 +110,15 @@ namespace themeChrome
 
     ' What the theme on screen does to cards. scale is how much a focused card grows: invalid
     ' leaves it to the screen, and with Card Focus Expansion off it's 1. glow is the color of the
-    ' glow drawn around a focused card, or invalid. A corner of 2 or less is square, which drops the
-    ' rounded mask and rings the card square. Cards ask on every frame of a focus move, so this is
-    ' read again only after the session changes.
+    ' glow drawn around a focused card, or invalid. panel and chip are the outlines a theme with
+    ' outlined panels draws at rest, or invalid. A corner of 2 or less, or a pixel theme, is square,
+    ' which drops the rounded mask and rings the card square. Cards ask on every frame of a focus
+    ' move, so this is read again only after the session changes.
     function CardLook(themeSettings = invalid as dynamic) as object
-        version = themeChrome.SessionVersion()
-        cached = m.themeCardLook
-        if isValid(version) and isValid(cached) and cached.version = version then return cached
+        looks = sharedLooks()
+        if isValid(looks.card) then return looks.card
 
-        parts = { version: version, scale: invalid, glow: invalid, square: false, ring: "pkg:/images/posterFocus.9.png" }
+        parts = { scale: invalid, glow: invalid, panel: invalid, chip: invalid, square: false, ring: "pkg:/images/posterFocus.9.png" }
         if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
         if isValid(themeSettings)
             named = toString(themeSettings["ui.theme.cardFocusScale"])
@@ -120,8 +127,12 @@ namespace themeChrome
                 if toString(themeSettings["ui.cardFocusExpansion"]) <> "false" then parts.scale = val(named)
             end if
             groups = themeChrome.Borders(themeSettings)
+            if themeChrome.Flag("outlinePanels", themeSettings)
+                parts.panel = chainLookupReturn(groups, "cardBorder.color", themeChrome.Accent(themeSettings))
+                parts.chip = chainLookupReturn(groups, "chipBorder.color", parts.panel)
+            end if
             radiusText = toString(groups.cardRadius)
-            if radiusText <> "" and val(radiusText) <= 2
+            if (radiusText <> "" and val(radiusText) <= 2) or themeChrome.Flag("isPixel", themeSettings)
                 parts.square = true
                 parts.ring = "pkg:/images/settings/square3s.9.png"
             end if
@@ -130,7 +141,7 @@ namespace themeChrome
                 if glows.count() > 0 and type(glows[0]) = "roAssociativeArray" and isValidAndNotEmpty(glows[0].color) then parts.glow = glows[0].color
             end if
         end if
-        m.themeCardLook = parts
+        looks.card = parts
         return parts
     end function
 
@@ -139,6 +150,64 @@ namespace themeChrome
         if isValid(themed) then return themed
         return fallback
     end function
+
+    ' A Label has no blur, so a few offset copies stand in for the glow, behind the display title alone
+    ' since behind every label they'd be too much to draw
+    sub GlowTitle(title as dynamic)
+        if not isValid(title) then return
+        version = themeChrome.SessionVersion()
+        if not isValid(version) or not isValid(m.displayGlow) or m.displayGlow.version <> version
+            if isValid(m.displayGlow) and isValid(m.displayGlow.node)
+                parent = m.displayGlow.node.getParent()
+                if isValid(parent) then parent.removeChild(m.displayGlow.node)
+            end if
+            m.displayGlow = { version: version }
+            textGlow = themeChrome.Setting("ui.theme.textGlow")
+            if not isValidAndNotEmpty(textGlow) then return
+            glows = ParseJson(textGlow)
+            if type(glows) <> "roArray" or glows.count() = 0 or type(glows[0]) <> "roAssociativeArray" then return
+            glow = glows[0]
+            if not isValidAndNotEmpty(glow.color) then return
+            group = CreateObject("roSGNode", "Group")
+            parent = title.getParent()
+            for i = 0 to parent.getChildCount() - 1
+                if parent.getChild(i).isSameNode(title)
+                    parent.insertChild(group, i)
+                    exit for
+                end if
+            end for
+            m.displayGlow.node = group
+            m.displayGlow.title = title
+            for each field in ["translation", "clippingRect"]
+                title.unobserveFieldScoped(field)
+                title.observeFieldScoped(field, "onGlowTitleMoved")
+            end for
+            radius = Int((glow.blurRadius ?? 8) / 4)
+            if radius < 1 then radius = 1
+            if radius > 4 then radius = 4
+            for each shift in [[-radius, 0], [radius, 0], [0, -radius], [0, radius]]
+                shadow = group.createChild("Label")
+                shadow.translation = [shift[0] + (glow.offsetX ?? 0), shift[1] + (glow.offsetY ?? 0)]
+                shadow.color = glow.color
+                shadow.opacity = 0.75
+            end for
+        end if
+        group = m.displayGlow.node
+        if not isValid(group) then return
+        group.visible = title.visible
+        if not title.visible then return
+        onGlowTitleMoved()
+        for each shadow in group.getChildren(-1, 0)
+            shadow.font = title.font
+            shadow.width = title.width
+            shadow.height = title.height
+            shadow.wrap = title.wrap
+            shadow.maxLines = title.maxLines
+            shadow.horizAlign = title.horizAlign
+            shadow.vertAlign = title.vertAlign
+            shadow.text = title.text
+        end for
+    end sub
 
     ' A soft glow behind a focused card, made the first time it shows since Home holds hundreds of
     ' cards. The caller keeps what this returns and hands it back.
@@ -223,23 +292,37 @@ namespace themeChrome
     sub ApplyThemeChrome(root as dynamic, restore = false as boolean, themeSettings = invalid as dynamic)
         if not isValid(root) then return
 
-        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
-        active = themeChrome.IsActive(themeSettings)
-        if not active and not restore then return
+        ctx = themeChrome.ChromeColors(themeSettings)
+        if not ctx.active and not restore then return
+        themeChrome.WalkAndApply(root, ctx, 0)
+    end sub
 
-        ctx = { active: active }
-        if active
+    ' The colors the walk below puts on. The session's are worked out once, and a preview's every time.
+    function ChromeColors(themeSettings = invalid as dynamic) as object
+        looks = {}
+        if not isValid(themeSettings)
+            looks = sharedLooks()
+            if isValid(looks.chrome) then return looks.chrome
+            themeSettings = themeChrome.UserSettings()
+        end if
+
+        ctx = { active: themeChrome.IsActive(themeSettings), remapped: {} }
+        if ctx.active
             ctx.accent = themeChrome.Accent(themeSettings)
             ctx.onAccent = themeChrome.OnAccent(themeSettings)
             ctx.textRgb = themeChrome.RgbParts(themeChrome.OnBackground(themeSettings))
             ctx.backgroundRgb = themeChrome.RgbParts(themeChrome.Background(themeSettings))
         end if
-        themeChrome.WalkAndApply(root, ctx, 0)
-    end sub
+        looks.chrome = ctx
+        return ctx
+    end function
 
     sub WalkAndApply(node as dynamic, ctx as object, depth as integer)
         if depth > 40 or type(node) <> "roSGNode" then return
-        if not themeChrome.InertType(node.subtype()) then themeChrome.ApplyToNode(node, ctx)
+        kind = node.subtype()
+        if not themeChrome.InertType(kind) then themeChrome.ApplyToNode(node, ctx)
+        ' A scrolling label hands its color on to the two labels inside it
+        if kind = "ScrollingText" or kind = "ScrollingLabel" then return
         childCount = node.getChildCount()
         for i = 0 to childCount - 1
             themeChrome.WalkAndApply(node.getChild(i), ctx, depth + 1)
@@ -270,11 +353,13 @@ namespace themeChrome
 
         if node.hasField("color") and node.hasField("text")
             if ctx.active
-                themeChrome.CaptureBaseColor(node, "color", "themeBaseTextColor")
-                baseColor = node.color
-                if node.hasField("themeBaseTextColor") then baseColor = node.getField("themeBaseTextColor")
-                remapped = themeChrome.RemapNeutralText(baseColor, ctx.textRgb, ctx.backgroundRgb)
-                if isValidAndNotEmpty(remapped) then node.color = remapped
+                captured = node.hasField("themeBaseTextColor")
+                baseColor = captured ? node.getField("themeBaseTextColor") : node.color
+                remapped = themeChrome.RemappedText(baseColor, ctx)
+                ' Text the theme leaves as it is needs no note of the color it came with
+                if not captured and not remapped.changes then return
+                if not captured then themeChrome.CaptureBaseColor(node, "color", "themeBaseTextColor")
+                if remapped.color <> "" then node.color = remapped.color
             else
                 themeChrome.RestoreColorField(node, "color", "themeBaseTextColor")
             end if
@@ -415,6 +500,23 @@ namespace themeChrome
         end while
 
         return "#" + themeChrome.ByteToHex(Int(parts.r)) + themeChrome.ByteToHex(Int(parts.g)) + themeChrome.ByteToHex(Int(parts.b)) + "FF"
+    end function
+
+    ' What the theme makes of one text color, worked out the first time it comes up
+    function RemappedText(colorInt as dynamic, ctx as object) as object
+        key = toString(colorInt)
+        known = ctx.remapped[key]
+        if isValid(known) then return known
+
+        color = themeChrome.RemapNeutralText(colorInt, ctx.textRgb, ctx.backgroundRgb) ?? ""
+        known = { color: color, changes: false }
+        if color <> ""
+            was = themeChrome.IntParts(colorInt)
+            now = themeChrome.RgbParts(color)
+            known.changes = was.r <> now.r or was.g <> now.g or was.b <> now.b
+        end if
+        ctx.remapped[key] = known
+        return known
     end function
 
     ' Neutral text keeps its original brightness when it takes on the theme color.

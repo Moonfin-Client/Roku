@@ -10,19 +10,47 @@ const THEME_TEXT_BUMP = 1.35
 ' display face reads better a little smaller than the copy around it, so the
 ' overview asks for less instead.
 const THEME_BODY_TRIM = 0.85
+' Labels asking for at least the medium system size are headings, drawn in the theme's main face
+const THEME_TITLE_SIZE = 36
 
 namespace fontApply
 
-    ' The fallback font stands in for the theme's face when it's turned on, since a theme face
-    ' can't draw Chinese and other scripts either. The walk can't tell titles from body text, so it
-    ' draws everything in the theme's body face when Roku has it, and in its main face otherwise.
-    function ActiveFamily(themeSettings = invalid as dynamic) as dynamic
-        if isValidAndNotEmpty(m.global.fallbackFont) and get_user_setting_bool("useFallbackFont", false) then return FALLBACK_FONT_FAMILY
+    function UsesFallback() as boolean
+        if not isValidAndNotEmpty(m.global.fallbackFont) then return false
+        return get_user_setting_bool("useFallbackFont", false)
+    end function
+
+    ' The face titles draw in. The fallback font stands in for every theme face when it's turned on,
+    ' since a theme face can't draw Chinese and other scripts either.
+    function TitleFamily(themeSettings = invalid as dynamic) as dynamic
+        if fontApply.UsesFallback() then return FALLBACK_FONT_FAMILY
         if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
         if not isValid(themeSettings) then return invalid
-        bodyFamily = themeSettings["ui.theme.bodyFontFamily"]
-        if fontRegistry.HasFamily(bodyFamily) then return bodyFamily
-        return themeSettings["ui.theme.fontFamily"]
+        return toString(themeSettings["ui.theme.fontFamily"])
+    end function
+
+    ' The face body text draws in: the theme's body face, or its main face when it names none. Roku
+    ' has no Rajdhani, so NeonPulseBody takes the main face too, and any other face Roku lacks leaves
+    ' body text in the system font.
+    function ActiveFamily(themeSettings = invalid as dynamic) as dynamic
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        family = fontApply.TitleFamily(themeSettings)
+        if not isValid(family) or family = FALLBACK_FONT_FAMILY then return family
+        bodyFamily = toString(themeSettings["ui.theme.bodyFontFamily"])
+        if bodyFamily = "" or bodyFamily = "NeonPulseBody" then return family
+        return bodyFamily
+    end function
+
+    ' Both faces, from one read of the settings
+    function ThemeFaces(themeSettings = invalid as dynamic) as object
+        if not isValid(themeSettings) then themeSettings = themeChrome.UserSettings()
+        return { title: fontApply.TitleFamily(themeSettings), body: fontApply.ActiveFamily(themeSettings) }
+    end function
+
+    ' The walk can't tell a heading from body text, so it goes by the size the label asks for
+    function FamilyFor(baseSize as integer, families as object) as dynamic
+        if baseSize >= THEME_TITLE_SIZE then return families.title
+        return families.body
     end function
 
     function DrawsSmall() as boolean
@@ -53,11 +81,10 @@ namespace fontApply
     sub ApplyThemeFonts(root as dynamic, restore = false as boolean, themeSettings = invalid as dynamic)
         if not isValid(root) then return
 
-        family = fontApply.ActiveFamily(themeSettings)
-        active = fontRegistry.HasFamily(family)
-        if not active and not restore then return
+        families = fontApply.ThemeFaces(themeSettings)
+        if not restore and not fontRegistry.HasFamily(families.title) and not fontRegistry.HasFamily(families.body) then return
 
-        fontApply.WalkAndApply(root, family, active, 0)
+        fontApply.WalkAndApply(root, families, 0)
     end sub
 
     ' Switches a label's own Font node to the fallback face, for labels the walk misses or that
@@ -71,20 +98,20 @@ namespace fontApply
         end for
     end sub
 
-    sub WalkAndApply(node as dynamic, family as dynamic, active as boolean, depth as integer)
+    sub WalkAndApply(node as dynamic, families as object, depth as integer)
         if depth > 40 or type(node) <> "roSGNode" then return
 
         if node.hasField("font")
-            fontApply.ApplyToNode(node, family, active)
+            fontApply.ApplyToNode(node, families)
         end if
 
         childCount = node.getChildCount()
         for i = 0 to childCount - 1
-            fontApply.WalkAndApply(node.getChild(i), family, active, depth + 1)
+            fontApply.WalkAndApply(node.getChild(i), families, depth + 1)
         end for
     end sub
 
-    sub ApplyToNode(node as object, family as dynamic, active as boolean)
+    sub ApplyToNode(node as object, families as object)
         if not node.hasField("themeBaseFont")
             current = node.font
             if not isValid(current) or type(current) <> "roSGNode" then return
@@ -96,11 +123,11 @@ namespace fontApply
         baseFont = node.themeBaseFont
         if not isValid(baseFont) then return
 
-        if active
-            baseSize = baseFont.size
-            if not isValid(baseSize) or baseSize < 1 then baseSize = 24
-            themedFont = fontRegistry.GetFont(family, baseSize)
-            if isValid(themedFont) then node.font = themedFont
+        baseSize = baseFont.size
+        if not isValid(baseSize) or baseSize < 1 then baseSize = 24
+        themedFont = fontRegistry.GetFont(fontApply.FamilyFor(baseSize, families), baseSize)
+        if isValid(themedFont)
+            node.font = themedFont
         else
             node.font = baseFont
         end if
