@@ -4176,11 +4176,11 @@
     </message>
     <message>
         <source>Used this week, comes back Monday UTC</source>
-        <translation>Redan använd den här veckan. Tillgänglig igen på måndag (UTC).</translation>
+        <translation>Används i veckan, kommer tillbaka måndag UTC</translation>
     </message>
     <message>
         <source>Used today, comes back at midnight UTC</source>
-        <translation>Redan använd i dag. Tillgänglig igen vid midnatt (UTC).</translation>
+        <translation>Använd idag, återställs vid midnatt UTC</translation>
     </message>
     <message>
         <source>Audio &amp; Subtitles</source>
@@ -4289,7 +4289,7 @@
     </message>
     <message>
         <source>Ends at</source>
-        <translation>Slutar kl.</translation>
+        <translation>Slutar</translation>
     </message>
     <message>
         <source>Released</source>
@@ -6655,11 +6655,11 @@
     </message>
     <message>
         <source>Started at</source>
-        <translation>Började kl.</translation>
+        <translation>Startade den</translation>
     </message>
     <message>
         <source>Starts at</source>
-        <translation>Börjar kl.</translation>
+        <translation>Börjar på</translation>
     </message>
     <message>
         <source>Starts</source>
@@ -6667,7 +6667,7 @@
     </message>
     <message>
         <source>Ended at</source>
-        <translation>Slutade kl.</translation>
+        <translation>Avslutades</translation>
     </message>
     <message>
         <source>TV Guide</source>
@@ -8751,7 +8751,7 @@
     </message>
     <message>
         <source>Only the sections the current Details screen style can show</source>
-        <translation>Här listas bara de avsnitt som den valda stilen för informationssidor kan visa.</translation>
+        <translation>Endast de avsnitt som den aktuella stilen för informationsvyn kan visa</translation>
     </message>
     <message>
         <source>are listed. Hiding one hides it in every style that has it.</source>
@@ -8999,7 +8999,7 @@
     </message>
     <message>
         <source>Moonfin scores your own library, Server takes the picks from your media server, TMDb uses Seerr, and Hybrid leads with the server then tops up locally</source>
-        <translation>Moonfin väljer ur ditt bibliotek, Server hämtar förslag från medieservern och TMDb använder Seerr. Hybrid börjar med serverns förslag och fyller på med lokala val.</translation>
+        <translation>Moonfin poängsätter ditt egna bibliotek, Server hämtar valen från din medieserver, TMDb använder Seerr, och Hybrid leds av servern och fyller sedan på lokalt</translation>
     </message>
     <message>
         <source>PLAYLISTS</source>
