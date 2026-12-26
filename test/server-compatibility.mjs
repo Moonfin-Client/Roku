@@ -864,6 +864,13 @@ assert.match(detailApiTask, /LookupCI\("UserId"\)[^]*?targetParams\.UserId = ser
 const detailActions = await readFile('source/utils/detailActions.bs', 'utf8');
 assert.match(detailActions, /function withDetailActionServer\([^]*?getServerInfoFromItem\(m\.top\.itemContent\)[^]*?serverIdentityKey\([^]*?request\.serverData = serverData/, 'Detail rating and delete actions carry the item server context, but not for the signed-in server');
 assert.match(detailActions, /task\.request = withDetailActionServer\(request\)/, 'Detail action tasks use the item server wrapper');
+assert.match(detailActions, /if not personPage and not isSiloServer\(serverUrl\)/, 'A Silo title offers no Add to Playlist');
+assert.match(detailActions, /if isTitle and serverKeepsRating\(itemType, serverUrl\)/, 'The Rate button goes by what the item server rates');
+assert.match(detailActions, /function offersFavorite\([^]*?return serverKeepsFavorite\(/, 'The Favorite button goes by what the item server keeps favorites on');
+assert.match(await readFile('components/tvshows/SeasonDetails.bs', 'utf8'), /if offersFavorite\(json\)\n\s+candidates\.push\(\{ id: "favorite"/, 'The season page follows the same favorite rule');
+assert.match(await readFile('components/itemMenu/itemMenuHost.bs', 'utf8'), /noFavorite: not serverKeepsFavorite\(/, 'and so does a card menu');
+assert.match(await readFile('components/settings/settings.bs', 'utf8'), /if requirement = "syncPlay" then return not isEmbyServer\(\) and not isPlexServer\(\) and not isSiloServer\(\)/, 'The SyncPlay settings show on Jellyfin only');
+assert.match(detailActions, /if isTitle and mayManageCollections\(foreign, signedIn\)/, 'Add to Collection on a details page follows the collection permission');
 
 const itemMenuHost = await readFile('components/itemMenu/itemMenuHost.bs', 'utf8');
 assert.match(itemMenuHost, /itemMenuShowIdentify\([^]*?itemMenuServer\(subject\.json\)[^]*?itemMenuDialog\.serverData = serverData[^]*?itemMenuShowArtwork\([^]*?itemMenuServer\(subject\.json\)[^]*?itemMenuDialog\.serverData = serverData/, 'Artwork and identify dialogs inherit the remote item server');
