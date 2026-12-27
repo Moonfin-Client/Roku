@@ -7724,5 +7724,3545 @@
         <source>Streaming</source>
         <translation>Akış</translation>
     </message>
+    <message>
+        <source>+{0}</source>
+        <translation>+{0}</translation>
+    </message>
+    <message>
+        <source>Best: {0} days</source>
+        <translation>En iyi: {0} gün</translation>
+    </message>
+    <message>
+        <source>Modern cards over a panel with the focused title&apos;s details.</source>
+        <translation>Odaklanılan yapımın ayrıntılarını gösteren panel üzerinde modern kartlar.</translation>
+    </message>
+    <message>
+        <source>Choose which buttons appear on the details screen action row and what order they run in. Press OK to show or hide a button, and Left or Right to move it. Play, Resume and Restart always lead the row.</source>
+        <translation>Ayrıntılar ekranındaki işlem satırında hangi düğmelerin hangi sırayla görüneceğini seç. Bir düğmeyi göstermek veya gizlemek için OK tuşuna, taşımak için Sol veya Sağ tuşuna bas. Oynat, Devam Et ve Baştan Başlat her zaman satırın başında yer alır.</translation>
+    </message>
+    <message>
+        <source>Mark Watched</source>
+        <translation>İzlendi Olarak İşaretle</translation>
+    </message>
+    <message>
+        <source>None held</source>
+        <translation>Hiçbiri yok</translation>
+    </message>
+    <message>
+        <source>Open this on your phone</source>
+        <translation>Bunu telefonunda aç</translation>
+    </message>
+    <message>
+        <source>PIN must be exactly 4 digits.</source>
+        <translation>PIN tam olarak 4 haneli olmalıdır.</translation>
+    </message>
+    <message>
+        <source>Play All</source>
+        <translation>Tümünü Oynat</translation>
+    </message>
+    <message>
+        <source>Mixed Canon/Filler</source>
+        <translation>Karma (Ana Konu/Dolgu)</translation>
+    </message>
+    <message>
+        <source>Your failed request for ^0 will be deleted. You can request it again later.</source>
+        <translation>^0 için başarısız isteğin silinecek. Daha sonra yeniden isteyebilirsin.</translation>
+    </message>
+    <message>
+        <source>The failed request for ^0 by ^1 will be deleted. They can request it again later.</source>
+        <translation>^1 kullanıcısının ^0 için oluşturduğu başarısız istek silinecek. Daha sonra yeniden isteyebilir.</translation>
+    </message>
+    <message>
+        <source>Run Setup Again</source>
+        <translation>Kurulumu Yeniden Çalıştır</translation>
+    </message>
+    <message>
+        <source>Season {0}</source>
+        <translation>{0}. Sezon</translation>
+    </message>
+    <message>
+        <source>Show messages button</source>
+        <translation>Mesajları göster düğmesi</translation>
+    </message>
+    <message>
+        <source>Size: {0}  •  Format: {1}</source>
+        <translation>Boyut: {0}  •  Biçim: {1}</translation>
+    </message>
+    <message>
+        <source>Subtitle</source>
+        <translation>Altyazı</translation>
+    </message>
+    <message>
+        <source>Unknown Codec</source>
+        <translation>Bilinmeyen Kodek</translation>
+    </message>
+    <message>
+        <source>Unlocked {0}</source>
+        <translation>Kazanıldı: {0}</translation>
+    </message>
+    <message>
+        <source>Versions</source>
+        <translation>Sürümler</translation>
+    </message>
+    <message>
+        <source>Walk through the first run questions again: navigation, media bar, rows, details, and theme.</source>
+        <translation>İlk kurulum sorularını yeniden gözden geçir: gezinme, medya çubuğu, satırlar, ayrıntılar ve tema.</translation>
+    </message>
+    <message>
+        <source>Directors</source>
+        <translation>Yönetmenler</translation>
+    </message>
+    <message>
+        <source>Step {0} of {1}</source>
+        <translation>Adım {0} / {1}</translation>
+    </message>
+    <message>
+        <source>Tabs over the title, with each part of the page behind its own tab.</source>
+        <translation>Başlığın üzerinde sekmeler bulunur; sayfanın her alanı kendi sekmesinde yer alır.</translation>
+    </message>
+    <message>
+        <source>^0 of ^1</source>
+        <translation>^0 / ^1</translation>
+    </message>
+    <message>
+        <source>Smart Search on Seerr</source>
+        <translation>Seerr&apos;de Akıllı Arama</translation>
+    </message>
+    <message>
+        <source>Hide Taglines</source>
+        <translation>Sloganları Gizle</translation>
+    </message>
+    <message>
+        <source>Hides tagline text on details pages.</source>
+        <translation>Ayrıntı sayfalarındaki slogan metnini gizler.</translation>
+    </message>
+    <message>
+        <source>Blur Unwatched Episodes</source>
+        <translation>İzlenmemiş Bölümleri Bulanıklaştır</translation>
+    </message>
+    <message>
+        <source>Blur images of unwatched episodes.</source>
+        <translation>İzlenmemiş bölümlerin görsellerini bulanıklaştır.</translation>
+    </message>
+    <message>
+        <source>Use Splashscreen as Home Background</source>
+        <translation>Açılış Ekranını Ana Sayfa Arka Planı Olarak Kullan</translation>
+    </message>
+    <message>
+        <source>Use generated splashscreen image as Jellyfin&apos;s home background. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Oluşturulan açılış ekranı görselini Jellyfin&apos;in ana sayfa arka planı olarak kullan. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Hide all clocks in Jellyfin. Jellyfin will need to be closed and reopened for changes to take effect.</source>
+        <translation>Jellyfin&apos;deki tüm saatleri gizle. Değişikliklerin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Next episode</source>
+        <translation>Sonraki bölüm</translation>
+    </message>
+    <message>
+        <source>Play Trailer</source>
+        <translation>Fragmanı Oynat</translation>
+    </message>
+    <message>
+        <source>H.264</source>
+        <translation>H.264</translation>
+    </message>
+    <message>
+        <source>Attempt Direct Play for H.264 media with unsupported profile levels before falling back to transcoding if it fails.</source>
+        <translation>Desteklenmeyen profil düzeyine sahip H.264 içerikleri önce Doğrudan Oynatma ile oynatmayı dene; başarısız olursa kod dönüştürmeye geç.</translation>
+    </message>
+    <message>
+        <source>HEVC</source>
+        <translation>HEVC</translation>
+    </message>
+    <message>
+        <source>Attempt Direct Play for HEVC media with unsupported profile levels before falling back to transcoding if it fails.</source>
+        <translation>Desteklenmeyen profil düzeyine sahip HEVC içerikleri önce Doğrudan Oynatma ile oynatmayı dene; başarısız olursa kod dönüştürmeye geç.</translation>
+    </message>
+    <message>
+        <source>Settings relating to playback and supported codec and media types.</source>
+        <translation>Oynatma, desteklenen kodek ve medya türleriyle ilgili ayarlar.</translation>
+    </message>
+    <message>
+        <source>Settings relating to how the application looks.</source>
+        <translation>Uygulamanın görünümüyle ilgili ayarlar.</translation>
+    </message>
+    <message>
+        <source>Max Days Next Up</source>
+        <translation>Sıradaki İçin En Fazla Gün</translation>
+    </message>
+    <message>
+        <source>Set the maximum amount of days a show should stay in the &apos;Next Up&apos; list without watching it. Maximum value is 1000 days.</source>
+        <translation>Bir dizinin izlenmeden &apos;Sıradaki&apos; listesinde kalacağı en fazla gün sayısını ayarla. En yüksek değer 1000 gündür.</translation>
+    </message>
+    <message>
+        <source>Transcoding Information</source>
+        <translation>Kod Dönüştürme Bilgileri</translation>
+    </message>
+    <message>
+        <source>direct</source>
+        <translation>doğrudan</translation>
+    </message>
+    <message>
+        <source>Total Bitrate</source>
+        <translation>Toplam Bit Hızı</translation>
+    </message>
+    <message>
+        <source>Audio Channels</source>
+        <translation>Ses Kanalları</translation>
+    </message>
+    <message>
+        <source>Codec Tag</source>
+        <translation>Kodek Etiketi</translation>
+    </message>
+    <message>
+        <source>Level</source>
+        <translation>Düzey</translation>
+    </message>
+    <message>
+        <source>Bit Rate</source>
+        <translation>Bit Hızı</translation>
+    </message>
+    <message>
+        <source>Video range type</source>
+        <translation>Video aralık türü</translation>
+    </message>
+    <message>
+        <source>Pixel format</source>
+        <translation>Piksel biçimi</translation>
+    </message>
+    <message>
+        <source>WxH</source>
+        <translation>GxY</translation>
+    </message>
+    <message>
+        <source>Unable to find any albums or songs belonging to this artist</source>
+        <translation>Bu sanatçıya ait albüm veya şarkı bulunamadı</translation>
+    </message>
+    <message>
+        <source>Custom Subtitles</source>
+        <translation>Özel Altyazılar</translation>
+    </message>
+    <message>
+        <source>Replace Roku&apos;s default subtitle functions with custom functions that support CJK fonts. Fallback fonts must be configured and enabled on the server for CJK rendering to work.</source>
+        <translation>Roku&apos;nun varsayılan altyazı işlevlerini CJK yazı tiplerini destekleyen özel işlevlerle değiştir. CJK karakterlerinin görüntülenebilmesi için sunucuda yedek yazı tiplerinin yapılandırılmış ve etkinleştirilmiş olması gerekir.</translation>
+    </message>
+    <message>
+        <source>Text Subtitles Only</source>
+        <translation>Yalnızca Metin Altyazılar</translation>
+    </message>
+    <message>
+        <source>Only display text subtitles to minimize transcoding.</source>
+        <translation>Kod dönüştürmeyi en aza indirmek için yalnızca metin altyazıları göster.</translation>
+    </message>
+    <message>
+        <source>all</source>
+        <translation>tümü</translation>
+    </message>
+    <message>
+        <source>Slideshow Off</source>
+        <translation>Slayt Gösterisi Kapalı</translation>
+    </message>
+    <message>
+        <source>Slideshow On</source>
+        <translation>Slayt Gösterisi Açık</translation>
+    </message>
+    <message>
+        <source>Slideshow Paused</source>
+        <translation>Slayt Gösterisi Duraklatıldı</translation>
+    </message>
+    <message>
+        <source>(Favorites)</source>
+        <translation>(Favoriler)</translation>
+    </message>
+    <message>
+        <source>Slideshow Resumed</source>
+        <translation>Slayt Gösterisi Devam Ediyor</translation>
+    </message>
+    <message>
+        <source>Random Off</source>
+        <translation>Rastgele Kapalı</translation>
+    </message>
+    <message>
+        <source>Random On</source>
+        <translation>Rastgele Açık</translation>
+    </message>
+    <message>
+        <source>MPEG-4 Support</source>
+        <translation>MPEG-4 Desteği</translation>
+    </message>
+    <message>
+        <source>Parental Ratings</source>
+        <translation>Yaş Sınırları</translation>
+    </message>
+    <message>
+        <source>No items found. Try adjusting your selected filters.</source>
+        <translation>Öge bulunamadı. Seçili filtreleri değiştirmeyi dene.</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New Popup</source>
+        <translation>Yenilikler Penceresini Göster</translation>
+    </message>
+    <message>
+        <source>Show What&apos;s New popup when Moonfin is updated to a new version.</source>
+        <translation>Moonfin yeni bir sürüme güncellendiğinde Yenilikler penceresini göster.</translation>
+    </message>
+    <message>
+        <source>Unplayed</source>
+        <translation>Oynatılmadı</translation>
+    </message>
+    <message>
+        <source>Played</source>
+        <translation>Oynatıldı</translation>
+    </message>
+    <message>
+        <source>Resumable</source>
+        <translation>Devam Edilebilir</translation>
+    </message>
+    <message>
+        <source>Movie Library Default View</source>
+        <translation>Film Kütüphanesi Varsayılan Görünümü</translation>
+    </message>
+    <message>
+        <source>Default view for Movie Libraries.</source>
+        <translation>Film kütüphaneleri için varsayılan görünüm.</translation>
+    </message>
+    <message>
+        <source>Grid View Item Titles</source>
+        <translation>Izgara Görünümü Öge Başlıkları</translation>
+    </message>
+    <message>
+        <source>Select when to show titles in grid view.</source>
+        <translation>Izgara görünümünde başlıkların ne zaman gösterileceğini seç.</translation>
+    </message>
+    <message>
+        <source>Show On Hover</source>
+        <translation>Üzerine Gelindiğinde Göster</translation>
+    </message>
+    <message>
+        <source>Always Show</source>
+        <translation>Her Zaman Göster</translation>
+    </message>
+    <message>
+        <source>Always Hide</source>
+        <translation>Her Zaman Gizle</translation>
+    </message>
+    <message>
+        <source>Artists (Presentation)</source>
+        <translation>Sanatçılar (Sunum)</translation>
+    </message>
+    <message>
+        <source>Album Artists (Presentation)</source>
+        <translation>Albüm Sanatçıları (Sunum)</translation>
+    </message>
+    <message>
+        <source>Artists (Grid)</source>
+        <translation>Sanatçılar (Izgara)</translation>
+    </message>
+    <message>
+        <source>Album Artists (Grid)</source>
+        <translation>Albüm Sanatçıları (Izgara)</translation>
+    </message>
+    <message>
+        <source>Autoplay Episode Limit</source>
+        <translation>Otomatik Oynatma Bölüm Sınırı</translation>
+    </message>
+    <message>
+        <source>The number of episodes that will play automatically after the selected episode. Requires &apos;Play next episode automatically&apos; server setting to be enabled.</source>
+        <translation>Seçili bölümden sonra otomatik olarak oynatılacak bölüm sayısı. Sunucudaki &apos;Sonraki bölümü otomatik oynat&apos; ayarının etkin olması gerekir.</translation>
+    </message>
+    <message>
+        <source>View All</source>
+        <translation>Tümünü Gör</translation>
+    </message>
+    <message>
+        <source>Disable Community Rating for Episodes</source>
+        <translation>Bölümler İçin Topluluk Puanını Devre Dışı Bırak</translation>
+    </message>
+    <message>
+        <source>Hide the star and community rating for episodes of a TV show. This is to prevent spoilers of an upcoming good/bad episode.</source>
+        <translation>Dizi bölümlerinin yıldız ve topluluk puanını gizle. Bu ayar, yaklaşan bir bölümün iyi ya da kötü olduğuna dair ipucu almanı önler.</translation>
+    </message>
+    <message>
+        <source>Configure the maximum playback bitrate.</source>
+        <translation>En yüksek oynatma bit hızını yapılandır.</translation>
+    </message>
+    <message>
+        <source>Biographical information for this person is not currently available.</source>
+        <translation>Bu kişi için biyografi bilgisi şu anda mevcut değil.</translation>
+    </message>
+    <message>
+        <source>Enable Limit</source>
+        <translation>Sınırı Etkinleştir</translation>
+    </message>
+    <message>
+        <source>Enable or disable the &apos;Maximum Bitrate&apos; setting.</source>
+        <translation>&apos;En Yüksek Bit Hızı&apos; ayarını etkinleştir veya devre dışı bırak.</translation>
+    </message>
+    <message>
+        <source>Bitrate Limit</source>
+        <translation>Bit Hızı Sınırı</translation>
+    </message>
+    <message>
+        <source>Maximum Bitrate</source>
+        <translation>En Yüksek Bit Hızı</translation>
+    </message>
+    <message>
+        <source>Set the maximum bitrate in Mbps. Set to 0 to use Roku&apos;s specifications. This setting must be enabled to take effect.</source>
+        <translation>En yüksek bit hızını Mbps cinsinden ayarla. Roku&apos;nun teknik özelliklerini kullanmak için 0 olarak ayarla. Bu ayarın geçerli olması için etkinleştirilmesi gerekir.</translation>
+    </message>
+    <message>
+        <source>Settings relating to the appearance of Library pages</source>
+        <translation>Kütüphane sayfalarının görünümüyle ilgili ayarlar</translation>
+    </message>
+    <message>
+        <source>Settings relating to the appearance of the Home screen and the program in general.</source>
+        <translation>Ana sayfanın ve genel olarak uygulamanın görünümüyle ilgili ayarlar.</translation>
+    </message>
+    <message>
+        <source>Grid View Settings</source>
+        <translation>Izgara Görünümü Ayarları</translation>
+    </message>
+    <message>
+        <source>Settings that apply when Grid views are enabled.</source>
+        <translation>Izgara görünümleri etkinleştirildiğinde geçerli olan ayarlar.</translation>
+    </message>
+    <message>
+        <source>Settings relating to the appearance of pages in TV Libraries.</source>
+        <translation>Dizi kütüphanelerindeki sayfaların görünümüyle ilgili ayarlar.</translation>
+    </message>
+    <message>
+        <source>Settings relating to the appearance of pages in Movie Libraries.</source>
+        <translation>Film kütüphanelerindeki sayfaların görünümüyle ilgili ayarlar.</translation>
+    </message>
+    <message>
+        <source>Grid</source>
+        <translation>Izgara</translation>
+    </message>
+    <message>
+        <source>Disable Unwatched Episode Count</source>
+        <translation>İzlenmemiş Bölüm Sayısını Devre Dışı Bırak</translation>
+    </message>
+    <message>
+        <source>If enabled, the number of unwatched episodes in a series/season will be removed.</source>
+        <translation>Etkinleştirilirse bir dizideki veya sezondaki izlenmemiş bölüm sayısı kaldırılır.</translation>
+    </message>
+    <message>
+        <source>Loading trailer</source>
+        <translation>Fragman yükleniyor</translation>
+    </message>
+    <message>
+        <source>Next Episode Button Time</source>
+        <translation>Sonraki Bölüm Düğmesi Süresi</translation>
+    </message>
+    <message>
+        <source>Set how many seconds before the end of an episode the Next Episode button should appear. Set to 0 to disable.</source>
+        <translation>Jenerik medya kısmı yoksa Jeneriği Atla düğmesinin bölüm bitiminden kaç saniye önce görüneceğini ayarla. Devre dışı bırakmak için 0 olarak ayarla.</translation>
+    </message>
+    <message>
+        <source>Preferred Audio Codec</source>
+        <translation>Tercih Edilen Ses Kodeki</translation>
+    </message>
+    <message>
+        <source>Use the selected audio codec for transcodes. If the device or stream does not support it, a fallback codec will be used.</source>
+        <translation>Kod dönüştürme için seçilen ses kodekini kullan. Cihaz veya akış bunu desteklemiyorsa yedek bir kodek kullanılır.</translation>
+    </message>
+    <message>
+        <source>Video Codec Support</source>
+        <translation>Video Kodek Desteği</translation>
+    </message>
+    <message>
+        <source>Enable or disable Direct Play support for certain codecs.</source>
+        <translation>Belirli kodekler için Doğrudan Oynatma desteğini etkinleştir veya devre dışı bırak.</translation>
+    </message>
+    <message>
+        <source>Video Profile Level Support</source>
+        <translation>Video Profil Düzeyi Desteği</translation>
+    </message>
+    <message>
+        <source>Attempt Direct Play of potentially unsupported profile levels</source>
+        <translation>Desteklenmeme olasılığı olan profil düzeylerinde Doğrudan Oynatma dene</translation>
+    </message>
+    <message>
+        <source>Use system settings</source>
+        <translation>Sistem ayarlarını kullan</translation>
+    </message>
+    <message>
+        <source>The source file is entirely compatible with this client and the session is receiving the file without modifications.</source>
+        <translation>Kaynak dosya bu istemciyle tamamen uyumlu; dosya oturuma hiçbir değişiklik yapılmadan iletiliyor.</translation>
+    </message>
+    <message>
+        <source>Maximum Resolution</source>
+        <translation>En Yüksek Çözünürlük</translation>
+    </message>
+    <message>
+        <source>Set the maximum resolution when playing video files on this device.</source>
+        <translation>Bu cihazda video dosyalarını oynatırken kullanılacak en yüksek çözünürlüğü ayarla.</translation>
+    </message>
+    <message>
+        <source>Off - Attempt to play all resolutions</source>
+        <translation>Kapalı - Tüm çözünürlükleri oynatmayı dene</translation>
+    </message>
+    <message>
+        <source>Auto - Use TV resolution</source>
+        <translation>Otomatik - TV çözünürlüğünü kullan</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation>Değer</translation>
+    </message>
+    <message>
+        <source>Maximum Audio Channels</source>
+        <translation>En Yüksek Ses Kanalı</translation>
+    </message>
+    <message>
+        <source>Configure the maximum audio channels when playing video files on this device.</source>
+        <translation>Bu cihazda video dosyalarını oynatırken kullanılacak en yüksek ses kanalı sayısını yapılandır.</translation>
+    </message>
+    <message>
+        <source>Off - Attempt to play all channels</source>
+        <translation>Kapalı - Tüm kanalları oynatmayı dene</translation>
+    </message>
+    <message>
+        <source>Configure the maximum resolution when playing video files on this device.</source>
+        <translation>Bu cihazda video dosyalarını oynatırken kullanılacak en yüksek çözünürlüğü yapılandır.</translation>
+    </message>
+    <message>
+        <source>Apply max resolution to all files or only transcoded files.</source>
+        <translation>En yüksek çözünürlüğün tüm dosyalara mı yoksa yalnızca kodu dönüştürülen dosyalara mı uygulanacağını seç.</translation>
+    </message>
+    <message>
+        <source>All files</source>
+        <translation>Tüm dosyalar</translation>
+    </message>
+    <message>
+        <source>Only transcoded files</source>
+        <translation>Yalnızca kodu dönüştürülen dosyalar</translation>
+    </message>
+    <message>
+        <source>Compatibility</source>
+        <translation>Uyumluluk</translation>
+    </message>
+    <message>
+        <source>Attempt to prevent playback failures.</source>
+        <translation>Oynatma hatalarını önlemeye çalış.</translation>
+    </message>
+    <message>
+        <source>Disable HEVC</source>
+        <translation>HEVC&apos;yi Devre Dışı Bırak</translation>
+    </message>
+    <message>
+        <source>Disable the HEVC codec on this device. This may improve playback for some devices (ultra).</source>
+        <translation>Bu cihazda HEVC kodeğini devre dışı bırakır. Bazı cihazlarda (ultra) oynatmayı iyileştirebilir.</translation>
+    </message>
+    <message>
+        <source>Global settings that affect everyone that uses this Roku device.</source>
+        <translation>Bu Roku cihazını kullanan herkesi etkileyen genel ayarlar.</translation>
+    </message>
+    <message>
+        <source>Remember Me?</source>
+        <translation>Beni Hatırla?</translation>
+    </message>
+    <message>
+        <source>Remember the currently logged in user and try to log them in again next time you start the Jellyfin app.</source>
+        <translation>Şu anda giriş yapmış kullanıcıyı hatırlar ve Jellyfin&apos;in bir sonraki açılışında tekrar giriş yapmayı dener.</translation>
+    </message>
+    <message>
+        <source>Force Transcoding</source>
+        <translation>Kod Dönüştürmeye Zorla</translation>
+    </message>
+    <message>
+        <source>Force all playable media to be transcoded.</source>
+        <translation>Oynatılabilir tüm medyalar için kod dönüştürmeyi zorunlu kılar.</translation>
+    </message>
+    <message>
+        <source>Media Segment Actions</source>
+        <translation>Medya Kesiti İşlemleri</translation>
+    </message>
+    <message>
+        <source>Settings relating to how Moonfin should handle media segments.</source>
+        <translation>Moonfin&apos;in medya kesitlerini nasıl işleyeceğine ilişkin ayarlar.</translation>
+    </message>
+    <message>
+        <source>Commercial Segments</source>
+        <translation>Reklam Kesitleri</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for commercial segments?</source>
+        <translation>Moonfin reklam kesitleri için hangi işlemi uygulasın?</translation>
+    </message>
+    <message>
+        <source>Intro Segments</source>
+        <translation>Giriş Kısımları</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for intro segments?</source>
+        <translation>Moonfin giriş kesitleri için hangi işlemi uygulasın?</translation>
+    </message>
+    <message>
+        <source>Outro Segments</source>
+        <translation>Kapanış Kısımları</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for outro segments?</source>
+        <translation>Moonfin kapanış kesitleri için hangi işlemi uygulasın?</translation>
+    </message>
+    <message>
+        <source>Preview Segments</source>
+        <translation>Ön İzleme Kesitleri</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for preview segments?</source>
+        <translation>Moonfin ön izleme kesitleri için hangi işlemi uygulasın?</translation>
+    </message>
+    <message>
+        <source>Recap Segments</source>
+        <translation>Özet Kesitleri</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for recap segments?</source>
+        <translation>Moonfin özet kesitleri için hangi işlemi uygulasın?</translation>
+    </message>
+    <message>
+        <source>Ask To Skip</source>
+        <translation>Atlamak İçin Sor</translation>
+    </message>
+    <message>
+        <source>No Chapter Data Found</source>
+        <translation>Kısım Verisi Bulunamadı</translation>
+    </message>
+    <message>
+        <source>Use Web Client&apos;s Home Section Arrangement</source>
+        <translation>Web İstemcisinin Ana Sayfa Bölüm Düzenini Kullan</translation>
+    </message>
+    <message>
+        <source>Make the arrangement of the Roku home view sections match the web client&apos;s home screen. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Roku ana sayfa bölümlerinin düzenini web istemcisinin ana ekranıyla eşleştirir. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Welcome to version</source>
+        <translation>Karşınızda sürüm</translation>
+    </message>
+    <message>
+        <source>To view a complete list of changes visit</source>
+        <translation>Değişikliklerin tam listesini görüntülemek için ziyaret et</translation>
+    </message>
+    <message>
+        <source>... (Press * to read more)</source>
+        <translation>... (Devamını okumak için * tuşuna bas)</translation>
+    </message>
+    <message>
+        <source>Item Detail Screen</source>
+        <translation>Öğe Ayrıntı Ekranı</translation>
+    </message>
+    <message>
+        <source>Settings relating to the appearance of the item detail screen.</source>
+        <translation>Öğe ayrıntı ekranının görünümüne ilişkin ayarlar.</translation>
+    </message>
+    <message>
+        <source>Community and Critical Ratings</source>
+        <translation>Topluluk ve Eleştirmen Puanları</translation>
+    </message>
+    <message>
+        <source>Ratings for how good a movie is</source>
+        <translation>Bir filmin ne kadar iyi olduğunu gösteren puanlar</translation>
+    </message>
+    <message>
+        <source>Overview Content</source>
+        <translation>Genel Bakış İçeriği</translation>
+    </message>
+    <message>
+        <source>A quick overview of the item selected - typically a short plot outline.</source>
+        <translation>Seçili öğeye hızlı bir genel bakış - genellikle kısa bir konu özeti.</translation>
+    </message>
+    <message>
+        <source>Settings relating to the appearance of Library pages.</source>
+        <translation>Kütüphane sayfalarının görünümüne ilişkin ayarlar.</translation>
+    </message>
+    <message>
+        <source>View All Next Up</source>
+        <translation>Tüm Sıradakileri Gör</translation>
+    </message>
+    <message>
+        <source>Rewatching Next Up</source>
+        <translation>Sıradaki&apos;nde Tekrar İzleme</translation>
+    </message>
+    <message>
+        <source>Show already watched episodes in &apos;Next Up&apos; sections.</source>
+        <translation>&apos;Sıradaki&apos; listelerinde daha önce izlenmiş bölümleri gösterir.</translation>
+    </message>
+    <message>
+        <source>Episode Images Next Up</source>
+        <translation>Sıradaki İçin Bölüm Görselleri</translation>
+    </message>
+    <message>
+        <source>What type of images to use for Episodes shown in the &apos;Next Up&apos; and &apos;Continue Watching&apos; sections.</source>
+        <translation>&apos;Sıradaki&apos; ve &apos;İzlemeye Devam Et&apos; satırlarında gösterilen bölümler için kullanılacak görsel türü.</translation>
+    </message>
+    <message>
+        <source>Use Web Client Setting</source>
+        <translation>Web İstemcisi Ayarını Kullan</translation>
+    </message>
+    <message>
+        <source>Use Episode Image</source>
+        <translation>Bölüm Görselini Kullan</translation>
+    </message>
+    <message>
+        <source>Use Show Image</source>
+        <translation>Dizi Görselini Kullan</translation>
+    </message>
+    <message>
+        <source>The selected Jellyfin server uses version</source>
+        <translation>Seçili Jellyfin sunucusunda kurulu sürüm</translation>
+    </message>
+    <message>
+        <source>which is not supported by this app. Please update the server to</source>
+        <translation>bu uygulama tarafından desteklenmiyor. Lütfen sunucuyu en az</translation>
+    </message>
+    <message>
+        <source>or newer to use this app or install and use the Jellyfin Legacy app from Roku&apos;s Streaming Store</source>
+        <translation>veya daha yeni bir sürüme güncelle ya da Roku&apos;nun Streaming Store mağazasından Jellyfin Legacy uygulamasını yükleyip kullan</translation>
+    </message>
+    <message>
+        <source>Return to server select screen</source>
+        <translation>Sunucu seçim ekranına dön</translation>
+    </message>
+    <message>
+        <source>CH</source>
+        <translation>KNL</translation>
+    </message>
+    <message>
+        <source>Use Fallback Font Across App</source>
+        <translation>Uygulama Genelinde Yedek Yazı Tipi Kullan</translation>
+    </message>
+    <message>
+        <source>Changes the font used in the app to the server&apos;s configured fallback font.</source>
+        <translation>Uygulamada kullanılan yazı tipini sunucuda yapılandırılan yedek yazı tipiyle değiştirir.</translation>
+    </message>
+    <message>
+        <source>Highlighted Color</source>
+        <translation>Vurgulanan Renk</translation>
+    </message>
+    <message>
+        <source>Go To Artist</source>
+        <translation>Sanatçıya Git</translation>
+    </message>
+    <message>
+        <source>No Results Found</source>
+        <translation>Sonuç Bulunamadı</translation>
+    </message>
+    <message>
+        <source>downloads</source>
+        <translation>indirmeler</translation>
+    </message>
+    <message>
+        <source>Part</source>
+        <translation>Kısım</translation>
+    </message>
+    <message>
+        <source>Play / Resume from</source>
+        <translation>Şuradan Oynat / Devam Et</translation>
+    </message>
+    <message>
+        <source>Play or Resume from</source>
+        <translation>Şuradan Oynat veya Devam Et</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>Yenilikler</translation>
+    </message>
+    <message>
+        <source>Search is unavailable because the API does not support searching inside boxsets.</source>
+        <translation>API, koleksiyonlar içinde aramayı desteklemediği için arama kullanılamıyor.</translation>
+    </message>
+    <message>
+        <source>Search is unavailable because the API does not support searching inside My List.</source>
+        <translation>API, Listem içinde aramayı desteklemediği için arama kullanılamıyor.</translation>
+    </message>
+    <message>
+        <source>Search this library</source>
+        <translation>Bu kütüphanede ara</translation>
+    </message>
+    <message>
+        <source>Mark As Played</source>
+        <translation>İzlendi Olarak İşaretle</translation>
+    </message>
+    <message>
+        <source>Add To Playlist</source>
+        <translation>Çalma Listesine Ekle</translation>
+    </message>
+    <message>
+        <source>Remove From My List</source>
+        <translation>Listemden Çıkar</translation>
+    </message>
+    <message>
+        <source>Add To My List</source>
+        <translation>Listeme Ekle</translation>
+    </message>
+    <message>
+        <source>Press OK to type</source>
+        <translation>Yazmak için OK tuşuna bas</translation>
+    </message>
+    <message>
+        <source>Library Settings</source>
+        <translation>Kütüphane Ayarları</translation>
+    </message>
+    <message>
+        <source>Display Watched Checkmark</source>
+        <translation>İzlendi Onay İşaretini Göster</translation>
+    </message>
+    <message>
+        <source>Select Audio</source>
+        <translation>Ses Seç</translation>
+    </message>
+    <message>
+        <source>Select Subtitles</source>
+        <translation>Altyazı Seç</translation>
+    </message>
+    <message>
+        <source>Select Language</source>
+        <translation>Dil Seç</translation>
+    </message>
+    <message>
+        <source>Tracks</source>
+        <translation>İzler</translation>
+    </message>
+    <message>
+        <source>mins</source>
+        <translation>dk</translation>
+    </message>
+    <message>
+        <source>In My List</source>
+        <translation>Listemde</translation>
+    </message>
+    <message>
+        <source>AppearsOn</source>
+        <translation>Yer Aldıkları</translation>
+    </message>
+    <message>
+        <source>Public Profile</source>
+        <translation>Herkese Açık Profil</translation>
+    </message>
+    <message>
+        <source>Saved Profile</source>
+        <translation>Kayıtlı Profil</translation>
+    </message>
+    <message>
+        <source>Manage Hidden Users</source>
+        <translation>Gizli Kullanıcıları Yönet</translation>
+    </message>
+    <message>
+        <source>Select User</source>
+        <translation>Kullanıcı Seç</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to forget this user?</source>
+        <translation>Bu kullanıcıyı unutmak istediğine emin misin?</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to delete this subtitle?</source>
+        <translation>Bu altyazıyı silmek istediğine emin misin?</translation>
+    </message>
+    <message>
+        <source>No, Cancel</source>
+        <translation>Hayır, İptal</translation>
+    </message>
+    <message>
+        <source>Manual Login</source>
+        <translation>Elle Giriş</translation>
+    </message>
+    <message>
+        <source>Unhide Users</source>
+        <translation>Gizli Kullanıcıları Göster</translation>
+    </message>
+    <message>
+        <source>as</source>
+        <translation>Rolü</translation>
+    </message>
+    <message>
+        <source>Section 1</source>
+        <translation>Bölüm 1</translation>
+    </message>
+    <message>
+        <source>Section 2</source>
+        <translation>Bölüm 2</translation>
+    </message>
+    <message>
+        <source>Section 3</source>
+        <translation>Bölüm 3</translation>
+    </message>
+    <message>
+        <source>Section 4</source>
+        <translation>Bölüm 4</translation>
+    </message>
+    <message>
+        <source>Section 5</source>
+        <translation>Bölüm 5</translation>
+    </message>
+    <message>
+        <source>Section 6</source>
+        <translation>Bölüm 6</translation>
+    </message>
+    <message>
+        <source>Section 7</source>
+        <translation>Bölüm 7</translation>
+    </message>
+    <message>
+        <source>Section 8</source>
+        <translation>Bölüm 8</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 1. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>1. bölümde gösterilecek içeriği seç. \&quot;Web İstemcisinin Ana Sayfa Bölüm Düzenini Kullan\&quot; ayarı etkinse bu ayarın bir etkisi olmaz. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 2. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>2. bölümde gösterilecek içeriği seç. \&quot;Web İstemcisinin Ana Sayfa Bölüm Düzenini Kullan\&quot; ayarı etkinse bu ayarın bir etkisi olmaz. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 3. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>3. bölümde gösterilecek içeriği seç. \&quot;Web İstemcisinin Ana Sayfa Bölüm Düzenini Kullan\&quot; ayarı etkinse bu ayarın bir etkisi olmaz. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 4. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>4. bölümde gösterilecek içeriği seç. \&quot;Web İstemcisinin Ana Sayfa Bölüm Düzenini Kullan\&quot; ayarı etkinse bu ayarın bir etkisi olmaz. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 5. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>5. bölümde gösterilecek içeriği seç. \&quot;Web İstemcisinin Ana Sayfa Bölüm Düzenini Kullan\&quot; ayarı etkinse bu ayarın bir etkisi olmaz. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 6. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>6. bölümde gösterilecek içeriği seç. \&quot;Web İstemcisinin Ana Sayfa Bölüm Düzenini Kullan\&quot; ayarı etkinse bu ayarın bir etkisi olmaz. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 7. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>7. bölümde gösterilecek içeriği seç. \&quot;Web İstemcisinin Ana Sayfa Bölüm Düzenini Kullan\&quot; ayarı etkinse bu ayarın bir etkisi olmaz. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 8. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>8. bölümde gösterilecek içeriği seç. \&quot;Web İstemcisinin Ana Sayfa Bölüm Düzenini Kullan\&quot; ayarı etkinse bu ayarın bir etkisi olmaz. Değişikliğin geçerli olması için Jellyfin&apos;in kapatılıp yeniden açılması gerekir.</translation>
+    </message>
+    <message>
+        <source>My List</source>
+        <translation>Listem</translation>
+    </message>
+    <message>
+        <source>Customize the home screen sections</source>
+        <translation>Ana ekran bölümlerini özelleştir</translation>
+    </message>
+    <message>
+        <source>Colors</source>
+        <translation>Renkler</translation>
+    </message>
+    <message>
+        <source>Change the colors of elements in the app.</source>
+        <translation>Uygulamadaki öğelerin renklerini değiştirir.</translation>
+    </message>
+    <message>
+        <source>All Screens</source>
+        <translation>Tüm Ekranlar</translation>
+    </message>
+    <message>
+        <source>Colors used across multiple screens.</source>
+        <translation>Birden fazla ekranda kullanılan renkler.</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Arka Plan</translation>
+    </message>
+    <message>
+        <source>The base background color. Background images are layered on top of this color.</source>
+        <translation>Temel arka plan rengi. Arka plan görselleri bu rengin üzerine yerleştirilir.</translation>
+    </message>
+    <message>
+        <source>Cursor</source>
+        <translation>İmleç</translation>
+    </message>
+    <message>
+        <source>The color of the remote control&apos;s cursor.</source>
+        <translation>Uzaktan kumanda imlecinin rengi.</translation>
+    </message>
+    <message>
+        <source>Primary Text</source>
+        <translation>Birincil Metin</translation>
+    </message>
+    <message>
+        <source>The primary text color.</source>
+        <translation>Birincil metin rengi.</translation>
+    </message>
+    <message>
+        <source>Secondary Text</source>
+        <translation>İkincil Metin</translation>
+    </message>
+    <message>
+        <source>The secondary text color.</source>
+        <translation>İkincil metin rengi.</translation>
+    </message>
+    <message>
+        <source>Watched Check Mark &amp; Unplayed Count</source>
+        <translation>İzlendi Onay İşareti ve İzlenmemiş Sayısı</translation>
+    </message>
+    <message>
+        <source>Colors specific to the watched check mark &amp; unplayed count box.</source>
+        <translation>İzlendi onay işareti ve izlenmemiş sayısı kutusuna özel renkler.</translation>
+    </message>
+    <message>
+        <source>The background color of the check mark &amp; unplayed count shown in the top right corner of items.</source>
+        <translation>Öğelerin sağ üst köşesinde gösterilen onay işareti ve izlenmemiş sayısının arka plan rengi.</translation>
+    </message>
+    <message>
+        <source>Unplayed Count</source>
+        <translation>İzlenmemiş Sayısı</translation>
+    </message>
+    <message>
+        <source>The color of the unplayed count number.</source>
+        <translation>İzlenmemiş sayısının rengi.</translation>
+    </message>
+    <message>
+        <source>Watched Check Mark</source>
+        <translation>İzlendi Onay İşareti</translation>
+    </message>
+    <message>
+        <source>The color of the watched check mark.</source>
+        <translation>İzlendi onay işaretinin rengi.</translation>
+    </message>
+    <message>
+        <source>Dialog Popups</source>
+        <translation>İletişim Pencereleri</translation>
+    </message>
+    <message>
+        <source>Colors specific to dialog popups</source>
+        <translation>İletişim pencerelerine özel renkler</translation>
+    </message>
+    <message>
+        <source>The background color for all dialog popups.</source>
+        <translation>Tüm iletişim pencerelerinin arka plan rengi.</translation>
+    </message>
+    <message>
+        <source>The text color for bold text.</source>
+        <translation>Kalın metin rengi.</translation>
+    </message>
+    <message>
+        <source>Horizontal Border line</source>
+        <translation>Yatay Kenarlık Çizgisi</translation>
+    </message>
+    <message>
+        <source>The color of the thin border line under the header text.</source>
+        <translation>Üst bilgi metninin altındaki ince kenarlık çizgisinin rengi.</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>Seçili Metin</translation>
+    </message>
+    <message>
+        <source>The text color for the item the cursor is over.</source>
+        <translation>İmlecin üzerinde olduğu öğenin metin rengi.</translation>
+    </message>
+    <message>
+        <source>Text Color</source>
+        <translation>Metin Rengi</translation>
+    </message>
+    <message>
+        <source>The text color for title and items the cursor is not over.</source>
+        <translation>Başlığın ve imlecin üzerinde olmadığı öğelerin metin rengi.</translation>
+    </message>
+    <message>
+        <source>What&apos;s New Author</source>
+        <translation>Yenilikler Yazarı</translation>
+    </message>
+    <message>
+        <source>The text color for the author in the What&apos;s New popup.</source>
+        <translation>Yenilikler penceresindeki yazarın metin rengi.</translation>
+    </message>
+    <message>
+        <source>Colors specific to the home screen</source>
+        <translation>Ana ekrana özgü renkler</translation>
+    </message>
+    <message>
+        <source>My List Icon</source>
+        <translation>Listem Simgesi</translation>
+    </message>
+    <message>
+        <source>The color of the star icon in the My List library item.</source>
+        <translation>Listem kütüphane öğesindeki yıldız simgesinin rengi.</translation>
+    </message>
+    <message>
+        <source>Row Headers</source>
+        <translation>Satır Başlıkları</translation>
+    </message>
+    <message>
+        <source>The text color of the headers of each row.</source>
+        <translation>Her satırın başlığının metin rengi.</translation>
+    </message>
+    <message>
+        <source>Row Item Background</source>
+        <translation>Satır Öğesi Arka Planı</translation>
+    </message>
+    <message>
+        <source>The background color of items. Only seen if no image loads on top of it.</source>
+        <translation>Öğelerin arka plan rengi. Yalnızca üzerine herhangi bir görsel yüklenmediğinde görünür.</translation>
+    </message>
+    <message>
+        <source>Row Item Progress</source>
+        <translation>Satır Öğesi İlerlemesi</translation>
+    </message>
+    <message>
+        <source>The color of the watched portion of the progress bar.</source>
+        <translation>İlerleme çubuğunun izlenen kısmının rengi.</translation>
+    </message>
+    <message>
+        <source>Row Item Progress Background</source>
+        <translation>Satır Öğesi İlerleme Arka Planı</translation>
+    </message>
+    <message>
+        <source>The background color of the progress bar.</source>
+        <translation>İlerleme çubuğunun arka plan rengi.</translation>
+    </message>
+    <message>
+        <source>Row Item Subtitle</source>
+        <translation>Satır Öğesi Alt Başlığı</translation>
+    </message>
+    <message>
+        <source>The text color of the second line displayed under items.</source>
+        <translation>Öğelerin altında gösterilen ikinci satırın metin rengi.</translation>
+    </message>
+    <message>
+        <source>Row Item Title</source>
+        <translation>Satır Öğesi Başlığı</translation>
+    </message>
+    <message>
+        <source>The text color of the first line displayed under items.</source>
+        <translation>Öğelerin altında gösterilen ilk satırın metin rengi.</translation>
+    </message>
+    <message>
+        <source>Username In Header</source>
+        <translation>Üst Bilgideki Kullanıcı Adı</translation>
+    </message>
+    <message>
+        <source>The text color of the user&apos;s name in the header.</source>
+        <translation>Üst bilgideki kullanıcı adının metin rengi.</translation>
+    </message>
+    <message>
+        <source>Shuffle Play Collection</source>
+        <translation>Koleksiyonu Karıştırarak Oynat</translation>
+    </message>
+    <message>
+        <source>Note: Force transcode option automatically enabled due to video rotation</source>
+        <translation>Not: Video döndürme nedeniyle Kod Dönüştürmeye Zorla seçeneği otomatik olarak etkinleştirildi</translation>
+    </message>
+    <message>
+        <source>Start Episode List From First Unwatched Episode</source>
+        <translation>Bölüm Listesini İlk İzlenmemiş Bölümden Başlat</translation>
+    </message>
+    <message>
+        <source>When opening a season&apos;s list of episodes, automatically scroll down and start the cursor on the first unwatched episode.</source>
+        <translation>Bir sezonun bölüm listesi açıldığında otomatik olarak aşağı kaydırılır ve imleç ilk izlenmemiş bölüme konumlandırılır.</translation>
+    </message>
+    <message>
+        <source>Add To Favorites</source>
+        <translation>Favorilere Ekle</translation>
+    </message>
+    <message>
+        <source>Remove From Favorites</source>
+        <translation>Favorilerden Çıkar</translation>
+    </message>
+    <message>
+        <source>Play Normally</source>
+        <translation>Normal Oynat</translation>
+    </message>
+    <message>
+        <source>Force Transcode (Allow Remux)</source>
+        <translation>Kod Dönüştürmeye Zorla (Remux&apos;a İzin Ver)</translation>
+    </message>
+    <message>
+        <source>Force Transcode (Remux Disabled)</source>
+        <translation>Kod Dönüştürmeye Zorla (Remux Devre Dışı)</translation>
+    </message>
+    <message>
+        <source>No channels found matching your search criteria</source>
+        <translation>Arama ölçütlerine uyan kanal bulunamadı</translation>
+    </message>
+    <message>
+        <source>Are You Still Watching Popup</source>
+        <translation>Hâlâ İzliyor musun Penceresi</translation>
+    </message>
+    <message>
+        <source>How many minutes of inactivity before playback is stopped between items and a popup is shown to continue? Set to 0 to disable.</source>
+        <translation>Kaç dakika etkinlik olmadığında öğeler arasında oynatma durdurulup devam etme penceresi gösterilsin? Devre dışı bırakmak için 0 olarak ayarla.</translation>
+    </message>
+    <message>
+        <source>Are You Still Watching?</source>
+        <translation>Hâlâ İzliyor musun?</translation>
+    </message>
+    <message>
+        <source>Yes, continue</source>
+        <translation>Evet, devam et</translation>
+    </message>
+    <message>
+        <source>No, stop playback</source>
+        <translation>Hayır, oynatmayı durdur</translation>
+    </message>
+    <message>
+        <source>Playback will automatically stop in 1 minute if no buttons are pressed.</source>
+        <translation>Hiçbir düğmeye basılmazsa oynatma 1 dakika içinde otomatik olarak duracak.</translation>
+    </message>
+    <message>
+        <source>Burn in subtitle when transcoding</source>
+        <translation>Kod Dönüştürürken Altyazıyı Görüntüye İşle</translation>
+    </message>
+    <message>
+        <source>Burn in all subtitles when transcoding is triggered. This ensures subtitle synchronization after transcoding at the cost of reduced transcoding speed.</source>
+        <translation>Kod dönüştürme tetiklendiğinde tüm altyazıları görüntüye işler. Bu, kod dönüştürme hızının düşmesi pahasına kod dönüştürme sonrasında altyazı eşitlemesini sağlar.</translation>
+    </message>
+    <message>
+        <source>Support Moonfin Development</source>
+        <translation>Moonfin Gelişimini Destekle</translation>
+    </message>
+    <message>
+        <source>Moonfin is free and open source. If you find it useful, please consider supporting continued development. Scan the QR code below to donate:</source>
+        <translation>Moonfin ücretsiz ve açık kaynaklıdır. Faydalı buluyorsan projenin gelişimini desteklemeyi düşünebilirsin. Bağış yapmak için aşağıdaki QR kodu tara:</translation>
+    </message>
+    <message>
+        <source>Thank you for your support!</source>
+        <translation>Desteğin için teşekkürler!</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>Güncelleme Mevcut</translation>
+    </message>
+    <message>
+        <source>is now available</source>
+        <translation>artık mevcut</translation>
+    </message>
+    <message>
+        <source>A new version is available. Please visit the GitHub releases page to download.</source>
+        <translation>Yeni bir sürüm mevcut. İndirmek için lütfen GitHub sürümler sayfasını ziyaret et.</translation>
+    </message>
+    <message>
+        <source>Library Image Orientation</source>
+        <translation>Kütüphane Görsel Yönü</translation>
+    </message>
+    <message>
+        <source>Choose between the Classic, Modern and Docked library headers.</source>
+        <translation>Klasik, Modern ve Sabitlenmiş kütüphane başlıkları arasından seçim yap.</translation>
+    </message>
+    <message>
+        <source>Classic is the original artist and album grid. Quick Access starts with a grid of your recent albums and playlists. Immersive leads with the album you&apos;re listening to.</source>
+        <translation>Klasik, özgün sanatçı ve albüm ızgarasıdır. Hızlı Erişim, son albümlerinin ve çalma listelerinin yer aldığı bir ızgarayla başlar. Sürükleyici ise dinlediğin albümü öne çıkarır.</translation>
+    </message>
+    <message>
+        <source>Latest {0}</source>
+        <translation>En Yeni {0}</translation>
+    </message>
+    <message>
+        <source>Select the poster image orientation for the library views.</source>
+        <translation>Kütüphane görünümleri için afiş görseli yönünü seç.</translation>
+    </message>
+    <message>
+        <source>Default (Varies By Media Type)</source>
+        <translation>Varsayılan (Medya Türüne Göre Değişir)</translation>
+    </message>
+    <message>
+        <source>Landscape (Wide)</source>
+        <translation>Yatay (Geniş)</translation>
+    </message>
+    <message>
+        <source>Portrait (Vertical)</source>
+        <translation>Portre (Dikey)</translation>
+    </message>
+    <message>
+        <source>Skip Unknown</source>
+        <translation>Kısmı Atla</translation>
+    </message>
+    <message>
+        <source>Skip Commercial</source>
+        <translation>Reklamı Atla</translation>
+    </message>
+    <message>
+        <source>Skip Preview</source>
+        <translation>Önizlemeyi Atla</translation>
+    </message>
+    <message>
+        <source>Skip Recap</source>
+        <translation>Özeti Atla</translation>
+    </message>
+    <message>
+        <source>Skip Outro</source>
+        <translation>Kapanışı Atla</translation>
+    </message>
+    <message>
+        <source>Go To Genre</source>
+        <translation>Türe Git</translation>
+    </message>
+    <message>
+        <source>Play Instant Mix</source>
+        <translation>Anında Karışım Oynat</translation>
+    </message>
+    <message>
+        <source>Show Next Episode Details After Finish</source>
+        <translation>Bitince Sonraki Bölümün Ayrıntılarını Göster</translation>
+    </message>
+    <message>
+        <source>If auto play next episode is disabled, display the next episode&apos;s detail screen after an episode finishes playing. If no next up episode is found, return to the just-played episode&apos;s page.</source>
+        <translation>Sonraki bölümü otomatik oynatma devre dışıysa bir bölüm bittikten sonra sonraki bölümün ayrıntı ekranı gösterilir. Sıradaki bölüm bulunamazsa az önce oynatılan bölümün sayfasına dönülür.</translation>
+    </message>
+    <message>
+        <source>Favorites Row</source>
+        <translation>Favoriler Satırı</translation>
+    </message>
+    <message>
+        <source>Settings relating to the favorites row on the home screen.</source>
+        <translation>Ana ekrandaki favoriler satırıyla ilgili ayarlar.</translation>
+    </message>
+    <message>
+        <source>Sort By Field</source>
+        <translation>Sıralama Alanı</translation>
+    </message>
+    <message>
+        <source>Field to sort the row by.</source>
+        <translation>Satırın sıralanacağı alan.</translation>
+    </message>
+    <message>
+        <source>Date Created</source>
+        <translation>Oluşturulma Tarihi</translation>
+    </message>
+    <message>
+        <source>Is Unplayed</source>
+        <translation>Oynatılmamış</translation>
+    </message>
+    <message>
+        <source>Sort Order for the row - Ascending,Descending.</source>
+        <translation>Satırın sıralama düzeni - Artan, Azalan.</translation>
+    </message>
+    <message>
+        <source>Display Episodes In Two Columns</source>
+        <translation>Bölümleri İki Sütunda Göster</translation>
+    </message>
+    <message>
+        <source>Screen Settings</source>
+        <translation>Ekran Ayarları</translation>
+    </message>
+    <message>
+        <source>Choose sorting for Collections home row</source>
+        <translation>Ana ekrandaki Koleksiyonlar satırı için sıralama seç</translation>
+    </message>
+    <message>
+        <source>Choose sorting for Genres home row</source>
+        <translation>Ana ekrandaki Türler satırı için sıralama seç</translation>
+    </message>
+    <message>
+        <source>Choose which media types are included in Genres home row</source>
+        <translation>Ana ekrandaki Türler satırına hangi medya türlerinin dahil edileceğini seç</translation>
+    </message>
+    <message>
+        <source>Custom Order</source>
+        <translation>Özel Sıralama</translation>
+    </message>
+    <message>
+        <source>Home View</source>
+        <translation>Ana Sayfa Görünümü</translation>
+    </message>
+    <message>
+        <source>View style</source>
+        <translation>Görünüm stili</translation>
+    </message>
+    <message>
+        <source>Grid direction</source>
+        <translation>Izgara yönü</translation>
+    </message>
+    <message>
+        <source>No favorites found</source>
+        <translation>Favori bulunamadı</translation>
+    </message>
+    <message>
+        <source>{0} badges earned</source>
+        <translation>{0} rozet kazanıldı</translation>
+    </message>
+    <message>
+        <source>{0} days watched</source>
+        <translation>{0} gün izlendi</translation>
+    </message>
+    <message>
+        <source>{0} pts</source>
+        <translation>{0} puan</translation>
+    </message>
+    <message>
+        <source>{0} ×{1}</source>
+        <translation>{0} ×{1}</translation>
+    </message>
+    <message>
+        <source>{0} held</source>
+        <translation>{0} adet mevcut</translation>
+    </message>
+    <message>
+        <source>{0} min</source>
+        <translation>{0} dk</translation>
+    </message>
+    <message>
+        <source>1 held</source>
+        <translation>1 bekletilen</translation>
+    </message>
+    <message>
+        <source>{0} libraries</source>
+        <translation>{0} kütüphane</translation>
+    </message>
+    <message>
+        <source>{0} completed</source>
+        <translation>{0} tamamlandı</translation>
+    </message>
+    <message>
+        <source>{0} day streak</source>
+        <translation>{0} günlük seri</translation>
+    </message>
+    <message>
+        <source>{0} of {1} badges</source>
+        <translation>{0}/{1} rozet</translation>
+    </message>
+    <message>
+        <source>{0} points to {1}</source>
+        <translation>{1} için {0} puan</translation>
+    </message>
+    <message>
+        <source>{0} points</source>
+        <translation>{0} puan</translation>
+    </message>
+    <message>
+        <source>Earned at {0} lifetime score</source>
+        <translation>Toplam {0} puanla kazanılır</translation>
+    </message>
+    <message>
+        <source>{0} favorites sorted by {1}</source>
+        <translation>{1} ölçütüne göre sıralanan {0} favori</translation>
+    </message>
+    <message>
+        <source>{0}m</source>
+        <translation>{0} dk</translation>
+    </message>
+    <message>
+        <source>{0}s</source>
+        <translation>{0} sn</translation>
+    </message>
+    <message>
+        <source>Too many attempts. Try again in {0}.</source>
+        <translation>Çok fazla deneme yapıldı. {0} sonra tekrar dene.</translation>
+    </message>
+    <message>
+        <source>{0} unlocked {1}</source>
+        <translation>{0}, {1} rozetini açtı</translation>
+    </message>
+    <message>
+        <source>{0}m ago</source>
+        <translation>{0} dk önce</translation>
+    </message>
+    <message>
+        <source>{0}h ago</source>
+        <translation>{0} sa önce</translation>
+    </message>
+    <message>
+        <source>{0}d ago</source>
+        <translation>{0} gün önce</translation>
+    </message>
+    <message>
+        <source>Jan</source>
+        <translation>Oca</translation>
+    </message>
+    <message>
+        <source>Feb</source>
+        <translation>Şub</translation>
+    </message>
+    <message>
+        <source>Mar</source>
+        <translation>Mar</translation>
+    </message>
+    <message>
+        <source>Apr</source>
+        <translation>Nis</translation>
+    </message>
+    <message>
+        <source>May</source>
+        <translation>Mayıs</translation>
+    </message>
+    <message>
+        <source>Jun</source>
+        <translation>Haz</translation>
+    </message>
+    <message>
+        <source>Jul</source>
+        <translation>Tem</translation>
+    </message>
+    <message>
+        <source>Aug</source>
+        <translation>Ağu</translation>
+    </message>
+    <message>
+        <source>Sep</source>
+        <translation>Eyl</translation>
+    </message>
+    <message>
+        <source>Oct</source>
+        <translation>Eki</translation>
+    </message>
+    <message>
+        <source>Nov</source>
+        <translation>Kas</translation>
+    </message>
+    <message>
+        <source>Dec</source>
+        <translation>Ara</translation>
+    </message>
+    <message>
+        <source>Offset</source>
+        <translation>Gecikme</translation>
+    </message>
+    <message>
+        <source>Subtitle Offset</source>
+        <translation>Altyazı Kaydırma</translation>
+    </message>
+    <message>
+        <source>Press BACK to close</source>
+        <translation>Kapatmak için GERİ tuşuna bas</translation>
+    </message>
+    <message>
+        <source>1 chapter</source>
+        <translation>1 kısım</translation>
+    </message>
+    <message>
+        <source>{count} chapters</source>
+        <translation>{count} kısım</translation>
+    </message>
+    <message>
+        <source>1 extra</source>
+        <translation>1 ekstra</translation>
+    </message>
+    <message>
+        <source>{count} extras</source>
+        <translation>{count} ek içerik</translation>
+    </message>
+    <message>
+        <source>1 review</source>
+        <translation>1 inceleme</translation>
+    </message>
+    <message>
+        <source>{count} reviews</source>
+        <translation>{count} inceleme</translation>
+    </message>
+    <message>
+        <source>1 collection</source>
+        <translation>1 koleksiyon</translation>
+    </message>
+    <message>
+        <source>{count} collections</source>
+        <translation>{count} koleksiyon</translation>
+    </message>
+    <message>
+        <source>1 person</source>
+        <translation>1 kişi</translation>
+    </message>
+    <message>
+        <source>{count} people</source>
+        <translation>{count} kişi</translation>
+    </message>
+    <message>
+        <source>1 studio</source>
+        <translation>1 stüdyo</translation>
+    </message>
+    <message>
+        <source>{count} studios</source>
+        <translation>{count} stüdyo</translation>
+    </message>
+    <message>
+        <source>Writers</source>
+        <translation>Senaristler</translation>
+    </message>
+    <message>
+        <source>1 track</source>
+        <translation>1 parça</translation>
+    </message>
+    <message>
+        <source>1 album</source>
+        <translation>1 albüm</translation>
+    </message>
+    <message>
+        <source>{count} albums</source>
+        <translation>{count} albüm</translation>
+    </message>
+    <message>
+        <source>1 movie</source>
+        <translation>1 film</translation>
+    </message>
+    <message>
+        <source>{count} movies</source>
+        <translation>{count} film</translation>
+    </message>
+    <message>
+        <source>1 show</source>
+        <translation>1 dizi</translation>
+    </message>
+    <message>
+        <source>{count} shows</source>
+        <translation>{count} dizi</translation>
+    </message>
+    <message>
+        <source>1 item</source>
+        <translation>1 öge</translation>
+    </message>
+    <message>
+        <source>1 title</source>
+        <translation>1 yapım</translation>
+    </message>
+    <message>
+        <source>{count} titles</source>
+        <translation>{count} yapım</translation>
+    </message>
+    <message>
+        <source>TMDb</source>
+        <translation>TMDb</translation>
+    </message>
+    <message>
+        <source>1 season</source>
+        <translation>1 sezon</translation>
+    </message>
+    <message>
+        <source>{count} seasons</source>
+        <translation>{count} sezon</translation>
+    </message>
+    <message>
+        <source>1 episode</source>
+        <translation>1 bölüm</translation>
+    </message>
+    <message>
+        <source>{count} episodes</source>
+        <translation>{count} bölüm</translation>
+    </message>
+    <message>
+        <source>Date Added: {0}</source>
+        <translation>Eklenme Tarihi: {0}</translation>
+    </message>
+    <message>
+        <source>Direct Play Capability:</source>
+        <translation>Doğrudan Oynatma Desteği:</translation>
+    </message>
+    <message>
+        <source>Show All ({0}) Audio Tracks</source>
+        <translation>Tüm Ses İzlerini Göster ({0})</translation>
+    </message>
+    <message>
+        <source>Show All ({0}) Subtitle Tracks</source>
+        <translation>Tüm Altyazı İzlerini Göster ({0})</translation>
+    </message>
+    <message>
+        <source>Audio codec ({0}) is not supported directly.</source>
+        <translation>Ses kodeği ({0}) doğrudan desteklenmiyor.</translation>
+    </message>
+    <message>
+        <source>Audio channel count ({0}ch) exceeds the player limit.</source>
+        <translation>Ses kanalı sayısı ({0} kanal), oynatıcı sınırını aşıyor.</translation>
+    </message>
+    <message>
+        <source>Tip: Adjust &apos;Maximum Audio Channels&apos; in Audio Preferences.</source>
+        <translation>İpucu: Ses Tercihleri bölümünden &apos;Maksimum Ses Kanalı&apos; ayarını düzenle.</translation>
+    </message>
+    <message>
+        <source>Subtitle format ({0}) is not supported directly and must be burned in.</source>
+        <translation>Altyazı biçimi ({0}) doğrudan desteklenmiyor ve görüntüye işlenmesi gerekiyor.</translation>
+    </message>
+    <message>
+        <source>Tip: Enable &apos;Direct Play ASS Subtitles&apos; in Subtitle Preferences to play directly without transcoding.</source>
+        <translation>İpucu: Kod dönüştürme olmadan doğrudan oynatmak için Altyazı Tercihleri bölümünden &apos;ASS Altyazılarını Doğrudan Oynat&apos; ayarını etkinleştir.</translation>
+    </message>
+    <message>
+        <source>Tip: Increase &apos;Maximum Bitrate&apos; in Video Playback Preferences to allow direct streaming.</source>
+        <translation>İpucu: Doğrudan akışa izin vermek için Video Oynatma Tercihleri bölümünden &apos;Maksimum Bit Hızı&apos; ayarını artır.</translation>
+    </message>
+    <message>
+        <source>File bitrate ({0}) exceeds the configured streaming limit ({1}).</source>
+        <translation>Dosya bit hızı ({0}), yapılandırılan akış sınırını ({1}) aşıyor.</translation>
+    </message>
+    <message>
+        <source>Choose how many buttons stay on screen before the rest move into More Actions</source>
+        <translation>Diğerleri Daha Fazla İşlem menüsüne taşınmadan önce ekranda kaç düğmenin kalacağını seç</translation>
+    </message>
+    <message>
+        <source>Items in Collection</source>
+        <translation>Koleksiyondaki İçerikler</translation>
+    </message>
+    <message>
+        <source>TV Show</source>
+        <translation>Dizi</translation>
+    </message>
+    <message>
+        <source>1 fact</source>
+        <translation>1 bilgi</translation>
+    </message>
+    <message>
+        <source>{count} facts</source>
+        <translation>{count} bilgi</translation>
+    </message>
+    <message>
+        <source>1 tag</source>
+        <translation>1 etiket</translation>
+    </message>
+    <message>
+        <source>{count} tags</source>
+        <translation>{count} etiket</translation>
+    </message>
+    <message>
+        <source>January</source>
+        <translation>Ocak</translation>
+    </message>
+    <message>
+        <source>February</source>
+        <translation>Şubat</translation>
+    </message>
+    <message>
+        <source>March</source>
+        <translation>Mart</translation>
+    </message>
+    <message>
+        <source>April</source>
+        <translation>Nisan</translation>
+    </message>
+    <message>
+        <source>June</source>
+        <translation>Haziran</translation>
+    </message>
+    <message>
+        <source>July</source>
+        <translation>Temmuz</translation>
+    </message>
+    <message>
+        <source>August</source>
+        <translation>Ağustos</translation>
+    </message>
+    <message>
+        <source>September</source>
+        <translation>Eylül</translation>
+    </message>
+    <message>
+        <source>October</source>
+        <translation>Ekim</translation>
+    </message>
+    <message>
+        <source>November</source>
+        <translation>Kasım</translation>
+    </message>
+    <message>
+        <source>December</source>
+        <translation>Aralık</translation>
+    </message>
+    <message>
+        <source>Artwork updated successfully</source>
+        <translation>Görsel başarıyla güncellendi</translation>
+    </message>
+    <message>
+        <source>Create New Collection</source>
+        <translation>Yeni Koleksiyon Oluştur</translation>
+    </message>
+    <message>
+        <source>No collections found</source>
+        <translation>Koleksiyon bulunamadı</translation>
+    </message>
+    <message>
+        <source>New Collection</source>
+        <translation>Yeni Koleksiyon</translation>
+    </message>
+    <message>
+        <source>Collection name</source>
+        <translation>Koleksiyon adı</translation>
+    </message>
+    <message>
+        <source>Added to collection</source>
+        <translation>Koleksiyona eklendi</translation>
+    </message>
+    <message>
+        <source>Created &quot;{name}&quot; and added item</source>
+        <translation>&quot;{name}&quot; oluşturuldu ve öğe eklendi</translation>
+    </message>
+    <message>
+        <source>Removed from playlist</source>
+        <translation>Çalma listesinden kaldırıldı</translation>
+    </message>
+    <message>
+        <source>Failed to remove from collection: {error}</source>
+        <translation>Koleksiyondan kaldırılamadı: {error}</translation>
+    </message>
+    <message>
+        <source>Failed to update playlist: {error}</source>
+        <translation>Çalma listesi güncellenemedi: {error}</translation>
+    </message>
+    <message>
+        <source>Added to playlist</source>
+        <translation>Çalma listesine eklendi</translation>
+    </message>
+    <message>
+        <source>Unauthorized</source>
+        <translation>Yetkisiz</translation>
+    </message>
+    <message>
+        <source>Forbidden</source>
+        <translation>Erişim engellendi</translation>
+    </message>
+    <message>
+        <source>HTTP error</source>
+        <translation>HTTP hatası</translation>
+    </message>
+    <message>
+        <source>Metadata updated</source>
+        <translation>Meta veriler güncellendi</translation>
+    </message>
+    <message>
+        <source>Refreshing metadata</source>
+        <translation>Üst veriler yenileniyor</translation>
+    </message>
+    <message>
+        <source>This profile is protected by a 4-digit PIN.</source>
+        <translation>Bu profil 4 haneli bir PIN ile korunuyor.</translation>
+    </message>
+    <message>
+        <source>4 digits</source>
+        <translation>4 hane</translation>
+    </message>
+    <message>
+        <source>PIN Code Protection</source>
+        <translation>PIN Kodu Koruması</translation>
+    </message>
+    <message>
+        <source>Enter a 4-digit PIN used to unlock the app when PIN protection is enabled.</source>
+        <translation>PIN koruması etkinken uygulamanın kilidini açmak için kullanılacak 4 haneli bir PIN gir.</translation>
+    </message>
+    <message>
+        <source>Remove &quot;{0}&quot; from your servers?</source>
+        <translation>&quot;{0}&quot; sunucularından kaldırılsın mı?</translation>
+    </message>
+    <message>
+        <source>Enter the server name or ip address</source>
+        <translation>Sunucu adını veya IP adresini gir</translation>
+    </message>
+    <message>
+        <source>Checking {0}</source>
+        <translation>{0} kontrol ediliyor</translation>
+    </message>
+    <message>
+        <source>Emby</source>
+        <translation>Emby</translation>
+    </message>
+    <message>
+        <source>Silo</source>
+        <translation>Silo</translation>
+    </message>
+    <message>
+        <source>Version {0}</source>
+        <translation>Sürüm {0}</translation>
+    </message>
+    <message>
+        <source>Connecting to {0}</source>
+        <translation>{0} sunucusuna bağlanılıyor</translation>
+    </message>
+    <message>
+        <source>Quick Connect is disabled</source>
+        <translation>Hızlı Bağlantı devre dışı</translation>
+    </message>
+    <message>
+        <source>The sign in request timed out. Try again.</source>
+        <translation>Giriş isteği zaman aşımına uğradı. Tekrar dene.</translation>
+    </message>
+    <message>
+        <source>Signed in as {0} on {1}</source>
+        <translation>{1} sunucusunda {0} olarak oturum açıldı</translation>
+    </message>
+    <message>
+        <source>Enter your 4-digit PIN</source>
+        <translation>4 haneli PIN kodunu gir</translation>
+    </message>
+    <message>
+        <source>The PIN on the server couldn&apos;t be cleared. If it&apos;s still set, ask a server administrator to remove it.</source>
+        <translation>Sunucudaki PIN temizlenemedi. Hâlâ etkinse kaldırması için sunucu yöneticisine başvur.</translation>
+    </message>
+    <message>
+        <source>Blocked Ratings</source>
+        <translation>Engellenen Yaş Sınırları</translation>
+    </message>
+    <message>
+        <source>Channel Number</source>
+        <translation>Kanal Numarası</translation>
+    </message>
+    <message>
+        <source>Favorites First</source>
+        <translation>Önce Favoriler</translation>
+    </message>
+    <message>
+        <source>Select date</source>
+        <translation>Tarih seç</translation>
+    </message>
+    <message>
+        <source>Sun</source>
+        <translation>Paz</translation>
+    </message>
+    <message>
+        <source>Mon</source>
+        <translation>Pzt</translation>
+    </message>
+    <message>
+        <source>Tue</source>
+        <translation>Sal</translation>
+    </message>
+    <message>
+        <source>Wed</source>
+        <translation>Çar</translation>
+    </message>
+    <message>
+        <source>Thu</source>
+        <translation>Per</translation>
+    </message>
+    <message>
+        <source>Fri</source>
+        <translation>Cum</translation>
+    </message>
+    <message>
+        <source>Sat</source>
+        <translation>Cmt</translation>
+    </message>
+    <message>
+        <source>All channels</source>
+        <translation>Tüm kanallar</translation>
+    </message>
+    <message>
+        <source>Cancel scheduled recording of {name}?</source>
+        <translation>{name} programının planlanan kaydı iptal edilsin mi?</translation>
+    </message>
+    <message>
+        <source>Seek Step</source>
+        <translation>Sarma Adımı</translation>
+    </message>
+    <message>
+        <source>How far each press moves while scrubbing the progress bar</source>
+        <translation>İlerleme çubuğunda sarma sırasında her basışta ne kadar atlanacağı</translation>
+    </message>
+    <message>
+        <source>20 seconds</source>
+        <translation>20 saniye</translation>
+    </message>
+    <message>
+        <source>Subtitle Position</source>
+        <translation>Altyazı Konumu</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Alt</translation>
+    </message>
+    <message>
+        <source>Lower</source>
+        <translation>Daha Aşağıda</translation>
+    </message>
+    <message>
+        <source>Higher</source>
+        <translation>Daha Yukarıda</translation>
+    </message>
+    <message>
+        <source>Absolute Position</source>
+        <translation>Mutlak Konum</translation>
+    </message>
+    <message>
+        <source>Text Opacity</source>
+        <translation>Metin Opaklığı</translation>
+    </message>
+    <message>
+        <source>Shadow Color</source>
+        <translation>Gölge Rengi</translation>
+    </message>
+    <message>
+        <source>Shadow Opacity</source>
+        <translation>Gölge Opaklığı</translation>
+    </message>
+    <message>
+        <source>Shadow Size (Blur)</source>
+        <translation>Gölge Boyutu (Bulanıklık)</translation>
+    </message>
+    <message>
+        <source>HDR Subtitles</source>
+        <translation>HDR Altyazıları</translation>
+    </message>
+    <message>
+        <source>A separate style used while HDR is playing</source>
+        <translation>HDR içerik oynatılırken kullanılan ayrı bir stil</translation>
+    </message>
+    <message>
+        <source>Use the style below whenever HDR content is playing. White is much brighter in HDR than in SDR, so a dimmer color here avoids the glare.</source>
+        <translation>HDR içerik oynatılırken her zaman aşağıdaki stili kullan. Beyaz, HDR&apos;da SDR&apos;a göre çok daha parlaktır; bu nedenle burada daha az parlak bir renk seçmek göz kamaşmasını önler.</translation>
+    </message>
+    <message>
+        <source>Subtitle Appearance</source>
+        <translation>Altyazı Görünümü</translation>
+    </message>
+    <message>
+        <source>Show Text?</source>
+        <translation>Metin Gösterilsin mi?</translation>
+    </message>
+    <message>
+        <source>Loading Stream...</source>
+        <translation>Akış yükleniyor...</translation>
+    </message>
+    <message>
+        <source>You do not have permission to search for subtitles</source>
+        <translation>Altyazı arama iznin yok</translation>
+    </message>
+    <message>
+        <source>No subtitle provider is set up on the server</source>
+        <translation>Sunucuda kurulu bir altyazı sağlayıcısı yok</translation>
+    </message>
+    <message>
+        <source>You do not have permission to download subtitles</source>
+        <translation>Altyazı indirme iznin yok</translation>
+    </message>
+    <message>
+        <source>That subtitle is no longer available</source>
+        <translation>Bu altyazı artık mevcut değil</translation>
+    </message>
+    <message>
+        <source>Subtitle download failed</source>
+        <translation>Altyazı indirilemedi</translation>
+    </message>
+    <message>
+        <source>The subtitle was downloaded but has not appeared yet</source>
+        <translation>Altyazı indirildi ancak henüz görünmedi</translation>
+    </message>
+    <message>
+        <source>Show or hide the clock in the top bar and the sidebar</source>
+        <translation>Üst çubuktaki ve kenar çubuğundaki saati göster veya gizle</translation>
+    </message>
+    <message>
+        <source>Searching...</source>
+        <translation>Aranıyor...</translation>
+    </message>
+    <message>
+        <source>No remote subtitles found</source>
+        <translation>Uzak altyazı bulunamadı</translation>
+    </message>
+    <message>
+        <source>Subtitle search failed</source>
+        <translation>Altyazı araması başarısız oldu</translation>
+    </message>
+    <message>
+        <source>1 download</source>
+        <translation>1 indirme</translation>
+    </message>
+    <message>
+        <source>Trailers played behind the media bar</source>
+        <translation>Medya çubuğunun arkasında oynatılan fragmanlar</translation>
+    </message>
+    <message>
+        <source>Mute Trailer Audio</source>
+        <translation>Fragman Sesini Kapat</translation>
+    </message>
+    <message>
+        <source>Mute trailer previews in the featured media bar</source>
+        <translation>Öne çıkan medya çubuğundaki fragman önizlemelerini sessize alır</translation>
+    </message>
+    <message>
+        <source>Show captions on media bar trailer previews when YouTube has them</source>
+        <translation>YouTube&apos;da varsa medya çubuğu fragman önizlemelerinde altyazıları göster</translation>
+    </message>
+    <message>
+        <source>Loading trailer...</source>
+        <translation>Fragman yükleniyor...</translation>
+    </message>
+    <message>
+        <source>Trailer Not Available</source>
+        <translation>Fragman Mevcut Değil</translation>
+    </message>
+    <message>
+        <source>{count} trailers</source>
+        <translation>{count} fragman</translation>
+    </message>
+    <message>
+        <source>This trailer is a link to a web page, which cant be opened here.</source>
+        <translation>Bu fragman bir web sayfası bağlantısı olduğu için burada açılamıyor.</translation>
+    </message>
+    <message>
+        <source>Play a short clip or the trailer of the focused card after a moment on it. A series clip plays its next episode.</source>
+        <translation>Odaklanılan kartta bir süre beklendiğinde kısa bir klip veya fragman oynat. Dizi klibi, sıradaki bölümü oynatır.</translation>
+    </message>
+    <message>
+        <source>Play the sound of a media preview. Off keeps previews silent.</source>
+        <translation>Medya önizlemesinin sesini oynat. Kapalıyken önizlemeler sessiz kalır.</translation>
+    </message>
+    <message>
+        <source>All holidays</source>
+        <translation>Tüm özel günler</translation>
+    </message>
+    <message>
+        <source>Since you watched %1</source>
+        <translation>%1 yapımını izlediğin için</translation>
+    </message>
+    <message>
+        <source>Only the sections the current Details screen style can show</source>
+        <translation>Yalnızca geçerli Ayrıntılar ekranı stilinin gösterebileceği bölümler</translation>
+    </message>
+    <message>
+        <source>are listed. Hiding one hides it in every style that has it.</source>
+        <translation>listelenir. Bir bölümü gizlersen bulunduğu tüm stillerde gizlenir.</translation>
+    </message>
+    <message>
+        <source>Pick the track the file marks as default before matching languages</source>
+        <translation>Dilleri eşleştirmeden önce dosyada varsayılan olarak işaretlenmiş ses izini seçer</translation>
+    </message>
+    <message>
+        <source>Unlock notifications</source>
+        <translation>Kilit açma bildirimleri</translation>
+    </message>
+    <message>
+        <source>{0} achievements unlocked</source>
+        <translation>{0} başarım açıldı</translation>
+    </message>
+    <message>
+        <source>+{0} more</source>
+        <translation>+{0} daha</translation>
+    </message>
+    <message>
+        <source>Show friends button</source>
+        <translation>Arkadaşlar düğmesini göster</translation>
+    </message>
+    <message>
+        <source>Request sent to {0}</source>
+        <translation>{0} kullanıcısına istek gönderildi</translation>
+    </message>
+    <message>
+        <source>Watching {0}</source>
+        <translation>İzliyor: {0}</translation>
+    </message>
+    <message>
+        <source>Last watched {0}</source>
+        <translation>Son izlenen: {0}</translation>
+    </message>
+    <message>
+        <source>Last seen {0}</source>
+        <translation>Son görülme: {0}</translation>
+    </message>
+    <message>
+        <source>No unread messages</source>
+        <translation>Okunmamış mesaj yok</translation>
+    </message>
+    <message>
+        <source>1 unread message</source>
+        <translation>1 okunmamış mesaj</translation>
+    </message>
+    <message>
+        <source>{0} unread messages</source>
+        <translation>{0} okunmamış mesaj</translation>
+    </message>
+    <message>
+        <source>Nothing waiting</source>
+        <translation>Bekleyen istek yok</translation>
+    </message>
+    <message>
+        <source>1 waiting for you</source>
+        <translation>1 istek seni bekliyor</translation>
+    </message>
+    <message>
+        <source>{0} waiting for you</source>
+        <translation>{0} istek seni bekliyor</translation>
+    </message>
+    <message>
+        <source>You: {0}</source>
+        <translation>Sen: {0}</translation>
+    </message>
+    <message>
+        <source>{0} keeps their profile private.</source>
+        <translation>{0} profilini gizli tutuyor.</translation>
+    </message>
+    <message>
+        <source>Best streak: {0} days</source>
+        <translation>En iyi seri: {0} gün</translation>
+    </message>
+    <message>
+        <source>Remove {0} from your friends? You can add them again later.</source>
+        <translation>{0} arkadaş listenden çıkarılsın mı? Daha sonra yeniden ekleyebilirsin.</translation>
+    </message>
+    <message>
+        <source>Unblock {0}?</source>
+        <translation>{0} kullanıcısının engeli kaldırılsın mı?</translation>
+    </message>
+    <message>
+        <source>Block {0}? Neither of you will be able to message the other directly. Group chats you share stay open.</source>
+        <translation>{0} engellensin mi? İkiniz de birbirinize doğrudan mesaj gönderemeyeceksiniz. Ortak grup sohbetleriniz açık kalır.</translation>
+    </message>
+    <message>
+        <source>Open {0}</source>
+        <translation>{0} yapımını aç</translation>
+    </message>
+    <message>
+        <source>{0} wants to be friends</source>
+        <translation>{0} arkadaş olmak istiyor</translation>
+    </message>
+    <message>
+        <source>Take back the request you sent to {0}?</source>
+        <translation>{0} kullanıcısına gönderdiğin istek geri çekilsin mi?</translation>
+    </message>
+    <message>
+        <source>Mute during playback</source>
+        <translation>Oynatma sırasında sessize al</translation>
+    </message>
+    <message>
+        <source>No message banners while a video is playing</source>
+        <translation>Video oynatılırken mesaj bildirimleri gösterilmez</translation>
+    </message>
+    <message>
+        <source>Appear offline</source>
+        <translation>Çevrimdışı görün</translation>
+    </message>
+    <message>
+        <source>Hide what I&apos;m watching</source>
+        <translation>Ne izlediğimi gizle</translation>
+    </message>
+    <message>
+        <source>Hide my last watched</source>
+        <translation>Son izlediğimi gizle</translation>
+    </message>
+    <message>
+        <source>Message notifications</source>
+        <translation>Mesaj bildirimleri</translation>
+    </message>
+    <message>
+        <source>1 member</source>
+        <translation>1 üye</translation>
+    </message>
+    <message>
+        <source>{0} members</source>
+        <translation>{0} üye</translation>
+    </message>
+    <message>
+        <source>New message from {0}</source>
+        <translation>{0} kullanıcısından yeni mesaj</translation>
+    </message>
+    <message>
+        <source>Languages to search when downloading subtitles, up to 5. With none ticked, the default subtitle language is searched, or one language is picked from the video when that is not set.</source>
+        <translation>Altyazı indirilirken aranacak diller (en fazla 5). Hiçbiri seçili değilse varsayılan altyazı dili aranır; bu dil ayarlanmamışsa videodan bir dil seçilir.</translation>
+    </message>
+    <message>
+        <source>Server Plugin Sync</source>
+        <translation>Sunucu Eklentisi Eşitleme</translation>
+    </message>
+    <message>
+        <source>Sync status, profile, load, save and reset</source>
+        <translation>Eşitleme durumu, profil, yükleme, kaydetme ve sıfırlama</translation>
+    </message>
+    <message>
+        <source>Reset {0} Profile</source>
+        <translation>{0} Profilini Sıfırla</translation>
+    </message>
+    <message>
+        <source>Connected, version {0}</source>
+        <translation>Bağlı, sürüm {0}</translation>
+    </message>
+    <message>
+        <source>Install Moonbase on your server and turn on Enable Plugin.</source>
+        <translation>Sunucuna Moonbase&apos;i kur ve Eklentiyi Etkinleştir seçeneğini aç.</translation>
+    </message>
+    <message>
+        <source>Settings sync is turned off on the server.</source>
+        <translation>Sunucuda ayar eşitleme kapatılmış.</translation>
+    </message>
+    <message>
+        <source>Reset the {0} profile?</source>
+        <translation>{0} profili sıfırlansın mı?</translation>
+    </message>
+    <message>
+        <source>The server forgets what this profile holds, and every synced setting on this device goes back to its default.</source>
+        <translation>Sunucu bu profildeki verileri siler ve bu cihazdaki eşitlenmiş tüm ayarlar varsayılan değerine döner.</translation>
+    </message>
+    <message>
+        <source>The server forgets every profile it holds for you, and every synced setting on this device goes back to its default.</source>
+        <translation>Sunucu sana ait tüm profilleri siler ve bu cihazdaki eşitlenmiş tüm ayarlar varsayılan değerine döner.</translation>
+    </message>
+    <message>
+        <source>Loaded the {0} profile</source>
+        <translation>{0} profili yüklendi</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load settings from the server</source>
+        <translation>Ayarlar sunucudan yüklenemedi</translation>
+    </message>
+    <message>
+        <source>Saved to the {0} profile</source>
+        <translation>{0} profiline kaydedildi</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save settings to the server</source>
+        <translation>Ayarlar sunucuya kaydedilemedi</translation>
+    </message>
+    <message>
+        <source>Reset the {0} profile</source>
+        <translation>{0} profili sıfırlandı</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reset the {0} profile</source>
+        <translation>{0} profili sıfırlanamadı</translation>
+    </message>
+    <message>
+        <source>Scan with your phone to open this link</source>
+        <translation>Bu bağlantıyı açmak için telefonunla tara</translation>
+    </message>
+    <message>
+        <source>AUDIO</source>
+        <translation>SES</translation>
+    </message>
+    <message>
+        <source>COLLECTIONS</source>
+        <translation>KOLEKSİYONLAR</translation>
+    </message>
+    <message>
+        <source>CONTINUE WATCHING AND NEXT UP</source>
+        <translation>İZLEMEYE DEVAM ET VE SIRADAKİ</translation>
+    </message>
+    <message>
+        <source>Capture media, login and network logs and send them to the server as a report</source>
+        <translation>Medya, oturum açma ve ağ günlüklerini toplayıp rapor olarak sunucuya gönder</translation>
+    </message>
+    <message>
+        <source>Choose sorting method for completed items</source>
+        <translation>Tamamlanan öğeler için sıralama yöntemini seçin</translation>
+    </message>
+    <message>
+        <source>Used for music, books and playlists while {0}&apos;s layout is on</source>
+        <translation>{0} düzeni etkinken müzik, kitap ve çalma listeleri için kullanılır</translation>
+    </message>
+    <message>
+        <source>Diagnostics &amp; Logging</source>
+        <translation>Tanılama ve Günlük Kaydı</translation>
+    </message>
+    <message>
+        <source>Display Rewatch Row</source>
+        <translation>Tekrar İzle Satırını Göster</translation>
+    </message>
+    <message>
+        <source>FAVORITES</source>
+        <translation>FAVORİLER</translation>
+    </message>
+    <message>
+        <source>GENRES</source>
+        <translation>TÜRLER</translation>
+    </message>
+    <message>
+        <source>Include Collections</source>
+        <translation>Koleksiyonları Dahil Et</translation>
+    </message>
+    <message>
+        <source>Include Movies</source>
+        <translation>Filmleri Dahil Et</translation>
+    </message>
+    <message>
+        <source>Include Shows</source>
+        <translation>Dizileri Dahil Et</translation>
+    </message>
+    <message>
+        <source>Logging</source>
+        <translation>Günlük Kaydı</translation>
+    </message>
+    <message>
+        <source>Moonfin scores your own library, Server takes the picks from your media server, TMDb uses Seerr, and Hybrid leads with the server then tops up locally</source>
+        <translation>Moonfin kendi kütüphaneni puanlar; Sunucu önerileri medya sunucundan alır; TMDb, Seerr&apos;i kullanır ve Karma önce sunucuyla başlayıp ardından yerel olarak tamamlar</translation>
+    </message>
+    <message>
+        <source>PLAYLISTS</source>
+        <translation>ÇALMA LİSTELERİ</translation>
+    </message>
+    <message>
+        <source>Play is always first. Everything else is up to you.</source>
+        <translation>Oynat her zaman ilk sıradadır. Geri kalanı sana bağlı.</translation>
+    </message>
+    <message>
+        <source>Playback controls are always shown. Everything below is up to you.</source>
+        <translation>Oynatma denetimleri her zaman gösterilir. Aşağıdaki her şey sana bağlı.</translation>
+    </message>
+    <message>
+        <source>Press left or right to move the highlighted button.</source>
+        <translation>Vurgulanan düğmeyi taşımak için sola veya sağa bas.</translation>
+    </message>
+    <message>
+        <source>RECENTLY ADDED AND RELEASED</source>
+        <translation>SON EKLENENLER VE YAYINLANANLAR</translation>
+    </message>
+    <message>
+        <source>REWATCH</source>
+        <translation>TEKRAR İZLE</translation>
+    </message>
+    <message>
+        <source>Read the recorded log and send a report</source>
+        <translation>Kaydedilen günlüğü oku ve rapor gönder</translation>
+    </message>
+    <message>
+        <source>Replace thumbnails on the details page with the series thumbnail</source>
+        <translation>Ayrıntılar sayfasındaki küçük resimleri dizinin küçük resmiyle değiştir</translation>
+    </message>
+    <message>
+        <source>Reports</source>
+        <translation>Raporlar</translation>
+    </message>
+    <message>
+        <source>Roger Ebert</source>
+        <translation>Roger Ebert</translation>
+    </message>
+    <message>
+        <source>SINCE YOU WATCHED</source>
+        <translation>İZLEDİĞİN İÇİN</translation>
+    </message>
+    <message>
+        <source>STUDIOS</source>
+        <translation>STÜDYOLAR</translation>
+    </message>
+    <message>
+        <source>Send Crash Reports to Server</source>
+        <translation>Çökme Raporlarını Sunucuya Gönder</translation>
+    </message>
+    <message>
+        <source>Show Rewatch row in Home Sections</source>
+        <translation>Ana sayfa bölümlerinde Tekrar İzle satırını göster</translation>
+    </message>
+    <message>
+        <source>Show watched TV shows in the rewatch row</source>
+        <translation>İzlenen dizileri Tekrar İzle satırında göster</translation>
+    </message>
+    <message>
+        <source>Show watched collections in the rewatch row</source>
+        <translation>İzlenen koleksiyonları Tekrar İzle satırında göster</translation>
+    </message>
+    <message>
+        <source>Show watched movies in the rewatch row</source>
+        <translation>İzlenen filmleri Tekrar İzle satırında göster</translation>
+    </message>
+    <message>
+        <source>Audio Rows Sorting</source>
+        <translation>Ses Satırları Sıralaması</translation>
+    </message>
+    <message>
+        <source>Turn metadata items on or off, and arrange the order they appear on the details screen.</source>
+        <translation>Meta veri öğelerini aç veya kapat ve ayrıntılar ekranında görünecekleri sırayı düzenle.</translation>
+    </message>
+    <message>
+        <source>Lossless</source>
+        <translation>Kayıpsız</translation>
+    </message>
+    <message>
+        <source>Collections row</source>
+        <translation>Koleksiyon satırı</translation>
+    </message>
+    <message>
+        <source>Collections row from {0}</source>
+        <translation>{0} sunucusundan Koleksiyonlar satırı</translation>
+    </message>
+    <message>
+        <source>Genres row</source>
+        <translation>Tür satırı</translation>
+    </message>
+    <message>
+        <source>Playlists row</source>
+        <translation>Oynatma listesi satırı</translation>
+    </message>
+    <message>
+        <source>{value} ({size}, converted from {source})</source>
+        <translation>{value} ({size}, {source} kaynağından dönüştürüldü)</translation>
+    </message>
+    <message>
+        <source>Roku native player</source>
+        <translation>Roku yerel oynatıcısı</translation>
+    </message>
+    <message>
+        <source>for accents</source>
+        <translation>aksanlı harfler için</translation>
+    </message>
+    <message>
+        <source>Sort</source>
+        <translation>Sıralama</translation>
+    </message>
+    <message>
+        <source>{0} active</source>
+        <translation>{0} etkin</translation>
+    </message>
+    <message>
+        <source>This playlist is empty</source>
+        <translation>Bu çalma listesi boş</translation>
+    </message>
+    <message>
+        <source>You can use it again today at {0}.</source>
+        <translation>Bugün saat {0} itibarıyla yeniden kullanabilirsin.</translation>
+    </message>
+    <message>
+        <source>You can use it again tomorrow at {0}.</source>
+        <translation>Yarın saat {0} itibarıyla yeniden kullanabilirsin.</translation>
+    </message>
+    <message>
+        <source>You can use it again on {0} at {1}.</source>
+        <translation>{0} günü saat {1} itibarıyla yeniden kullanabilirsin.</translation>
+    </message>
+    <message>
+        <source>You can use it again on {0}, {1} {2} at {3}.</source>
+        <translation>{2} {1} {0} günü saat {3} itibarıyla yeniden kullanabilirsin.</translation>
+    </message>
+    <message>
+        <source>On collection pages</source>
+        <translation>Koleksiyon sayfalarında</translation>
+    </message>
+    <message>
+        <source>Alphabet bar</source>
+        <translation>Alfabe çubuğu</translation>
+    </message>
+    <message>
+        <source>Order Added</source>
+        <translation>Eklenme Sırası</translation>
+    </message>
+    <message>
+        <source>1 artist</source>
+        <translation>1 sanatçı</translation>
+    </message>
+    <message>
+        <source>{count} artists</source>
+        <translation>{count} sanatçı</translation>
+    </message>
+    <message>
+        <source>1 song</source>
+        <translation>1 şarkı</translation>
+    </message>
+    <message>
+        <source>{count} songs</source>
+        <translation>{count} şarkı</translation>
+    </message>
+    <message>
+        <source>1 play</source>
+        <translation>1 çalma</translation>
+    </message>
+    <message>
+        <source>{count} plays</source>
+        <translation>{count} oynatma</translation>
+    </message>
+    <message>
+        <source>1 playlist</source>
+        <translation>1 çalma listesi</translation>
+    </message>
+    <message>
+        <source>{count} playlists</source>
+        <translation>{count} çalma listesi</translation>
+    </message>
+    <message>
+        <source>1 genre</source>
+        <translation>1 tür</translation>
+    </message>
+    <message>
+        <source>{0} hr</source>
+        <translation>{0} sa</translation>
+    </message>
+    <message>
+        <source>{0} hr {1} min</source>
+        <translation>{0} sa {1} dk</translation>
+    </message>
+    <message>
+        <source>{0} of {1} min</source>
+        <translation>{0} / {1} dk</translation>
+    </message>
+    <message>
+        <source>Complete showing scheduled {0}</source>
+        <translation>Tam yayın planlandı: {0}</translation>
+    </message>
+    <message>
+        <source>Complete copy recorded {0}</source>
+        <translation>Tam kopya kaydedildi: {0}</translation>
+    </message>
+    <message>
+        <source>This showing started 1 minute ago, so the recording will miss the start.</source>
+        <translation>Bu yayın 1 dakika önce başladığı için kayıtta başlangıç kısmı eksik kalacak.</translation>
+    </message>
+    <message>
+        <source>This showing started {minutes} minutes ago, so the recording will miss the start.</source>
+        <translation>Bu yayın {minutes} dakika önce başladığı için kayıtta başlangıç kısmı eksik kalacak.</translation>
+    </message>
+    <message>
+        <source>1 min already aired</source>
+        <translation>1 dakikası yayınlandı</translation>
+    </message>
+    <message>
+        <source>{minutes} min already aired</source>
+        <translation>{minutes} dk yayınlandı</translation>
+    </message>
+    <message>
+        <source>Same episode ({episode})</source>
+        <translation>Aynı bölüm ({episode})</translation>
+    </message>
+    <message>
+        <source>IMDb Lists</source>
+        <translation>IMDb Listeleri</translation>
+    </message>
+    <message>
+        <source>TMDB Lists</source>
+        <translation>TMDB Listeleri</translation>
+    </message>
+    <message>
+        <source>All Items</source>
+        <translation>Tüm Ögeler</translation>
+    </message>
+    <message>
+        <source>Available Only</source>
+        <translation>Yalnızca Mevcut Olanlar</translation>
+    </message>
+    <message>
+        <source>Request ^0 movies</source>
+        <translation>^0 film iste</translation>
+    </message>
+    <message>
+        <source>Requesting ^0 of ^1...</source>
+        <translation>^0 / ^1 isteniyor...</translation>
+    </message>
+    <message>
+        <source>S^0</source>
+        <translation>S^0</translation>
+    </message>
+    <message>
+        <source>Episode ^0</source>
+        <translation>^0. Bölüm</translation>
+    </message>
+    <message>
+        <source>Cancel request for &quot;^0&quot;?</source>
+        <translation>&quot;^0&quot; için istek iptal edilsin mi?</translation>
+    </message>
+    <message>
+        <source>Cancel ^0 requests for &quot;^1&quot;?</source>
+        <translation>&quot;^1&quot; için ^0 istek iptal edilsin mi?</translation>
+    </message>
+    <message>
+        <source>Failed to cancel request</source>
+        <translation>İstek iptal edilemedi</translation>
+    </message>
+    <message>
+        <source>Failed to update request</source>
+        <translation>İstek güncellenemedi</translation>
+    </message>
+    <message>
+        <source>Request failed</source>
+        <translation>İstek başarısız oldu</translation>
+    </message>
+    <message>
+        <source>Requested by ^0</source>
+        <translation>İsteyen: ^0</translation>
+    </message>
+    <message>
+        <source>Secondary</source>
+        <translation>İkincil</translation>
+    </message>
+    <message>
+        <source>Secondary Subtitle Track</source>
+        <translation>İkincil Altyazı İzi</translation>
+    </message>
+    <message>
+        <source>{0} isn&apos;t shared with this account.</source>
+        <translation>{0} sunucusu bu hesapla paylaşılmıyor.</translation>
+    </message>
+    <message>
+        <source>Connection timed out. Check the address and your network.</source>
+        <translation>Bağlantı zaman aşımına uğradı. Adresi ve ağını kontrol et.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach server. Check the address and that the server is running.</source>
+        <translation>Sunucuya ulaşılamadı. Adresi ve sunucunun çalışır durumda olduğunu kontrol et.</translation>
+    </message>
+    <message>
+        <source>Failed to connect. Check the address and try again.</source>
+        <translation>Bağlantı kurulamadı. Adresi kontrol et ve tekrar dene.</translation>
+    </message>
+    <message>
+        <source>Invalid username or password.</source>
+        <translation>Kullanıcı adı veya şifre geçersiz.</translation>
+    </message>
+    <message>
+        <source>Or scan this with a phone that&apos;s signed in to Plex</source>
+        <translation>Veya bunu Plex&apos;e giriş yapılmış bir telefonla okut</translation>
+    </message>
+    <message>
+        <source>Plex servers don&apos;t take client logs.</source>
+        <translation>Plex sunucuları istemci günlüklerini kabul etmez.</translation>
+    </message>
+    <message>
+        <source>Server error. Please try again later.</source>
+        <translation>Sunucu hatası. Lütfen daha sonra tekrar dene.</translation>
+    </message>
+    <message>
+        <source>Unable to connect to {0}</source>
+        <translation>{0} sunucusuna bağlanılamıyor</translation>
+    </message>
+    <message>
+        <source>Shows on the {0} preview</source>
+        <translation>{0} önizlemesinde gösterilir</translation>
+    </message>
+    <message>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
+        <translation>Medya Çubuğunun kaynak kütüphanelerden ve koleksiyonlardan hangi içerikleri seçeceğini belirle: rastgele olanlar, en yeniler veya yeni çıkanlar.</translation>
+    </message>
+    <message>
+        <source>{0} Seasons</source>
+        <translation>{0} Sezon</translation>
+    </message>
+    <message>
+        <source>7 days</source>
+        <translation>7 gün</translation>
+    </message>
+    <message>
+        <source>14 days</source>
+        <translation>14 gün</translation>
+    </message>
+    <message>
+        <source>30 days</source>
+        <translation>30 gün</translation>
+    </message>
+    <message>
+        <source>60 days</source>
+        <translation>60 gün</translation>
+    </message>
+    <message>
+        <source>90 days</source>
+        <translation>90 gün</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <translation>120 gün</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 gün</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 gün</translation>
+    </message>
+    <message>
+        <source>Carousel, Modern or Classic for all rows or each row, with its details and image type</source>
+        <translation>Tüm satırlar veya her bir satır için ayrıntıları ve görsel türüyle Karusel, Modern veya Klasik görünüm</translation>
+    </message>
+    <message>
+        <source>{0} right now</source>
+        <translation>Şu anda {0}</translation>
+    </message>
+    <message>
+        <source>Follow All rows ({0})</source>
+        <translation>Tüm satırlara uy ({0})</translation>
+    </message>
+    <message>
+        <source>S{season}:E{episode}</source>
+        <translation>S{season}:E{episode}</translation>
+    </message>
+    <message>
+        <source>In {days} days ({date})</source>
+        <translation>{days} gün sonra ({date})</translation>
+    </message>
+    <message>
+        <source>Leave out movies Radarr has already downloaded</source>
+        <translation>Radarr&apos;ın zaten indirdiği filmleri hariç tut</translation>
+    </message>
+    <message>
+        <source>Leave out episodes Sonarr has already downloaded</source>
+        <translation>Sonarr&apos;ın zaten indirdiği bölümleri hariç tut</translation>
+    </message>
+    <message>
+        <source>Seerr, Calendar, Achievement Badges, and friends.</source>
+        <translation>Seerr, Takvim, Başarı Rozetleri ve diğerleri.</translation>
+    </message>
+    <message>
+        <source>Moonbase couldn&apos;t be installed. {0}</source>
+        <translation>Moonbase kurulamadı. {0}</translation>
+    </message>
+    <message>
+        <source>{0} more presses</source>
+        <translation>{0} kez daha bas</translation>
+    </message>
+    <message>
+        <source>1 more press</source>
+        <translation>1 kez daha bas</translation>
+    </message>
+    <message>
+        <source>The runner from the loading screen finally gets somewhere to go.</source>
+        <translation>Yükleme ekranındaki koşucu sonunda gidecek bir yer buluyor.</translation>
+    </message>
+    <message>
+        <source>A sprint down three lobby aisles.</source>
+        <translation>Üç lobi koridorunda hızlı bir koşu.</translation>
+    </message>
+    <message>
+        <source>Steer an HDMI cable around the back of the TV cabinet and plug into signal.</source>
+        <translation>Bir HDMI kablosunu TV ünitesinin arkasından geçirip sinyale bağla.</translation>
+    </message>
+    <message>
+        <source>Build a shelf-high tower of Blu-ray cases, each one a title from your own library.</source>
+        <translation>Her biri kendi kütüphanenden bir yapım olan Blu-ray kutularıyla raf boyu bir kule inşa et.</translation>
+    </message>
+    <message>
+        <source>A bad encode left the picture full of blocky artifacts, and they creep down a little every second.</source>
+        <translation>Kötü bir kodlama görüntüyü kare kare bozulmalarla doldurdu ve bunlar her saniye biraz daha aşağı iniyor.</translation>
+    </message>
+    <message>
+        <source>Every game&apos;s top 3 at once.</source>
+        <translation>Her oyunun ilk 3 sırası bir arada.</translation>
+    </message>
+    <message>
+        <source>Top 3 · This server</source>
+        <translation>İlk 3 · Bu sunucu</translation>
+    </message>
+    <message>
+        <source>Top 3 · This device</source>
+        <translation>İlk 3 · Bu cihaz</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>SEN</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>Çık</translation>
+    </message>
+    <message>
+        <source>Sound on</source>
+        <translation>Ses açık</translation>
+    </message>
+    <message>
+        <source>Sound off</source>
+        <translation>Ses kapalı</translation>
+    </message>
+    <message>
+        <source>{0} · Top 3</source>
+        <translation>{0} · İlk 3</translation>
+    </message>
+    <message>
+        <source>New #{0} on the board</source>
+        <translation>Sıralamada yeni #{0}</translation>
+    </message>
+    <message>
+        <source>Scores from {0}</source>
+        <translation>{0} sunucusundaki skorlar</translation>
+    </message>
+    <message>
+        <source>Director&apos;s Cut</source>
+        <translation>Yönetmen Kurgusu</translation>
+    </message>
+    <message>
+        <source>Special Edition</source>
+        <translation>Özel Sürüm</translation>
+    </message>
+    <message>
+        <source>Widescreen</source>
+        <translation>Geniş Ekran</translation>
+    </message>
+    <message>
+        <source>Bonus Features</source>
+        <translation>Özel İçerikler</translation>
+    </message>
+    <message>
+        <source>Theatrical Cut</source>
+        <translation>Sinema Kurgusu</translation>
+    </message>
+    <message>
+        <source>Remastered</source>
+        <translation>Yenilenmiş Sürüm</translation>
+    </message>
+    <message>
+        <source>Collector&apos;s Edition</source>
+        <translation>Koleksiyoncu Sürümü</translation>
+    </message>
+    <message>
+        <source>Extended Edition</source>
+        <translation>Genişletilmiş Sürüm</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>Aşağı</translation>
+    </message>
+    <message>
+        <source>{0} (Episode Director)</source>
+        <translation>{0} (Bölüm Yönetmeni)</translation>
+    </message>
+    <message>
+        <source>{0} (Episode Writer)</source>
+        <translation>{0} (Bölüm Senaristi)</translation>
+    </message>
+    <message>
+        <source>{0} (Guest Star)</source>
+        <translation>{0} (Konuk Oyuncu)</translation>
+    </message>
+    <message>
+        <source>EPISODE DIRECTOR</source>
+        <translation>BÖLÜM YÖNETMENİ</translation>
+    </message>
+    <message>
+        <source>EPISODE DIRECTORS</source>
+        <translation>BÖLÜM YÖNETMENLERİ</translation>
+    </message>
+    <message>
+        <source>EPISODE WRITER</source>
+        <translation>BÖLÜM SENARİSTİ</translation>
+    </message>
+    <message>
+        <source>EPISODE WRITERS</source>
+        <translation>BÖLÜM SENARİSTLERİ</translation>
+    </message>
+    <message>
+        <source>Starting</source>
+        <translation>Başlıyor</translation>
+    </message>
+    <message>
+        <source>{0} watching</source>
+        <translation>{0} kişi izliyor</translation>
+    </message>
+    <message>
+        <source>Watch Parties are turned off on this server.</source>
+        <translation>İzleme Partileri bu sunucuda kapalı.</translation>
+    </message>
+    <message>
+        <source>Only the host can do that.</source>
+        <translation>Bunu yalnızca oturum sahibi yapabilir.</translation>
+    </message>
+    <message>
+        <source>That isn&apos;t allowed in this party.</source>
+        <translation>Bu partide buna izin verilmiyor.</translation>
+    </message>
+    <message>
+        <source>Slow down a little.</source>
+        <translation>Biraz yavaşla.</translation>
+    </message>
+    <message>
+        <source>{0} paused</source>
+        <translation>{0} duraklattı</translation>
+    </message>
+    <message>
+        <source>{0} resumed</source>
+        <translation>{0} oynatmaya devam etti</translation>
+    </message>
+    <message>
+        <source>{0} skipped to {1}</source>
+        <translation>{0}, {1} konumuna atladı</translation>
+    </message>
+    <message>
+        <source>{0} joined</source>
+        <translation>{0} katıldı</translation>
+    </message>
+    <message>
+        <source>{0} left</source>
+        <translation>{0} ayrıldı</translation>
+    </message>
+    <message>
+        <source>{0} is the host now</source>
+        <translation>{0} artık oturum sahibi</translation>
+    </message>
+    <message>
+        <source>{0} switched to {1}</source>
+        <translation>{0}, {1} içeriğine geçti</translation>
+    </message>
+    <message>
+        <source>Only the host can control playback now</source>
+        <translation>Oynatmayı artık yalnızca oturum sahibi kontrol edebilir</translation>
+    </message>
+    <message>
+        <source>{0} in the lobby</source>
+        <translation>{0} kişi lobide</translation>
+    </message>
+    <message>
+        <source>{0} started a watch party</source>
+        <translation>{0} bir izleme partisi başlattı</translation>
+    </message>
+    <message>
+        <source>The watch party has ended.</source>
+        <translation>İzleme partisi sona erdi.</translation>
+    </message>
+    <message>
+        <source>{0} ended the party</source>
+        <translation>{0} partiyi sonlandırdı</translation>
+    </message>
+    <message>
+        <source>You were removed from the watch party.</source>
+        <translation>İzleme partisinden çıkarıldın.</translation>
+    </message>
+    <message>
+        <source>This party has a PIN</source>
+        <translation>Bu parti PIN korumalı</translation>
+    </message>
+    <message>
+        <source>{0} on this server</source>
+        <translation>Bu sunucuda {0} kişi</translation>
+    </message>
+    <message>
+        <source>Ask whoever runs the server to install the Moonbase plugin.</source>
+        <translation>Sunucuyu yöneten kişiden Moonbase eklentisini kurmasını iste.</translation>
+    </message>
+    <message>
+        <source>Picking something to watch</source>
+        <translation>İzlenecek bir şey seçiliyor</translation>
+    </message>
+    <message>
+        <source>Share this code with friends on this server. They pick Join with a code on their Watch Parties screen.</source>
+        <translation>Bu kodu bu sunucudaki arkadaşlarınla paylaş. İzleme Partileri ekranında &quot;Kodla Katıl&quot; seçeneğini seçebilirler.</translation>
+    </message>
+    <message>
+        <source>Or send this link: {0}</source>
+        <translation>Veya bu bağlantıyı gönder: {0}</translation>
+    </message>
+    <message>
+        <source>They&apos;ll need the room PIN too.</source>
+        <translation>Oda PIN koduna da ihtiyaçları olacak.</translation>
+    </message>
+    <message>
+        <source>In the lobby · {0}</source>
+        <translation>Lobide · {0}</translation>
+    </message>
+    <message>
+        <source>Nothing found yet.</source>
+        <translation>Henüz bir şey bulunamadı.</translation>
+    </message>
+    <message>
+        <source>Press OK to pick it for everyone</source>
+        <translation>Herkes için seçmek üzere OK tuşuna bas</translation>
+    </message>
+    <message>
+        <source>Press OK to add it to the vote</source>
+        <translation>Oylamaya eklemek için OK tuşuna bas</translation>
+    </message>
+    <message>
+        <source>Watch with the party</source>
+        <translation>Partiyle birlikte izle</translation>
+    </message>
+    <message>
+        <source>Waiting for the host to start.</source>
+        <translation>Oturum sahibinin başlatması bekleniyor.</translation>
+    </message>
+    <message>
+        <source>Vote on what to watch</source>
+        <translation>Ne izleneceğini oyla</translation>
+    </message>
+    <message>
+        <source>Press OK to vote</source>
+        <translation>Oy vermek için OK tuşuna bas</translation>
+    </message>
+    <message>
+        <source>Press OK to play it for everyone</source>
+        <translation>Herkes için oynatmak üzere OK tuşuna bas</translation>
+    </message>
+    <message>
+        <source>{0} votes</source>
+        <translation>{0} oy</translation>
+    </message>
+    <message>
+        <source>1 vote</source>
+        <translation>1 oy</translation>
+    </message>
+    <message>
+        <source>You voted</source>
+        <translation>Oy verdin</translation>
+    </message>
+    <message>
+        <source>Search for a movie or an episode to pick what everyone watches.</source>
+        <translation>Herkesin ne izleyeceğini seçmek için bir film veya bölüm ara.</translation>
+    </message>
+    <message>
+        <source>Waiting for {0}&apos;s player</source>
+        <translation>{0} kullanıcısının oynatıcısı bekleniyor</translation>
+    </message>
+    <message>
+        <source>Waiting for everyone&apos;s player</source>
+        <translation>Herkesin oynatıcısı bekleniyor</translation>
+    </message>
+    <message>
+        <source>Starting anyway in {0} s</source>
+        <translation>{0} sn içinde yine de başlıyor</translation>
+    </message>
+    <message>
+        <source>Room code {0}</source>
+        <translation>Oda kodu {0}</translation>
+    </message>
+    <message>
+        <source>People · {0}</source>
+        <translation>Kişiler · {0}</translation>
+    </message>
+    <message>
+        <source>A room PIN is 4 to 8 digits.</source>
+        <translation>Oda PIN kodu 4 ila 8 haneli olmalıdır.</translation>
+    </message>
+    <message>
+        <source>Chat and reactions are in the controls</source>
+        <translation>Sohbet ve tepkiler oynatıcı kontrollerinde</translation>
+    </message>
+    <message>
+        <source>Chat and reactions</source>
+        <translation>Sohbet ve Tepkiler</translation>
+    </message>
+    <message>
+        <source>Watch party</source>
+        <translation>İzleme partisi</translation>
+    </message>
+    <message>
+        <source>Anyone on this server can invite you, and you can start your own. Chat, reactions and a vote on what to watch come with it.</source>
+        <translation>Bu sunucudaki herkes seni davet edebilir, sen de kendi partini başlatabilirsin. Sohbet, tepkiler ve ne izleneceğine dair oylama da dahildir.</translation>
+    </message>
+    <message>
+        <source>Nothing runs in the background until you&apos;re in a party.</source>
+        <translation>Bir partide olmadığın sürece arka planda hiçbir şey çalışmaz.</translation>
+    </message>
+    <message>
+        <source>Show a banner when someone on this server starts one</source>
+        <translation>Bu sunucuda biri başlattığında bildirim bandı göster</translation>
+    </message>
+    <message>
+        <source>%1m left</source>
+        <translation>%1 dk kaldı</translation>
+    </message>
+    <message>
+        <source>%1h left</source>
+        <translation>%1 sa kaldı</translation>
+    </message>
+    <message>
+        <source>%1h %2m left</source>
+        <translation>%1 sa %2 dk kaldı</translation>
+    </message>
+    <message>
+        <source>^0 will remove ^1 from the download client, block it so it isn&apos;t grabbed again, and search for another release.</source>
+        <translation>^0, ^1 sürümünü indirme istemcisinden kaldıracak, yeniden indirilmemesi için engelleyecek ve başka bir sürüm arayacak.</translation>
+    </message>
+    <message>
+        <source>Removed. ^0 is searching for another release.</source>
+        <translation>Kaldırıldı. ^0 başka bir sürüm arıyor.</translation>
+    </message>
+    <message>
+        <source>That download had already left the ^0 queue.</source>
+        <translation>Bu indirme ^0 sırasından zaten çıkmıştı.</translation>
+    </message>
+    <message>
+        <source>Party code</source>
+        <translation>Parti kodu</translation>
+    </message>
+    <message>
+        <source>Start a party, or join one with the code someone sent you.</source>
+        <translation>Bir parti başlat veya sana gönderilen kodla bir partiye katıl.</translation>
+    </message>
+    <message>
+        <source>Watch Parties aren&apos;t available on this server.</source>
+        <translation>İzleme Partileri bu sunucuda kullanılamıyor.</translation>
+    </message>
+    <message>
+        <source>Watch Parties need Roku OS 16 or later.</source>
+        <translation>İzleme Partileri için Roku OS 16 veya üzeri gerekir.</translation>
+    </message>
+    <message>
+        <source>Update this Roku in Settings &gt; System &gt; System update.</source>
+        <translation>Bu Roku cihazını Ayarlar &gt; Sistem &gt; Sistem güncellemesi bölümünden güncelle.</translation>
+    </message>
+    <message>
+        <source>Play waits for everyone&apos;s player, then everyone starts together.</source>
+        <translation>Oynatıldığında herkesin oynatıcısı beklenir, ardından herkes birlikte başlar.</translation>
+    </message>
+    <message>
+        <source>Resume at {0}</source>
+        <translation>{0} konumundan devam et</translation>
+    </message>
+    <message>
+        <source>Picks up where {0} stopped, the earliest anyone got to.</source>
+        <translation>{0} kullanıcısının durduğu yerden devam eder; bu, herkesin ulaşabildiği en erken noktadır.</translation>
+    </message>
+    <message>
+        <source>Picks up where you stopped.</source>
+        <translation>Durduğun yerden devam eder.</translation>
+    </message>
+    <message>
+        <source>Picks up where the earliest viewer stopped.</source>
+        <translation>En erken noktada duran izleyicinin kaldığı yerden devam eder.</translation>
+    </message>
+    <message>
+        <source>1 hasn&apos;t started it yet.</source>
+        <translation>1 kişi henüz başlamadı.</translation>
+    </message>
+    <message>
+        <source>{0} haven&apos;t started it yet.</source>
+        <translation>{0} kişi henüz başlamadı.</translation>
+    </message>
+    <message>
+        <source>That party code didn&apos;t match a party.</source>
+        <translation>Bu parti kodu hiçbir partiyle eşleşmedi.</translation>
+    </message>
+    <message>
+        <source>That watch party has ended.</source>
+        <translation>Bu izleme partisi sona erdi.</translation>
+    </message>
+    <message>
+        <source>That watch party is full.</source>
+        <translation>Bu izleme partisi dolu.</translation>
+    </message>
+    <message>
+        <source>This server&apos;s watch parties can&apos;t do that.</source>
+        <translation>Bu sunucudaki izleme partileri bu işlemi desteklemiyor.</translation>
+    </message>
+    <message>
+        <source>You joined this party on another device.</source>
+        <translation>Bu partiye başka bir cihazdan katıldın.</translation>
+    </message>
+    <message>
+        <source>Watch Parties Button</source>
+        <translation>İzleme Partileri Düğmesi</translation>
+    </message>
+    <message>
+        <source>Moonbase couldn&apos;t keep the subtitles for everyone.</source>
+        <translation>Moonbase altyazı seçimini herkes için kaydedemedi.</translation>
+    </message>
+    <message>
+        <source>Syncing playback to {0}</source>
+        <translation>Oynatma {0} grubuyla eşitleniyor</translation>
+    </message>
+    <message>
+        <source>Recently Added in %1</source>
+        <translation>Son Eklenenler: %1</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes in %1</source>
+        <translation>Son Yayınlanan Bölümler: %1</translation>
+    </message>
+    <message>
+        <source>Recently Released in %1</source>
+        <translation>Son Yayınlananlar: %1</translation>
+    </message>
+    <message>
+        <source>Classic - The standard bar</source>
+        <translation>Klasik - Standart çubuk</translation>
+    </message>
+    <message>
+        <source>Tabline - Text tabs with an underline, no pill</source>
+        <translation>Tabline - Kapsülsüz, altı çizili metin sekmeleri</translation>
+    </message>
+    <message>
+        <source>Atlas - Tabs open a panel with shortcuts and artwork</source>
+        <translation>Atlas - Sekmeler kısayollar ve görseller içeren bir panel açar</translation>
+    </message>
+    <message>
+        <source>Classic - The standard sidebar</source>
+        <translation>Klasik - Standart kenar çubuğu</translation>
+    </message>
+    <message>
+        <source>Reel - A wheel that turns through the destinations</source>
+        <translation>Makara - Sayfalar arasında dönen bir çark</translation>
+    </message>
+    <message>
+        <source>Mosaic - A panel of tiles with library artwork</source>
+        <translation>Mozaik - Kütüphane görsellerinden oluşan kutucuk paneli</translation>
+    </message>
+    <message>
+        <source>Browse all</source>
+        <translation>Tümüne göz at</translation>
+    </message>
+    <message>
+        <source>Continue in {0}</source>
+        <translation>Devam Et: {0}</translation>
+    </message>
+    <message>
+        <source>Popular right now</source>
+        <translation>Şu anda popüler</translation>
+    </message>
+    <message>
+        <source>Featured: {0}</source>
+        <translation>Öne Çıkan: {0}</translation>
+    </message>
+    <message>
+        <source>How the Rate button scores a title</source>
+        <translation>Puanla düğmesinin bir yapımı nasıl puanladığı</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <translation>Stage en fazla 5 düğme, Quick Look ve Frost en fazla 6 düğme gösterir. Kalanlar Daha Fazla altındadır.</translation>
+    </message>
+    <message>
+        <source>Marquee shows at most 6 buttons. The rest are under More.</source>
+        <translation>Marquee en fazla 6 düğme gösterir. Kalanlar Daha Fazla altında yer alır.</translation>
+    </message>
+    <message>
+        <source>^0 has its own layout</source>
+        <translation>^0 temasının kendi düzeni var</translation>
+    </message>
+    <message>
+        <source>Use its layout on this device too? It changes: ^0.</source>
+        <translation>Düzeni bu cihazda da kullanılsın mı? Değişecek ayarlar: ^0.</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>Tema, yukarıdaki stil yerine bu sayfayı kendi düzeniyle oluşturur</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>Kişi Sayfası Düzeni</translation>
+    </message>
+    <message>
+        <source>Put back the layout settings a theme changed</source>
+        <translation>Bir temanın değiştirdiği düzen ayarlarını geri yükle</translation>
+    </message>
+    <message>
+        <source>Try a theme&apos;s colors and fonts without saving it</source>
+        <translation>Bir temanın renklerini ve yazı tiplerini kaydetmeden dene</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answer.</source>
+        <translation>Hiçbir içerik tüm yanıtlarla eşleşmediği için bu seçim ^0 yanıtını yok sayıyor.</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answers.</source>
+        <translation>Hiçbir içerik tüm yanıtlarla eşleşmediği için bu seçim ^0 yanıtlarını yok sayıyor.</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 match</source>
+        <translation>^1 eşleşmeden ^0. öneri</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 matches</source>
+        <translation>^1 eşleşmeden ^0. öneri</translation>
+    </message>
+    <message>
+        <source>QUESTION ^0</source>
+        <translation>SORU ^0</translation>
+    </message>
+    <message>
+        <source>Question ^0 of ^1</source>
+        <translation>Soru ^0 / ^1</translation>
+    </message>
+    <message>
+        <source>^0 movie</source>
+        <translation>^0 film</translation>
+    </message>
+    <message>
+        <source>^0 movies</source>
+        <translation>^0 film</translation>
+    </message>
+    <message>
+        <source>^0 show</source>
+        <translation>^0 dizi</translation>
+    </message>
+    <message>
+        <source>^0 shows</source>
+        <translation>^0 dizi</translation>
+    </message>
+    <message>
+        <source>^0 title</source>
+        <translation>^0 yapım</translation>
+    </message>
+    <message>
+        <source>^0 titles</source>
+        <translation>^0 yapım</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation> ve </translation>
+    </message>
+    <message>
+        <source>Keep it under ^0 characters.</source>
+        <translation>^0 karakterden kısa tut.</translation>
+    </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Seçili medya çubuğu slaytlarının gösterilme sırası.</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>Kontroller gizliyken altyazıları açıp kapatmak için Yukarı tuşuna bas. Altyazı izi seçmek için oynatıcı kontrollerini kullan.</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <translation>^0 rapor</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <translation>Yorum Ekle</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <translation>Bildirimi Geri Çek</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <translation>Bunu bildiren herkese yanıt ver</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <translation>Yorum ekle (sorun takip sistemine de gönderilir)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <translation>Yorumun gönderilemedi.</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>Altyazıları konuşmayla eşitle</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>Geçerli zamanlama: {timing}</translation>
+    </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <translation>Sunucudan gelen uyarılar ve geçmişi</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <translation>Telefonlarına test bildirimi gönderir</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>Gönderiliyor</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <translation>Bu değişiklik kaydedilemedi. Bağlantını kontrol edip tekrar dene.</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <translation>Bildirimler yüklenemedi</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <translation>Geçmişi Temizle</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <translation>Okunmamış bildirim yok</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <translation>1 okunmamış</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <translation>{count} okunmamış</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <translation>Sunucuda anlık bildirimler etkin değil.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <translation>Anlık bildirimler için kayıtlı cihaz yok.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <translation>1 cihaza gönderildi.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <translation>{count} cihaza gönderildi.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <translation>1 cihaz artık kayıtlı olmadığı için kaldırıldı.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <translation>{count} cihaz artık kayıtlı olmadığı için kaldırıldı.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <translation>1 cihaza ulaşılamadı.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <translation>{count} cihaza ulaşılamadı.</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <translation>Merhaba {0}!</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <translation>“{0}” adında bir şey yok</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <translation>Bu cihazda Çocuk Modu PIN kodu olmadığı için Çocuk Modu açık kalıyor. Uygulamayı kaldırıp yeniden yüklemek bu modu kapatır.</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <translation>Büyüğüne sor: {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <translation>{0} veya {1}</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <translation>Yanıt bekleniyor: {0}</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <translation>{0} evet dedi</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <translation>{0} şimdi değil dedi</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <translation>Medya türü rozetleri</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>Harici ana sayfa satırlarındaki kartlarda FİLM / DİZİ etiketlerini göster</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Profil resmi</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <translation>1 dakika içinde yeniden açılır</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <translation>{minutes} dakika içinde yeniden açılır</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
+        <translation>Kütüphanelerin Medyam&apos;da, son eklenenler satırlarında ve gezinme çubuğunda bu sırayla görünür. Plex bu sırayı saklamadığı için yalnızca bu cihaza kaydedilir.</translation>
+    </message>
+    <message>
+        <source>{count} other users are recording this</source>
+        <translation>{count} diğer kullanıcı bunu kaydediyor</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{name} kullanıcısının Kayıtlarım listesinde de bu kayıt var. İptal etmek kaydı herkes için durdurur.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{first} ve {second} kullanıcılarının Kayıtlarım listesinde de bu kayıt var. İptal etmek kaydı herkes için durdurur.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{count} diğer kullanıcının Kayıtlarım listesinde de bu kayıt var. İptal etmek kaydı herkes için durdurur.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{count} diğer kullanıcının Kayıtlarım listesinde de bu kayıt var. Silmek kaydı herkes için kaldırır.</translation>
+    </message>
+    <message>
+        <source>Not reported by this device&apos;s player</source>
+        <translation>Bu cihazın oynatıcısı tarafından bildirilmiyor</translation>
+    </message>
+    <message>
+        <source>In 1 title</source>
+        <translation>1 yapımda</translation>
+    </message>
+    <message>
+        <source>In {count} titles</source>
+        <translation>{count} yapımda</translation>
+    </message>
+    <message>
+        <source>1 film</source>
+        <translation>1 film</translation>
+    </message>
+    <message>
+        <source>{count} films</source>
+        <translation>{count} film</translation>
+    </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <translation>Seerr&apos;de medya bulunamadı</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <translation>Koleksiyon: {0}</translation>
+    </message>
 </context>
 </TS>
