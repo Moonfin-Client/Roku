@@ -7969,5 +7969,3499 @@
         <source>Streaming</source>
         <translation>串流</translation>
     </message>
+    <message>
+        <source>+{0}</source>
+        <translation>+{0}</translation>
+    </message>
+    <message>
+        <source>Best: {0} days</source>
+        <translation>最佳：{0} 天</translation>
+    </message>
+    <message>
+        <source>Modern cards over a panel with the focused title&apos;s details.</source>
+        <translation>现代风格卡片，配以显示当前焦点内容详情的面板。</translation>
+    </message>
+    <message>
+        <source>Choose which buttons appear on the details screen action row and what order they run in. Press OK to show or hide a button, and Left or Right to move it. Play, Resume and Restart always lead the row.</source>
+        <translation>选择详情页操作栏中显示的按钮及其排列顺序。按确定键显示或隐藏按钮，按左键或右键移动位置。“播放”“继续播放”和“重新开始”始终位于最前。</translation>
+    </message>
+    <message>
+        <source>Go to Season</source>
+        <translation>前往该季</translation>
+    </message>
+    <message>
+        <source>How should the sidebar look?</source>
+        <translation>侧边栏采用哪种样式？</translation>
+    </message>
+    <message>
+        <source>How should the top bar look?</source>
+        <translation>顶部栏采用哪种样式？</translation>
+    </message>
+    <message>
+        <source>Instant Mix</source>
+        <translation>即时混音</translation>
+    </message>
+    <message>
+        <source>Mark Watched</source>
+        <translation>标记为已观看</translation>
+    </message>
+    <message>
+        <source>None held</source>
+        <translation>暂未持有</translation>
+    </message>
+    <message>
+        <source>Open this on your phone</source>
+        <translation>在手机上打开</translation>
+    </message>
+    <message>
+        <source>PIN must be exactly 4 digits.</source>
+        <translation>PIN 码必须为 4 位数字。</translation>
+    </message>
+    <message>
+        <source>Play All</source>
+        <translation>播放全部</translation>
+    </message>
+    <message>
+        <source>Mixed Canon/Filler</source>
+        <translation>混合剧情</translation>
+    </message>
+    <message>
+        <source>Remove Request</source>
+        <translation>移除请求</translation>
+    </message>
+    <message>
+        <source>Your failed request for ^0 will be deleted. You can request it again later.</source>
+        <translation>你提交的 ^0 失败请求将被删除。你可以稍后重新请求。</translation>
+    </message>
+    <message>
+        <source>The failed request for ^0 by ^1 will be deleted. They can request it again later.</source>
+        <translation>^1 提交的 ^0 失败请求将被删除。对方可以稍后重新请求。</translation>
+    </message>
+    <message>
+        <source>Run Setup Again</source>
+        <translation>重新运行设置</translation>
+    </message>
+    <message>
+        <source>Season {0}</source>
+        <translation>第 {0} 季</translation>
+    </message>
+    <message>
+        <source>Show messages button</source>
+        <translation>显示消息按钮</translation>
+    </message>
+    <message>
+        <source>Size: {0}  •  Format: {1}</source>
+        <translation>大小：{0}  •  格式：{1}</translation>
+    </message>
+    <message>
+        <source>Subtitle</source>
+        <translation>字幕</translation>
+    </message>
+    <message>
+        <source>Unknown Codec</source>
+        <translation>未知编解码器</translation>
+    </message>
+    <message>
+        <source>Unlocked {0}</source>
+        <translation>解锁于 {0}</translation>
+    </message>
+    <message>
+        <source>Versions</source>
+        <translation>版本</translation>
+    </message>
+    <message>
+        <source>Walk through the first run questions again: navigation, media bar, rows, details, and theme.</source>
+        <translation>重新浏览首次启动设置：导航、媒体栏、首页行、详情页和主题。</translation>
+    </message>
+    <message>
+        <source>Directors</source>
+        <translation>导演</translation>
+    </message>
+    <message>
+        <source>Step {0} of {1}</source>
+        <translation>第 {0} / {1} 步</translation>
+    </message>
+    <message>
+        <source>Marquee</source>
+        <translation>影院灯牌</translation>
+    </message>
+    <message>
+        <source>Tabs over the title, with each part of the page behind its own tab.</source>
+        <translation>标题上方显示标签页，页面的各个部分分别置于对应标签页下。</translation>
+    </message>
+    <message>
+        <source>^0 of ^1</source>
+        <translation>^0 / ^1</translation>
+    </message>
+    <message>
+        <source>Smart Search on Seerr</source>
+        <translation>Seerr 智能搜索</translation>
+    </message>
+    <message>
+        <source>Set the maximum amount of days a show should stay in the &apos;Next Up&apos; list without watching it. Maximum value is 1000 days.</source>
+        <translation>设置剧集在未观看情况下保留在“接下来观看”列表中的最长天数。最大值为 1000 天。</translation>
+    </message>
+    <message>
+        <source>Grid View Item Titles</source>
+        <translation>网格视图项目标题</translation>
+    </message>
+    <message>
+        <source>Select when to show titles in grid view.</source>
+        <translation>选择在网格视图中显示标题的时机。</translation>
+    </message>
+    <message>
+        <source>Maximum Audio Channels</source>
+        <translation>最大声道数</translation>
+    </message>
+    <message>
+        <source>Configure the maximum audio channels when playing video files on this device.</source>
+        <translation>配置在此设备上播放视频文件时的最大声道数。</translation>
+    </message>
+    <message>
+        <source>Off - Attempt to play all channels</source>
+        <translation>关闭 - 尝试播放所有声道</translation>
+    </message>
+    <message>
+        <source>Burn in subtitle when transcoding</source>
+        <translation>转码时烧录字幕</translation>
+    </message>
+    <message>
+        <source>Burn in all subtitles when transcoding is triggered. This ensures subtitle synchronization after transcoding at the cost of reduced transcoding speed.</source>
+        <translation>触发转码时烧录所有字幕。此选项可确保转码后字幕同步，但会降低转码速度。</translation>
+    </message>
+    <message>
+        <source>Support Moonfin Development</source>
+        <translation>支持 Moonfin 开发</translation>
+    </message>
+    <message>
+        <source>Moonfin is free and open source. If you find it useful, please consider supporting continued development. Scan the QR code below to donate:</source>
+        <translation>Moonfin 免费且开源。如果觉得好用，不妨考虑支持我们的持续开发。扫描下方 QR 码进行捐赠：</translation>
+    </message>
+    <message>
+        <source>Thank you for your support!</source>
+        <translation>感谢你的支持！</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>有可用更新</translation>
+    </message>
+    <message>
+        <source>is now available</source>
+        <translation>现已可用</translation>
+    </message>
+    <message>
+        <source>A new version is available. Please visit the GitHub releases page to download.</source>
+        <translation>有新版本可用。请前往 GitHub 发布页面下载。</translation>
+    </message>
+    <message>
+        <source>Library Image Orientation</source>
+        <translation>媒体库图片方向</translation>
+    </message>
+    <message>
+        <source>Choose between the Classic, Modern and Docked library headers.</source>
+        <translation>在经典、现代和停靠式媒体库顶栏之间选择。</translation>
+    </message>
+    <message>
+        <source>Classic is the original artist and album grid. Quick Access starts with a grid of your recent albums and playlists. Immersive leads with the album you&apos;re listening to.</source>
+        <translation>“经典”为原有的艺人与专辑网格。“快速访问”以最近收听的专辑和播放列表网格开头。“沉浸”则优先展示当前正在收听的专辑。</translation>
+    </message>
+    <message>
+        <source>Latest {0}</source>
+        <translation>最新 {0}</translation>
+    </message>
+    <message>
+        <source>Select the poster image orientation for the library views.</source>
+        <translation>选择媒体库视图的海报图片方向。</translation>
+    </message>
+    <message>
+        <source>Default (Varies By Media Type)</source>
+        <translation>默认（随媒体类型变化）</translation>
+    </message>
+    <message>
+        <source>Landscape (Wide)</source>
+        <translation>横向（宽屏）</translation>
+    </message>
+    <message>
+        <source>Portrait (Vertical)</source>
+        <translation>纵向（竖屏）</translation>
+    </message>
+    <message>
+        <source>Skip Unknown</source>
+        <translation>跳过片段</translation>
+    </message>
+    <message>
+        <source>Skip Commercial</source>
+        <translation>跳过广告</translation>
+    </message>
+    <message>
+        <source>Skip Preview</source>
+        <translation>跳过预告</translation>
+    </message>
+    <message>
+        <source>Skip Recap</source>
+        <translation>跳过回顾</translation>
+    </message>
+    <message>
+        <source>Skip Outro</source>
+        <translation>跳过片尾</translation>
+    </message>
+    <message>
+        <source>Go To Genre</source>
+        <translation>前往该类型</translation>
+    </message>
+    <message>
+        <source>Play Instant Mix</source>
+        <translation>播放即时电台</translation>
+    </message>
+    <message>
+        <source>Show Next Episode Details After Finish</source>
+        <translation>播完后显示下一集详情</translation>
+    </message>
+    <message>
+        <source>If auto play next episode is disabled, display the next episode&apos;s detail screen after an episode finishes playing. If no next up episode is found, return to the just-played episode&apos;s page.</source>
+        <translation>如果禁用了自动播放下一集，则在当前集播放完成后显示下一集的详情页。如果未找到接下来观看的剧集，则返回刚播放完的分集页面。</translation>
+    </message>
+    <message>
+        <source>Favorites Row</source>
+        <translation>收藏行</translation>
+    </message>
+    <message>
+        <source>Settings relating to the favorites row on the home screen.</source>
+        <translation>首页收藏行的相关设置。</translation>
+    </message>
+    <message>
+        <source>Sort By Field</source>
+        <translation>排序字段</translation>
+    </message>
+    <message>
+        <source>Field to sort the row by.</source>
+        <translation>该行的排序依据字段。</translation>
+    </message>
+    <message>
+        <source>Date Created</source>
+        <translation>创建日期</translation>
+    </message>
+    <message>
+        <source>Is Unplayed</source>
+        <translation>未播放状态</translation>
+    </message>
+    <message>
+        <source>Sort Order for the row - Ascending,Descending.</source>
+        <translation>该行的排序顺序：升序或降序。</translation>
+    </message>
+    <message>
+        <source>Display Episodes In Two Columns</source>
+        <translation>双栏显示分集</translation>
+    </message>
+    <message>
+        <source>Screen Settings</source>
+        <translation>屏幕设置</translation>
+    </message>
+    <message>
+        <source>Choose sorting for Collections home row</source>
+        <translation>选择合集首页行的排序方式</translation>
+    </message>
+    <message>
+        <source>Choose sorting for Genres home row</source>
+        <translation>选择类型首页行的排序方式</translation>
+    </message>
+    <message>
+        <source>Choose which media types are included in Genres home row</source>
+        <translation>选择类型首页行中包含的媒体类型</translation>
+    </message>
+    <message>
+        <source>Custom Order</source>
+        <translation>自定义顺序</translation>
+    </message>
+    <message>
+        <source>Home View</source>
+        <translation>首页视图</translation>
+    </message>
+    <message>
+        <source>View style</source>
+        <translation>视图样式</translation>
+    </message>
+    <message>
+        <source>Grid direction</source>
+        <translation>网格方向</translation>
+    </message>
+    <message>
+        <source>No favorites found</source>
+        <translation>未找到收藏内容</translation>
+    </message>
+    <message>
+        <source>{0} badges earned</source>
+        <translation>已获得 {0} 枚徽章</translation>
+    </message>
+    <message>
+        <source>{0} days watched</source>
+        <translation>已观看 {0} 天</translation>
+    </message>
+    <message>
+        <source>{0} pts</source>
+        <translation>{0} 积分</translation>
+    </message>
+    <message>
+        <source>{0} ×{1}</source>
+        <translation>{0} ×{1}</translation>
+    </message>
+    <message>
+        <source>{0} held</source>
+        <translation>拥有 {0} 个</translation>
+    </message>
+    <message>
+        <source>{0} min</source>
+        <translation>{0} 分钟</translation>
+    </message>
+    <message>
+        <source>1 held</source>
+        <translation>1 项已保留</translation>
+    </message>
+    <message>
+        <source>{0} libraries</source>
+        <translation>{0} 个媒体库</translation>
+    </message>
+    <message>
+        <source>{0} completed</source>
+        <translation>已完成 {0} 项</translation>
+    </message>
+    <message>
+        <source>{0} day streak</source>
+        <translation>连续 {0} 天</translation>
+    </message>
+    <message>
+        <source>{0} of {1} badges</source>
+        <translation>{0} / {1} 枚徽章</translation>
+    </message>
+    <message>
+        <source>{0} points to {1}</source>
+        <translation>距 {1} 还差 {0} 积分</translation>
+    </message>
+    <message>
+        <source>{0} points</source>
+        <translation>{0} 积分</translation>
+    </message>
+    <message>
+        <source>Earned at {0} lifetime score</source>
+        <translation>累计达 {0} 积分即可获得</translation>
+    </message>
+    <message>
+        <source>{0} favorites sorted by {1}</source>
+        <translation>{0} 项收藏，按 {1} 排序</translation>
+    </message>
+    <message>
+        <source>{0}m</source>
+        <translation>{0} 分钟</translation>
+    </message>
+    <message>
+        <source>{0}s</source>
+        <translation>{0} 秒</translation>
+    </message>
+    <message>
+        <source>Too many attempts. Try again in {0}.</source>
+        <translation>尝试次数过多。请在 {0} 后重试。</translation>
+    </message>
+    <message>
+        <source>{0} unlocked {1}</source>
+        <translation>{0} 解锁了 {1}</translation>
+    </message>
+    <message>
+        <source>{0}m ago</source>
+        <translation>{0} 分钟前</translation>
+    </message>
+    <message>
+        <source>{0}h ago</source>
+        <translation>{0} 小时前</translation>
+    </message>
+    <message>
+        <source>{0}d ago</source>
+        <translation>{0} 天前</translation>
+    </message>
+    <message>
+        <source>Jan</source>
+        <translation>1 月</translation>
+    </message>
+    <message>
+        <source>Feb</source>
+        <translation>2 月</translation>
+    </message>
+    <message>
+        <source>Mar</source>
+        <translation>3月</translation>
+    </message>
+    <message>
+        <source>Apr</source>
+        <translation>4 月</translation>
+    </message>
+    <message>
+        <source>May</source>
+        <translation>5月</translation>
+    </message>
+    <message>
+        <source>Jun</source>
+        <translation>6 月</translation>
+    </message>
+    <message>
+        <source>Jul</source>
+        <translation>7 月</translation>
+    </message>
+    <message>
+        <source>Aug</source>
+        <translation>8月</translation>
+    </message>
+    <message>
+        <source>Sep</source>
+        <translation>9月</translation>
+    </message>
+    <message>
+        <source>Oct</source>
+        <translation>10月</translation>
+    </message>
+    <message>
+        <source>Nov</source>
+        <translation>11月</translation>
+    </message>
+    <message>
+        <source>Dec</source>
+        <translation>12月</translation>
+    </message>
+    <message>
+        <source>Offset</source>
+        <translation>时间偏移</translation>
+    </message>
+    <message>
+        <source>Subtitle Offset</source>
+        <translation>字幕偏移</translation>
+    </message>
+    <message>
+        <source>Press BACK to close</source>
+        <translation>按返回键关闭</translation>
+    </message>
+    <message>
+        <source>1 chapter</source>
+        <translation>1 个章节</translation>
+    </message>
+    <message>
+        <source>{count} chapters</source>
+        <translation>{count} 个章节</translation>
+    </message>
+    <message>
+        <source>1 extra</source>
+        <translation>1 个附加内容</translation>
+    </message>
+    <message>
+        <source>{count} extras</source>
+        <translation>{count} 个花絮</translation>
+    </message>
+    <message>
+        <source>1 review</source>
+        <translation>1 条评论</translation>
+    </message>
+    <message>
+        <source>{count} reviews</source>
+        <translation>{count} 条评论</translation>
+    </message>
+    <message>
+        <source>1 collection</source>
+        <translation>1 个合集</translation>
+    </message>
+    <message>
+        <source>{count} collections</source>
+        <translation>{count} 个合集</translation>
+    </message>
+    <message>
+        <source>1 person</source>
+        <translation>1 人</translation>
+    </message>
+    <message>
+        <source>{count} people</source>
+        <translation>{count} 人</translation>
+    </message>
+    <message>
+        <source>1 studio</source>
+        <translation>1 家制作公司</translation>
+    </message>
+    <message>
+        <source>{count} studios</source>
+        <translation>{count} 家制作公司</translation>
+    </message>
+    <message>
+        <source>Writers</source>
+        <translation>编剧</translation>
+    </message>
+    <message>
+        <source>1 track</source>
+        <translation>1 首曲目</translation>
+    </message>
+    <message>
+        <source>1 album</source>
+        <translation>1 张专辑</translation>
+    </message>
+    <message>
+        <source>{count} albums</source>
+        <translation>{count} 张专辑</translation>
+    </message>
+    <message>
+        <source>1 movie</source>
+        <translation>1 部电影</translation>
+    </message>
+    <message>
+        <source>{count} movies</source>
+        <translation>{count} 部电影</translation>
+    </message>
+    <message>
+        <source>1 show</source>
+        <translation>1 部剧集</translation>
+    </message>
+    <message>
+        <source>{count} shows</source>
+        <translation>{count} 部剧集</translation>
+    </message>
+    <message>
+        <source>1 item</source>
+        <translation>1 项</translation>
+    </message>
+    <message>
+        <source>1 title</source>
+        <translation>1 部作品</translation>
+    </message>
+    <message>
+        <source>{count} titles</source>
+        <translation>{count} 部作品</translation>
+    </message>
+    <message>
+        <source>TMDb</source>
+        <translation>TMDb</translation>
+    </message>
+    <message>
+        <source>1 season</source>
+        <translation>1 季</translation>
+    </message>
+    <message>
+        <source>{count} seasons</source>
+        <translation>{count} 季</translation>
+    </message>
+    <message>
+        <source>1 episode</source>
+        <translation>1 集</translation>
+    </message>
+    <message>
+        <source>{count} episodes</source>
+        <translation>{count} 集</translation>
+    </message>
+    <message>
+        <source>Date Added: {0}</source>
+        <translation>添加日期：{0}</translation>
+    </message>
+    <message>
+        <source>Direct Play Capability:</source>
+        <translation>支持直接播放：</translation>
+    </message>
+    <message>
+        <source>Show All ({0}) Audio Tracks</source>
+        <translation>显示全部音轨（{0}）</translation>
+    </message>
+    <message>
+        <source>Show All ({0}) Subtitle Tracks</source>
+        <translation>显示全部字幕轨（{0}）</translation>
+    </message>
+    <message>
+        <source>Audio codec ({0}) is not supported directly.</source>
+        <translation>音频编码（{0}）不支持直接播放。</translation>
+    </message>
+    <message>
+        <source>Audio channel count ({0}ch) exceeds the player limit.</source>
+        <translation>音频声道数（{0} 声道）超出播放器限制。</translation>
+    </message>
+    <message>
+        <source>Tip: Adjust &apos;Maximum Audio Channels&apos; in Audio Preferences.</source>
+        <translation>提示：在音频偏好设置中调整“最大音频声道数”。</translation>
+    </message>
+    <message>
+        <source>Subtitle format ({0}) is not supported directly and must be burned in.</source>
+        <translation>字幕格式（{0}）不支持直接播放，必须烧录。</translation>
+    </message>
+    <message>
+        <source>Tip: Enable &apos;Direct Play ASS Subtitles&apos; in Subtitle Preferences to play directly without transcoding.</source>
+        <translation>提示：在字幕偏好设置中启用“直接播放 ASS 字幕”，即可无需转码直接播放。</translation>
+    </message>
+    <message>
+        <source>Tip: Increase &apos;Maximum Bitrate&apos; in Video Playback Preferences to allow direct streaming.</source>
+        <translation>提示：在视频播放偏好设置中提高“最大比特率”，以允许直接串流。</translation>
+    </message>
+    <message>
+        <source>File bitrate ({0}) exceeds the configured streaming limit ({1}).</source>
+        <translation>文件比特率（{0}）超出已设置的串流上限（{1}）。</translation>
+    </message>
+    <message>
+        <source>Choose how many buttons stay on screen before the rest move into More Actions</source>
+        <translation>选择屏幕上保留的按钮数量，其余按钮将收起至“更多操作”</translation>
+    </message>
+    <message>
+        <source>Items in Collection</source>
+        <translation>合集内容</translation>
+    </message>
+    <message>
+        <source>TV Show</source>
+        <translation>剧集</translation>
+    </message>
+    <message>
+        <source>1 fact</source>
+        <translation>1 条趣闻</translation>
+    </message>
+    <message>
+        <source>{count} facts</source>
+        <translation>{count} 条趣闻</translation>
+    </message>
+    <message>
+        <source>1 tag</source>
+        <translation>1 个标签</translation>
+    </message>
+    <message>
+        <source>{count} tags</source>
+        <translation>{count} 个标签</translation>
+    </message>
+    <message>
+        <source>January</source>
+        <translation>一月</translation>
+    </message>
+    <message>
+        <source>February</source>
+        <translation>二月</translation>
+    </message>
+    <message>
+        <source>March</source>
+        <translation>三月</translation>
+    </message>
+    <message>
+        <source>April</source>
+        <translation>四月</translation>
+    </message>
+    <message>
+        <source>June</source>
+        <translation>六月</translation>
+    </message>
+    <message>
+        <source>July</source>
+        <translation>七月</translation>
+    </message>
+    <message>
+        <source>August</source>
+        <translation>八月</translation>
+    </message>
+    <message>
+        <source>September</source>
+        <translation>九月</translation>
+    </message>
+    <message>
+        <source>October</source>
+        <translation>十月</translation>
+    </message>
+    <message>
+        <source>November</source>
+        <translation>十一月</translation>
+    </message>
+    <message>
+        <source>December</source>
+        <translation>十二月</translation>
+    </message>
+    <message>
+        <source>Artwork updated successfully</source>
+        <translation>艺术图已更新</translation>
+    </message>
+    <message>
+        <source>Create New Collection</source>
+        <translation>新建合集</translation>
+    </message>
+    <message>
+        <source>No collections found</source>
+        <translation>未找到合集</translation>
+    </message>
+    <message>
+        <source>New Collection</source>
+        <translation>新建合集</translation>
+    </message>
+    <message>
+        <source>Collection name</source>
+        <translation>合集名称</translation>
+    </message>
+    <message>
+        <source>Added to collection</source>
+        <translation>已添加到合集</translation>
+    </message>
+    <message>
+        <source>Created &quot;{name}&quot; and added item</source>
+        <translation>已创建“{name}”并添加该项目</translation>
+    </message>
+    <message>
+        <source>Removed from playlist</source>
+        <translation>已从播放列表中移除</translation>
+    </message>
+    <message>
+        <source>Failed to remove from collection: {error}</source>
+        <translation>无法从合集中移除：{error}</translation>
+    </message>
+    <message>
+        <source>Failed to update playlist: {error}</source>
+        <translation>无法更新播放列表：{error}</translation>
+    </message>
+    <message>
+        <source>Added to playlist</source>
+        <translation>已添加到播放列表</translation>
+    </message>
+    <message>
+        <source>Unauthorized</source>
+        <translation>未授权</translation>
+    </message>
+    <message>
+        <source>Forbidden</source>
+        <translation>无权限</translation>
+    </message>
+    <message>
+        <source>HTTP error</source>
+        <translation>HTTP 错误</translation>
+    </message>
+    <message>
+        <source>Metadata updated</source>
+        <translation>元数据已更新</translation>
+    </message>
+    <message>
+        <source>Refreshing metadata</source>
+        <translation>正在刷新元数据</translation>
+    </message>
+    <message>
+        <source>This profile is protected by a 4-digit PIN.</source>
+        <translation>此个人资料受 4 位 PIN 码保护。</translation>
+    </message>
+    <message>
+        <source>4 digits</source>
+        <translation>4 位数字</translation>
+    </message>
+    <message>
+        <source>PIN Code Protection</source>
+        <translation>PIN 码保护</translation>
+    </message>
+    <message>
+        <source>Enter a 4-digit PIN used to unlock the app when PIN protection is enabled.</source>
+        <translation>请输入 4 位 PIN 码，用于开启 PIN 码保护后解锁应用。</translation>
+    </message>
+    <message>
+        <source>Remove &quot;{0}&quot; from your servers?</source>
+        <translation>要从服务器中移除“{0}”吗？</translation>
+    </message>
+    <message>
+        <source>Enter the server name or ip address</source>
+        <translation>输入服务器名称或 IP 地址</translation>
+    </message>
+    <message>
+        <source>Checking {0}</source>
+        <translation>正在检查 {0}</translation>
+    </message>
+    <message>
+        <source>Emby</source>
+        <translation>Emby</translation>
+    </message>
+    <message>
+        <source>Silo</source>
+        <translation>Silo</translation>
+    </message>
+    <message>
+        <source>Version {0}</source>
+        <translation>版本 {0}</translation>
+    </message>
+    <message>
+        <source>Connecting to {0}</source>
+        <translation>正在连接到 {0}</translation>
+    </message>
+    <message>
+        <source>Quick Connect is disabled</source>
+        <translation>快速连接已禁用</translation>
+    </message>
+    <message>
+        <source>The sign in request timed out. Try again.</source>
+        <translation>登录请求已超时，请重试。</translation>
+    </message>
+    <message>
+        <source>Signed in as {0} on {1}</source>
+        <translation>已登录：{0}（{1}）</translation>
+    </message>
+    <message>
+        <source>Enter your 4-digit PIN</source>
+        <translation>输入 4 位 PIN 码</translation>
+    </message>
+    <message>
+        <source>The PIN on the server couldn&apos;t be cleared. If it&apos;s still set, ask a server administrator to remove it.</source>
+        <translation>无法清除服务器上的 PIN 码。如果仍已设置，请联系服务器管理员移除。</translation>
+    </message>
+    <message>
+        <source>Blocked Ratings</source>
+        <translation>已屏蔽的分级</translation>
+    </message>
+    <message>
+        <source>Channel Number</source>
+        <translation>频道号</translation>
+    </message>
+    <message>
+        <source>Favorites First</source>
+        <translation>收藏优先</translation>
+    </message>
+    <message>
+        <source>Select date</source>
+        <translation>选择日期</translation>
+    </message>
+    <message>
+        <source>Sun</source>
+        <translation>周日</translation>
+    </message>
+    <message>
+        <source>Mon</source>
+        <translation>周一</translation>
+    </message>
+    <message>
+        <source>Tue</source>
+        <translation>周二</translation>
+    </message>
+    <message>
+        <source>Wed</source>
+        <translation>周三</translation>
+    </message>
+    <message>
+        <source>Thu</source>
+        <translation>周四</translation>
+    </message>
+    <message>
+        <source>Fri</source>
+        <translation>周五</translation>
+    </message>
+    <message>
+        <source>Sat</source>
+        <translation>周六</translation>
+    </message>
+    <message>
+        <source>All channels</source>
+        <translation>所有频道</translation>
+    </message>
+    <message>
+        <source>Cancel scheduled recording of {name}?</source>
+        <translation>要取消“{name}”的预约录制吗？</translation>
+    </message>
+    <message>
+        <source>Seek Step</source>
+        <translation>跳转步长</translation>
+    </message>
+    <message>
+        <source>How far each press moves while scrubbing the progress bar</source>
+        <translation>在进度条上跳转时，每次按键移动的时长</translation>
+    </message>
+    <message>
+        <source>Subtitle Position</source>
+        <translation>字幕位置</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>底部</translation>
+    </message>
+    <message>
+        <source>Lower</source>
+        <translation>靠下</translation>
+    </message>
+    <message>
+        <source>Higher</source>
+        <translation>更高</translation>
+    </message>
+    <message>
+        <source>Absolute Position</source>
+        <translation>绝对位置</translation>
+    </message>
+    <message>
+        <source>Text Opacity</source>
+        <translation>文字不透明度</translation>
+    </message>
+    <message>
+        <source>Shadow Color</source>
+        <translation>阴影颜色</translation>
+    </message>
+    <message>
+        <source>Shadow Opacity</source>
+        <translation>阴影不透明度</translation>
+    </message>
+    <message>
+        <source>Shadow Size (Blur)</source>
+        <translation>阴影大小（模糊）</translation>
+    </message>
+    <message>
+        <source>HDR Subtitles</source>
+        <translation>HDR 字幕</translation>
+    </message>
+    <message>
+        <source>A separate style used while HDR is playing</source>
+        <translation>播放 HDR 内容时使用的独立样式</translation>
+    </message>
+    <message>
+        <source>Use the style below whenever HDR content is playing. White is much brighter in HDR than in SDR, so a dimmer color here avoids the glare.</source>
+        <translation>播放 HDR 内容时使用下方样式。HDR 下的白色远比 SDR 明亮，此处选用较暗的颜色可避免刺眼。</translation>
+    </message>
+    <message>
+        <source>Subtitle Appearance</source>
+        <translation>字幕外观</translation>
+    </message>
+    <message>
+        <source>Show Text?</source>
+        <translation>显示文字？</translation>
+    </message>
+    <message>
+        <source>Loading Stream...</source>
+        <translation>正在加载串流…</translation>
+    </message>
+    <message>
+        <source>You do not have permission to search for subtitles</source>
+        <translation>你没有权限搜索字幕</translation>
+    </message>
+    <message>
+        <source>No subtitle provider is set up on the server</source>
+        <translation>服务器未配置字幕提供方</translation>
+    </message>
+    <message>
+        <source>You do not have permission to download subtitles</source>
+        <translation>你没有权限下载字幕</translation>
+    </message>
+    <message>
+        <source>That subtitle is no longer available</source>
+        <translation>该字幕已不可用</translation>
+    </message>
+    <message>
+        <source>Subtitle download failed</source>
+        <translation>字幕下载失败</translation>
+    </message>
+    <message>
+        <source>The subtitle was downloaded but has not appeared yet</source>
+        <translation>字幕已下载，但尚未显示</translation>
+    </message>
+    <message>
+        <source>Show or hide the clock in the top bar and the sidebar</source>
+        <translation>显示或隐藏顶部栏和侧边栏中的时钟</translation>
+    </message>
+    <message>
+        <source>Searching...</source>
+        <translation>正在搜索…</translation>
+    </message>
+    <message>
+        <source>No remote subtitles found</source>
+        <translation>未找到在线字幕</translation>
+    </message>
+    <message>
+        <source>Subtitle search failed</source>
+        <translation>字幕搜索失败</translation>
+    </message>
+    <message>
+        <source>1 download</source>
+        <translation>1 次下载</translation>
+    </message>
+    <message>
+        <source>{fps} fps</source>
+        <translation>{fps} fps</translation>
+    </message>
+    <message>
+        <source>Trailers played behind the media bar</source>
+        <translation>在媒体栏背景播放预告片</translation>
+    </message>
+    <message>
+        <source>Mute Trailer Audio</source>
+        <translation>预告片静音</translation>
+    </message>
+    <message>
+        <source>Mute trailer previews in the featured media bar</source>
+        <translation>将精选媒体栏中的预告片预览静音</translation>
+    </message>
+    <message>
+        <source>Show captions on media bar trailer previews when YouTube has them</source>
+        <translation>当 YouTube 提供字幕时，在媒体栏预告片预览中显示字幕</translation>
+    </message>
+    <message>
+        <source>Loading trailer...</source>
+        <translation>正在加载预告片…</translation>
+    </message>
+    <message>
+        <source>Trailer Not Available</source>
+        <translation>预告片不可用</translation>
+    </message>
+    <message>
+        <source>{count} trailers</source>
+        <translation>{count} 个预告片</translation>
+    </message>
+    <message>
+        <source>This trailer is a link to a web page, which cant be opened here.</source>
+        <translation>此预告片为网页链接，无法在此处打开。</translation>
+    </message>
+    <message>
+        <source>Play a short clip or the trailer of the focused card after a moment on it. A series clip plays its next episode.</source>
+        <translation>在卡片上停留片刻后，播放片段或预告片。剧集片段将播放其下一集。</translation>
+    </message>
+    <message>
+        <source>Play the sound of a media preview. Off keeps previews silent.</source>
+        <translation>播放媒体预览的声音。关闭后预览将保持静音。</translation>
+    </message>
+    <message>
+        <source>All holidays</source>
+        <translation>所有节日</translation>
+    </message>
+    <message>
+        <source>Since you watched %1</source>
+        <translation>因为你看过 %1</translation>
+    </message>
+    <message>
+        <source>Only the sections the current Details screen style can show</source>
+        <translation>此处仅列出当前详情页样式支持的栏目</translation>
+    </message>
+    <message>
+        <source>are listed. Hiding one hides it in every style that has it.</source>
+        <translation>隐藏其中任一栏目后，所有包含它的样式中都会将其隐藏。</translation>
+    </message>
+    <message>
+        <source>Pick the track the file marks as default before matching languages</source>
+        <translation>匹配语言前优先选择文件标记为默认的音轨</translation>
+    </message>
+    <message>
+        <source>Unlock notifications</source>
+        <translation>解锁通知</translation>
+    </message>
+    <message>
+        <source>{0} achievements unlocked</source>
+        <translation>已解锁 {0} 项成就</translation>
+    </message>
+    <message>
+        <source>+{0} more</source>
+        <translation>+{0} 个</translation>
+    </message>
+    <message>
+        <source>Show friends button</source>
+        <translation>显示好友按钮</translation>
+    </message>
+    <message>
+        <source>Request sent to {0}</source>
+        <translation>已向 {0} 发送好友请求</translation>
+    </message>
+    <message>
+        <source>Watching {0}</source>
+        <translation>正在观看 {0}</translation>
+    </message>
+    <message>
+        <source>Last watched {0}</source>
+        <translation>上次观看 {0}</translation>
+    </message>
+    <message>
+        <source>Last seen {0}</source>
+        <translation>上次在线 {0}</translation>
+    </message>
+    <message>
+        <source>No unread messages</source>
+        <translation>暂无未读消息</translation>
+    </message>
+    <message>
+        <source>1 unread message</source>
+        <translation>1 条未读消息</translation>
+    </message>
+    <message>
+        <source>{0} unread messages</source>
+        <translation>{0} 条未读消息</translation>
+    </message>
+    <message>
+        <source>Nothing waiting</source>
+        <translation>暂无待处理请求</translation>
+    </message>
+    <message>
+        <source>1 waiting for you</source>
+        <translation>1 条待你处理</translation>
+    </message>
+    <message>
+        <source>{0} waiting for you</source>
+        <translation>{0} 个待你处理</translation>
+    </message>
+    <message>
+        <source>You: {0}</source>
+        <translation>你：{0}</translation>
+    </message>
+    <message>
+        <source>{0} keeps their profile private.</source>
+        <translation>{0} 已将个人资料设为私密。</translation>
+    </message>
+    <message>
+        <source>Best streak: {0} days</source>
+        <translation>最佳连续观看：{0} 天</translation>
+    </message>
+    <message>
+        <source>Remove {0} from your friends? You can add them again later.</source>
+        <translation>要将 {0} 从好友中移除吗？之后你仍可重新添加。</translation>
+    </message>
+    <message>
+        <source>Unblock {0}?</source>
+        <translation>要解除对 {0} 的屏蔽吗？</translation>
+    </message>
+    <message>
+        <source>Block {0}? Neither of you will be able to message the other directly. Group chats you share stay open.</source>
+        <translation>要屏蔽 {0} 吗？双方将无法再互发私信，共同所在的群聊不受影响。</translation>
+    </message>
+    <message>
+        <source>Open {0}</source>
+        <translation>打开 {0}</translation>
+    </message>
+    <message>
+        <source>{0} wants to be friends</source>
+        <translation>{0} 请求添加你为好友</translation>
+    </message>
+    <message>
+        <source>Take back the request you sent to {0}?</source>
+        <translation>要撤回发给 {0} 的好友请求吗？</translation>
+    </message>
+    <message>
+        <source>Mute during playback</source>
+        <translation>播放时静音</translation>
+    </message>
+    <message>
+        <source>No message banners while a video is playing</source>
+        <translation>播放视频时不显示消息横幅</translation>
+    </message>
+    <message>
+        <source>Appear offline</source>
+        <translation>显示为离线</translation>
+    </message>
+    <message>
+        <source>Hide what I&apos;m watching</source>
+        <translation>隐藏正在观看的内容</translation>
+    </message>
+    <message>
+        <source>Hide my last watched</source>
+        <translation>隐藏上次观看的内容</translation>
+    </message>
+    <message>
+        <source>Message notifications</source>
+        <translation>消息通知</translation>
+    </message>
+    <message>
+        <source>1 member</source>
+        <translation>1 位成员</translation>
+    </message>
+    <message>
+        <source>{0} members</source>
+        <translation>{0} 位成员</translation>
+    </message>
+    <message>
+        <source>New message from {0}</source>
+        <translation>来自 {0} 的新消息</translation>
+    </message>
+    <message>
+        <source>Languages to search when downloading subtitles, up to 5. With none ticked, the default subtitle language is searched, or one language is picked from the video when that is not set.</source>
+        <translation>下载字幕时搜索的语言，最多可选 5 种。若未勾选任何语言，将搜索默认字幕语言；若未设置默认语言，则从视频中自动选择一种语言。</translation>
+    </message>
+    <message>
+        <source>Server Plugin Sync</source>
+        <translation>服务器插件同步</translation>
+    </message>
+    <message>
+        <source>Sync status, profile, load, save and reset</source>
+        <translation>同步状态、配置、加载、保存与重置</translation>
+    </message>
+    <message>
+        <source>Reset {0} Profile</source>
+        <translation>重置 {0} 配置</translation>
+    </message>
+    <message>
+        <source>Connected, version {0}</source>
+        <translation>已连接，版本 {0}</translation>
+    </message>
+    <message>
+        <source>Install Moonbase on your server and turn on Enable Plugin.</source>
+        <translation>请在服务器上安装 Moonbase 并开启“启用插件”。</translation>
+    </message>
+    <message>
+        <source>Settings sync is turned off on the server.</source>
+        <translation>服务器已关闭设置同步。</translation>
+    </message>
+    <message>
+        <source>Reset the {0} profile?</source>
+        <translation>要重置 {0} 配置吗？</translation>
+    </message>
+    <message>
+        <source>The server forgets what this profile holds, and every synced setting on this device goes back to its default.</source>
+        <translation>服务器将清除此配置保存的数据，且此设备上的所有已同步设置都将恢复为默认值。</translation>
+    </message>
+    <message>
+        <source>The server forgets every profile it holds for you, and every synced setting on this device goes back to its default.</source>
+        <translation>服务器将清除为你保存的所有配置，且此设备上的所有已同步设置都将恢复为默认值。</translation>
+    </message>
+    <message>
+        <source>Loaded the {0} profile</source>
+        <translation>已加载 {0} 配置</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load settings from the server</source>
+        <translation>无法从服务器加载设置</translation>
+    </message>
+    <message>
+        <source>Saved to the {0} profile</source>
+        <translation>已保存至 {0} 配置</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save settings to the server</source>
+        <translation>无法将设置保存至服务器</translation>
+    </message>
+    <message>
+        <source>Reset the {0} profile</source>
+        <translation>已重置 {0} 配置</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reset the {0} profile</source>
+        <translation>无法重置 {0} 配置</translation>
+    </message>
+    <message>
+        <source>Scan with your phone to open this link</source>
+        <translation>用手机扫码以打开此链接</translation>
+    </message>
+    <message>
+        <source>AUDIO</source>
+        <translation>音频</translation>
+    </message>
+    <message>
+        <source>COLLECTIONS</source>
+        <translation>合集</translation>
+    </message>
+    <message>
+        <source>CONTINUE WATCHING AND NEXT UP</source>
+        <translation>继续观看与接下来观看</translation>
+    </message>
+    <message>
+        <source>Capture media, login and network logs and send them to the server as a report</source>
+        <translation>收集媒体、登录和网络日志，并作为报告发送至服务器</translation>
+    </message>
+    <message>
+        <source>Choose sorting method for completed items</source>
+        <translation>选择已完成项目的排序方式</translation>
+    </message>
+    <message>
+        <source>Used for music, books and playlists while {0}&apos;s layout is on</source>
+        <translation>启用 {0} 布局时用于音乐、图书和播放列表</translation>
+    </message>
+    <message>
+        <source>Diagnostics &amp; Logging</source>
+        <translation>诊断与日志</translation>
+    </message>
+    <message>
+        <source>Display Rewatch Row</source>
+        <translation>显示“重温”行</translation>
+    </message>
+    <message>
+        <source>FAVORITES</source>
+        <translation>收藏</translation>
+    </message>
+    <message>
+        <source>GENRES</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>切换媒体简介显示</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>在各类详情页中隐藏媒体简介。</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>电影页面</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>在电影详情页隐藏简介</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>剧集页面</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>在剧集详情页隐藏简介</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>分季页面</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>在分季详情页隐藏简介</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>单集页面</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>在单集详情页、各季分集列表和播放器抽屉中隐藏简介</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>合集页面</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>在合集和套装页面隐藏简介</translation>
+    </message>
+    <message>
+        <source>Include Collections</source>
+        <translation>包含合集</translation>
+    </message>
+    <message>
+        <source>Include Movies</source>
+        <translation>包含电影</translation>
+    </message>
+    <message>
+        <source>Include Shows</source>
+        <translation>包含剧集</translation>
+    </message>
+    <message>
+        <source>Logging</source>
+        <translation>日志记录</translation>
+    </message>
+    <message>
+        <source>Moonfin scores your own library, Server takes the picks from your media server, TMDb uses Seerr, and Hybrid leads with the server then tops up locally</source>
+        <translation>Moonfin 会对你的媒体库进行评分推荐，服务器采用媒体服务器的推荐结果，TMDb 使用 Seerr，混合模式则优先采用服务器推荐并由本地内容补足</translation>
+    </message>
+    <message>
+        <source>PLAYLISTS</source>
+        <translation>播放列表</translation>
+    </message>
+    <message>
+        <source>Play is always first. Everything else is up to you.</source>
+        <translation>“播放”始终位于首位。其余选项由你自定义。</translation>
+    </message>
+    <message>
+        <source>Playback controls are always shown. Everything below is up to you.</source>
+        <translation>播放控制始终显示。以下选项由你自定义。</translation>
+    </message>
+    <message>
+        <source>Press left or right to move the highlighted button.</source>
+        <translation>按左或右方向键移动高亮按钮。</translation>
+    </message>
+    <message>
+        <source>RECENTLY ADDED AND RELEASED</source>
+        <translation>最近添加与发布</translation>
+    </message>
+    <message>
+        <source>REWATCH</source>
+        <translation>重温</translation>
+    </message>
+    <message>
+        <source>Read the recorded log and send a report</source>
+        <translation>读取记录的日志并发送报告</translation>
+    </message>
+    <message>
+        <source>Replace thumbnails on the details page with the series thumbnail</source>
+        <translation>使用剧集缩略图替换详情页上的缩略图</translation>
+    </message>
+    <message>
+        <source>Reports</source>
+        <translation>报告</translation>
+    </message>
+    <message>
+        <source>Roger Ebert</source>
+        <translation>Roger Ebert</translation>
+    </message>
+    <message>
+        <source>SINCE YOU WATCHED</source>
+        <translation>因为你看过</translation>
+    </message>
+    <message>
+        <source>STUDIOS</source>
+        <translation>制作公司</translation>
+    </message>
+    <message>
+        <source>Send Crash Reports to Server</source>
+        <translation>向服务器发送崩溃报告</translation>
+    </message>
+    <message>
+        <source>Show Rewatch row in Home Sections</source>
+        <translation>在首页区块中显示重温行</translation>
+    </message>
+    <message>
+        <source>Show watched TV shows in the rewatch row</source>
+        <translation>在重温行中显示已观看的剧集</translation>
+    </message>
+    <message>
+        <source>Show watched collections in the rewatch row</source>
+        <translation>在重温行中显示已观看的合集</translation>
+    </message>
+    <message>
+        <source>Show watched movies in the rewatch row</source>
+        <translation>在重温行中显示已观看的电影</translation>
+    </message>
+    <message>
+        <source>Audio Rows Sorting</source>
+        <translation>音频行排序</translation>
+    </message>
+    <message>
+        <source>Turn metadata items on or off, and arrange the order they appear on the details screen.</source>
+        <translation>开启或关闭元数据项，并调整它们在详情页上的显示顺序。</translation>
+    </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>极简分集详情</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>在“极简”样式的分集卡片上显示每集的简介、时长和观看进度。</translation>
+    </message>
+    <message>
+        <source>Lossless</source>
+        <translation>无损</translation>
+    </message>
+    <message>
+        <source>Collections row</source>
+        <translation>合集行</translation>
+    </message>
+    <message>
+        <source>Collections row from {0}</source>
+        <translation>来自 {0} 的合集行</translation>
+    </message>
+    <message>
+        <source>Genres row</source>
+        <translation>类型行</translation>
+    </message>
+    <message>
+        <source>Playlists row</source>
+        <translation>播放列表行</translation>
+    </message>
+    <message>
+        <source>{value} ({size}, converted from {source})</source>
+        <translation>{value}（{size}，转换自 {source}）</translation>
+    </message>
+    <message>
+        <source>Roku native player</source>
+        <translation>Roku 原生播放器</translation>
+    </message>
+    <message>
+        <source>for accents</source>
+        <translation>输入重音符号</translation>
+    </message>
+    <message>
+        <source>Sort</source>
+        <translation>排序</translation>
+    </message>
+    <message>
+        <source>{0} active</source>
+        <translation>已启用 {0} 项</translation>
+    </message>
+    <message>
+        <source>This playlist is empty</source>
+        <translation>此播放列表为空</translation>
+    </message>
+    <message>
+        <source>You can use it again today at {0}.</source>
+        <translation>今天 {0} 起可再次使用。</translation>
+    </message>
+    <message>
+        <source>You can use it again tomorrow at {0}.</source>
+        <translation>明天 {0} 起可再次使用。</translation>
+    </message>
+    <message>
+        <source>You can use it again on {0} at {1}.</source>
+        <translation>{0} {1} 起可再次使用。</translation>
+    </message>
+    <message>
+        <source>You can use it again on {0}, {1} {2} at {3}.</source>
+        <translation>{0}，{1} {2} 日 {3} 起可再次使用。</translation>
+    </message>
+    <message>
+        <source>On collection pages</source>
+        <translation>在合集页面显示</translation>
+    </message>
+    <message>
+        <source>Alphabet bar</source>
+        <translation>字母栏</translation>
+    </message>
+    <message>
+        <source>Order Added</source>
+        <translation>添加顺序</translation>
+    </message>
+    <message>
+        <source>1 artist</source>
+        <translation>1 位艺人</translation>
+    </message>
+    <message>
+        <source>{count} artists</source>
+        <translation>{count} 位艺人</translation>
+    </message>
+    <message>
+        <source>1 song</source>
+        <translation>1 首歌曲</translation>
+    </message>
+    <message>
+        <source>{count} songs</source>
+        <translation>{count} 首歌曲</translation>
+    </message>
+    <message>
+        <source>1 play</source>
+        <translation>1 次播放</translation>
+    </message>
+    <message>
+        <source>{count} plays</source>
+        <translation>{count} 次播放</translation>
+    </message>
+    <message>
+        <source>1 playlist</source>
+        <translation>1 个播放列表</translation>
+    </message>
+    <message>
+        <source>{count} playlists</source>
+        <translation>{count} 个播放列表</translation>
+    </message>
+    <message>
+        <source>1 genre</source>
+        <translation>1 种类型</translation>
+    </message>
+    <message>
+        <source>{0} hr</source>
+        <translation>{0} 小时</translation>
+    </message>
+    <message>
+        <source>{0} hr {1} min</source>
+        <translation>{0} 小时 {1} 分钟</translation>
+    </message>
+    <message>
+        <source>{0} of {1} min</source>
+        <translation>{0}/{1} 分钟</translation>
+    </message>
+    <message>
+        <source>Complete showing scheduled {0}</source>
+        <translation>已预约 {0} 的完整播出</translation>
+    </message>
+    <message>
+        <source>Complete copy recorded {0}</source>
+        <translation>已于 {0} 录制完整内容</translation>
+    </message>
+    <message>
+        <source>This showing started 1 minute ago, so the recording will miss the start.</source>
+        <translation>本次播出已在 1 分钟前开始，录制将错过开头部分。</translation>
+    </message>
+    <message>
+        <source>This showing started {minutes} minutes ago, so the recording will miss the start.</source>
+        <translation>本次播出已在 {minutes} 分钟前开始，录制将错过开头部分。</translation>
+    </message>
+    <message>
+        <source>1 min already aired</source>
+        <translation>已播出 1 分钟</translation>
+    </message>
+    <message>
+        <source>{minutes} min already aired</source>
+        <translation>已播出 {minutes} 分钟</translation>
+    </message>
+    <message>
+        <source>Same episode ({episode})</source>
+        <translation>同一集（{episode}）</translation>
+    </message>
+    <message>
+        <source>IMDb Lists</source>
+        <translation>IMDb 列表</translation>
+    </message>
+    <message>
+        <source>TMDB Lists</source>
+        <translation>TMDB 榜单</translation>
+    </message>
+    <message>
+        <source>All Items</source>
+        <translation>全部内容</translation>
+    </message>
+    <message>
+        <source>Available Only</source>
+        <translation>仅已入库</translation>
+    </message>
+    <message>
+        <source>Request ^0 movies</source>
+        <translation>请求 ^0 部电影</translation>
+    </message>
+    <message>
+        <source>Requesting ^0 of ^1...</source>
+        <translation>正在请求 ^0/^1…</translation>
+    </message>
+    <message>
+        <source>S^0</source>
+        <translation>第 ^0 季</translation>
+    </message>
+    <message>
+        <source>Episode ^0</source>
+        <translation>第 ^0 集</translation>
+    </message>
+    <message>
+        <source>Cancel request for &quot;^0&quot;?</source>
+        <translation>取消“^0”的请求？</translation>
+    </message>
+    <message>
+        <source>Cancel ^0 requests for &quot;^1&quot;?</source>
+        <translation>取消“^1”的 ^0 项请求？</translation>
+    </message>
+    <message>
+        <source>Failed to cancel request</source>
+        <translation>取消请求失败</translation>
+    </message>
+    <message>
+        <source>Failed to update request</source>
+        <translation>更新请求失败</translation>
+    </message>
+    <message>
+        <source>Request failed</source>
+        <translation>请求失败</translation>
+    </message>
+    <message>
+        <source>Requested by ^0</source>
+        <translation>请求人：^0</translation>
+    </message>
+    <message>
+        <source>Secondary</source>
+        <translation>副字幕</translation>
+    </message>
+    <message>
+        <source>Secondary Subtitle Track</source>
+        <translation>副字幕轨</translation>
+    </message>
+    <message>
+        <source>{0} isn&apos;t shared with this account.</source>
+        <translation>{0} 未与此账号共享。</translation>
+    </message>
+    <message>
+        <source>Connection timed out. Check the address and your network.</source>
+        <translation>连接超时。请检查地址和网络。</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach server. Check the address and that the server is running.</source>
+        <translation>无法连接服务器。请检查地址并确认服务器正在运行。</translation>
+    </message>
+    <message>
+        <source>Failed to connect. Check the address and try again.</source>
+        <translation>连接失败。请检查地址后重试。</translation>
+    </message>
+    <message>
+        <source>Invalid username or password.</source>
+        <translation>用户名或密码无效。</translation>
+    </message>
+    <message>
+        <source>Or scan this with a phone that&apos;s signed in to Plex</source>
+        <translation>或使用已登录 Plex 的手机扫描</translation>
+    </message>
+    <message>
+        <source>Plex servers don&apos;t take client logs.</source>
+        <translation>Plex 服务器不支持接收客户端日志。</translation>
+    </message>
+    <message>
+        <source>Server error. Please try again later.</source>
+        <translation>服务器错误。请稍后再试。</translation>
+    </message>
+    <message>
+        <source>Unable to connect to {0}</source>
+        <translation>无法连接到 {0}</translation>
+    </message>
+    <message>
+        <source>Shows on the {0} preview</source>
+        <translation>显示在 {0} 预览中</translation>
+    </message>
+    <message>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
+        <translation>选择媒体栏从来源媒体库和合集中选取哪些内容：随机内容、最新添加或近期新作。</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>追看剧集优先</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>已开始观看或标记为收藏的剧集将优先显示。</translation>
+    </message>
+    <message>
+        <source>New Episode</source>
+        <translation>新分集</translation>
+    </message>
+    <message>
+        <source>{0} Seasons</source>
+        <translation>共 {0} 季</translation>
+    </message>
+    <message>
+        <source>7 days</source>
+        <translation>7 天</translation>
+    </message>
+    <message>
+        <source>14 days</source>
+        <translation>14 天</translation>
+    </message>
+    <message>
+        <source>30 days</source>
+        <translation>30 天</translation>
+    </message>
+    <message>
+        <source>60 days</source>
+        <translation>60 天</translation>
+    </message>
+    <message>
+        <source>90 days</source>
+        <translation>90 天</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <translation>120 天</translation>
+    </message>
+    <message>
+        <source>180 days</source>
+        <translation>180 天</translation>
+    </message>
+    <message>
+        <source>365 days</source>
+        <translation>365 天</translation>
+    </message>
+    <message>
+        <source>Carousel, Modern or Classic for all rows or each row, with its details and image type</source>
+        <translation>为所有行或单个行设置轮播、现代或经典样式，并调整详情与图片类型</translation>
+    </message>
+    <message>
+        <source>All rows</source>
+        <translation>所有行</translation>
+    </message>
+    <message>
+        <source>Rows set to Follow All rows use this</source>
+        <translation>设为“跟随所有行”的行将采用此设置</translation>
+    </message>
+    <message>
+        <source>Follow All rows</source>
+        <translation>跟随所有行</translation>
+    </message>
+    <message>
+        <source>{0} right now</source>
+        <translation>当前为 {0}</translation>
+    </message>
+    <message>
+        <source>Follow All rows ({0})</source>
+        <translation>跟随所有行（{0}）</translation>
+    </message>
+    <message>
+        <source>Details on</source>
+        <translation>显示详情</translation>
+    </message>
+    <message>
+        <source>Details off</source>
+        <translation>隐藏详情</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details in the panel under the row</source>
+        <translation>在该行下方的面板中显示当前焦点项的详情</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s ratings and overview under its card</source>
+        <translation>在卡片下方显示当前焦点项的评分和简介</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details at the top of Home</source>
+        <translation>在首页顶部显示当前焦点项的详情</translation>
+    </message>
+    <message>
+        <source>Card image for rows set to Follow All rows</source>
+        <translation>设为“跟随所有行”的行所用的卡片图片</translation>
+    </message>
+    <message>
+        <source>Card image for this row</source>
+        <translation>此行的卡片图片</translation>
+    </message>
+    <message>
+        <source>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>音乐行始终使用方形封面且不显示详情，因此不提供“轮播”“图片类型”和“详情”选项。</translation>
+    </message>
+    <message>
+        <source>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>“我的媒体”保留媒体库磁贴且不显示详情，因此不提供“轮播”“图片类型”和“详情”选项。</translation>
+    </message>
+    <message>
+        <source>S{season}:E{episode}</source>
+        <translation>S{season} E{episode}</translation>
+    </message>
+    <message>
+        <source>E{episode}</source>
+        <translation>第 {episode} 集</translation>
+    </message>
+    <message>
+        <source>In {days} days ({date})</source>
+        <translation>{days} 天后（{date}）</translation>
+    </message>
+    <message>
+        <source>Leave out movies Radarr has already downloaded</source>
+        <translation>不显示 Radarr 已下载的电影</translation>
+    </message>
+    <message>
+        <source>Leave out episodes Sonarr has already downloaded</source>
+        <translation>不显示 Sonarr 已下载的分集</translation>
+    </message>
+    <message>
+        <source>Seerr, Calendar, Achievement Badges, and friends.</source>
+        <translation>Seerr、日历、成就徽章和好友。</translation>
+    </message>
+    <message>
+        <source>Moonbase couldn&apos;t be installed. {0}</source>
+        <translation>无法安装 Moonbase。{0}</translation>
+    </message>
+    <message>
+        <source>{0} more presses</source>
+        <translation>再按 {0} 次</translation>
+    </message>
+    <message>
+        <source>1 more press</source>
+        <translation>再按 1 次</translation>
+    </message>
+    <message>
+        <source>The runner from the loading screen finally gets somewhere to go.</source>
+        <translation>加载画面里的奔跑小人终于有地方可去了。</translation>
+    </message>
+    <message>
+        <source>A sprint down three lobby aisles.</source>
+        <translation>在三条大厅过道间全速冲刺。</translation>
+    </message>
+    <message>
+        <source>Steer an HDMI cable around the back of the TV cabinet and plug into signal.</source>
+        <translation>操控 HDMI 线绕过电视柜背面，接通信号。</translation>
+    </message>
+    <message>
+        <source>Build a shelf-high tower of Blu-ray cases, each one a title from your own library.</source>
+        <translation>将你媒体库中的影片蓝光盒叠成齐架高的高塔。</translation>
+    </message>
+    <message>
+        <source>A bad encode left the picture full of blocky artifacts, and they creep down a little every second.</source>
+        <translation>糟糕的编码让画面布满色块，它们每秒都会向下逼近一点。</translation>
+    </message>
+    <message>
+        <source>Every game&apos;s top 3 at once.</source>
+        <translation>一览每款游戏的前 3 名。</translation>
+    </message>
+    <message>
+        <source>Top 3 · This server</source>
+        <translation>前 3 名 · 此服务器</translation>
+    </message>
+    <message>
+        <source>Top 3 · This device</source>
+        <translation>前 3 名 · 此设备</translation>
+    </message>
+    <message>
+        <source>YOU</source>
+        <translation>你</translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>退出</translation>
+    </message>
+    <message>
+        <source>Sound on</source>
+        <translation>声音：开</translation>
+    </message>
+    <message>
+        <source>Sound off</source>
+        <translation>声音：关</translation>
+    </message>
+    <message>
+        <source>{0} · Top 3</source>
+        <translation>{0} · 前 3 名</translation>
+    </message>
+    <message>
+        <source>New #{0} on the board</source>
+        <translation>新晋榜单第 {0} 名</translation>
+    </message>
+    <message>
+        <source>Scores from {0}</source>
+        <translation>来自 {0} 的成绩</translation>
+    </message>
+    <message>
+        <source>Director&apos;s Cut</source>
+        <translation>导演剪辑版</translation>
+    </message>
+    <message>
+        <source>Special Edition</source>
+        <translation>特别版</translation>
+    </message>
+    <message>
+        <source>Widescreen</source>
+        <translation>宽银幕版</translation>
+    </message>
+    <message>
+        <source>Bonus Features</source>
+        <translation>特别收录</translation>
+    </message>
+    <message>
+        <source>Theatrical Cut</source>
+        <translation>院线版</translation>
+    </message>
+    <message>
+        <source>Remastered</source>
+        <translation>重制版</translation>
+    </message>
+    <message>
+        <source>Collector&apos;s Edition</source>
+        <translation>典藏版</translation>
+    </message>
+    <message>
+        <source>Extended Edition</source>
+        <translation>加长版</translation>
+    </message>
+    <message>
+        <source>Down</source>
+        <translation>下键</translation>
+    </message>
+    <message>
+        <source>{0} (Episode Director)</source>
+        <translation>{0}（本集导演）</translation>
+    </message>
+    <message>
+        <source>{0} (Episode Writer)</source>
+        <translation>{0}（本集编剧）</translation>
+    </message>
+    <message>
+        <source>{0} (Guest Star)</source>
+        <translation>{0}（客串）</translation>
+    </message>
+    <message>
+        <source>EPISODE DIRECTOR</source>
+        <translation>本集导演</translation>
+    </message>
+    <message>
+        <source>EPISODE DIRECTORS</source>
+        <translation>本集导演</translation>
+    </message>
+    <message>
+        <source>EPISODE WRITER</source>
+        <translation>本集编剧</translation>
+    </message>
+    <message>
+        <source>EPISODE WRITERS</source>
+        <translation>本集编剧</translation>
+    </message>
+    <message>
+        <source>Starting</source>
+        <translation>正在开始</translation>
+    </message>
+    <message>
+        <source>{0} watching</source>
+        <translation>{0} 人正在观看</translation>
+    </message>
+    <message>
+        <source>Watch Parties are turned off on this server.</source>
+        <translation>此服务器已关闭观影派对功能。</translation>
+    </message>
+    <message>
+        <source>Only the host can do that.</source>
+        <translation>仅房主可执行此操作。</translation>
+    </message>
+    <message>
+        <source>That isn&apos;t allowed in this party.</source>
+        <translation>此派对不允许该操作。</translation>
+    </message>
+    <message>
+        <source>Slow down a little.</source>
+        <translation>操作太快了，慢一点。</translation>
+    </message>
+    <message>
+        <source>{0} paused</source>
+        <translation>{0} 已暂停</translation>
+    </message>
+    <message>
+        <source>{0} resumed</source>
+        <translation>{0} 已继续播放</translation>
+    </message>
+    <message>
+        <source>{0} skipped to {1}</source>
+        <translation>{0} 已跳转至 {1}</translation>
+    </message>
+    <message>
+        <source>{0} joined</source>
+        <translation>{0} 已加入</translation>
+    </message>
+    <message>
+        <source>{0} left</source>
+        <translation>{0} 已离开</translation>
+    </message>
+    <message>
+        <source>{0} is the host now</source>
+        <translation>{0} 现已成为房主</translation>
+    </message>
+    <message>
+        <source>{0} switched to {1}</source>
+        <translation>{0} 已切换至 {1}</translation>
+    </message>
+    <message>
+        <source>Only the host can control playback now</source>
+        <translation>当前仅房主可控制播放</translation>
+    </message>
+    <message>
+        <source>{0} in the lobby</source>
+        <translation>{0} 人在大厅中</translation>
+    </message>
+    <message>
+        <source>{0} started a watch party</source>
+        <translation>{0} 发起了观影派对</translation>
+    </message>
+    <message>
+        <source>The watch party has ended.</source>
+        <translation>观影派对已结束。</translation>
+    </message>
+    <message>
+        <source>{0} ended the party</source>
+        <translation>{0} 结束了派对</translation>
+    </message>
+    <message>
+        <source>You were removed from the watch party.</source>
+        <translation>你已被移出观影派对。</translation>
+    </message>
+    <message>
+        <source>This party has a PIN</source>
+        <translation>此派对设有 PIN 码</translation>
+    </message>
+    <message>
+        <source>{0} on this server</source>
+        <translation>此服务器：{0}</translation>
+    </message>
+    <message>
+        <source>Ask whoever runs the server to install the Moonbase plugin.</source>
+        <translation>请联系服务器管理员安装 Moonbase 插件。</translation>
+    </message>
+    <message>
+        <source>Picking something to watch</source>
+        <translation>正在选择观看内容</translation>
+    </message>
+    <message>
+        <source>Share this code with friends on this server. They pick Join with a code on their Watch Parties screen.</source>
+        <translation>将此房间码分享给此服务器上的好友。他们可在“观影派对”界面选择“通过房间码加入”。</translation>
+    </message>
+    <message>
+        <source>Or send this link: {0}</source>
+        <translation>或发送此链接：{0}</translation>
+    </message>
+    <message>
+        <source>They&apos;ll need the room PIN too.</source>
+        <translation>他们还需要输入房间 PIN 码。</translation>
+    </message>
+    <message>
+        <source>In the lobby · {0}</source>
+        <translation>在大厅中 · {0}</translation>
+    </message>
+    <message>
+        <source>Nothing found yet.</source>
+        <translation>暂未找到内容。</translation>
+    </message>
+    <message>
+        <source>Press OK to pick it for everyone</source>
+        <translation>按 OK 键为大家选定</translation>
+    </message>
+    <message>
+        <source>Press OK to add it to the vote</source>
+        <translation>按 OK 键加入投票</translation>
+    </message>
+    <message>
+        <source>Watch with the party</source>
+        <translation>加入派对一起看</translation>
+    </message>
+    <message>
+        <source>Waiting for the host to start.</source>
+        <translation>正在等待房主开始。</translation>
+    </message>
+    <message>
+        <source>Vote on what to watch</source>
+        <translation>投票决定看什么</translation>
+    </message>
+    <message>
+        <source>Press OK to vote</source>
+        <translation>按 OK 键投票</translation>
+    </message>
+    <message>
+        <source>Press OK to play it for everyone</source>
+        <translation>按 OK 键为大家播放</translation>
+    </message>
+    <message>
+        <source>{0} votes</source>
+        <translation>{0} 票</translation>
+    </message>
+    <message>
+        <source>1 vote</source>
+        <translation>1 票</translation>
+    </message>
+    <message>
+        <source>You voted</source>
+        <translation>你已投票</translation>
+    </message>
+    <message>
+        <source>Search for a movie or an episode to pick what everyone watches.</source>
+        <translation>搜索电影或单集，选择大家一起观看的内容。</translation>
+    </message>
+    <message>
+        <source>Waiting for {0}&apos;s player</source>
+        <translation>正在等待 {0} 的播放器就绪</translation>
+    </message>
+    <message>
+        <source>Waiting for everyone&apos;s player</source>
+        <translation>正在等待所有人的播放器就绪</translation>
+    </message>
+    <message>
+        <source>Starting anyway in {0} s</source>
+        <translation>{0} 秒后直接开始</translation>
+    </message>
+    <message>
+        <source>Room code {0}</source>
+        <translation>房间码 {0}</translation>
+    </message>
+    <message>
+        <source>People · {0}</source>
+        <translation>成员 · {0}</translation>
+    </message>
+    <message>
+        <source>A room PIN is 4 to 8 digits.</source>
+        <translation>房间 PIN 码须为 4 至 8 位数字。</translation>
+    </message>
+    <message>
+        <source>Chat and reactions are in the controls</source>
+        <translation>聊天与互动表情位于控制栏中</translation>
+    </message>
+    <message>
+        <source>Chat and reactions</source>
+        <translation>聊天与互动表情</translation>
+    </message>
+    <message>
+        <source>Watch party</source>
+        <translation>观影派对</translation>
+    </message>
+    <message>
+        <source>Anyone on this server can invite you, and you can start your own. Chat, reactions and a vote on what to watch come with it.</source>
+        <translation>此服务器上的任何人都可以邀请你，你也可以发起自己的观影派对。内置聊天、互动表情和投票选片功能。</translation>
+    </message>
+    <message>
+        <source>Nothing runs in the background until you&apos;re in a party.</source>
+        <translation>加入派对前，后台不会运行任何内容。</translation>
+    </message>
+    <message>
+        <source>Show a banner when someone on this server starts one</source>
+        <translation>此服务器上有人发起观影派对时显示横幅</translation>
+    </message>
+    <message>
+        <source>%1m left</source>
+        <translation>剩余 %1 分钟</translation>
+    </message>
+    <message>
+        <source>%1h left</source>
+        <translation>剩余 %1 小时</translation>
+    </message>
+    <message>
+        <source>%1h %2m left</source>
+        <translation>剩余 %1 小时 %2 分钟</translation>
+    </message>
+    <message>
+        <source>^0 will remove ^1 from the download client, block it so it isn&apos;t grabbed again, and search for another release.</source>
+        <translation>^0 将从下载客户端中移除 ^1，并将其加入屏蔽列表以防重复抓取，然后搜索其他版本。</translation>
+    </message>
+    <message>
+        <source>Removed. ^0 is searching for another release.</source>
+        <translation>已移除。^0 正在搜索其他版本。</translation>
+    </message>
+    <message>
+        <source>That download had already left the ^0 queue.</source>
+        <translation>该下载任务已不在 ^0 队列中。</translation>
+    </message>
+    <message>
+        <source>Party code</source>
+        <translation>房间码</translation>
+    </message>
+    <message>
+        <source>Start a party, or join one with the code someone sent you.</source>
+        <translation>发起观影派对，或使用他人发来的房间码加入。</translation>
+    </message>
+    <message>
+        <source>Watch Parties aren&apos;t available on this server.</source>
+        <translation>此服务器不支持观影派对。</translation>
+    </message>
+    <message>
+        <source>Watch Parties need Roku OS 16 or later.</source>
+        <translation>观影派对需要 Roku OS 16 或更高版本。</translation>
+    </message>
+    <message>
+        <source>Update this Roku in Settings &gt; System &gt; System update.</source>
+        <translation>请在“设置 &gt; 系统 &gt; 系统更新”中更新此 Roku 设备。</translation>
+    </message>
+    <message>
+        <source>Play waits for everyone&apos;s player, then everyone starts together.</source>
+        <translation>播放后会等待所有人的播放器就绪，然后大家同时开始。</translation>
+    </message>
+    <message>
+        <source>Resume at {0}</source>
+        <translation>从 {0} 继续播放</translation>
+    </message>
+    <message>
+        <source>Picks up where {0} stopped, the earliest anyone got to.</source>
+        <translation>从 {0} 停止的位置继续播放，即所有人中进度最早的位置。</translation>
+    </message>
+    <message>
+        <source>Picks up where you stopped.</source>
+        <translation>从你停止的位置继续播放。</translation>
+    </message>
+    <message>
+        <source>Picks up where the earliest viewer stopped.</source>
+        <translation>从进度最早的成员停止的位置继续播放。</translation>
+    </message>
+    <message>
+        <source>1 hasn&apos;t started it yet.</source>
+        <translation>有 1 人尚未开始观看。</translation>
+    </message>
+    <message>
+        <source>{0} haven&apos;t started it yet.</source>
+        <translation>有 {0} 人尚未开始观看。</translation>
+    </message>
+    <message>
+        <source>That party code didn&apos;t match a party.</source>
+        <translation>未找到与该房间码匹配的观影派对。</translation>
+    </message>
+    <message>
+        <source>That watch party has ended.</source>
+        <translation>该观影派对已结束。</translation>
+    </message>
+    <message>
+        <source>That watch party is full.</source>
+        <translation>该观影派对已满员。</translation>
+    </message>
+    <message>
+        <source>This server&apos;s watch parties can&apos;t do that.</source>
+        <translation>此服务器的观影派对不支持该操作。</translation>
+    </message>
+    <message>
+        <source>You joined this party on another device.</source>
+        <translation>你已在另一台设备上加入此观影派对。</translation>
+    </message>
+    <message>
+        <source>Watch Parties Button</source>
+        <translation>观影派对按钮</translation>
+    </message>
+    <message>
+        <source>Moonbase couldn&apos;t keep the subtitles for everyone.</source>
+        <translation>Moonbase 无法为所有人保留字幕。</translation>
+    </message>
+    <message>
+        <source>Syncing playback to {0}</source>
+        <translation>正在与 {0} 同步播放</translation>
+    </message>
+    <message>
+        <source>Because You Watched</source>
+        <translation>因为你看过</translation>
+    </message>
+    <message>
+        <source>Hidden Gems</source>
+        <translation>遗珠佳作</translation>
+    </message>
+    <message>
+        <source>Next in Your Series</source>
+        <translation>继续追剧</translation>
+    </message>
+    <message>
+        <source>Profiles Like You Enjoyed</source>
+        <translation>相似观众也喜欢</translation>
+    </message>
+    <message>
+        <source>Random Picks</source>
+        <translation>随机精选</translation>
+    </message>
+    <message>
+        <source>Recently Added Audiobooks</source>
+        <translation>最近添加的有声书</translation>
+    </message>
+    <message>
+        <source>Recently Added Ebooks</source>
+        <translation>最近添加的电子书</translation>
+    </message>
+    <message>
+        <source>Recently Added in %1</source>
+        <translation>%1 最近添加</translation>
+    </message>
+    <message>
+        <source>Recently Added Manga</source>
+        <translation>最近添加的漫画</translation>
+    </message>
+    <message>
+        <source>Recently Added Movies</source>
+        <translation>最近添加的电影</translation>
+    </message>
+    <message>
+        <source>Recently Added TV</source>
+        <translation>最近添加的剧集</translation>
+    </message>
+    <message>
+        <source>Recently Released Audiobooks</source>
+        <translation>最近发布的有声书</translation>
+    </message>
+    <message>
+        <source>Recently Released Ebooks</source>
+        <translation>最近发布的电子书</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes in %1</source>
+        <translation>%1 最近发布的剧集</translation>
+    </message>
+    <message>
+        <source>Recently Released in %1</source>
+        <translation>%1 最近发布</translation>
+    </message>
+    <message>
+        <source>Recently Released Manga</source>
+        <translation>最近发布的漫画</translation>
+    </message>
+    <message>
+        <source>Recently Released Movies</source>
+        <translation>最近上映的电影</translation>
+    </message>
+    <message>
+        <source>Recommended for You</source>
+        <translation>为你推荐</translation>
+    </message>
+    <message>
+        <source>Returning Shows</source>
+        <translation>回归剧集</translation>
+    </message>
+    <message>
+        <source>Seasonal Picks</source>
+        <translation>当季精选</translation>
+    </message>
+    <message>
+        <source>Top Picks Today</source>
+        <translation>今日精选</translation>
+    </message>
+    <message>
+        <source>Top Rated</source>
+        <translation>评分最高</translation>
+    </message>
+    <message>
+        <source>Top Rated Movies</source>
+        <translation>高分电影</translation>
+    </message>
+    <message>
+        <source>Top Rated TV</source>
+        <translation>高分剧集</translation>
+    </message>
+    <message>
+        <source>Trending on Server</source>
+        <translation>服务器热门</translation>
+    </message>
+    <message>
+        <source>Trending This Week</source>
+        <translation>本周热门</translation>
+    </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>顶部栏样式</translation>
+    </message>
+    <message>
+        <source>Sidebar Style</source>
+        <translation>侧边栏样式</translation>
+    </message>
+    <message>
+        <source>Classic - The standard bar</source>
+        <translation>Classic - 标准顶栏</translation>
+    </message>
+    <message>
+        <source>Tabline - Text tabs with an underline, no pill</source>
+        <translation>Tabline - 带下划线的纯文字标签，无胶囊背景</translation>
+    </message>
+    <message>
+        <source>Atlas - Tabs open a panel with shortcuts and artwork</source>
+        <translation>Atlas - 标签可展开含快捷入口与封面图的面板</translation>
+    </message>
+    <message>
+        <source>Classic - The standard sidebar</source>
+        <translation>Classic - 标准侧边栏</translation>
+    </message>
+    <message>
+        <source>Reel - A wheel that turns through the destinations</source>
+        <translation>Reel - 可旋转切换导航入口的转盘</translation>
+    </message>
+    <message>
+        <source>Mosaic - A panel of tiles with library artwork</source>
+        <translation>Mosaic - 展示媒体库封面图的图块面板</translation>
+    </message>
+    <message>
+        <source>Tabline</source>
+        <translation>下划线</translation>
+    </message>
+    <message>
+        <source>Atlas</source>
+        <translation>图集</translation>
+    </message>
+    <message>
+        <source>Reel</source>
+        <translation>转轮</translation>
+    </message>
+    <message>
+        <source>Mosaic</source>
+        <translation>磁贴</translation>
+    </message>
+    <message>
+        <source>The standard bar</source>
+        <translation>标准顶部栏</translation>
+    </message>
+    <message>
+        <source>Text tabs with an underline, no pill</source>
+        <translation>纯文字下划线标签，无底框</translation>
+    </message>
+    <message>
+        <source>Tabs open a panel with shortcuts and artwork</source>
+        <translation>标签可展开快捷入口与配图面板</translation>
+    </message>
+    <message>
+        <source>The standard sidebar</source>
+        <translation>标准侧边栏</translation>
+    </message>
+    <message>
+        <source>A wheel that turns through the destinations</source>
+        <translation>可转动切换各入口的转轮</translation>
+    </message>
+    <message>
+        <source>A panel of tiles with library artwork</source>
+        <translation>展示媒体库配图的磁贴面板</translation>
+    </message>
+    <message>
+        <source>Browse all</source>
+        <translation>浏览全部</translation>
+    </message>
+    <message>
+        <source>Continue in {0}</source>
+        <translation>继续观看 {0}</translation>
+    </message>
+    <message>
+        <source>Popular right now</source>
+        <translation>当前热门</translation>
+    </message>
+    <message>
+        <source>Featured: {0}</source>
+        <translation>精选：{0}</translation>
+    </message>
+    <message>
+        <source>Show Full Date</source>
+        <translation>显示完整日期</translation>
+    </message>
+    <message>
+        <source>Show the full release or air date instead of only the year on details pages</source>
+        <translation>在详情页显示完整的上映或播出日期，而不仅仅是年份</translation>
+    </message>
+    <message>
+        <source>How the Rate button scores a title</source>
+        <translation>“评分”按钮的打分方式</translation>
+    </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>评分精度</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>整数（1）</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>半分（0.5）</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>四分之一（0.25）</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <translation>“舞台”最多显示 5 个按钮，“速览”和“磨砂”最多显示 6 个。其余按钮位于“更多”中。</translation>
+    </message>
+    <message>
+        <source>Marquee shows at most 6 buttons. The rest are under More.</source>
+        <translation>影院灯牌最多显示 6 个按钮，其余收纳在“更多”中。</translation>
+    </message>
+    <message>
+        <source>^0 has its own layout</source>
+        <translation>^0 自带布局</translation>
+    </message>
+    <message>
+        <source>Use its layout on this device too? It changes: ^0.</source>
+        <translation>是否也在此设备上使用其布局？将更改：^0。</translation>
+    </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>应用此布局</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>保留我的布局</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>使用主题布局</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>主题将按其自身布局显示此页面，替代上方样式</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>详情页布局</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>人物页布局</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>媒体栏布局</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>恢复之前的布局</translation>
+    </message>
+    <message>
+        <source>Put back the layout settings a theme changed</source>
+        <translation>恢复被主题更改的布局设置</translation>
+    </message>
+    <message>
+        <source>Try a theme&apos;s colors and fonts without saving it</source>
+        <translation>试用主题配色与字体，不保存更改</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>还原</translation>
+    </message>
+    <message>
+        <source>Show Original Title</source>
+        <translation>显示原标题</translation>
+    </message>
+    <message>
+        <source>Display the original title on detail pages when it differs from the localized title</source>
+        <translation>当原标题与本地化标题不同时，在详情页显示原标题</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>当原标题与本地化标题不同时，在媒体库条目中显示原标题</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <translation>作为副标题显示</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <translation>在括号内显示</translation>
+    </message>
+    <message>
+        <source>A movie</source>
+        <translation>电影</translation>
+    </message>
+    <message>
+        <source>A normal movie night</source>
+        <translation>惬意的电影之夜</translation>
+    </message>
+    <message>
+        <source>A rewatch</source>
+        <translation>重温一下</translation>
+    </message>
+    <message>
+        <source>A show</source>
+        <translation>剧集</translation>
+    </message>
+    <message>
+        <source>ALSO FITS</source>
+        <translation>同样符合</translation>
+    </message>
+    <message>
+        <source>About 2 hours</source>
+        <translation>约 2 小时</translation>
+    </message>
+    <message>
+        <source>An epic</source>
+        <translation>超长大片</translation>
+    </message>
+    <message>
+        <source>An old favorite</source>
+        <translation>再看一遍喜欢的</translation>
+    </message>
+    <message>
+        <source>Any genre</source>
+        <translation>不限类型</translation>
+    </message>
+    <message>
+        <source>Any genre in mind?</source>
+        <translation>想看什么类型？</translation>
+    </message>
+    <message>
+        <source>Any length</source>
+        <translation>任意时长</translation>
+    </message>
+    <message>
+        <source>Anything goes</source>
+        <translation>都行，不限</translation>
+    </message>
+    <message>
+        <source>CLOSEST MATCH</source>
+        <translation>最接近的匹配</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>更改</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t matter</source>
+        <translation>不限</translation>
+    </message>
+    <message>
+        <source>Either</source>
+        <translation>都可以</translation>
+    </message>
+    <message>
+        <source>HELP ME PICK</source>
+        <translation>帮我选片</translation>
+    </message>
+    <message>
+        <source>Haven&apos;t watched it</source>
+        <translation>还没看过</translation>
+    </message>
+    <message>
+        <source>How much time do you have?</source>
+        <translation>你有多少时间？</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation>观看中</translation>
+    </message>
+    <message>
+        <source>Keep watching</source>
+        <translation>接着看</translation>
+    </message>
+    <message>
+        <source>Long ones welcome</source>
+        <translation>长一点也没关系</translation>
+    </message>
+    <message>
+        <source>More info</source>
+        <translation>查看详情</translation>
+    </message>
+    <message>
+        <source>Movie or a show?</source>
+        <translation>看电影还是剧集？</translation>
+    </message>
+    <message>
+        <source>Movie or show</source>
+        <translation>电影或剧集</translation>
+    </message>
+    <message>
+        <source>New or started</source>
+        <translation>新剧或在看</translation>
+    </message>
+    <message>
+        <source>Not this one</source>
+        <translation>换一个</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answer.</source>
+        <translation>没有内容符合全部回答，因此本次推荐已忽略此项回答：^0。</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answers.</source>
+        <translation>没有内容符合全部回答，因此本次推荐已忽略以下回答：^0。</translation>
+    </message>
+    <message>
+        <source>Nothing to pick from</source>
+        <translation>没有可推荐的内容</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies are listed.</source>
+        <translation>仅列出包含电影的媒体库。</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies or shows are listed.</source>
+        <translation>仅列出包含电影或剧集的媒体库。</translation>
+    </message>
+    <message>
+        <source>Only libraries with shows are listed.</source>
+        <translation>仅列出包含剧集的媒体库。</translation>
+    </message>
+    <message>
+        <source>PICKED FOR YOU</source>
+        <translation>为你推荐</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 match</source>
+        <translation>第 ^0 个推荐（共 ^1 个匹配）</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 matches</source>
+        <translation>第 ^0 个推荐（共 ^1 个匹配）</translation>
+    </message>
+    <message>
+        <source>Pick one, or leave it open.</source>
+        <translation>选一个，或者不限。</translation>
+    </message>
+    <message>
+        <source>Pick one, or let it be either.</source>
+        <translation>选一个，或者都可以。</translation>
+    </message>
+    <message>
+        <source>Pick up where you left off</source>
+        <translation>从上次看到的地方继续</translation>
+    </message>
+    <message>
+        <source>QUESTION ^0</source>
+        <translation>问题 ^0</translation>
+    </message>
+    <message>
+        <source>Question ^0 of ^1</source>
+        <translation>第 ^0 题，共 ^1 题</translation>
+    </message>
+    <message>
+        <source>Seen it before?</source>
+        <translation>看新内容还是重温？</translation>
+    </message>
+    <message>
+        <source>Seen or not</source>
+        <translation>看过或没看过</translation>
+    </message>
+    <message>
+        <source>Shows you haven&apos;t started</source>
+        <translation>还没开始看的剧集</translation>
+    </message>
+    <message>
+        <source>Shuffle again</source>
+        <translation>重新随机</translation>
+    </message>
+    <message>
+        <source>Something new</source>
+        <translation>看点新的</translation>
+    </message>
+    <message>
+        <source>Something new or keep watching?</source>
+        <translation>看新剧还是接着看？</translation>
+    </message>
+    <message>
+        <source>Something quick</source>
+        <translation>不用花太久</translation>
+    </message>
+    <message>
+        <source>Start a new show or pick one back up.</source>
+        <translation>开始一部新剧，或继续之前没看完的。</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>重新开始</translation>
+    </message>
+    <message>
+        <source>Start something new</source>
+        <translation>开始看新剧</translation>
+    </message>
+    <message>
+        <source>Stick to new ones, or go back to an old favorite.</source>
+        <translation>挑没看过的，或重温已看过的。</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>随心选</translation>
+    </message>
+    <message>
+        <source>Under 90 minutes</source>
+        <translation>90 分钟以内</translation>
+    </message>
+    <message>
+        <source>We&apos;ll only pick movies that fit.</source>
+        <translation>仅挑选时长合适的电影。</translation>
+    </message>
+    <message>
+        <source>Which library?</source>
+        <translation>选哪个媒体库？</translation>
+    </message>
+    <message>
+        <source>YOUR ANSWERS</source>
+        <translation>你的选择</translation>
+    </message>
+    <message>
+        <source>^0 movie</source>
+        <translation>^0 部电影</translation>
+    </message>
+    <message>
+        <source>^0 movies</source>
+        <translation>^0 部电影</translation>
+    </message>
+    <message>
+        <source>^0 show</source>
+        <translation>^0 部剧集</translation>
+    </message>
+    <message>
+        <source>^0 shows</source>
+        <translation>^0 部剧集</translation>
+    </message>
+    <message>
+        <source>^0 title</source>
+        <translation>^0 部作品</translation>
+    </message>
+    <message>
+        <source>^0 titles</source>
+        <translation>^0 部作品</translation>
+    </message>
+    <message>
+        <source>genre</source>
+        <translation>类型</translation>
+    </message>
+    <message>
+        <source>library</source>
+        <translation>媒体库</translation>
+    </message>
+    <message>
+        <source>new or started</source>
+        <translation>观看进度</translation>
+    </message>
+    <message>
+        <source>seen it</source>
+        <translation>观看状态</translation>
+    </message>
+    <message>
+        <source>time</source>
+        <translation>时长</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation> 和 </translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>详情或图片</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>版本有误</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>补充说明（选填）</translation>
+    </message>
+    <message>
+        <source>Keep it under ^0 characters.</source>
+        <translation>请控制在 ^0 个字符以内。</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>选择“其他”时，请描述具体问题。</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>只有你和管理员可以看到你的反馈。</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>在 Silo 中，只有你和管理员可以看到你的反馈。此反馈还会连同你的名字一起发送至管理员使用的问题跟踪系统。</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>问题已提交</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>你已无法访问此内容。</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>此服务器已关闭问题反馈。</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>当前无法提交更多问题反馈，请稍后再试。</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>未解决的问题反馈过多，待部分问题解决后可继续提交。</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>无法提交此问题，请重试。</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>随机轮播背景图</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>按服务器顺序或随机顺序显示背景图</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>背景图显示时长</translation>
+    </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>所选媒体栏轮播图的显示顺序。</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>来源默认</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>发布日期（从新到旧）</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>发布日期（从旧到新）</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>字幕快捷开关</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>控制栏隐藏时，按上方向键可开关字幕。使用播放器控制栏可选择字幕轨。</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>字幕切换提示</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>快捷开关字幕时显示简短提示。</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>字幕：关闭</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>字幕：{track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>无可用字幕</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <translation>已忽略</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <translation>^0 条报告</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <translation>添加评论</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <translation>撤回反馈</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <translation>回复所有反馈此问题的用户</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <translation>添加评论（同时发送至问题追踪器）</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <translation>评论发送失败。</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <translation>无法更新此问题，请重试。</translation>
+        <source>Sync to audio</source>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>使字幕与对白同步</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>正在等待服务器</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>服务器会分析音频并自动调整字幕时间轴以保持同步。较长的视频可能需要几分钟。</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>同步</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>重置时间轴</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>正在识别音频</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>正在匹配字幕</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>已同步（{offset}）</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>字幕已与音频同步。</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>此字幕与音频不匹配，可能适用于其他版本。</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>已恢复原始时间轴。</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>服务器无法读取此视频的音频。</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>服务器当前无法同步字幕。请稍后重试。</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>同步期间字幕已更改。请重试。</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>无法同步字幕。</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>服务器仍在同步。新的时间轴将在下次加载字幕时生效。</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>此账号无法同步字幕。</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>无法连接到服务器的字幕同步服务。</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>原始时间轴</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>当前时间轴：{timing}</translation>
+    </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <translation>查看服务器提醒与通知历史</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <translation>仅我在看的剧集</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <translation>电影始终会发送通知；“我在看的剧集”指你已收藏或已开始观看的剧集。</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <translation>你预约的录制任务完成或失败时</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <translation>通知历史</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <translation>向你的手机发送测试通知</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>正在发送</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <translation>无法保存更改。请检查网络连接后重试。</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <translation>无法加载通知</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <translation>暂无通知</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <translation>清空历史</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>新头像</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <translation>全部已读</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <translation>1 条未读</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <translation>{count} 条未读</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <translation>服务器推送未启用。</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <translation>暂无已注册推送的设备。</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <translation>已发送至 1 台设备。</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <translation>已发送至 {count} 台设备。</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <translation>1 台设备已不再注册，现已移除。</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <translation>{count} 台设备已不再注册，现已移除。</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <translation>有 1 台设备无法送达。</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <translation>有 {count} 台设备无法送达。</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <translation>我的剧集</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <translation>我的电影</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <translation>嗨，{0}！</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <translation>拼出来</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <translation>选一个字母</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <translation>未找到名为“{0}”的内容</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <translation>换个字母试试，或者看看这些吧</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <translation>这里还没有剧集</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <translation>这里还没有电影</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <translation>此设备未设置儿童模式 PIN 码，因此儿童模式将保持开启。删除并重新安装应用即可关闭。</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <translation>问问 {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <translation>{0} 或 {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <translation>给他们发消息，请他们关闭儿童模式</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <translation>正在等待 {0} 回复</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <translation>{0} 同意了</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <translation>{0} 说现在不行</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <translation>暂时没人回复，待会儿再问问吧。</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <translation>消息没发出去，再试一次吧。</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <translation>屏幕上的字</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>快看完啦！</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <translation>媒体类型标签</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>在首页外部行卡片上显示“电影 / 剧集”标签</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>选择头像</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>个人资料头像</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>动物</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>当前头像</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>使用此头像</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>保留当前头像</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>头像已更新</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>无法更新头像</translation>
+    </message>
+    <message>
+        <source>Still searching {sources}</source>
+        <translation>仍在搜索 {sources}</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>{name} 的账号当前不可用。</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <translation>1 分钟后恢复使用</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <translation>{minutes} 分钟后恢复使用</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
+        <translation>你的媒体库将按此顺序显示在“我的媒体”、“最近添加”列表和导航栏中。Plex 不会保存此顺序，因此仅保存在此设备上。</translation>
+    </message>
+    <message>
+        <source>Watch from the start</source>
+        <translation>从头观看</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <translation>此节目正在录制，你可以从头开始观看。</translation>
+    </message>
+    <message>
+        <source>Add to My Recordings</source>
+        <translation>添加到我的录制</translation>
+    </message>
+    <message>
+        <source>Add Series to My Recordings</source>
+        <translation>将剧集添加到我的录制</translation>
+    </message>
+    <message>
+        <source>{name} is recording this</source>
+        <translation>{name} 正在录制此内容</translation>
+    </message>
+    <message>
+        <source>{first} and {second} are recording this</source>
+        <translation>{first} 和 {second} 正在录制此内容</translation>
+    </message>
+    <message>
+        <source>{count} other users are recording this</source>
+        <translation>另有 {count} 位用户正在录制此内容</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{name} 的“我的录制”中也包含此内容。取消后将为所有人停止录制。</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>{first} 和 {second} 的“我的录制”中也包含此内容。取消后将为所有人停止录制。</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>另有 {count} 位用户的“我的录制”中也包含此内容。取消后将为所有人停止录制。</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{name} 的“我的录制”中也包含此内容。删除后将为所有人移除。</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>{first} 和 {second} 的“我的录制”中也包含此内容。删除后将为所有人移除。</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>另有 {count} 位用户的“我的录制”中也包含此内容。删除后将为所有人移除。</translation>
+    </message>
+    <message>
+        <source>Other users also record this series. Changes apply to everyone.</source>
+        <translation>其他用户也录制了此剧集。更改将应用至所有人。</translation>
+    </message>
+    <message>
+        <source>Cancel for Everyone</source>
+        <translation>为所有人取消</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <translation>为所有人删除</translation>
+    </message>
+    <message>
+        <source>Change for Everyone</source>
+        <translation>为所有人更改</translation>
+    </message>
+    <message>
+        <source>Keep As Is</source>
+        <translation>保持不变</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>我的</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>所有人</translation>
+    </message>
+    <message>
+        <source>My Recordings</source>
+        <translation>我的录制</translation>
+    </message>
+    <message>
+        <source>Recordings you schedule will show up here.</source>
+        <translation>你预约的录制内容将显示在此处。</translation>
+    </message>
+    <message>
+        <source>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</source>
+        <translation>文件比特率（{fileBitrate}）超出服务器设置的串流上限（{maxBitrate}）。</translation>
+    </message>
+    <message>
+        <source>File bitrate exceeds the streaming limit.</source>
+        <translation>文件码率超过播放器串流限制。</translation>
+    </message>
+    <message>
+        <source>The server is converting the video and audio to stay under the streaming limit.</source>
+        <translation>服务器正在转换视频和音频，以符合串流上限。</translation>
+    </message>
+    <message>
+        <source>The server is converting the video to stay under the streaming limit.</source>
+        <translation>服务器正在转换视频，以符合串流上限。</translation>
+    </message>
+    <message>
+        <source>The server is converting the audio to stay under the streaming limit.</source>
+        <translation>服务器正在转换音频，以符合串流上限。</translation>
+    </message>
+    <message>
+        <source>The server is converting this file to stay under the streaming limit.</source>
+        <translation>服务器正在转换此文件，以符合串流上限。</translation>
+    </message>
+    <message>
+        <source>Subtitles on Short Rewind</source>
+        <translation>短时回退时显示字幕</translation>
+    </message>
+    <message>
+        <source>With subtitles off, going back 30 seconds or less shows them until playback catches up.</source>
+        <translation>关闭字幕时，回退 30 秒以内将临时显示字幕，直至播放回到原位置。</translation>
+    </message>
+    <message>
+        <source>Playback queue</source>
+        <translation>播放队列</translation>
+    </message>
+    <message>
+        <source>Show Playback Stats</source>
+        <translation>显示播放统计</translation>
+    </message>
+    <message>
+        <source>Hide Playback Stats</source>
+        <translation>隐藏播放统计</translation>
+    </message>
+    <message>
+        <source>Network Activity</source>
+        <translation>网络活动</translation>
+    </message>
+    <message>
+        <source>Buffer Health</source>
+        <translation>缓冲状态</translation>
+    </message>
+    <message>
+        <source>Not reported by this device&apos;s player</source>
+        <translation>当前设备播放器未上报</translation>
+    </message>
+    <message>
+        <source>Rebuffers</source>
+        <translation>重新缓冲次数</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <translation>前往专辑或艺人</translation>
+    </message>
+    <message>
+        <source>Now reading</source>
+        <translation>正在阅读</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>即将上映</translation>
+    </message>
+    <message>
+        <source>Now showing</source>
+        <translation>正在热映</translation>
+    </message>
+    <message>
+        <source>In 1 title</source>
+        <translation>参与 1 部作品</translation>
+    </message>
+    <message>
+        <source>In {count} titles</source>
+        <translation>参与 {count} 部作品</translation>
+    </message>
+    <message>
+        <source>1 film</source>
+        <translation>1 部影片</translation>
+    </message>
+    <message>
+        <source>{count} films</source>
+        <translation>{count} 部影片</translation>
+    </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <translation>未在 Seerr 中找到该内容</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>所属合集</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <translation>收录于 {0}</translation>
+    </message>
 </context>
 </TS>
