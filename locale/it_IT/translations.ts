@@ -8048,5 +8048,3367 @@
         <source>Streaming</source>
         <translation>Streaming</translation>
     </message>
+    <message>
+        <source>+{0}</source>
+        <translation>+{0}</translation>
+    </message>
+    <message>
+        <source>Best: {0} days</source>
+        <translation>Record: {0} giorni</translation>
+    </message>
+    <message>
+        <source>Carousel</source>
+        <translation>Carosello</translation>
+    </message>
+    <message>
+        <source>Modern cards over a panel with the focused title&apos;s details.</source>
+        <translation>Schede moderne su un pannello con i dettagli del titolo selezionato.</translation>
+    </message>
+    <message>
+        <source>Choose which buttons appear on the details screen action row and what order they run in. Press OK to show or hide a button, and Left or Right to move it. Play, Resume and Restart always lead the row.</source>
+        <translation>Scegli quali pulsanti mostrare nella riga delle azioni della schermata dei dettagli e in quale ordine disporli. Premi OK per mostrare o nascondere un pulsante e Sinistra o Destra per spostarlo. Riproduci, Riprendi e Riavvia si trovano sempre all’inizio della riga.</translation>
+    </message>
+    <message>
+        <source>Go to Season</source>
+        <translation>Vai alla stagione</translation>
+    </message>
+    <message>
+        <source>How should the sidebar look?</source>
+        <translation>Che aspetto deve avere la barra laterale?</translation>
+    </message>
+    <message>
+        <source>How should the top bar look?</source>
+        <translation>Che aspetto deve avere la barra superiore?</translation>
+    </message>
+    <message>
+        <source>Instant Mix</source>
+        <translation>Mix istantaneo</translation>
+    </message>
+    <message>
+        <source>Mark Watched</source>
+        <translation>Segna come visto</translation>
+    </message>
+    <message>
+        <source>Open this on your phone</source>
+        <translation>Apri sul telefono</translation>
+    </message>
+    <message>
+        <source>Play All</source>
+        <translation>Riproduci tutto</translation>
+    </message>
+    <message>
+        <source>Mixed Canon/Filler</source>
+        <translation>Misto canonico/filler</translation>
+    </message>
+    <message>
+        <source>Remove Request</source>
+        <translation>Rimuovi richiesta</translation>
+    </message>
+    <message>
+        <source>Your failed request for ^0 will be deleted. You can request it again later.</source>
+        <translation>La tua richiesta non riuscita per ^0 verrà eliminata. Potrai inviare di nuovo la richiesta in seguito.</translation>
+    </message>
+    <message>
+        <source>The failed request for ^0 by ^1 will be deleted. They can request it again later.</source>
+        <translation>La richiesta non riuscita per ^0 di ^1 verrà eliminata. Potrà inviare di nuovo la richiesta in seguito.</translation>
+    </message>
+    <message>
+        <source>Run Setup Again</source>
+        <translation>Esegui di nuovo la configurazione</translation>
+    </message>
+    <message>
+        <source>Season {0}</source>
+        <translation>Stagione {0}</translation>
+    </message>
+    <message>
+        <source>Show messages button</source>
+        <translation>Mostra il pulsante messaggi</translation>
+    </message>
+    <message>
+        <source>Size: {0}  •  Format: {1}</source>
+        <translation>Dimensione: {0}  •  Formato: {1}</translation>
+    </message>
+    <message>
+        <source>Unlocked {0}</source>
+        <translation>Sbloccato il {0}</translation>
+    </message>
+    <message>
+        <source>Versions</source>
+        <translation>Versioni</translation>
+    </message>
+    <message>
+        <source>Walk through the first run questions again: navigation, media bar, rows, details, and theme.</source>
+        <translation>Ripercorri le domande del primo avvio: navigazione, barra multimediale, righe, dettagli e tema.</translation>
+    </message>
+    <message>
+        <source>Step {0} of {1}</source>
+        <translation>Passaggio {0} di {1}</translation>
+    </message>
+    <message>
+        <source>Marquee</source>
+        <translation>Marquee</translation>
+    </message>
+    <message>
+        <source>Tabs over the title, with each part of the page behind its own tab.</source>
+        <translation>Schede sopra il titolo, con ogni sezione della pagina nella propria scheda.</translation>
+    </message>
+    <message>
+        <source>^0 of ^1</source>
+        <translation>^0 di ^1</translation>
+    </message>
+    <message>
+        <source>Smart Search on Seerr</source>
+        <translation>Ricerca intelligente su Seerr</translation>
+    </message>
+    <message>
+        <source>Set the maximum amount of days a show should stay in the &apos;Next Up&apos; list without watching it. Maximum value is 1000 days.</source>
+        <translation>Imposta il numero massimo di giorni per cui una serie rimane nell’elenco &apos;Prossimi episodi&apos; senza guardarla. Il valore massimo è 1000 giorni.</translation>
+    </message>
+    <message>
+        <source>Grid View Item Titles</source>
+        <translation>Titoli degli elementi nella vista a griglia</translation>
+    </message>
+    <message>
+        <source>Select when to show titles in grid view.</source>
+        <translation>Seleziona quando mostrare i titoli nella vista a griglia.</translation>
+    </message>
+    <message>
+        <source>Autoplay Episode Limit</source>
+        <translation>Limite episodi in riproduzione automatica</translation>
+    </message>
+    <message>
+        <source>The number of episodes that will play automatically after the selected episode. Requires &apos;Play next episode automatically&apos; server setting to be enabled.</source>
+        <translation>Il numero di episodi riprodotti automaticamente dopo l’episodio selezionato. Richiede che l’impostazione del server &apos;Riproduci automaticamente il prossimo episodio&apos; sia attiva.</translation>
+    </message>
+    <message>
+        <source>Video Codec Support</source>
+        <translation>Supporto codec video</translation>
+    </message>
+    <message>
+        <source>Enable or disable Direct Play support for certain codecs.</source>
+        <translation>Attiva o disattiva il supporto alla riproduzione diretta per determinati codec.</translation>
+    </message>
+    <message>
+        <source>Video Profile Level Support</source>
+        <translation>Supporto livello profilo video</translation>
+    </message>
+    <message>
+        <source>Attempt Direct Play of potentially unsupported profile levels</source>
+        <translation>Tenta la riproduzione diretta di livelli di profilo potenzialmente non supportati</translation>
+    </message>
+    <message>
+        <source>Maximum Audio Channels</source>
+        <translation>Canali audio massimi</translation>
+    </message>
+    <message>
+        <source>Configure the maximum audio channels when playing video files on this device.</source>
+        <translation>Configura il numero massimo di canali audio durante la riproduzione di file video su questo dispositivo.</translation>
+    </message>
+    <message>
+        <source>Off - Attempt to play all channels</source>
+        <translation>Off - Tenta di riprodurre tutti i canali</translation>
+    </message>
+    <message>
+        <source>Force Transcoding</source>
+        <translation>Forza transcodifica</translation>
+    </message>
+    <message>
+        <source>Force all playable media to be transcoded.</source>
+        <translation>Forza la transcodifica di tutti i contenuti riproducibili.</translation>
+    </message>
+    <message>
+        <source>Media Segment Actions</source>
+        <translation>Azioni per i segmenti multimediali</translation>
+    </message>
+    <message>
+        <source>Settings relating to how Moonfin should handle media segments.</source>
+        <translation>Impostazioni su come Moonfin deve gestire i segmenti multimediali.</translation>
+    </message>
+    <message>
+        <source>Commercial Segments</source>
+        <translation>Segmenti pubblicitari</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for commercial segments?</source>
+        <translation>Quale azione deve eseguire Moonfin per i segmenti pubblicitari?</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for intro segments?</source>
+        <translation>Quale azione deve eseguire Moonfin per i segmenti intro?</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for outro segments?</source>
+        <translation>Quale azione deve eseguire Moonfin per i segmenti di coda?</translation>
+    </message>
+    <message>
+        <source>Preview Segments</source>
+        <translation>Segmenti anteprima</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for preview segments?</source>
+        <translation>Quale azione deve eseguire Moonfin per i segmenti anteprima?</translation>
+    </message>
+    <message>
+        <source>Recap Segments</source>
+        <translation>Segmenti riassunto</translation>
+    </message>
+    <message>
+        <source>What action should Moonfin take for recap segments?</source>
+        <translation>Quale azione deve eseguire Moonfin per i segmenti riassunto?</translation>
+    </message>
+    <message>
+        <source>Ask To Skip</source>
+        <translation>Chiedi prima di saltare</translation>
+    </message>
+    <message>
+        <source>Item Detail Screen</source>
+        <translation>Schermata dettagli elemento</translation>
+    </message>
+    <message>
+        <source>Settings relating to the appearance of the item detail screen.</source>
+        <translation>Impostazioni relative all’aspetto della schermata dettagli elemento.</translation>
+    </message>
+    <message>
+        <source>Overview Content</source>
+        <translation>Contenuto della trama</translation>
+    </message>
+    <message>
+        <source>A quick overview of the item selected - typically a short plot outline.</source>
+        <translation>Una breve panoramica dell’elemento selezionato - in genere un riassunto della trama.</translation>
+    </message>
+    <message>
+        <source>Settings relating to the appearance of Library pages.</source>
+        <translation>Impostazioni relative all’aspetto delle pagine della libreria.</translation>
+    </message>
+    <message>
+        <source>View All Next Up</source>
+        <translation>Vedi tutti i prossimi episodi</translation>
+    </message>
+    <message>
+        <source>Rewatching Next Up</source>
+        <translation>Rivisione in Prossimi episodi</translation>
+    </message>
+    <message>
+        <source>Show already watched episodes in &apos;Next Up&apos; sections.</source>
+        <translation>Mostra gli episodi già visti nelle sezioni &apos;Prossimi episodi&apos;.</translation>
+    </message>
+    <message>
+        <source>Episode Images Next Up</source>
+        <translation>Immagini episodi in Prossimi episodi</translation>
+    </message>
+    <message>
+        <source>What type of images to use for Episodes shown in the &apos;Next Up&apos; and &apos;Continue Watching&apos; sections.</source>
+        <translation>Quale tipo di immagini usare per gli episodi mostrati nelle sezioni &apos;Prossimi episodi&apos; e &apos;Continua a guardare&apos;.</translation>
+    </message>
+    <message>
+        <source>Use Web Client Setting</source>
+        <translation>Usa impostazione del client web</translation>
+    </message>
+    <message>
+        <source>Use Episode Image</source>
+        <translation>Usa immagine dell’episodio</translation>
+    </message>
+    <message>
+        <source>Use Show Image</source>
+        <translation>Usa immagine della serie</translation>
+    </message>
+    <message>
+        <source>The selected Jellyfin server uses version</source>
+        <translation>Il server Jellyfin selezionato utilizza la versione</translation>
+    </message>
+    <message>
+        <source>which is not supported by this app. Please update the server to</source>
+        <translation>non supportata da questa app. Aggiorna il server alla versione</translation>
+    </message>
+    <message>
+        <source>or newer to use this app or install and use the Jellyfin Legacy app from Roku&apos;s Streaming Store</source>
+        <translation>o successiva per usare questa app, oppure installa e usa l’app Jellyfin Legacy dallo Streaming Store di Roku</translation>
+    </message>
+    <message>
+        <source>Return to server select screen</source>
+        <translation>Torna alla schermata di selezione del server</translation>
+    </message>
+    <message>
+        <source>CH</source>
+        <translation>CH</translation>
+    </message>
+    <message>
+        <source>Use Fallback Font Across App</source>
+        <translation>Usa font di fallback in tutta l’app</translation>
+    </message>
+    <message>
+        <source>Changes the font used in the app to the server&apos;s configured fallback font.</source>
+        <translation>Sostituisce il font usato nell’app con il font di fallback configurato sul server.</translation>
+    </message>
+    <message>
+        <source>Highlighted Color</source>
+        <translation>Colore di evidenziazione</translation>
+    </message>
+    <message>
+        <source>Go To Artist</source>
+        <translation>Vai all’artista</translation>
+    </message>
+    <message>
+        <source>No Results Found</source>
+        <translation>Nessun risultato trovato</translation>
+    </message>
+    <message>
+        <source>downloads</source>
+        <translation>download</translation>
+    </message>
+    <message>
+        <source>Part</source>
+        <translation>Parte</translation>
+    </message>
+    <message>
+        <source>Play / Resume from</source>
+        <translation>Riproduci / Riprendi da</translation>
+    </message>
+    <message>
+        <source>Play or Resume from</source>
+        <translation>Riproduci o riprendi da</translation>
+    </message>
+    <message>
+        <source>What&apos;s New</source>
+        <translation>Novità</translation>
+    </message>
+    <message>
+        <source>Search is unavailable because the API does not support searching inside boxsets.</source>
+        <translation>La ricerca non è disponibile perché l’API non supporta la ricerca nelle collezioni.</translation>
+    </message>
+    <message>
+        <source>Search is unavailable because the API does not support searching inside My List.</source>
+        <translation>La ricerca non è disponibile perché l’API non supporta la ricerca in La mia lista.</translation>
+    </message>
+    <message>
+        <source>Search this library</source>
+        <translation>Cerca in questa libreria</translation>
+    </message>
+    <message>
+        <source>Mark As Played</source>
+        <translation>Segna come riprodotto</translation>
+    </message>
+    <message>
+        <source>Add To Playlist</source>
+        <translation>Aggiungi alla playlist</translation>
+    </message>
+    <message>
+        <source>Remove From My List</source>
+        <translation>Rimuovi da La mia lista</translation>
+    </message>
+    <message>
+        <source>Add To My List</source>
+        <translation>Aggiungi a La mia lista</translation>
+    </message>
+    <message>
+        <source>Press OK to type</source>
+        <translation>Premi OK per digitare</translation>
+    </message>
+    <message>
+        <source>Library Settings</source>
+        <translation>Impostazioni libreria</translation>
+    </message>
+    <message>
+        <source>Display Watched Checkmark</source>
+        <translation>Mostra la spunta per i contenuti visti</translation>
+    </message>
+    <message>
+        <source>Select Audio</source>
+        <translation>Seleziona audio</translation>
+    </message>
+    <message>
+        <source>Select Subtitles</source>
+        <translation>Seleziona sottotitoli</translation>
+    </message>
+    <message>
+        <source>Select Language</source>
+        <translation>Seleziona lingua</translation>
+    </message>
+    <message>
+        <source>mins</source>
+        <translation>min</translation>
+    </message>
+    <message>
+        <source>In My List</source>
+        <translation>Nella mia lista</translation>
+    </message>
+    <message>
+        <source>AppearsOn</source>
+        <translation>Appare in</translation>
+    </message>
+    <message>
+        <source>Public Profile</source>
+        <translation>Profilo pubblico</translation>
+    </message>
+    <message>
+        <source>Saved Profile</source>
+        <translation>Profilo salvato</translation>
+    </message>
+    <message>
+        <source>Manage Hidden Users</source>
+        <translation>Gestisci utenti nascosti</translation>
+    </message>
+    <message>
+        <source>Select User</source>
+        <translation>Seleziona utente</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to forget this user?</source>
+        <translation>Vuoi davvero dimenticare questo utente?</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to delete this subtitle?</source>
+        <translation>Vuoi davvero eliminare questo sottotitolo?</translation>
+    </message>
+    <message>
+        <source>No, Cancel</source>
+        <translation>No, annulla</translation>
+    </message>
+    <message>
+        <source>Manual Login</source>
+        <translation>Accesso manuale</translation>
+    </message>
+    <message>
+        <source>Unhide Users</source>
+        <translation>Mostra utenti nascosti</translation>
+    </message>
+    <message>
+        <source>as</source>
+        <translation>come</translation>
+    </message>
+    <message>
+        <source>Section 1</source>
+        <translation>Sezione 1</translation>
+    </message>
+    <message>
+        <source>Section 2</source>
+        <translation>Sezione 2</translation>
+    </message>
+    <message>
+        <source>Section 3</source>
+        <translation>Sezione 3</translation>
+    </message>
+    <message>
+        <source>Section 4</source>
+        <translation>Sezione 4</translation>
+    </message>
+    <message>
+        <source>Section 5</source>
+        <translation>Sezione 5</translation>
+    </message>
+    <message>
+        <source>Section 6</source>
+        <translation>Sezione 6</translation>
+    </message>
+    <message>
+        <source>Section 7</source>
+        <translation>Sezione 7</translation>
+    </message>
+    <message>
+        <source>Section 8</source>
+        <translation>Sezione 8</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 1. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Seleziona cosa mostrare nella sezione 1. Questa impostazione non ha effetto se \&quot;Usa disposizione sezioni Home del client web\&quot; è attiva. Per applicare la modifica è necessario chiudere e riaprire Jellyfin.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 2. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Seleziona cosa mostrare nella sezione 2. Questa impostazione non ha effetto se \&quot;Usa disposizione sezioni Home del client web\&quot; è attiva. Per applicare la modifica è necessario chiudere e riaprire Jellyfin.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 3. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Seleziona cosa mostrare nella sezione 3. Questa impostazione non ha effetto se \&quot;Usa disposizione sezioni Home del client web\&quot; è attiva. Per applicare la modifica è necessario chiudere e riaprire Jellyfin.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 4. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Seleziona cosa mostrare nella sezione 4. Questa impostazione non ha effetto se \&quot;Usa disposizione sezioni Home del client web\&quot; è attiva. Per applicare la modifica è necessario chiudere e riaprire Jellyfin.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 5. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Seleziona cosa mostrare nella sezione 5. Questa impostazione non ha effetto se \&quot;Usa disposizione sezioni Home del client web\&quot; è attiva. Per applicare la modifica è necessario chiudere e riaprire Jellyfin.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 6. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Seleziona cosa mostrare nella sezione 6. Questa impostazione non ha effetto se \&quot;Usa la disposizione delle sezioni Home del client web\&quot; è attiva. Per applicare la modifica, chiudi e riapri Jellyfin.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 7. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Seleziona cosa mostrare nella sezione 7. Questa impostazione non ha effetto se \&quot;Usa la disposizione delle sezioni Home del client web\&quot; è attiva. Per applicare la modifica, chiudi e riapri Jellyfin.</translation>
+    </message>
+    <message>
+        <source>Select what to show in section 8. This setting has no effect if \&quot;Use Web Client&apos;s Home Section Arrangement\&quot; is enabled. Jellyfin will need to be closed and reopened for change to take effect.</source>
+        <translation>Seleziona cosa mostrare nella sezione 8. Questa impostazione non ha effetto se \&quot;Usa la disposizione delle sezioni Home del client web\&quot; è attiva. Per applicare la modifica, chiudi e riapri Jellyfin.</translation>
+    </message>
+    <message>
+        <source>My List</source>
+        <translation>La mia lista</translation>
+    </message>
+    <message>
+        <source>Customize the home screen sections</source>
+        <translation>Personalizza le sezioni della schermata Home</translation>
+    </message>
+    <message>
+        <source>Colors</source>
+        <translation>Colori</translation>
+    </message>
+    <message>
+        <source>Change the colors of elements in the app.</source>
+        <translation>Modifica i colori degli elementi nell’app.</translation>
+    </message>
+    <message>
+        <source>All Screens</source>
+        <translation>Tutte le schermate</translation>
+    </message>
+    <message>
+        <source>Colors used across multiple screens.</source>
+        <translation>Colori usati in più schermate.</translation>
+    </message>
+    <message>
+        <source>Background</source>
+        <translation>Sfondo</translation>
+    </message>
+    <message>
+        <source>The base background color. Background images are layered on top of this color.</source>
+        <translation>Il colore di sfondo di base. Le immagini di sfondo vengono sovrapposte a questo colore.</translation>
+    </message>
+    <message>
+        <source>Cursor</source>
+        <translation>Cursore</translation>
+    </message>
+    <message>
+        <source>The color of the remote control&apos;s cursor.</source>
+        <translation>Il colore del cursore del telecomando.</translation>
+    </message>
+    <message>
+        <source>Primary Text</source>
+        <translation>Testo principale</translation>
+    </message>
+    <message>
+        <source>The primary text color.</source>
+        <translation>Il colore del testo principale.</translation>
+    </message>
+    <message>
+        <source>Secondary Text</source>
+        <translation>Testo secondario</translation>
+    </message>
+    <message>
+        <source>The secondary text color.</source>
+        <translation>Il colore del testo secondario.</translation>
+    </message>
+    <message>
+        <source>Watched Check Mark &amp; Unplayed Count</source>
+        <translation>Spunta visto e conteggio non visti</translation>
+    </message>
+    <message>
+        <source>Colors specific to the watched check mark &amp; unplayed count box.</source>
+        <translation>Colori specifici per il riquadro con spunta visto e conteggio non visti.</translation>
+    </message>
+    <message>
+        <source>The background color of the check mark &amp; unplayed count shown in the top right corner of items.</source>
+        <translation>Il colore di sfondo della spunta e del conteggio non visti mostrati nell’angolo in alto a destra degli elementi.</translation>
+    </message>
+    <message>
+        <source>Unplayed Count</source>
+        <translation>Conteggio non visti</translation>
+    </message>
+    <message>
+        <source>The color of the unplayed count number.</source>
+        <translation>Il colore del numero dei non visti.</translation>
+    </message>
+    <message>
+        <source>Watched Check Mark</source>
+        <translation>Spunta visto</translation>
+    </message>
+    <message>
+        <source>The color of the watched check mark.</source>
+        <translation>Il colore della spunta dei contenuti visti.</translation>
+    </message>
+    <message>
+        <source>Dialog Popups</source>
+        <translation>Finestre di dialogo</translation>
+    </message>
+    <message>
+        <source>Colors specific to dialog popups</source>
+        <translation>Colori specifici per le finestre di dialogo</translation>
+    </message>
+    <message>
+        <source>The background color for all dialog popups.</source>
+        <translation>Il colore di sfondo per tutte le finestre di dialogo.</translation>
+    </message>
+    <message>
+        <source>The text color for bold text.</source>
+        <translation>Il colore del testo in grassetto.</translation>
+    </message>
+    <message>
+        <source>Horizontal Border line</source>
+        <translation>Linea del bordo orizzontale</translation>
+    </message>
+    <message>
+        <source>The color of the thin border line under the header text.</source>
+        <translation>Il colore della linea sottile del bordo sotto il testo dell’intestazione.</translation>
+    </message>
+    <message>
+        <source>Selected Text</source>
+        <translation>Testo selezionato</translation>
+    </message>
+    <message>
+        <source>The text color for the item the cursor is over.</source>
+        <translation>Il colore del testo dell’elemento su cui si trova il cursore.</translation>
+    </message>
+    <message>
+        <source>Text Color</source>
+        <translation>Colore del testo</translation>
+    </message>
+    <message>
+        <source>The text color for title and items the cursor is not over.</source>
+        <translation>Il colore del testo per il titolo e gli elementi su cui non si trova il cursore.</translation>
+    </message>
+    <message>
+        <source>What&apos;s New Author</source>
+        <translation>Autore in “Novità”</translation>
+    </message>
+    <message>
+        <source>The text color for the author in the What&apos;s New popup.</source>
+        <translation>Il colore del testo dell’autore nel popup “Novità”.</translation>
+    </message>
+    <message>
+        <source>Colors specific to the home screen</source>
+        <translation>Colori specifici per la schermata Home</translation>
+    </message>
+    <message>
+        <source>My List Icon</source>
+        <translation>Icona La mia lista</translation>
+    </message>
+    <message>
+        <source>The color of the star icon in the My List library item.</source>
+        <translation>Il colore dell’icona a stella nell’elemento di libreria La mia lista.</translation>
+    </message>
+    <message>
+        <source>Row Headers</source>
+        <translation>Intestazioni di riga</translation>
+    </message>
+    <message>
+        <source>The text color of the headers of each row.</source>
+        <translation>Il colore del testo delle intestazioni di ogni riga.</translation>
+    </message>
+    <message>
+        <source>Row Item Background</source>
+        <translation>Sfondo degli elementi di riga</translation>
+    </message>
+    <message>
+        <source>The background color of items. Only seen if no image loads on top of it.</source>
+        <translation>Il colore di sfondo degli elementi. Visibile solo quando non viene caricata alcuna immagine.</translation>
+    </message>
+    <message>
+        <source>Row Item Progress</source>
+        <translation>Avanzamento elementi di riga</translation>
+    </message>
+    <message>
+        <source>The color of the watched portion of the progress bar.</source>
+        <translation>Il colore della parte vista della barra di avanzamento.</translation>
+    </message>
+    <message>
+        <source>Row Item Progress Background</source>
+        <translation>Sfondo avanzamento elementi di riga</translation>
+    </message>
+    <message>
+        <source>The background color of the progress bar.</source>
+        <translation>Il colore di sfondo della barra di avanzamento.</translation>
+    </message>
+    <message>
+        <source>Row Item Subtitle</source>
+        <translation>Sottotitolo elementi di riga</translation>
+    </message>
+    <message>
+        <source>The text color of the second line displayed under items.</source>
+        <translation>Il colore del testo della seconda riga mostrata sotto gli elementi.</translation>
+    </message>
+    <message>
+        <source>Row Item Title</source>
+        <translation>Titolo elementi di riga</translation>
+    </message>
+    <message>
+        <source>The text color of the first line displayed under items.</source>
+        <translation>Il colore del testo della prima riga mostrata sotto gli elementi.</translation>
+    </message>
+    <message>
+        <source>Username In Header</source>
+        <translation>Nome utente nell’intestazione</translation>
+    </message>
+    <message>
+        <source>The text color of the user&apos;s name in the header.</source>
+        <translation>Il colore del testo del nome utente nell’intestazione.</translation>
+    </message>
+    <message>
+        <source>Shuffle Play Collection</source>
+        <translation>Riproduzione casuale della collezione</translation>
+    </message>
+    <message>
+        <source>Note: Force transcode option automatically enabled due to video rotation</source>
+        <translation>Nota: opzione di transcodifica forzata attivata automaticamente a causa della rotazione del video</translation>
+    </message>
+    <message>
+        <source>Start Episode List From First Unwatched Episode</source>
+        <translation>Apri l’elenco episodi dal primo episodio non visto</translation>
+    </message>
+    <message>
+        <source>When opening a season&apos;s list of episodes, automatically scroll down and start the cursor on the first unwatched episode.</source>
+        <translation>Quando apri l’elenco degli episodi di una stagione, scorri automaticamente verso il basso e posiziona il cursore sul primo episodio non visto.</translation>
+    </message>
+    <message>
+        <source>Add To Favorites</source>
+        <translation>Aggiungi ai preferiti</translation>
+    </message>
+    <message>
+        <source>Remove From Favorites</source>
+        <translation>Rimuovi dai preferiti</translation>
+    </message>
+    <message>
+        <source>Play Normally</source>
+        <translation>Riproduci normalmente</translation>
+    </message>
+    <message>
+        <source>Force Transcode (Allow Remux)</source>
+        <translation>Forza transcodifica (consenti remux)</translation>
+    </message>
+    <message>
+        <source>Force Transcode (Remux Disabled)</source>
+        <translation>Forza transcodifica (remux disattivato)</translation>
+    </message>
+    <message>
+        <source>No channels found matching your search criteria</source>
+        <translation>Nessun canale corrispondente ai tuoi criteri di ricerca</translation>
+    </message>
+    <message>
+        <source>Are You Still Watching Popup</source>
+        <translation>Popup “Stai ancora guardando?”</translation>
+    </message>
+    <message>
+        <source>How many minutes of inactivity before playback is stopped between items and a popup is shown to continue? Set to 0 to disable.</source>
+        <translation>Dopo quanti minuti di inattività interrompere la riproduzione tra un elemento e l’altro e mostrare un popup per continuare? Imposta 0 per disattivare.</translation>
+    </message>
+    <message>
+        <source>Are You Still Watching?</source>
+        <translation>Stai ancora guardando?</translation>
+    </message>
+    <message>
+        <source>Yes, continue</source>
+        <translation>Sì, continua</translation>
+    </message>
+    <message>
+        <source>No, stop playback</source>
+        <translation>No, interrompi la riproduzione</translation>
+    </message>
+    <message>
+        <source>Playback will automatically stop in 1 minute if no buttons are pressed.</source>
+        <translation>La riproduzione si interromperà automaticamente tra 1 minuto se non premi alcun pulsante.</translation>
+    </message>
+    <message>
+        <source>Burn in subtitle when transcoding</source>
+        <translation>Sottotitoli impressi durante la transcodifica</translation>
+    </message>
+    <message>
+        <source>Burn in all subtitles when transcoding is triggered. This ensures subtitle synchronization after transcoding at the cost of reduced transcoding speed.</source>
+        <translation>Imprimi tutti i sottotitoli quando si attiva la transcodifica. Questo garantisce la sincronizzazione dei sottotitoli al termine della transcodifica, a scapito di una velocità di transcodifica inferiore.</translation>
+    </message>
+    <message>
+        <source>Support Moonfin Development</source>
+        <translation>Sostieni lo sviluppo di Moonfin</translation>
+    </message>
+    <message>
+        <source>Moonfin is free and open source. If you find it useful, please consider supporting continued development. Scan the QR code below to donate:</source>
+        <translation>Moonfin è gratuito e open source. Se lo trovi utile, valuta di sostenerne lo sviluppo continuo. Scansiona il codice QR qui sotto per fare una donazione:</translation>
+    </message>
+    <message>
+        <source>Thank you for your support!</source>
+        <translation>Grazie per il tuo supporto!</translation>
+    </message>
+    <message>
+        <source>Update Available</source>
+        <translation>Aggiornamento disponibile</translation>
+    </message>
+    <message>
+        <source>is now available</source>
+        <translation>è ora disponibile</translation>
+    </message>
+    <message>
+        <source>A new version is available. Please visit the GitHub releases page to download.</source>
+        <translation>È disponibile una nuova versione. Visita la pagina delle release su GitHub per scaricarla.</translation>
+    </message>
+    <message>
+        <source>Library Image Orientation</source>
+        <translation>Orientamento immagini della libreria</translation>
+    </message>
+    <message>
+        <source>Choose between the Classic, Modern and Docked library headers.</source>
+        <translation>Scegli tra le intestazioni di libreria Classica, Moderna e Ancorata.</translation>
+    </message>
+    <message>
+        <source>Classic is the original artist and album grid. Quick Access starts with a grid of your recent albums and playlists. Immersive leads with the album you&apos;re listening to.</source>
+        <translation>Classica è la griglia originale di artisti e album. Accesso rapido inizia con una griglia dei tuoi album e delle tue playlist recenti. Immersiva si apre con l’album che stai ascoltando.</translation>
+    </message>
+    <message>
+        <source>Latest {0}</source>
+        <translation>Novità in {0}</translation>
+    </message>
+    <message>
+        <source>Select the poster image orientation for the library views.</source>
+        <translation>Seleziona l’orientamento delle locandine per le viste della libreria.</translation>
+    </message>
+    <message>
+        <source>Default (Varies By Media Type)</source>
+        <translation>Predefinito (varia in base al tipo di contenuto)</translation>
+    </message>
+    <message>
+        <source>Landscape (Wide)</source>
+        <translation>Orizzontale (panoramico)</translation>
+    </message>
+    <message>
+        <source>Portrait (Vertical)</source>
+        <translation>Verticale (ritratto)</translation>
+    </message>
+    <message>
+        <source>Skip Unknown</source>
+        <translation>Salta segmento</translation>
+    </message>
+    <message>
+        <source>Skip Commercial</source>
+        <translation>Salta pubblicità</translation>
+    </message>
+    <message>
+        <source>Skip Preview</source>
+        <translation>Salta anteprima</translation>
+    </message>
+    <message>
+        <source>Skip Recap</source>
+        <translation>Salta riassunto</translation>
+    </message>
+    <message>
+        <source>Skip Outro</source>
+        <translation>Salta sigla finale</translation>
+    </message>
+    <message>
+        <source>Go To Genre</source>
+        <translation>Vai al genere</translation>
+    </message>
+    <message>
+        <source>Play Instant Mix</source>
+        <translation>Riproduci mix istantaneo</translation>
+    </message>
+    <message>
+        <source>Show Next Episode Details After Finish</source>
+        <translation>Mostra i dettagli del prossimo episodio al termine</translation>
+    </message>
+    <message>
+        <source>If auto play next episode is disabled, display the next episode&apos;s detail screen after an episode finishes playing. If no next up episode is found, return to the just-played episode&apos;s page.</source>
+        <translation>Se la riproduzione automatica del prossimo episodio è disattivata, mostra la schermata dei dettagli dell’episodio successivo al termine della riproduzione. Se non ci sono episodi successivi, torna alla pagina dell’episodio appena riprodotto.</translation>
+    </message>
+    <message>
+        <source>Favorites Row</source>
+        <translation>Riga Preferiti</translation>
+    </message>
+    <message>
+        <source>Settings relating to the favorites row on the home screen.</source>
+        <translation>Impostazioni relative alla riga Preferiti nella schermata Home.</translation>
+    </message>
+    <message>
+        <source>Sort By Field</source>
+        <translation>Campo di ordinamento</translation>
+    </message>
+    <message>
+        <source>Field to sort the row by.</source>
+        <translation>Il campo in base al quale ordinare la riga.</translation>
+    </message>
+    <message>
+        <source>Date Created</source>
+        <translation>Data di creazione</translation>
+    </message>
+    <message>
+        <source>Is Unplayed</source>
+        <translation>Non visto</translation>
+    </message>
+    <message>
+        <source>Sort Order for the row - Ascending,Descending.</source>
+        <translation>Ordinamento della riga - crescente, decrescente.</translation>
+    </message>
+    <message>
+        <source>Display Episodes In Two Columns</source>
+        <translation>Mostra gli episodi su due colonne</translation>
+    </message>
+    <message>
+        <source>Screen Settings</source>
+        <translation>Impostazioni schermata</translation>
+    </message>
+    <message>
+        <source>Choose sorting for Collections home row</source>
+        <translation>Scegli l’ordinamento per la riga Collezioni nella Home</translation>
+    </message>
+    <message>
+        <source>Choose sorting for Genres home row</source>
+        <translation>Scegli l’ordinamento per la riga Generi nella Home</translation>
+    </message>
+    <message>
+        <source>Choose which media types are included in Genres home row</source>
+        <translation>Scegli quali tipi di contenuto includere nella riga Generi della Home</translation>
+    </message>
+    <message>
+        <source>{0} badges earned</source>
+        <translation>{0} badge ottenuti</translation>
+    </message>
+    <message>
+        <source>{0} days watched</source>
+        <translation>{0} giorni di visione</translation>
+    </message>
+    <message>
+        <source>{0} pts</source>
+        <translation>{0} pt</translation>
+    </message>
+    <message>
+        <source>{0} ×{1}</source>
+        <translation>{0} ×{1}</translation>
+    </message>
+    <message>
+        <source>{0} held</source>
+        <translation>{0} posseduti</translation>
+    </message>
+    <message>
+        <source>{0} min</source>
+        <translation>{0} min</translation>
+    </message>
+    <message>
+        <source>{0} libraries</source>
+        <translation>{0} librerie</translation>
+    </message>
+    <message>
+        <source>{0} completed</source>
+        <translation>{0} completate</translation>
+    </message>
+    <message>
+        <source>{0} day streak</source>
+        <translation>Serie di {0} giorni</translation>
+    </message>
+    <message>
+        <source>{0} of {1} badges</source>
+        <translation>{0} badge su {1}</translation>
+    </message>
+    <message>
+        <source>{0} points to {1}</source>
+        <translation>{0} punti per raggiungere {1}</translation>
+    </message>
+    <message>
+        <source>{0} points</source>
+        <translation>{0} punti</translation>
+    </message>
+    <message>
+        <source>Earned at {0} lifetime score</source>
+        <translation>Si ottiene con un punteggio totale di {0}</translation>
+    </message>
+    <message>
+        <source>{0} favorites sorted by {1}</source>
+        <translation>{0} preferiti ordinati per {1}</translation>
+    </message>
+    <message>
+        <source>{0}m</source>
+        <translation>{0} min</translation>
+    </message>
+    <message>
+        <source>{0}s</source>
+        <translation>{0} s</translation>
+    </message>
+    <message>
+        <source>Too many attempts. Try again in {0}.</source>
+        <translation>Troppi tentativi. Riprova tra {0}.</translation>
+    </message>
+    <message>
+        <source>{0} unlocked {1}</source>
+        <translation>{0} ha sbloccato {1}</translation>
+    </message>
+    <message>
+        <source>{0}m ago</source>
+        <translation>{0} min fa</translation>
+    </message>
+    <message>
+        <source>{0}h ago</source>
+        <translation>{0} h fa</translation>
+    </message>
+    <message>
+        <source>{0}d ago</source>
+        <translation>{0} g fa</translation>
+    </message>
+    <message>
+        <source>Date Added: {0}</source>
+        <translation>Data di aggiunta: {0}</translation>
+    </message>
+    <message>
+        <source>Show All ({0}) Audio Tracks</source>
+        <translation>Mostra tutte le tracce audio ({0})</translation>
+    </message>
+    <message>
+        <source>Show All ({0}) Subtitle Tracks</source>
+        <translation>Mostra tutte le tracce di sottotitoli ({0})</translation>
+    </message>
+    <message>
+        <source>Audio codec ({0}) is not supported directly.</source>
+        <translation>Il codec audio ({0}) non è supportato direttamente.</translation>
+    </message>
+    <message>
+        <source>Audio channel count ({0}ch) exceeds the player limit.</source>
+        <translation>Il numero di canali audio ({0} ch) supera il limite del lettore.</translation>
+    </message>
+    <message>
+        <source>Tip: Adjust &apos;Maximum Audio Channels&apos; in Audio Preferences.</source>
+        <translation>Suggerimento: regola “Canali audio massimi” in Preferenze audio.</translation>
+    </message>
+    <message>
+        <source>Subtitle format ({0}) is not supported directly and must be burned in.</source>
+        <translation>Il formato dei sottotitoli ({0}) non è supportato direttamente e deve essere impresso.</translation>
+    </message>
+    <message>
+        <source>Tip: Enable &apos;Direct Play ASS Subtitles&apos; in Subtitle Preferences to play directly without transcoding.</source>
+        <translation>Suggerimento: attiva “Riproduzione diretta sottotitoli ASS” in Preferenze sottotitoli per riprodurre direttamente senza transcodifica.</translation>
+    </message>
+    <message>
+        <source>Tip: Increase &apos;Maximum Bitrate&apos; in Video Playback Preferences to allow direct streaming.</source>
+        <translation>Suggerimento: aumenta “Bitrate massimo” in Preferenze riproduzione video per consentire lo streaming diretto.</translation>
+    </message>
+    <message>
+        <source>File bitrate ({0}) exceeds the configured streaming limit ({1}).</source>
+        <translation>Il bitrate del file ({0}) supera il limite di streaming configurato ({1}).</translation>
+    </message>
+    <message>
+        <source>Choose how many buttons stay on screen before the rest move into More Actions</source>
+        <translation>Scegli quanti pulsanti restano sullo schermo prima che gli altri vengano spostati in Altre azioni</translation>
+    </message>
+    <message>
+        <source>January</source>
+        <translation>gennaio</translation>
+    </message>
+    <message>
+        <source>February</source>
+        <translation>febbraio</translation>
+    </message>
+    <message>
+        <source>March</source>
+        <translation>marzo</translation>
+    </message>
+    <message>
+        <source>April</source>
+        <translation>aprile</translation>
+    </message>
+    <message>
+        <source>June</source>
+        <translation>giugno</translation>
+    </message>
+    <message>
+        <source>July</source>
+        <translation>luglio</translation>
+    </message>
+    <message>
+        <source>August</source>
+        <translation>agosto</translation>
+    </message>
+    <message>
+        <source>September</source>
+        <translation>settembre</translation>
+    </message>
+    <message>
+        <source>October</source>
+        <translation>ottobre</translation>
+    </message>
+    <message>
+        <source>November</source>
+        <translation>novembre</translation>
+    </message>
+    <message>
+        <source>December</source>
+        <translation>dicembre</translation>
+    </message>
+    <message>
+        <source>Failed to remove from collection: {error}</source>
+        <translation>Impossibile rimuovere dalla collezione: {error}</translation>
+    </message>
+    <message>
+        <source>Failed to update playlist: {error}</source>
+        <translation>Impossibile aggiornare la playlist: {error}</translation>
+    </message>
+    <message>
+        <source>Unauthorized</source>
+        <translation>Non autorizzato</translation>
+    </message>
+    <message>
+        <source>Forbidden</source>
+        <translation>Accesso negato</translation>
+    </message>
+    <message>
+        <source>HTTP error</source>
+        <translation>Errore HTTP</translation>
+    </message>
+    <message>
+        <source>PIN Code Protection</source>
+        <translation>Protezione con codice PIN</translation>
+    </message>
+    <message>
+        <source>Remove &quot;{0}&quot; from your servers?</source>
+        <translation>Rimuovere &quot;{0}&quot; dai tuoi server?</translation>
+    </message>
+    <message>
+        <source>Checking {0}</source>
+        <translation>Verifica di {0}</translation>
+    </message>
+    <message>
+        <source>Emby</source>
+        <translation>Emby</translation>
+    </message>
+    <message>
+        <source>Silo</source>
+        <translation>Silo</translation>
+    </message>
+    <message>
+        <source>Version {0}</source>
+        <translation>Versione {0}</translation>
+    </message>
+    <message>
+        <source>Connecting to {0}</source>
+        <translation>Connessione a {0}</translation>
+    </message>
+    <message>
+        <source>The sign in request timed out. Try again.</source>
+        <translation>La richiesta di accesso è scaduta. Riprova.</translation>
+    </message>
+    <message>
+        <source>Signed in as {0} on {1}</source>
+        <translation>Accesso effettuato come {0} su {1}</translation>
+    </message>
+    <message>
+        <source>Blocked Ratings</source>
+        <translation>Classificazioni bloccate</translation>
+    </message>
+    <message>
+        <source>Sun</source>
+        <translation>Dom</translation>
+    </message>
+    <message>
+        <source>Mon</source>
+        <translation>Lun</translation>
+    </message>
+    <message>
+        <source>Tue</source>
+        <translation>Mar</translation>
+    </message>
+    <message>
+        <source>Wed</source>
+        <translation>Mer</translation>
+    </message>
+    <message>
+        <source>Thu</source>
+        <translation>Gio</translation>
+    </message>
+    <message>
+        <source>Fri</source>
+        <translation>Ven</translation>
+    </message>
+    <message>
+        <source>Sat</source>
+        <translation>Sab</translation>
+    </message>
+    <message>
+        <source>Cancel scheduled recording of {name}?</source>
+        <translation>Annullare la registrazione programmata di {name}?</translation>
+    </message>
+    <message>
+        <source>Shadow Color</source>
+        <translation>Colore dell’ombra</translation>
+    </message>
+    <message>
+        <source>Shadow Opacity</source>
+        <translation>Opacità dell’ombra</translation>
+    </message>
+    <message>
+        <source>Shadow Size (Blur)</source>
+        <translation>Dimensione ombra (sfocatura)</translation>
+    </message>
+    <message>
+        <source>HDR Subtitles</source>
+        <translation>Sottotitoli HDR</translation>
+    </message>
+    <message>
+        <source>A separate style used while HDR is playing</source>
+        <translation>Uno stile separato usato durante la riproduzione HDR</translation>
+    </message>
+    <message>
+        <source>Use the style below whenever HDR content is playing. White is much brighter in HDR than in SDR, so a dimmer color here avoids the glare.</source>
+        <translation>Usa lo stile qui sotto quando è in riproduzione un contenuto HDR. Il bianco è molto più luminoso in HDR che in SDR, quindi un colore meno intenso evita l’abbagliamento.</translation>
+    </message>
+    <message>
+        <source>Show Text?</source>
+        <translation>Mostra testo?</translation>
+    </message>
+    <message>
+        <source>Show or hide the clock in the top bar and the sidebar</source>
+        <translation>Mostra o nascondi l’orologio nella barra superiore e nella barra laterale</translation>
+    </message>
+    <message>
+        <source>Trailers played behind the media bar</source>
+        <translation>Trailer riprodotti dietro la barra multimediale</translation>
+    </message>
+    <message>
+        <source>Show captions on media bar trailer previews when YouTube has them</source>
+        <translation>Mostra i sottotitoli sulle anteprime dei trailer nella barra multimediale quando disponibili su YouTube</translation>
+    </message>
+    <message>
+        <source>Trailer Not Available</source>
+        <translation>Trailer non disponibile</translation>
+    </message>
+    <message>
+        <source>This trailer is a link to a web page, which cant be opened here.</source>
+        <translation>Questo trailer rimanda a una pagina web che non può essere aperta qui.</translation>
+    </message>
+    <message>
+        <source>Play a short clip or the trailer of the focused card after a moment on it. A series clip plays its next episode.</source>
+        <translation>Riproduci una breve clip o il trailer della scheda selezionata dopo un istante. Per una serie, viene riprodotto il prossimo episodio.</translation>
+    </message>
+    <message>
+        <source>Play the sound of a media preview. Off keeps previews silent.</source>
+        <translation>Riproduci l’audio dell’anteprima multimediale. Se disattivato, le anteprime restano silenziose.</translation>
+    </message>
+    <message>
+        <source>All holidays</source>
+        <translation>Tutte le festività</translation>
+    </message>
+    <message>
+        <source>Since you watched %1</source>
+        <translation>Perché hai visto %1</translation>
+    </message>
+    <message>
+        <source>Only the sections the current Details screen style can show</source>
+        <translation>Solo le sezioni visibili nello stile attuale della schermata Dettagli</translation>
+    </message>
+    <message>
+        <source>are listed. Hiding one hides it in every style that has it.</source>
+        <translation>sono elencate qui. Nasconderne una la nasconde in tutti gli stili che la includono.</translation>
+    </message>
+    <message>
+        <source>{0} achievements unlocked</source>
+        <translation>{0} obiettivi sbloccati</translation>
+    </message>
+    <message>
+        <source>+{0} more</source>
+        <translation>+{0} altri</translation>
+    </message>
+    <message>
+        <source>Show friends button</source>
+        <translation>Mostra pulsante Amici</translation>
+    </message>
+    <message>
+        <source>Request sent to {0}</source>
+        <translation>Richiesta inviata a {0}</translation>
+    </message>
+    <message>
+        <source>Watching {0}</source>
+        <translation>Sta guardando {0}</translation>
+    </message>
+    <message>
+        <source>Last watched {0}</source>
+        <translation>Ultimo titolo visto: {0}</translation>
+    </message>
+    <message>
+        <source>Last seen {0}</source>
+        <translation>Ultimo accesso {0}</translation>
+    </message>
+    <message>
+        <source>{0} unread messages</source>
+        <translation>{0} messaggi non letti</translation>
+    </message>
+    <message>
+        <source>{0} waiting for you</source>
+        <translation>{0} in attesa di risposta</translation>
+    </message>
+    <message>
+        <source>You: {0}</source>
+        <translation>Tu: {0}</translation>
+    </message>
+    <message>
+        <source>{0} keeps their profile private.</source>
+        <translation>{0} mantiene il proprio profilo privato.</translation>
+    </message>
+    <message>
+        <source>Best streak: {0} days</source>
+        <translation>Miglior serie consecutiva: {0} giorni</translation>
+    </message>
+    <message>
+        <source>Remove {0} from your friends? You can add them again later.</source>
+        <translation>Rimuovere {0} dai tuoi amici? Potrai aggiungere di nuovo l’utente in seguito.</translation>
+    </message>
+    <message>
+        <source>Unblock {0}?</source>
+        <translation>Sbloccare {0}?</translation>
+    </message>
+    <message>
+        <source>Block {0}? Neither of you will be able to message the other directly. Group chats you share stay open.</source>
+        <translation>Bloccare {0}? Non potrete più inviarvi messaggi diretti. Le chat di gruppo in comune resteranno aperte.</translation>
+    </message>
+    <message>
+        <source>Open {0}</source>
+        <translation>Apri {0}</translation>
+    </message>
+    <message>
+        <source>{0} wants to be friends</source>
+        <translation>{0} vuole aggiungerti agli amici</translation>
+    </message>
+    <message>
+        <source>Take back the request you sent to {0}?</source>
+        <translation>Ritirare la richiesta inviata a {0}?</translation>
+    </message>
+    <message>
+        <source>No message banners while a video is playing</source>
+        <translation>Nessun banner dei messaggi durante la riproduzione di un video</translation>
+    </message>
+    <message>
+        <source>{0} members</source>
+        <translation>{0} membri</translation>
+    </message>
+    <message>
+        <source>New message from {0}</source>
+        <translation>Nuovo messaggio da {0}</translation>
+    </message>
+    <message>
+        <source>Languages to search when downloading subtitles, up to 5. With none ticked, the default subtitle language is searched, or one language is picked from the video when that is not set.</source>
+        <translation>Lingue da cercare per il download dei sottotitoli (fino a 5). Se nessuna è selezionata, verrà cercata la lingua predefinita dei sottotitoli oppure, se non impostata, una lingua rilevata dal video.</translation>
+    </message>
+    <message>
+        <source>Server Plugin Sync</source>
+        <translation>Sincronizzazione plugin del server</translation>
+    </message>
+    <message>
+        <source>Sync status, profile, load, save and reset</source>
+        <translation>Stato della sincronizzazione, profilo, caricamento, salvataggio e ripristino</translation>
+    </message>
+    <message>
+        <source>Reset {0} Profile</source>
+        <translation>Ripristina profilo {0}</translation>
+    </message>
+    <message>
+        <source>Connected, version {0}</source>
+        <translation>Connesso, versione {0}</translation>
+    </message>
+    <message>
+        <source>Install Moonbase on your server and turn on Enable Plugin.</source>
+        <translation>Installa Moonbase sul server e attiva “Abilita plugin”.</translation>
+    </message>
+    <message>
+        <source>Settings sync is turned off on the server.</source>
+        <translation>La sincronizzazione delle impostazioni è disattivata sul server.</translation>
+    </message>
+    <message>
+        <source>Reset the {0} profile?</source>
+        <translation>Ripristinare il profilo {0}?</translation>
+    </message>
+    <message>
+        <source>The server forgets what this profile holds, and every synced setting on this device goes back to its default.</source>
+        <translation>Il server cancellerà i dati salvati per questo profilo e tutte le impostazioni sincronizzate su questo dispositivo torneranno ai valori predefiniti.</translation>
+    </message>
+    <message>
+        <source>The server forgets every profile it holds for you, and every synced setting on this device goes back to its default.</source>
+        <translation>Il server cancellerà tutti i tuoi profili salvati e tutte le impostazioni sincronizzate su questo dispositivo torneranno ai valori predefiniti.</translation>
+    </message>
+    <message>
+        <source>Loaded the {0} profile</source>
+        <translation>Profilo {0} caricato</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t load settings from the server</source>
+        <translation>Impossibile caricare le impostazioni dal server</translation>
+    </message>
+    <message>
+        <source>Saved to the {0} profile</source>
+        <translation>Salvato nel profilo {0}</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save settings to the server</source>
+        <translation>Impossibile salvare le impostazioni sul server</translation>
+    </message>
+    <message>
+        <source>Reset the {0} profile</source>
+        <translation>Profilo {0} ripristinato</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reset the {0} profile</source>
+        <translation>Impossibile ripristinare il profilo {0}</translation>
+    </message>
+    <message>
+        <source>Used for music, books and playlists while {0}&apos;s layout is on</source>
+        <translation>Usato per musica, libri e playlist quando il layout di {0} è attivo</translation>
+    </message>
+    <message>
+        <source>Toggle Media Description Visibility</source>
+        <translation>Mostra o nascondi le descrizioni</translation>
+    </message>
+    <message>
+        <source>Hide media descriptions from various detail pages.</source>
+        <translation>Nascondi le descrizioni dalle varie pagine di dettaglio.</translation>
+    </message>
+    <message>
+        <source>Movie Pages</source>
+        <translation>Pagine dei film</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on movie detail pages</source>
+        <translation>Nascondi le descrizioni nelle pagine di dettaglio dei film</translation>
+    </message>
+    <message>
+        <source>Show Pages</source>
+        <translation>Pagine delle serie</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on TV show detail pages</source>
+        <translation>Nascondi le descrizioni nelle pagine di dettaglio delle serie TV</translation>
+    </message>
+    <message>
+        <source>Season Pages</source>
+        <translation>Pagine delle stagioni</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on season detail pages</source>
+        <translation>Nascondi le descrizioni nelle pagine di dettaglio delle stagioni</translation>
+    </message>
+    <message>
+        <source>Episode Pages</source>
+        <translation>Pagine degli episodi</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on episode detail pages, season episode lists, and player drawer</source>
+        <translation>Nascondi le descrizioni nelle pagine di dettaglio degli episodi, negli elenchi degli episodi delle stagioni e nel pannello del lettore</translation>
+    </message>
+    <message>
+        <source>Collection Pages</source>
+        <translation>Pagine delle collezioni</translation>
+    </message>
+    <message>
+        <source>Hide descriptions on collection and box set pages</source>
+        <translation>Nascondi le descrizioni nelle pagine delle collezioni e dei cofanetti</translation>
+    </message>
+    <message>
+        <source>RECENTLY ADDED AND RELEASED</source>
+        <translation>AGGIUNTI E USCITI DI RECENTE</translation>
+    </message>
+    <message>
+        <source>Send Crash Reports to Server</source>
+        <translation>Invia segnalazioni di arresto anomalo al server</translation>
+    </message>
+    <message>
+        <source>Audio Rows Sorting</source>
+        <translation>Ordinamento righe audio</translation>
+    </message>
+    <message>
+        <source>Minimalist Episode Details</source>
+        <translation>Dettagli episodi di Minimalist</translation>
+    </message>
+    <message>
+        <source>Show each episode&apos;s description, runtime and progress on Minimalist&apos;s episode cards.</source>
+        <translation>Mostra descrizione, durata e avanzamento di ogni episodio sulle schede episodio di Minimalist.</translation>
+    </message>
+    <message>
+        <source>Collections row from {0}</source>
+        <translation>Riga Collezioni da {0}</translation>
+    </message>
+    <message>
+        <source>{value} ({size}, converted from {source})</source>
+        <translation>{value} ({size}, convertito da {source})</translation>
+    </message>
+    <message>
+        <source>Roku native player</source>
+        <translation>Lettore nativo Roku</translation>
+    </message>
+    <message>
+        <source>for accents</source>
+        <translation>per gli accenti</translation>
+    </message>
+    <message>
+        <source>Sort</source>
+        <translation>Ordina</translation>
+    </message>
+    <message>
+        <source>{0} active</source>
+        <translation>{0} attivi</translation>
+    </message>
+    <message>
+        <source>This playlist is empty</source>
+        <translation>Questa playlist è vuota</translation>
+    </message>
+    <message>
+        <source>You can use it again today at {0}.</source>
+        <translation>Sarà di nuovo disponibile oggi alle {0}.</translation>
+    </message>
+    <message>
+        <source>You can use it again tomorrow at {0}.</source>
+        <translation>Sarà di nuovo disponibile domani alle {0}.</translation>
+    </message>
+    <message>
+        <source>You can use it again on {0} at {1}.</source>
+        <translation>Sarà di nuovo disponibile {0} alle {1}.</translation>
+    </message>
+    <message>
+        <source>You can use it again on {0}, {1} {2} at {3}.</source>
+        <translation>Sarà di nuovo disponibile {0}, {2} {1} alle {3}.</translation>
+    </message>
+    <message>
+        <source>On collection pages</source>
+        <translation>Sulle pagine delle collezioni</translation>
+    </message>
+    <message>
+        <source>Alphabet bar</source>
+        <translation>Barra alfabetica</translation>
+    </message>
+    <message>
+        <source>Order Added</source>
+        <translation>Ordine di aggiunta</translation>
+    </message>
+    <message>
+        <source>{0} hr</source>
+        <translation>{0} h</translation>
+    </message>
+    <message>
+        <source>{0} hr {1} min</source>
+        <translation>{0} h {1} min</translation>
+    </message>
+    <message>
+        <source>{0} of {1} min</source>
+        <translation>{0} su {1} min</translation>
+    </message>
+    <message>
+        <source>Complete showing scheduled {0}</source>
+        <translation>Trasmissione completa programmata: {0}</translation>
+    </message>
+    <message>
+        <source>Complete copy recorded {0}</source>
+        <translation>Copia completa registrata: {0}</translation>
+    </message>
+    <message>
+        <source>Same episode ({episode})</source>
+        <translation>Stesso episodio ({episode})</translation>
+    </message>
+    <message>
+        <source>All Items</source>
+        <translation>Tutti gli elementi</translation>
+    </message>
+    <message>
+        <source>Available Only</source>
+        <translation>Solo disponibili</translation>
+    </message>
+    <message>
+        <source>Request ^0 movies</source>
+        <translation>Richiedi ^0 film</translation>
+    </message>
+    <message>
+        <source>Requesting ^0 of ^1...</source>
+        <translation>Richiesta ^0 di ^1...</translation>
+    </message>
+    <message>
+        <source>S^0</source>
+        <translation>S^0</translation>
+    </message>
+    <message>
+        <source>Episode ^0</source>
+        <translation>Episodio ^0</translation>
+    </message>
+    <message>
+        <source>Cancel request for &quot;^0&quot;?</source>
+        <translation>Vuoi annullare la richiesta per &quot;^0&quot;?</translation>
+    </message>
+    <message>
+        <source>Cancel ^0 requests for &quot;^1&quot;?</source>
+        <translation>Vuoi annullare ^0 richieste per &quot;^1&quot;?</translation>
+    </message>
+    <message>
+        <source>Requested by ^0</source>
+        <translation>Richiesto da ^0</translation>
+    </message>
+    <message>
+        <source>{0} isn&apos;t shared with this account.</source>
+        <translation>{0} non è condiviso con questo account.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach server. Check the address and that the server is running.</source>
+        <translation>Impossibile raggiungere il server. Controlla l’indirizzo e che il server sia in esecuzione.</translation>
+    </message>
+    <message>
+        <source>Plex servers don&apos;t take client logs.</source>
+        <translation>I server Plex non accettano i log del client.</translation>
+    </message>
+    <message>
+        <source>Unable to connect to {0}</source>
+        <translation>Impossibile connettersi a {0}</translation>
+    </message>
+    <message>
+        <source>Shows on the {0} preview</source>
+        <translation>Visibile nell’anteprima {0}</translation>
+    </message>
+    <message>
+        <source>New Releases</source>
+        <translation>Nuove uscite</translation>
+    </message>
+    <message>
+        <source>Choose which titles the Media Bar picks from its source libraries and collections: random ones, the newest, or new releases.</source>
+        <translation>Scegli quali titoli la barra multimediale seleziona dalle librerie e collezioni di origine: titoli casuali, i più recenti o le nuove uscite.</translation>
+    </message>
+    <message>
+        <source>Flag new series, seasons, episodes and movies.</source>
+        <translation>Segnala nuove serie, stagioni, episodi e film.</translation>
+    </message>
+    <message>
+        <source>New Episode Window</source>
+        <translation>Periodo nuovo episodio</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etichette</translation>
+    </message>
+    <message>
+        <source>New Movie Window</source>
+        <translation>Periodo nuovo film</translation>
+    </message>
+    <message>
+        <source>How long a movie stays new after it comes out. Theatrical movies often reach servers a while after their release, so give it longer than for episodes.</source>
+        <translation>Per quanto tempo un film resta segnato come nuovo dopo l’uscita. I film al cinema arrivano spesso sui server qualche tempo dopo, quindi conviene impostare un periodo più lungo rispetto agli episodi.</translation>
+    </message>
+    <message>
+        <source>Show Tagline</source>
+        <translation>Mostra slogan</translation>
+    </message>
+    <message>
+        <source>Under New Movie, show the movie&apos;s tagline. With none, the label stays on its own.</source>
+        <translation>Sotto Nuovo film, mostra lo slogan del film. Se manca, l’etichetta resta da sola.</translation>
+    </message>
+    <message>
+        <source>Followed Series First</source>
+        <translation>Prima le serie seguite</translation>
+    </message>
+    <message>
+        <source>Series you&apos;ve started or marked as favorite come first.</source>
+        <translation>Le serie che hai iniziato o aggiunto ai preferiti appaiono per prime.</translation>
+    </message>
+    <message>
+        <source>New Episode</source>
+        <translation>Nuovo episodio</translation>
+    </message>
+    <message>
+        <source>New Movie</source>
+        <translation>Nuovo film</translation>
+    </message>
+    <message>
+        <source>{0} Seasons</source>
+        <translation>{0} stagioni</translation>
+    </message>
+    <message>
+        <source>120 days</source>
+        <translation>120 giorni</translation>
+    </message>
+    <message>
+        <source>Carousel, Modern or Classic for all rows or each row, with its details and image type</source>
+        <translation>Carosello, Moderno o Classico per tutte le righe o per ogni riga, con dettagli e tipo di immagine</translation>
+    </message>
+    <message>
+        <source>All rows</source>
+        <translation>Tutte le righe</translation>
+    </message>
+    <message>
+        <source>Rows set to Follow All rows use this</source>
+        <translation>Le righe impostate su Segui Tutte le righe usano questa opzione</translation>
+    </message>
+    <message>
+        <source>Follow All rows</source>
+        <translation>Segui Tutte le righe</translation>
+    </message>
+    <message>
+        <source>{0} right now</source>
+        <translation>Attualmente: {0}</translation>
+    </message>
+    <message>
+        <source>Follow All rows ({0})</source>
+        <translation>Segui Tutte le righe ({0})</translation>
+    </message>
+    <message>
+        <source>Details on</source>
+        <translation>Dettagli attivi</translation>
+    </message>
+    <message>
+        <source>Details off</source>
+        <translation>Dettagli disattivati</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details in the panel under the row</source>
+        <translation>Mostra i dettagli dell’elemento evidenziato nel pannello sotto la riga</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s ratings and overview under its card</source>
+        <translation>Mostra valutazioni e trama dell’elemento evidenziato sotto la sua scheda</translation>
+    </message>
+    <message>
+        <source>Show the focused item&apos;s details at the top of Home</source>
+        <translation>Mostra i dettagli dell’elemento evidenziato in alto nella Home</translation>
+    </message>
+    <message>
+        <source>Card image for rows set to Follow All rows</source>
+        <translation>Immagine della scheda per le righe impostate su Segui Tutte le righe</translation>
+    </message>
+    <message>
+        <source>Card image for this row</source>
+        <translation>Immagine della scheda per questa riga</translation>
+    </message>
+    <message>
+        <source>Music rows keep square covers and never show details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>Le righe musicali mantengono copertine quadrate e non mostrano mai i dettagli, quindi Carosello, Tipo di immagine e Dettagli non sono disponibili qui.</translation>
+    </message>
+    <message>
+        <source>My Media keeps its library tiles and never shows details, so Carousel, Image Type and Details aren&apos;t offered here.</source>
+        <translation>La sezione I miei contenuti mantiene i riquadri delle librerie e non mostra mai i dettagli, quindi Carosello, Tipo di immagine e Dettagli non sono disponibili qui.</translation>
+    </message>
+    <message>
+        <source>S{season}:E{episode}</source>
+        <translation>S{season} E{episode}</translation>
+    </message>
+    <message>
+        <source>E{episode}</source>
+        <translation>E{episode}</translation>
+    </message>
+    <message>
+        <source>In {days} days ({date})</source>
+        <translation>Tra {days} giorni ({date})</translation>
+    </message>
+    <message>
+        <source>Leave out movies Radarr has already downloaded</source>
+        <translation>Escludi i film già scaricati da Radarr</translation>
+    </message>
+    <message>
+        <source>Leave out episodes Sonarr has already downloaded</source>
+        <translation>Escludi gli episodi già scaricati da Sonarr</translation>
+    </message>
+    <message>
+        <source>Seerr, Calendar, Achievement Badges, and friends.</source>
+        <translation>Seerr, calendario, badge degli obiettivi e altro.</translation>
+    </message>
+    <message>
+        <source>Moonbase couldn&apos;t be installed. {0}</source>
+        <translation>Impossibile installare Moonbase. {0}</translation>
+    </message>
+    <message>
+        <source>{0} more presses</source>
+        <translation>Ancora {0} pressioni</translation>
+    </message>
+    <message>
+        <source>Build a shelf-high tower of Blu-ray cases, each one a title from your own library.</source>
+        <translation>Costruisci una torre di custodie Blu-ray alta come uno scaffale, ognuna con un titolo della tua libreria.</translation>
+    </message>
+    <message>
+        <source>Every game&apos;s top 3 at once.</source>
+        <translation>La top 3 di ogni gioco a colpo d’occhio.</translation>
+    </message>
+    <message>
+        <source>{0} · Top 3</source>
+        <translation>{0} · Top 3</translation>
+    </message>
+    <message>
+        <source>New #{0} on the board</source>
+        <translation>Nuovo #{0} in classifica</translation>
+    </message>
+    <message>
+        <source>Scores from {0}</source>
+        <translation>Punteggi da {0}</translation>
+    </message>
+    <message>
+        <source>Widescreen</source>
+        <translation>Widescreen</translation>
+    </message>
+    <message>
+        <source>Bonus Features</source>
+        <translation>Contenuti extra</translation>
+    </message>
+    <message>
+        <source>Theatrical Cut</source>
+        <translation>Versione cinematografica</translation>
+    </message>
+    <message>
+        <source>Remastered</source>
+        <translation>Rimasterizzato</translation>
+    </message>
+    <message>
+        <source>Collector&apos;s Edition</source>
+        <translation>Edizione da collezione</translation>
+    </message>
+    <message>
+        <source>Extended Edition</source>
+        <translation>Edizione estesa</translation>
+    </message>
+    <message>
+        <source>{0} (Episode Director)</source>
+        <translation>{0} (regista dell’episodio)</translation>
+    </message>
+    <message>
+        <source>{0} (Episode Writer)</source>
+        <translation>{0} (sceneggiatore dell’episodio)</translation>
+    </message>
+    <message>
+        <source>{0} (Guest Star)</source>
+        <translation>{0} (guest star)</translation>
+    </message>
+    <message>
+        <source>EPISODE DIRECTOR</source>
+        <translation>REGISTA DELL’EPISODIO</translation>
+    </message>
+    <message>
+        <source>EPISODE DIRECTORS</source>
+        <translation>REGISTI DELL’EPISODIO</translation>
+    </message>
+    <message>
+        <source>EPISODE WRITER</source>
+        <translation>SCENEGGIATORE DELL’EPISODIO</translation>
+    </message>
+    <message>
+        <source>EPISODE WRITERS</source>
+        <translation>SCENEGGIATORI DELL’EPISODIO</translation>
+    </message>
+    <message>
+        <source>Starting</source>
+        <translation>Avvio in corso</translation>
+    </message>
+    <message>
+        <source>{0} watching</source>
+        <translation>{0} in visione</translation>
+    </message>
+    <message>
+        <source>Only the host can do that.</source>
+        <translation>Solo l’host può farlo.</translation>
+    </message>
+    <message>
+        <source>That isn&apos;t allowed in this party.</source>
+        <translation>Non è consentito in questo party.</translation>
+    </message>
+    <message>
+        <source>Slow down a little.</source>
+        <translation>Rallenta un po’.</translation>
+    </message>
+    <message>
+        <source>{0} paused</source>
+        <translation>{0} ha messo in pausa</translation>
+    </message>
+    <message>
+        <source>{0} resumed</source>
+        <translation>{0} ha ripreso</translation>
+    </message>
+    <message>
+        <source>{0} skipped to {1}</source>
+        <translation>{0} ha spostato la riproduzione a {1}</translation>
+    </message>
+    <message>
+        <source>{0} joined</source>
+        <translation>{0} si è unito al party</translation>
+    </message>
+    <message>
+        <source>{0} left</source>
+        <translation>{0} ha lasciato il party</translation>
+    </message>
+    <message>
+        <source>{0} is the host now</source>
+        <translation>{0} ora è l’host</translation>
+    </message>
+    <message>
+        <source>{0} switched to {1}</source>
+        <translation>{0} è passato a {1}</translation>
+    </message>
+    <message>
+        <source>Only the host can control playback now</source>
+        <translation>Ora solo l’host può controllare la riproduzione</translation>
+    </message>
+    <message>
+        <source>{0} in the lobby</source>
+        <translation>{0} nella lobby</translation>
+    </message>
+    <message>
+        <source>{0} started a watch party</source>
+        <translation>{0} ha avviato un Watch Party</translation>
+    </message>
+    <message>
+        <source>The watch party has ended.</source>
+        <translation>Il Watch Party è terminato.</translation>
+    </message>
+    <message>
+        <source>{0} ended the party</source>
+        <translation>{0} ha terminato il party</translation>
+    </message>
+    <message>
+        <source>You were removed from the watch party.</source>
+        <translation>Sei stato rimosso dal Watch Party.</translation>
+    </message>
+    <message>
+        <source>This party has a PIN</source>
+        <translation>Questo party è protetto da PIN</translation>
+    </message>
+    <message>
+        <source>{0} on this server</source>
+        <translation>{0} su questo server</translation>
+    </message>
+    <message>
+        <source>Ask whoever runs the server to install the Moonbase plugin.</source>
+        <translation>Chiedi a chi gestisce il server di installare il plugin Moonbase.</translation>
+    </message>
+    <message>
+        <source>Picking something to watch</source>
+        <translation>Scelta del titolo da guardare</translation>
+    </message>
+    <message>
+        <source>Share this code with friends on this server. They pick Join with a code on their Watch Parties screen.</source>
+        <translation>Condividi questo codice con i tuoi amici su questo server. Dovranno selezionare &quot;Partecipa con un codice&quot; nella schermata Watch Party.</translation>
+    </message>
+    <message>
+        <source>Or send this link: {0}</source>
+        <translation>Oppure invia questo link: {0}</translation>
+    </message>
+    <message>
+        <source>They&apos;ll need the room PIN too.</source>
+        <translation>Servirà anche il PIN della stanza.</translation>
+    </message>
+    <message>
+        <source>In the lobby · {0}</source>
+        <translation>Nella lobby · {0}</translation>
+    </message>
+    <message>
+        <source>Nothing found yet.</source>
+        <translation>Nessun risultato al momento.</translation>
+    </message>
+    <message>
+        <source>Press OK to pick it for everyone</source>
+        <translation>Premi OK per sceglierlo per tutti</translation>
+    </message>
+    <message>
+        <source>Press OK to add it to the vote</source>
+        <translation>Premi OK per aggiungerlo alla votazione</translation>
+    </message>
+    <message>
+        <source>Watch with the party</source>
+        <translation>Guarda con il party</translation>
+    </message>
+    <message>
+        <source>Waiting for the host to start.</source>
+        <translation>In attesa che l’host inizi.</translation>
+    </message>
+    <message>
+        <source>Vote on what to watch</source>
+        <translation>Vota cosa guardare</translation>
+    </message>
+    <message>
+        <source>Press OK to vote</source>
+        <translation>Premi OK per votare</translation>
+    </message>
+    <message>
+        <source>Press OK to play it for everyone</source>
+        <translation>Premi OK per riprodurlo per tutti</translation>
+    </message>
+    <message>
+        <source>{0} votes</source>
+        <translation>{0} voti</translation>
+    </message>
+    <message>
+        <source>1 vote</source>
+        <translation>1 voto</translation>
+    </message>
+    <message>
+        <source>You voted</source>
+        <translation>Hai votato</translation>
+    </message>
+    <message>
+        <source>Search for a movie or an episode to pick what everyone watches.</source>
+        <translation>Cerca un film o un episodio da scegliere per tutti.</translation>
+    </message>
+    <message>
+        <source>Waiting for {0}&apos;s player</source>
+        <translation>In attesa del lettore di {0}</translation>
+    </message>
+    <message>
+        <source>Waiting for everyone&apos;s player</source>
+        <translation>In attesa del lettore di tutti</translation>
+    </message>
+    <message>
+        <source>Starting anyway in {0} s</source>
+        <translation>Avvio comunque tra {0} s</translation>
+    </message>
+    <message>
+        <source>Room code {0}</source>
+        <translation>Codice stanza {0}</translation>
+    </message>
+    <message>
+        <source>People · {0}</source>
+        <translation>Partecipanti · {0}</translation>
+    </message>
+    <message>
+        <source>A room PIN is 4 to 8 digits.</source>
+        <translation>Il PIN della stanza deve avere da 4 a 8 cifre.</translation>
+    </message>
+    <message>
+        <source>Chat and reactions are in the controls</source>
+        <translation>Chat e reazioni si trovano nei controlli</translation>
+    </message>
+    <message>
+        <source>Chat and reactions</source>
+        <translation>Chat e reazioni</translation>
+    </message>
+    <message>
+        <source>Watch party</source>
+        <translation>Watch Party</translation>
+    </message>
+    <message>
+        <source>Anyone on this server can invite you, and you can start your own. Chat, reactions and a vote on what to watch come with it.</source>
+        <translation>Chiunque su questo server può invitarti e puoi avviarne uno tu. Include chat, reazioni e votazione su cosa guardare.</translation>
+    </message>
+    <message>
+        <source>Nothing runs in the background until you&apos;re in a party.</source>
+        <translation>Nulla viene eseguito in background finché non sei in un party.</translation>
+    </message>
+    <message>
+        <source>%1m left</source>
+        <translation>Ancora %1 min</translation>
+    </message>
+    <message>
+        <source>%1h left</source>
+        <translation>Ancora %1 h</translation>
+    </message>
+    <message>
+        <source>%1h %2m left</source>
+        <translation>Ancora %1 h %2 min</translation>
+    </message>
+    <message>
+        <source>Import blocked</source>
+        <translation>Importazione bloccata</translation>
+    </message>
+    <message>
+        <source>Not found yet</source>
+        <translation>Non ancora trovato</translation>
+    </message>
+    <message>
+        <source>Get a different release</source>
+        <translation>Cerca un’altra release</translation>
+    </message>
+    <message>
+        <source>^0 will remove ^1 from the download client, block it so it isn&apos;t grabbed again, and search for another release.</source>
+        <translation>^0 rimuoverà ^1 dal client di download, lo bloccherà per evitare che venga scaricato di nuovo e cercherà un’altra release.</translation>
+    </message>
+    <message>
+        <source>Removed. ^0 is searching for another release.</source>
+        <translation>Rimosso. ^0 sta cercando un’altra release.</translation>
+    </message>
+    <message>
+        <source>That download had already left the ^0 queue.</source>
+        <translation>Quel download non era più nella coda di ^0.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t remove the download</source>
+        <translation>Impossibile rimuovere il download</translation>
+    </message>
+    <message>
+        <source>Party code</source>
+        <translation>Codice del party</translation>
+    </message>
+    <message>
+        <source>Start a party, or join one with the code someone sent you.</source>
+        <translation>Avvia un party o partecipa con il codice che ti hanno inviato.</translation>
+    </message>
+    <message>
+        <source>Watch Parties aren&apos;t available on this server.</source>
+        <translation>I Watch Party non sono disponibili su questo server.</translation>
+    </message>
+    <message>
+        <source>Watch Parties need Roku OS 16 or later.</source>
+        <translation>I Watch Party richiedono Roku OS 16 o successivo.</translation>
+    </message>
+    <message>
+        <source>Update this Roku in Settings &gt; System &gt; System update.</source>
+        <translation>Aggiorna questo Roku in Impostazioni &gt; Sistema &gt; Aggiornamento di sistema.</translation>
+    </message>
+    <message>
+        <source>Play waits for everyone&apos;s player, then everyone starts together.</source>
+        <translation>Riproduci attende il lettore di tutti, poi si inizia insieme.</translation>
+    </message>
+    <message>
+        <source>Resume at {0}</source>
+        <translation>Riprendi da {0}</translation>
+    </message>
+    <message>
+        <source>Picks up where {0} stopped, the earliest anyone got to.</source>
+        <translation>Riparte da dove si è fermato {0}, il punto più indietro tra tutti.</translation>
+    </message>
+    <message>
+        <source>Picks up where you stopped.</source>
+        <translation>Riparte da dove ti sei fermato.</translation>
+    </message>
+    <message>
+        <source>Picks up where the earliest viewer stopped.</source>
+        <translation>Riparte da dove si è fermato lo spettatore rimasto più indietro.</translation>
+    </message>
+    <message>
+        <source>1 hasn&apos;t started it yet.</source>
+        <translation>1 persona non ha ancora iniziato.</translation>
+    </message>
+    <message>
+        <source>{0} haven&apos;t started it yet.</source>
+        <translation>{0} persone non hanno ancora iniziato.</translation>
+    </message>
+    <message>
+        <source>That party code didn&apos;t match a party.</source>
+        <translation>Quel codice non corrisponde a nessun watch party.</translation>
+    </message>
+    <message>
+        <source>That watch party has ended.</source>
+        <translation>Quel watch party è terminato.</translation>
+    </message>
+    <message>
+        <source>That watch party is full.</source>
+        <translation>Quel watch party è al completo.</translation>
+    </message>
+    <message>
+        <source>This server&apos;s watch parties can&apos;t do that.</source>
+        <translation>I watch party di questo server non possono farlo.</translation>
+    </message>
+    <message>
+        <source>You joined this party on another device.</source>
+        <translation>Ti sei unito a questo watch party su un altro dispositivo.</translation>
+    </message>
+    <message>
+        <source>Moonbase couldn&apos;t keep the subtitles for everyone.</source>
+        <translation>Moonbase non è riuscito a mantenere i sottotitoli per tutti.</translation>
+    </message>
+    <message>
+        <source>Hide Watched</source>
+        <translation>Nascondi visti</translation>
+    </message>
+    <message>
+        <source>Hide watched content from Recently Added and Recently Released home rows.</source>
+        <translation>Nascondi i contenuti visti dalle righe Aggiunti di recente e Usciti di recente nella Home.</translation>
+    </message>
+    <message>
+        <source>Syncing playback to {0}</source>
+        <translation>Sincronizzazione della riproduzione con {0}</translation>
+    </message>
+    <message>
+        <source>Because You Watched</source>
+        <translation>Perché hai guardato</translation>
+    </message>
+    <message>
+        <source>Hidden Gems</source>
+        <translation>Perle nascoste</translation>
+    </message>
+    <message>
+        <source>Next in Your Series</source>
+        <translation>Prossimi episodi nelle tue serie</translation>
+    </message>
+    <message>
+        <source>Profiles Like You Enjoyed</source>
+        <translation>Apprezzati da profili simili al tuo</translation>
+    </message>
+    <message>
+        <source>Random Picks</source>
+        <translation>Scelte casuali</translation>
+    </message>
+    <message>
+        <source>Recently Added Audiobooks</source>
+        <translation>Audiolibri aggiunti di recente</translation>
+    </message>
+    <message>
+        <source>Recently Added Ebooks</source>
+        <translation>E-book aggiunti di recente</translation>
+    </message>
+    <message>
+        <source>Recently Added in %1</source>
+        <translation>Aggiunti di recente in %1</translation>
+    </message>
+    <message>
+        <source>Recently Added Manga</source>
+        <translation>Manga aggiunti di recente</translation>
+    </message>
+    <message>
+        <source>Recently Added Movies</source>
+        <translation>Film aggiunti di recente</translation>
+    </message>
+    <message>
+        <source>Recently Added TV</source>
+        <translation>Serie TV aggiunte di recente</translation>
+    </message>
+    <message>
+        <source>Recently Released Audiobooks</source>
+        <translation>Audiolibri pubblicati di recente</translation>
+    </message>
+    <message>
+        <source>Recently Released Ebooks</source>
+        <translation>E-book pubblicati di recente</translation>
+    </message>
+    <message>
+        <source>Recently Released Episodes in %1</source>
+        <translation>Episodi usciti di recente in %1</translation>
+    </message>
+    <message>
+        <source>Recently Released in %1</source>
+        <translation>Usciti di recente in %1</translation>
+    </message>
+    <message>
+        <source>Recently Released Manga</source>
+        <translation>Manga pubblicati di recente</translation>
+    </message>
+    <message>
+        <source>Recently Released Movies</source>
+        <translation>Film usciti di recente</translation>
+    </message>
+    <message>
+        <source>Recommended for You</source>
+        <translation>Consigliati per te</translation>
+    </message>
+    <message>
+        <source>Returning Shows</source>
+        <translation>Serie che tornano</translation>
+    </message>
+    <message>
+        <source>Seasonal Picks</source>
+        <translation>Scelte di stagione</translation>
+    </message>
+    <message>
+        <source>Top Picks Today</source>
+        <translation>I migliori di oggi</translation>
+    </message>
+    <message>
+        <source>Top Rated</source>
+        <translation>I più votati</translation>
+    </message>
+    <message>
+        <source>Trending on Server</source>
+        <translation>Di tendenza sul server</translation>
+    </message>
+    <message>
+        <source>Trending This Week</source>
+        <translation>Di tendenza questa settimana</translation>
+    </message>
+    <message>
+        <source>Top Bar Style</source>
+        <translation>Stile della barra superiore</translation>
+    </message>
+    <message>
+        <source>Sidebar Style</source>
+        <translation>Stile della barra laterale</translation>
+    </message>
+    <message>
+        <source>Classic - The standard bar</source>
+        <translation>Classic - La barra standard</translation>
+    </message>
+    <message>
+        <source>Tabline - Text tabs with an underline, no pill</source>
+        <translation>Tabline - Schede di testo sottolineate, senza riquadro a pillola</translation>
+    </message>
+    <message>
+        <source>Atlas - Tabs open a panel with shortcuts and artwork</source>
+        <translation>Atlas - Le schede aprono un pannello con scorciatoie e immagini</translation>
+    </message>
+    <message>
+        <source>Classic - The standard sidebar</source>
+        <translation>Classic - La barra laterale standard</translation>
+    </message>
+    <message>
+        <source>Reel - A wheel that turns through the destinations</source>
+        <translation>Reel - Una ruota per scorrere tra le sezioni</translation>
+    </message>
+    <message>
+        <source>Mosaic - A panel of tiles with library artwork</source>
+        <translation>Mosaic - Un pannello di riquadri con le immagini della libreria</translation>
+    </message>
+    <message>
+        <source>Tabline</source>
+        <translation>Sottolineata</translation>
+    </message>
+    <message>
+        <source>Atlas</source>
+        <translation>Atlante</translation>
+    </message>
+    <message>
+        <source>Reel</source>
+        <translation>Rullo</translation>
+    </message>
+    <message>
+        <source>Mosaic</source>
+        <translation>Mosaico</translation>
+    </message>
+    <message>
+        <source>The standard bar</source>
+        <translation>La barra standard</translation>
+    </message>
+    <message>
+        <source>Text tabs with an underline, no pill</source>
+        <translation>Schede testuali sottolineate, senza riquadro</translation>
+    </message>
+    <message>
+        <source>Tabs open a panel with shortcuts and artwork</source>
+        <translation>Le schede aprono un pannello con collegamenti rapidi e immagini</translation>
+    </message>
+    <message>
+        <source>The standard sidebar</source>
+        <translation>La barra laterale standard</translation>
+    </message>
+    <message>
+        <source>A wheel that turns through the destinations</source>
+        <translation>Una ruota che scorre tra le sezioni</translation>
+    </message>
+    <message>
+        <source>A panel of tiles with library artwork</source>
+        <translation>Un pannello di tessere con le immagini delle librerie</translation>
+    </message>
+    <message>
+        <source>Browse all</source>
+        <translation>Esplora tutto</translation>
+    </message>
+    <message>
+        <source>Continue in {0}</source>
+        <translation>Continua in {0}</translation>
+    </message>
+    <message>
+        <source>Popular right now</source>
+        <translation>Popolari del momento</translation>
+    </message>
+    <message>
+        <source>Featured: {0}</source>
+        <translation>In evidenza: {0}</translation>
+    </message>
+    <message>
+        <source>Show Full Date</source>
+        <translation>Mostra data completa</translation>
+    </message>
+    <message>
+        <source>Show the full release or air date instead of only the year on details pages</source>
+        <translation>Mostra la data completa di uscita o di messa in onda invece del solo anno nelle pagine dei dettagli</translation>
+    </message>
+    <message>
+        <source>How the Rate button scores a title</source>
+        <translation>Come il pulsante Valuta assegna il punteggio a un titolo</translation>
+    </message>
+    <message>
+        <source>Rating Intervals</source>
+        <translation>Intervalli di valutazione</translation>
+    </message>
+    <message>
+        <source>Whole (1)</source>
+        <translation>Interi (1)</translation>
+    </message>
+    <message>
+        <source>Half (0.5)</source>
+        <translation>Mezzi (0,5)</translation>
+    </message>
+    <message>
+        <source>Quarter (0.25)</source>
+        <translation>Quarti (0,25)</translation>
+    </message>
+    <message>
+        <source>Stage shows at most 5 buttons, and Quick Look and Frost at most 6. The rest are under More.</source>
+        <translation>Stage mostra al massimo 5 pulsanti, mentre Quick Look e Frost ne mostrano al massimo 6. Gli altri si trovano in Altro.</translation>
+    </message>
+    <message>
+        <source>Marquee shows at most 6 buttons. The rest are under More.</source>
+        <translation>Marquee mostra al massimo 6 pulsanti. Gli altri si trovano in Altro.</translation>
+    </message>
+    <message>
+        <source>^0 has its own layout</source>
+        <translation>^0 ha un proprio layout</translation>
+    </message>
+    <message>
+        <source>Use its layout on this device too? It changes: ^0.</source>
+        <translation>Vuoi usare il suo layout anche su questo dispositivo? Modifica: ^0.</translation>
+    </message>
+    <message>
+        <source>Use its layout</source>
+        <translation>Usa il suo layout</translation>
+    </message>
+    <message>
+        <source>Keep mine</source>
+        <translation>Mantieni il mio</translation>
+    </message>
+    <message>
+        <source>Use the Theme&apos;s Layout</source>
+        <translation>Usa il layout del tema</translation>
+    </message>
+    <message>
+        <source>The theme lays out this page its own way, in place of the style above</source>
+        <translation>Il tema dispone questa pagina a modo suo, al posto dello stile qui sopra</translation>
+    </message>
+    <message>
+        <source>Details Page Layout</source>
+        <translation>Layout della pagina dettagli</translation>
+    </message>
+    <message>
+        <source>Person Page Layout</source>
+        <translation>Layout della pagina persona</translation>
+    </message>
+    <message>
+        <source>Media Bar Layout</source>
+        <translation>Layout della barra multimediale</translation>
+    </message>
+    <message>
+        <source>Restore my previous layout</source>
+        <translation>Ripristina il mio layout precedente</translation>
+    </message>
+    <message>
+        <source>Put back the layout settings a theme changed</source>
+        <translation>Ripristina le impostazioni di layout modificate da un tema</translation>
+    </message>
+    <message>
+        <source>Try a theme&apos;s colors and fonts without saving it</source>
+        <translation>Prova i colori e i font di un tema senza salvarlo</translation>
+    </message>
+    <message>
+        <source>Revert</source>
+        <translation>Ripristina</translation>
+    </message>
+    <message>
+        <source>Show Original Title</source>
+        <translation>Mostra titolo originale</translation>
+    </message>
+    <message>
+        <source>Display the original title on detail pages when it differs from the localized title</source>
+        <translation>Mostra il titolo originale nelle pagine dei dettagli quando è diverso da quello localizzato</translation>
+    </message>
+    <message>
+        <source>Display the original title on library items when it differs from the localized title</source>
+        <translation>Mostra il titolo originale sugli elementi della libreria quando è diverso da quello localizzato</translation>
+    </message>
+    <message>
+        <source>Show as Sub-Title</source>
+        <translation>Mostra come sottotitolo</translation>
+    </message>
+    <message>
+        <source>Show in Parentheses</source>
+        <translation>Mostra tra parentesi</translation>
+    </message>
+    <message>
+        <source>A movie</source>
+        <translation>Un film</translation>
+    </message>
+    <message>
+        <source>A normal movie night</source>
+        <translation>Una classica serata cinema</translation>
+    </message>
+    <message>
+        <source>A rewatch</source>
+        <translation>Qualcosa da riguardare</translation>
+    </message>
+    <message>
+        <source>A show</source>
+        <translation>Una serie TV</translation>
+    </message>
+    <message>
+        <source>ALSO FITS</source>
+        <translation>ALTRI TITOLI ADATTI</translation>
+    </message>
+    <message>
+        <source>About 2 hours</source>
+        <translation>Circa 2 ore</translation>
+    </message>
+    <message>
+        <source>An epic</source>
+        <translation>Un kolossal</translation>
+    </message>
+    <message>
+        <source>An old favorite</source>
+        <translation>Un vecchio preferito</translation>
+    </message>
+    <message>
+        <source>Any genre</source>
+        <translation>Qualsiasi genere</translation>
+    </message>
+    <message>
+        <source>Any genre in mind?</source>
+        <translation>Hai in mente un genere?</translation>
+    </message>
+    <message>
+        <source>Any length</source>
+        <translation>Qualsiasi durata</translation>
+    </message>
+    <message>
+        <source>Anything goes</source>
+        <translation>Va bene tutto</translation>
+    </message>
+    <message>
+        <source>CLOSEST MATCH</source>
+        <translation>SCELTA PIÙ VICINA</translation>
+    </message>
+    <message>
+        <source>Change</source>
+        <translation>Modifica</translation>
+    </message>
+    <message>
+        <source>Doesn&apos;t matter</source>
+        <translation>Non importa</translation>
+    </message>
+    <message>
+        <source>Either</source>
+        <translation>Indifferente</translation>
+    </message>
+    <message>
+        <source>HELP ME PICK</source>
+        <translation>AIUTAMI A SCEGLIERE</translation>
+    </message>
+    <message>
+        <source>Haven&apos;t watched it</source>
+        <translation>Non ancora visto</translation>
+    </message>
+    <message>
+        <source>How much time do you have?</source>
+        <translation>Quanto tempo hai?</translation>
+    </message>
+    <message>
+        <source>In progress</source>
+        <translation>In corso</translation>
+    </message>
+    <message>
+        <source>Keep watching</source>
+        <translation>Continua a guardare</translation>
+    </message>
+    <message>
+        <source>Long ones welcome</source>
+        <translation>Benvenuti i film lunghi</translation>
+    </message>
+    <message>
+        <source>More info</source>
+        <translation>Altre info</translation>
+    </message>
+    <message>
+        <source>Movie or a show?</source>
+        <translation>Film o serie TV?</translation>
+    </message>
+    <message>
+        <source>Movie or show</source>
+        <translation>Film o serie</translation>
+    </message>
+    <message>
+        <source>New or started</source>
+        <translation>Nuovo o iniziato</translation>
+    </message>
+    <message>
+        <source>Not this one</source>
+        <translation>Non questo</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answer.</source>
+        <translation>Nessun risultato corrisponde a tutte le risposte, quindi questa scelta ignora la tua risposta (^0).</translation>
+    </message>
+    <message>
+        <source>Nothing matched every answer, so this pick ignores your ^0 answers.</source>
+        <translation>Nessun risultato corrisponde a tutte le risposte, quindi questa scelta ignora le tue risposte (^0).</translation>
+    </message>
+    <message>
+        <source>Nothing to pick from</source>
+        <translation>Nessun titolo disponibile</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies are listed.</source>
+        <translation>Sono elencate solo le librerie con film.</translation>
+    </message>
+    <message>
+        <source>Only libraries with movies or shows are listed.</source>
+        <translation>Sono elencate solo le librerie con film o serie TV.</translation>
+    </message>
+    <message>
+        <source>Only libraries with shows are listed.</source>
+        <translation>Sono elencate solo le librerie con serie TV.</translation>
+    </message>
+    <message>
+        <source>PICKED FOR YOU</source>
+        <translation>SCELTO PER TE</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 match</source>
+        <translation>Scelta ^0 su ^1 risultato</translation>
+    </message>
+    <message>
+        <source>Pick ^0 of ^1 matches</source>
+        <translation>Scelta ^0 su ^1 risultati</translation>
+    </message>
+    <message>
+        <source>Pick one, or leave it open.</source>
+        <translation>Scegline uno o lascia la scelta aperta.</translation>
+    </message>
+    <message>
+        <source>Pick one, or let it be either.</source>
+        <translation>Fai una scelta o lascia decidere al caso.</translation>
+    </message>
+    <message>
+        <source>Pick up where you left off</source>
+        <translation>Riprendi da dove avevi lasciato</translation>
+    </message>
+    <message>
+        <source>QUESTION ^0</source>
+        <translation>DOMANDA ^0</translation>
+    </message>
+    <message>
+        <source>Question ^0 of ^1</source>
+        <translation>Domanda ^0 di ^1</translation>
+    </message>
+    <message>
+        <source>Seen it before?</source>
+        <translation>Già visto?</translation>
+    </message>
+    <message>
+        <source>Seen or not</source>
+        <translation>Visto o non visto</translation>
+    </message>
+    <message>
+        <source>Shows you haven&apos;t started</source>
+        <translation>Serie TV non ancora iniziate</translation>
+    </message>
+    <message>
+        <source>Shuffle again</source>
+        <translation>Scegli di nuovo</translation>
+    </message>
+    <message>
+        <source>Something new</source>
+        <translation>Qualcosa di nuovo</translation>
+    </message>
+    <message>
+        <source>Something new or keep watching?</source>
+        <translation>Qualcosa di nuovo o continui a guardare?</translation>
+    </message>
+    <message>
+        <source>Something quick</source>
+        <translation>Qualcosa di breve</translation>
+    </message>
+    <message>
+        <source>Start a new show or pick one back up.</source>
+        <translation>Inizia una nuova serie TV o riprendine una già iniziata.</translation>
+    </message>
+    <message>
+        <source>Start over</source>
+        <translation>Ricomincia</translation>
+    </message>
+    <message>
+        <source>Start something new</source>
+        <translation>Inizia qualcosa di nuovo</translation>
+    </message>
+    <message>
+        <source>Stick to new ones, or go back to an old favorite.</source>
+        <translation>Resta su qualcosa di nuovo o torna a un vecchio preferito.</translation>
+    </message>
+    <message>
+        <source>Surprise me</source>
+        <translation>Sorprendimi</translation>
+    </message>
+    <message>
+        <source>Under 90 minutes</source>
+        <translation>Meno di 90 minuti</translation>
+    </message>
+    <message>
+        <source>We&apos;ll only pick movies that fit.</source>
+        <translation>Sceglieremo solo film della durata giusta.</translation>
+    </message>
+    <message>
+        <source>Which library?</source>
+        <translation>Quale libreria?</translation>
+    </message>
+    <message>
+        <source>YOUR ANSWERS</source>
+        <translation>LE TUE RISPOSTE</translation>
+    </message>
+    <message>
+        <source>^0 movie</source>
+        <translation>^0 film</translation>
+    </message>
+    <message>
+        <source>^0 movies</source>
+        <translation>^0 film</translation>
+    </message>
+    <message>
+        <source>^0 show</source>
+        <translation>^0 serie</translation>
+    </message>
+    <message>
+        <source>^0 shows</source>
+        <translation>^0 serie</translation>
+    </message>
+    <message>
+        <source>^0 title</source>
+        <translation>^0 titolo</translation>
+    </message>
+    <message>
+        <source>^0 titles</source>
+        <translation>^0 titoli</translation>
+    </message>
+    <message>
+        <source>genre</source>
+        <translation>genere</translation>
+    </message>
+    <message>
+        <source>library</source>
+        <translation>libreria</translation>
+    </message>
+    <message>
+        <source>new or started</source>
+        <translation>nuovo o iniziato</translation>
+    </message>
+    <message>
+        <source>seen it</source>
+        <translation>già visto</translation>
+    </message>
+    <message>
+        <source>time</source>
+        <translation>durata</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation> e </translation>
+    </message>
+    <message>
+        <source>Details or artwork</source>
+        <translation>Dettagli o immagini</translation>
+    </message>
+    <message>
+        <source>Wrong version or edition</source>
+        <translation>Versione o edizione errata</translation>
+    </message>
+    <message>
+        <source>Details (optional)</source>
+        <translation>Dettagli (facoltativi)</translation>
+    </message>
+    <message>
+        <source>Keep it under ^0 characters.</source>
+        <translation>Usa meno di ^0 caratteri.</translation>
+    </message>
+    <message>
+        <source>Describe the issue to report it under Other.</source>
+        <translation>Descrivi il problema per segnalarlo come Altro.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report.</source>
+        <translation>Solo tu e gli amministratori potete vedere la tua segnalazione.</translation>
+    </message>
+    <message>
+        <source>Only you and the admins can see your report in Silo. It&apos;s also sent, with your name, to the issue tracker the admins use.</source>
+        <translation>Solo tu e gli amministratori potete vedere la tua segnalazione su Silo. Viene inviata anche, insieme al tuo nome, al sistema di segnalazione usato dagli amministratori.</translation>
+    </message>
+    <message>
+        <source>Issue reported</source>
+        <translation>Segnalazione inviata</translation>
+    </message>
+    <message>
+        <source>This title isn&apos;t available to you anymore.</source>
+        <translation>Questo titolo non è più disponibile per il tuo profilo.</translation>
+    </message>
+    <message>
+        <source>Issues are turned off on this server.</source>
+        <translation>Le segnalazioni sono disattivate su questo server.</translation>
+    </message>
+    <message>
+        <source>You can&apos;t report more issues right now. Try again later.</source>
+        <translation>Non puoi inviare altre segnalazioni in questo momento. Riprova più tardi.</translation>
+    </message>
+    <message>
+        <source>You have too many open issues. You can report more once some are resolved.</source>
+        <translation>Hai troppe segnalazioni aperte. Potrai inviarne altre non appena alcune saranno risolte.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t report this issue. Try again.</source>
+        <translation>Impossibile inviare questa segnalazione. Riprova.</translation>
+    </message>
+    <message>
+        <source>Shuffle Backdrops</source>
+        <translation>Ordine casuale sfondi</translation>
+    </message>
+    <message>
+        <source>Display backdrops in server or randomized order</source>
+        <translation>Mostra gli sfondi nell’ordine del server o in ordine casuale</translation>
+    </message>
+    <message>
+        <source>Backdrop Duration</source>
+        <translation>Durata sfondi</translation>
+    </message>
+    <message>
+        <source>Order in which selected media bar slides are displayed.</source>
+        <translation>Ordine di visualizzazione delle slide selezionate nella barra multimediale.</translation>
+    </message>
+    <message>
+        <source>Source Default</source>
+        <translation>Predefinito della fonte</translation>
+    </message>
+    <message>
+        <source>Release Date (Newest First)</source>
+        <translation>Data di uscita (dalla più recente)</translation>
+    </message>
+    <message>
+        <source>Release Date (Oldest First)</source>
+        <translation>Data di uscita (dalla meno recente)</translation>
+    </message>
+    <message>
+        <source>Quick Subtitle Toggle</source>
+        <translation>Attivazione rapida sottotitoli</translation>
+    </message>
+    <message>
+        <source>Press Up while controls are hidden to toggle subtitles on and off. Use the player controls to pick a track.</source>
+        <translation>Premi Su mentre i controlli sono nascosti per attivare o disattivare i sottotitoli. Usa i controlli di riproduzione per scegliere una traccia.</translation>
+    </message>
+    <message>
+        <source>Subtitle Toggle Notification</source>
+        <translation>Notifica stato sottotitoli</translation>
+    </message>
+    <message>
+        <source>Show a brief notification when quick-toggling subtitles.</source>
+        <translation>Mostra una breve notifica quando attivi o disattivi rapidamente i sottotitoli.</translation>
+    </message>
+    <message>
+        <source>Subtitles: Off</source>
+        <translation>Sottotitoli: Off</translation>
+    </message>
+    <message>
+        <source>Subtitles: {track}</source>
+        <translation>Sottotitoli: {track}</translation>
+    </message>
+    <message>
+        <source>No subtitles available</source>
+        <translation>Nessun sottotitolo disponibile</translation>
+    </message>
+    <message>
+        <source>Dismissed</source>
+        <translation>Ignorata</translation>
+    </message>
+    <message>
+        <source>^0 reports</source>
+        <translation>^0 segnalazioni</translation>
+    </message>
+    <message>
+        <source>Add Comment</source>
+        <translation>Aggiungi commento</translation>
+    </message>
+    <message>
+        <source>Withdraw Report</source>
+        <translation>Ritira segnalazione</translation>
+    </message>
+    <message>
+        <source>Reply to everyone who reported this</source>
+        <translation>Rispondi a tutti coloro che hanno segnalato</translation>
+    </message>
+    <message>
+        <source>Add a comment (also sent to the issue tracker)</source>
+        <translation>Aggiungi un commento (inviato anche all’issue tracker)</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t send your comment.</source>
+        <translation>Impossibile inviare il commento.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update this issue. Try again.</source>
+        <translation>Impossibile aggiornare questa segnalazione. Riprova.</translation>
+        <source>Sync to audio</source>
+        <translation>Sync to audio</translation>
+    </message>
+    <message>
+        <source>Line the subtitles up with the speech</source>
+        <translation>Allinea i sottotitoli ai dialoghi</translation>
+    </message>
+    <message>
+        <source>Waiting for the server</source>
+        <translation>In attesa del server</translation>
+    </message>
+    <message>
+        <source>The server listens to the audio and moves the subtitles to match. On a long video this can take a few minutes.</source>
+        <translation>Il server ascolta l’audio e sposta i sottotitoli per sincronizzarli. Per i video lunghi possono volerci alcuni minuti.</translation>
+    </message>
+    <message>
+        <source>Sync</source>
+        <translation>Sincronizza</translation>
+    </message>
+    <message>
+        <source>Reset timing</source>
+        <translation>Ripristina sincronia</translation>
+    </message>
+    <message>
+        <source>Listening to the audio</source>
+        <translation>Ascolto dell’audio</translation>
+    </message>
+    <message>
+        <source>Matching the subtitles</source>
+        <translation>Allineamento dei sottotitoli</translation>
+    </message>
+    <message>
+        <source>Synced ({offset})</source>
+        <translation>Sincronizzati ({offset})</translation>
+    </message>
+    <message>
+        <source>The subtitles already match the audio.</source>
+        <translation>I sottotitoli sono già sincronizzati con l’audio.</translation>
+    </message>
+    <message>
+        <source>These subtitles don&apos;t match the audio. They&apos;re probably for another release.</source>
+        <translation>Questi sottotitoli non corrispondono all’audio. Probabilmente appartengono a un’altra versione.</translation>
+    </message>
+    <message>
+        <source>Original timing restored.</source>
+        <translation>Sincronia originale ripristinata.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t read this video&apos;s audio.</source>
+        <translation>Il server non riesce a leggere l’audio di questo video.</translation>
+    </message>
+    <message>
+        <source>The server can&apos;t sync subtitles right now. Try again later.</source>
+        <translation>Il server non può sincronizzare i sottotitoli in questo momento. Riprova più tardi.</translation>
+    </message>
+    <message>
+        <source>The subtitles changed while they were being synced. Try again.</source>
+        <translation>I sottotitoli sono cambiati durante la sincronizzazione. Riprova.</translation>
+    </message>
+    <message>
+        <source>The subtitles couldn&apos;t be synced.</source>
+        <translation>Impossibile sincronizzare i sottotitoli.</translation>
+    </message>
+    <message>
+        <source>The server is still syncing. The new timing shows the next time the subtitles load.</source>
+        <translation>Il server sta ancora sincronizzando. La nuova sincronia sarà visibile al prossimo caricamento dei sottotitoli.</translation>
+    </message>
+    <message>
+        <source>This account can&apos;t sync subtitles.</source>
+        <translation>Questo account non può sincronizzare i sottotitoli.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t reach the server&apos;s subtitle sync.</source>
+        <translation>Impossibile raggiungere la sincronizzazione sottotitoli del server.</translation>
+    </message>
+    <message>
+        <source>Original timing</source>
+        <translation>Sincronia originale</translation>
+    </message>
+    <message>
+        <source>Current timing: {timing}</source>
+        <translation>Sincronia attuale: {timing}</translation>
+    </message>
+    <message>
+        <source>Alerts from your server and their history</source>
+        <translation>Avvisi dal server e relativa cronologia</translation>
+    </message>
+    <message>
+        <source>Only shows I watch</source>
+        <translation>Solo le serie che seguo</translation>
+    </message>
+    <message>
+        <source>Movies always notify. Shows you watch are ones you favorited or have started.</source>
+        <translation>Per i film ricevi sempre notifiche. Le serie che guardi sono quelle aggiunte ai preferiti o già iniziate.</translation>
+    </message>
+    <message>
+        <source>When a recording you scheduled finishes or fails</source>
+        <translation>Quando una registrazione programmata termina o non riesce</translation>
+    </message>
+    <message>
+        <source>Notification History</source>
+        <translation>Cronologia notifiche</translation>
+    </message>
+    <message>
+        <source>Send Test Notification</source>
+        <translation>Invia notifica di prova</translation>
+    </message>
+    <message>
+        <source>Sends a test alert to your phones</source>
+        <translation>Invia un avviso di prova ai tuoi telefoni</translation>
+    </message>
+    <message>
+        <source>Sending</source>
+        <translation>Invio in corso</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t save that change. Check your connection and try again.</source>
+        <translation>Impossibile salvare la modifica. Controlla la connessione e riprova.</translation>
+    </message>
+    <message>
+        <source>Notifications couldn&apos;t be loaded</source>
+        <translation>Impossibile caricare le notifiche</translation>
+    </message>
+    <message>
+        <source>No notifications yet</source>
+        <translation>Ancora nessuna notifica</translation>
+    </message>
+    <message>
+        <source>Clear History</source>
+        <translation>Cancella cronologia</translation>
+    </message>
+    <message>
+        <source>New</source>
+        <translation>Nuova</translation>
+    </message>
+    <message>
+        <source>Nothing unread</source>
+        <translation>Nessuna notifica da leggere</translation>
+    </message>
+    <message>
+        <source>1 unread</source>
+        <translation>1 non letta</translation>
+    </message>
+    <message>
+        <source>{count} unread</source>
+        <translation>{count} non lette</translation>
+    </message>
+    <message>
+        <source>Failed to send test notification</source>
+        <translation>Impossibile inviare la notifica di prova</translation>
+    </message>
+    <message>
+        <source>Server push is not enabled.</source>
+        <translation>Le notifiche push del server non sono attive.</translation>
+    </message>
+    <message>
+        <source>No devices are registered for push.</source>
+        <translation>Nessun dispositivo è registrato per le notifiche push.</translation>
+    </message>
+    <message>
+        <source>Sent to 1 device.</source>
+        <translation>Inviata a 1 dispositivo.</translation>
+    </message>
+    <message>
+        <source>Sent to {count} devices.</source>
+        <translation>Inviata a {count} dispositivi.</translation>
+    </message>
+    <message>
+        <source>1 device is no longer registered and was removed.</source>
+        <translation>1 dispositivo non è più registrato ed è stato rimosso.</translation>
+    </message>
+    <message>
+        <source>{count} devices are no longer registered and were removed.</source>
+        <translation>{count} dispositivi non sono più registrati e sono stati rimossi.</translation>
+    </message>
+    <message>
+        <source>1 device couldn&apos;t be reached.</source>
+        <translation>Impossibile raggiungere 1 dispositivo.</translation>
+    </message>
+    <message>
+        <source>{count} devices couldn&apos;t be reached.</source>
+        <translation>Impossibile raggiungere {count} dispositivi.</translation>
+    </message>
+    <message>
+        <source>My Shows</source>
+        <translation>Le mie serie</translation>
+    </message>
+    <message>
+        <source>My Movies</source>
+        <translation>I miei film</translation>
+    </message>
+    <message>
+        <source>Hi, {0}!</source>
+        <translation>Ciao, {0}!</translation>
+    </message>
+    <message>
+        <source>Spell it</source>
+        <translation>Scrivilo</translation>
+    </message>
+    <message>
+        <source>Pick a letter</source>
+        <translation>Scegli una lettera</translation>
+    </message>
+    <message>
+        <source>Nothing called “{0}”</source>
+        <translation>Nessun risultato per “{0}”</translation>
+    </message>
+    <message>
+        <source>Try another letter, or pick one of these</source>
+        <translation>Prova un’altra lettera o scegli uno di questi</translation>
+    </message>
+    <message>
+        <source>No shows here yet</source>
+        <translation>Ancora nessuna serie qui</translation>
+    </message>
+    <message>
+        <source>No movies here yet</source>
+        <translation>Ancora nessun film qui</translation>
+    </message>
+    <message>
+        <source>There&apos;s no Kids Mode PIN on this device, so Kids Mode stays on. Removing the app and adding it again turns it off.</source>
+        <translation>Su questo dispositivo non c’è un PIN per la modalità bambini, quindi la modalità bambini resta attiva. Per disattivarla, rimuovi l’app e installala di nuovo.</translation>
+    </message>
+    <message>
+        <source>Ask {0}</source>
+        <translation>Chiedi a {0}</translation>
+    </message>
+    <message>
+        <source>{0} or {1}</source>
+        <translation>{0} o {1}</translation>
+    </message>
+    <message>
+        <source>Sends them a message to turn off Kids Mode</source>
+        <translation>Invia un messaggio per disattivare la modalità bambini</translation>
+    </message>
+    <message>
+        <source>Waiting for {0} to answer</source>
+        <translation>In attesa della risposta di {0}</translation>
+    </message>
+    <message>
+        <source>{0} said yes</source>
+        <translation>{0} ha detto sì</translation>
+    </message>
+    <message>
+        <source>{0} said not now</source>
+        <translation>{0} ha detto non adesso</translation>
+    </message>
+    <message>
+        <source>Nobody answered. You can ask again later.</source>
+        <translation>Non ha risposto nessuno. Puoi chiedere di nuovo più tardi.</translation>
+    </message>
+    <message>
+        <source>The message didn&apos;t go through. Try again.</source>
+        <translation>Il messaggio non è partito. Riprova.</translation>
+    </message>
+    <message>
+        <source>Words on screen</source>
+        <translation>Parole sullo schermo</translation>
+    </message>
+    <message>
+        <source>Almost done!</source>
+        <translation>Quasi finito!</translation>
+    </message>
+    <message>
+        <source>Media type badges</source>
+        <translation>Badge del tipo di contenuto</translation>
+    </message>
+    <message>
+        <source>Show MOVIE / SERIES labels on external home-row cards</source>
+        <translation>Mostra le etichette FILM / SERIE sulle schede delle righe esterne della Home</translation>
+    </message>
+    <message>
+        <source>Choose an avatar</source>
+        <translation>Scegli un avatar</translation>
+    </message>
+    <message>
+        <source>Profile picture</source>
+        <translation>Immagine del profilo</translation>
+    </message>
+    <message>
+        <source>Animals</source>
+        <translation>Animali</translation>
+    </message>
+    <message>
+        <source>Your picture now</source>
+        <translation>La tua immagine attuale</translation>
+    </message>
+    <message>
+        <source>Use this avatar</source>
+        <translation>Usa questo avatar</translation>
+    </message>
+    <message>
+        <source>Keep your current picture</source>
+        <translation>Mantieni l’immagine attuale</translation>
+    </message>
+    <message>
+        <source>Profile picture updated</source>
+        <translation>Immagine del profilo aggiornata</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t update the profile picture</source>
+        <translation>Impossibile aggiornare l’immagine del profilo</translation>
+    </message>
+    <message>
+        <source>Still searching {sources}</source>
+        <translation>Ricerca ancora in corso: {sources}</translation>
+    </message>
+    <message>
+        <source>{name}&apos;s account isn&apos;t available right now.</source>
+        <translation>L’account di {name} non è al momento disponibile.</translation>
+    </message>
+    <message>
+        <source>Back in 1 minute</source>
+        <translation>Di nuovo disponibile tra 1 minuto</translation>
+    </message>
+    <message>
+        <source>Back in {minutes} minutes</source>
+        <translation>Di nuovo disponibile tra {minutes} minuti</translation>
+    </message>
+    <message>
+        <source>Your libraries appear in this order on My Media, the recently added rows and the navigation bar. Plex doesn&apos;t keep this order, so it&apos;s saved on this device only.</source>
+        <translation>Le tue librerie appaiono in quest’ordine nella sezione I miei media, nelle righe Aggiunti di recente e nella barra di navigazione. Plex non mantiene quest’ordine, quindi viene salvato solo su questo dispositivo.</translation>
+    </message>
+    <message>
+        <source>Watch from the start</source>
+        <translation>Guarda dall’inizio</translation>
+    </message>
+    <message>
+        <source>This program is being recorded, so you can watch it from the beginning.</source>
+        <translation>Questo programma è in registrazione, quindi puoi guardarlo dall’inizio.</translation>
+    </message>
+    <message>
+        <source>Add to My Recordings</source>
+        <translation>Aggiungi a Le mie registrazioni</translation>
+    </message>
+    <message>
+        <source>Add Series to My Recordings</source>
+        <translation>Aggiungi serie a Le mie registrazioni</translation>
+    </message>
+    <message>
+        <source>{name} is recording this</source>
+        <translation>{name} sta registrando questo contenuto</translation>
+    </message>
+    <message>
+        <source>{first} and {second} are recording this</source>
+        <translation>{first} e {second} stanno registrando questo contenuto</translation>
+    </message>
+    <message>
+        <source>{count} other users are recording this</source>
+        <translation>Altri {count} utenti stanno registrando questo contenuto</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>Anche {name} ha questa registrazione nell’elenco Le mie registrazioni. Annullandola viene interrotta per tutti.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>Anche {first} e {second} hanno questa registrazione nell’elenco Le mie registrazioni. Annullandola viene interrotta per tutti.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Canceling stops it for everyone.</source>
+        <translation>Anche altri {count} utenti hanno questa registrazione nell’elenco Le mie registrazioni. Annullandola viene interrotta per tutti.</translation>
+    </message>
+    <message>
+        <source>{name} also has this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>Anche {name} ha questa registrazione nell’elenco Le mie registrazioni. Eliminandola viene rimossa per tutti.</translation>
+    </message>
+    <message>
+        <source>{first} and {second} also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>Anche {first} e {second} hanno questa registrazione nell’elenco Le mie registrazioni. Eliminandola viene rimossa per tutti.</translation>
+    </message>
+    <message>
+        <source>{count} other users also have this in My Recordings. Deleting removes it for everyone.</source>
+        <translation>Anche altri {count} utenti hanno questa registrazione nell’elenco Le mie registrazioni. Eliminandola viene rimossa per tutti.</translation>
+    </message>
+    <message>
+        <source>Other users also record this series. Changes apply to everyone.</source>
+        <translation>Anche altri utenti registrano questa serie. Le modifiche valgono per tutti.</translation>
+    </message>
+    <message>
+        <source>Cancel for Everyone</source>
+        <translation>Annulla per tutti</translation>
+    </message>
+    <message>
+        <source>Delete for Everyone</source>
+        <translation>Elimina per tutti</translation>
+    </message>
+    <message>
+        <source>Change for Everyone</source>
+        <translation>Modifica per tutti</translation>
+    </message>
+    <message>
+        <source>Keep As Is</source>
+        <translation>Lascia com’è</translation>
+    </message>
+    <message>
+        <source>Mine</source>
+        <translation>Le mie</translation>
+    </message>
+    <message>
+        <source>Everyone</source>
+        <translation>Tutti</translation>
+    </message>
+    <message>
+        <source>My Recordings</source>
+        <translation>Le mie registrazioni</translation>
+    </message>
+    <message>
+        <source>Recordings you schedule will show up here.</source>
+        <translation>Le registrazioni che programmi appariranno qui.</translation>
+    </message>
+    <message>
+        <source>File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).</source>
+        <translation>Il bitrate del file ({fileBitrate}) supera il limite di streaming impostato sul server ({maxBitrate}).</translation>
+    </message>
+    <message>
+        <source>File bitrate exceeds the streaming limit.</source>
+        <translation>Il bitrate del file supera il limite di streaming del lettore.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video and audio to stay under the streaming limit.</source>
+        <translation>Il server sta convertendo video e audio per restare sotto il limite di streaming.</translation>
+    </message>
+    <message>
+        <source>The server is converting the video to stay under the streaming limit.</source>
+        <translation>Il server sta convertendo il video per restare sotto il limite di streaming.</translation>
+    </message>
+    <message>
+        <source>The server is converting the audio to stay under the streaming limit.</source>
+        <translation>Il server sta convertendo l’audio per restare sotto il limite di streaming.</translation>
+    </message>
+    <message>
+        <source>The server is converting this file to stay under the streaming limit.</source>
+        <translation>Il server sta convertendo questo file per restare sotto il limite di streaming.</translation>
+    </message>
+    <message>
+        <source>Subtitles on Short Rewind</source>
+        <translation>Sottotitoli al riavvolgimento breve</translation>
+    </message>
+    <message>
+        <source>With subtitles off, going back 30 seconds or less shows them until playback catches up.</source>
+        <translation>Con i sottotitoli disattivati, tornando indietro di 30 secondi o meno vengono mostrati finché la riproduzione non raggiunge quel punto.</translation>
+    </message>
+    <message>
+        <source>Playback queue</source>
+        <translation>Coda di riproduzione</translation>
+    </message>
+    <message>
+        <source>Show Playback Stats</source>
+        <translation>Mostra statistiche di riproduzione</translation>
+    </message>
+    <message>
+        <source>Hide Playback Stats</source>
+        <translation>Nascondi statistiche di riproduzione</translation>
+    </message>
+    <message>
+        <source>Network Activity</source>
+        <translation>Attività di rete</translation>
+    </message>
+    <message>
+        <source>Buffer Health</source>
+        <translation>Stato del buffer</translation>
+    </message>
+    <message>
+        <source>Not reported by this device&apos;s player</source>
+        <translation>Non fornito dal lettore di questo dispositivo</translation>
+    </message>
+    <message>
+        <source>Rebuffers</source>
+        <translation>Rebuffering</translation>
+    </message>
+    <message>
+        <source>Go to Album or Artist</source>
+        <translation>Vai all’album o all’artista</translation>
+    </message>
+    <message>
+        <source>Now reading</source>
+        <translation>In lettura</translation>
+    </message>
+    <message>
+        <source>Coming soon</source>
+        <translation>Prossimamente</translation>
+    </message>
+    <message>
+        <source>Now showing</source>
+        <translation>In programmazione</translation>
+    </message>
+    <message>
+        <source>In 1 title</source>
+        <translation>In 1 titolo</translation>
+    </message>
+    <message>
+        <source>In {count} titles</source>
+        <translation>In {count} titoli</translation>
+    </message>
+    <message>
+        <source>1 film</source>
+        <translation>1 film</translation>
+    </message>
+    <message>
+        <source>{count} films</source>
+        <translation>{count} film</translation>
+    </message>
+    <message>
+        <source>Media not found on Seerr</source>
+        <translation>Elemento non trovato su Seerr</translation>
+    </message>
+    <message>
+        <source>Part of</source>
+        <translation>Fa parte di</translation>
+    </message>
+    <message>
+        <source>Part of {0}</source>
+        <translation>Parte di {0}</translation>
+    </message>
 </context>
 </TS>
