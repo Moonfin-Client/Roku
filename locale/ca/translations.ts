@@ -8688,7 +8688,7 @@
     </message>
     <message>
         <source>Choose between the Classic, Modern and Docked library headers.</source>
-        <translation type="unfinished">Tria entre les capçaleres de biblioteca Clàssic, Modern i Acoblat.</translation>
+        <translation>Tria entre les capçaleres de biblioteca Clàssica, Moderna i Acoblada.</translation>
     </message>
     <message>
         <source>Classic is the original artist and album grid. Quick Access starts with a grid of your recent albums and playlists. Immersive leads with the album you&apos;re listening to.</source>
@@ -8784,7 +8784,7 @@
     </message>
     <message>
         <source>{0}m ago</source>
-        <translation type="unfinished">Fa {0} min</translation>
+        <translation>fa {0} min</translation>
     </message>
     <message>
         <source>{0}h ago</source>
@@ -8796,7 +8796,7 @@
     </message>
     <message>
         <source>Date Added: {0}</source>
-        <translation type="unfinished">Data d&apos;addició: {0}</translation>
+        <translation>Data d&apos;addició: {0}</translation>
     </message>
     <message>
         <source>Show All ({0}) Audio Tracks</source>
@@ -8816,7 +8816,7 @@
     </message>
     <message>
         <source>Tip: Adjust &apos;Maximum Audio Channels&apos; in Audio Preferences.</source>
-        <translation type="unfinished">Consell: ajusta «Màxim de canals d&apos;àudio» a Preferències d&apos;àudio.</translation>
+        <translation>Consell: Ajusta «Nombre màxim de canals d&apos;àudio» a Preferències d&apos;àudio.</translation>
     </message>
     <message>
         <source>Subtitle format ({0}) is not supported directly and must be burned in.</source>
@@ -8824,7 +8824,7 @@
     </message>
     <message>
         <source>Tip: Enable &apos;Direct Play ASS Subtitles&apos; in Subtitle Preferences to play directly without transcoding.</source>
-        <translation type="unfinished">Consell: activa «Reproducció nativa de subtítols ASS» a Preferències dels subtítols per reproduir-los sense transcodificar.</translation>
+        <translation>Consell: Activa «Reproducció directa de subtítols ASS» a Preferències de subtítols per reproduir directament sense transcodificar.</translation>
     </message>
     <message>
         <source>Tip: Increase &apos;Maximum Bitrate&apos; in Video Playback Preferences to allow direct streaming.</source>
@@ -8912,7 +8912,7 @@
     </message>
     <message>
         <source>Enter the server name or ip address</source>
-        <translation type="unfinished">Introdueix el nom del servidor o l&apos;adreça IP</translation>
+        <translation>Introdueix el nom del servidor o l&apos;adreça IP</translation>
     </message>
     <message>
         <source>Checking {0}</source>
@@ -8948,31 +8948,31 @@
     </message>
     <message>
         <source>Sun</source>
-        <translation type="unfinished">Diumenge</translation>
+        <translation>Dg</translation>
     </message>
     <message>
         <source>Mon</source>
-        <translation type="unfinished">Dilluns</translation>
+        <translation>Dl</translation>
     </message>
     <message>
         <source>Tue</source>
-        <translation type="unfinished">Dimarts</translation>
+        <translation>Dt</translation>
     </message>
     <message>
         <source>Wed</source>
-        <translation type="unfinished">Dimecres</translation>
+        <translation>Dc</translation>
     </message>
     <message>
         <source>Thu</source>
-        <translation type="unfinished">Dijous</translation>
+        <translation>Dj</translation>
     </message>
     <message>
         <source>Fri</source>
-        <translation type="unfinished">Divendres</translation>
+        <translation>Dv</translation>
     </message>
     <message>
         <source>Sat</source>
-        <translation type="unfinished">Dissabte</translation>
+        <translation>Ds</translation>
     </message>
     <message>
         <source>Cancel scheduled recording of {name}?</source>
@@ -9152,7 +9152,7 @@
     </message>
     <message>
         <source>Install Moonbase on your server and turn on Enable Plugin.</source>
-        <translation type="unfinished">Instal·la Moonbase al servidor i activa «Enable Plugin».</translation>
+        <translation>Instal·la Moonbase al teu servidor i activa l&apos;opció «Activa el connector».</translation>
     </message>
     <message>
         <source>Settings sync is turned off on the server.</source>
@@ -9248,7 +9248,7 @@
     </message>
     <message>
         <source>You can use it again on {0}, {1} {2} at {3}.</source>
-        <translation type="unfinished">El podràs tornar a fer servir el {0}, {1} {2} a les {3}.</translation>
+        <translation>Pots tornar-lo a fer servir el {0}, {2} de {1} a les {3}.</translation>
     </message>
     <message>
         <source>On collection pages</source>
@@ -9308,11 +9308,11 @@
     </message>
     <message>
         <source>Cancel request for &quot;^0&quot;?</source>
-        <translation type="unfinished">Cancel·lar la sol·licitud de «^0»?</translation>
+        <translation>Vols cancel·lar la sol·licitud de «^0»?</translation>
     </message>
     <message>
         <source>Cancel ^0 requests for &quot;^1&quot;?</source>
-        <translation type="unfinished">Cancel·lar les ^0 sol·licituds de «^1»?</translation>
+        <translation>Vols cancel·lar ^0 sol·licituds de «^1»?</translation>
     </message>
     <message>
         <source>Requested by ^0</source>
@@ -9392,7 +9392,7 @@
     </message>
     <message>
         <source>Bonus Features</source>
-        <translation type="unfinished">Contingut addicional</translation>
+        <translation>Contingut extra</translation>
     </message>
     <message>
         <source>Theatrical Cut</source>
@@ -9408,7 +9408,7 @@
     </message>
     <message>
         <source>Extended Edition</source>
-        <translation type="unfinished">Edició estesa</translation>
+        <translation>Edició estesa</translation>
     </message>
     <message>
         <source>{0} (Episode Director)</source>
@@ -9428,27 +9428,27 @@
     </message>
     <message>
         <source>EPISODE DIRECTOR</source>
-        <translation type="unfinished">DIRECTOR DE L&apos;EPISODI</translation>
+        <translation>DIRECTOR DE L&apos;EPISODI</translation>
     </message>
     <message>
         <source>EPISODE DIRECTORS</source>
-        <translation type="unfinished">DIRECTORS DE L&apos;EPISODI</translation>
+        <translation>DIRECTORS DE L&apos;EPISODI</translation>
     </message>
     <message>
         <source>EPISODE WRITER</source>
-        <translation type="unfinished">ESCRIPTOR DE L&apos;EPISODI</translation>
+        <translation>GUIONISTA DE L&apos;EPISODI</translation>
     </message>
     <message>
         <source>EPISODE WRITERS</source>
-        <translation type="unfinished">ESCRIPTORS DE L&apos;EPISODI</translation>
+        <translation>GUIONISTES DE L&apos;EPISODI</translation>
     </message>
     <message>
         <source>Starting</source>
-        <translation type="unfinished">S&apos;està iniciant</translation>
+        <translation>S&apos;està iniciant</translation>
     </message>
     <message>
         <source>{0} watching</source>
-        <translation type="unfinished">{0} mirant</translation>
+        <translation>Espectadors: {0}</translation>
     </message>
     <message>
         <source>Watch Parties are turned off on this server.</source>
@@ -9560,15 +9560,15 @@
     </message>
     <message>
         <source>Press OK to pick it for everyone</source>
-        <translation type="unfinished">Prem OK per triar-lo per a tothom</translation>
+        <translation>Prem OK per triar-ho per a tothom</translation>
     </message>
     <message>
         <source>Press OK to add it to the vote</source>
-        <translation type="unfinished">Prem OK per afegir-lo a la votació</translation>
+        <translation>Prem OK per afegir-ho a la votació</translation>
     </message>
     <message>
         <source>Watch with the party</source>
-        <translation type="unfinished">Mira-ho amb el grup</translation>
+        <translation>Mira-ho amb el grup</translation>
     </message>
     <message>
         <source>Waiting for the host to start.</source>
@@ -9580,11 +9580,11 @@
     </message>
     <message>
         <source>Press OK to vote</source>
-        <translation type="unfinished">Prem OK per votar</translation>
+        <translation>Prem OK per votar</translation>
     </message>
     <message>
         <source>Press OK to play it for everyone</source>
-        <translation type="unfinished">Prem OK per reproduir-lo per a tothom</translation>
+        <translation>Prem OK per reproduir-ho per a tothom</translation>
     </message>
     <message>
         <source>{0} votes</source>
@@ -9624,7 +9624,7 @@
     </message>
     <message>
         <source>People · {0}</source>
-        <translation type="unfinished">Persones · {0}</translation>
+        <translation>Participants · {0}</translation>
     </message>
     <message>
         <source>A room PIN is 4 to 8 digits.</source>
@@ -10004,11 +10004,11 @@
     </message>
     <message>
         <source>Tabline - Text tabs with an underline, no pill</source>
-        <translation type="unfinished">Tabline - Pestanyes de text amb un subratllat, sense píndola</translation>
+        <translation>Tabline - Pestanyes de text subratllades, sense càpsula</translation>
     </message>
     <message>
         <source>Atlas - Tabs open a panel with shortcuts and artwork</source>
-        <translation type="unfinished">Atlas - Les pestanyes obren un panell amb dreceres i il·lustracions</translation>
+        <translation>Atlas - Les pestanyes obren un panell amb dreceres i imatges</translation>
     </message>
     <message>
         <source>Classic - The standard sidebar</source>
@@ -10016,11 +10016,11 @@
     </message>
     <message>
         <source>Reel - A wheel that turns through the destinations</source>
-        <translation type="unfinished">Reel - Una roda que gira entre les destinacions</translation>
+        <translation>Reel - Una roda que gira entre les seccions</translation>
     </message>
     <message>
         <source>Mosaic - A panel of tiles with library artwork</source>
-        <translation type="unfinished">Mosaic - Un panell de requadres amb il·lustracions de les biblioteques</translation>
+        <translation>Mosaic - Un panell de rajoles amb imatges de la biblioteca</translation>
     </message>
     <message>
         <source>Continue in {0}</source>
@@ -10823,7 +10823,7 @@
     </message>
     <message>
         <source>New</source>
-        <translation type="unfinished">Nova</translation>
+        <translation>Nova</translation>
     </message>
     <message>
         <source>Nothing unread</source>
@@ -10911,7 +10911,7 @@
     </message>
     <message>
         <source>Ask {0}</source>
-        <translation type="unfinished">Demana-ho a {0}</translation>
+        <translation>Demana-ho a {0}</translation>
     </message>
     <message>
         <source>{0} or {1}</source>
@@ -11451,7 +11451,7 @@
     </message>
     <message>
         <source>Media not found on Seerr</source>
-        <translation type="unfinished">No s&apos;ha trobat el contingut a Seerr</translation>
+        <translation>No s&apos;ha trobat a Seerr</translation>
     </message>
     <message>
         <source>Part of {0}</source>
