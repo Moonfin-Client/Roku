@@ -81,7 +81,12 @@ sub init()
     ' The offset the latest load was asked for, which may still be on its way
     m.requestedAudioOffsetMs = 0
     m.audioOffsetJobId = ""
+    ' The moved stream a reload is replacing, whose stop can land after the new one is handed over
+    m.replacedAudioOffsetJobId = ""
+    m.audioOffsetLoadedAt = 0
     m.audioOffsetReload = false
+    ' Whether only the subtitle it loaded with keeps the title from taking an audio offset
+    m.audioOffsetHeldBack = false
     m.top.observeField("availableAudioTracks", "applyChosenAudioTrack")
 
     ' An administrator ending this playback on Silo closes the player
@@ -190,7 +195,11 @@ sub init()
     m.sheetState = {}
     m.sheetQueue = []
     m.scrubHold = { active: false, wasPlaying: false, target: invalid }
+    ' Whether a paused scrub had to load the item again, which would otherwise play once it's up
+    m.pauseOnLanding = false
     m.pendingSeek = invalid
+    ' Whether the player already went to the pending seek, or waits for the presses to settle
+    m.pendingSeekMade = false
     ' Where the last seek was headed and until when, and where a run of presses began
     m.lastSeek = invalid
     m.seekFrom = 0
@@ -482,7 +491,7 @@ sub playQueueItem(move as string)
     m.top.unobserveField("state")
     m.top.control = VideoControl.STOP
     letGoControlLane()
-    releaseAudioOffset()
+    releaseAudioOffset(m.audioOffsetJobId)
     m.subtitleSyncPanel.stop = true
     m.global.sceneManager.callFunc("clearPreviousScene")
     m.global.queueManager.callFunc(move)
@@ -494,7 +503,7 @@ sub leaveForGroupItem()
     m.top.unobserveField("state")
     m.top.control = VideoControl.STOP
     letGoControlLane()
-    releaseAudioOffset()
+    releaseAudioOffset(m.audioOffsetJobId)
     m.subtitleSyncPanel.stop = true
     m.global.sceneManager.callFunc("clearPreviousScene")
 end sub
@@ -520,7 +529,7 @@ sub handleHideAction(resume as boolean)
     m.top.setFocus(true)
     m.pauseOverlay.visible = false
     if resume and not (m.top.state = "paused" and syncPlayTogglePause())
-        m.top.control = VideoControl.RESUME
+        playOn()
     end if
     applySkipPrompt()
 end sub
@@ -1231,6 +1240,11 @@ end sub
 
 sub onAudioOffsetSettled()
     if m.offsetTarget <> "audio" then return
+    ' A held OK is still on its way to the offset the viewer wants
+    if m.subtitleOffsetOverlay.stepping
+        m.audioOffsetTimer.control = "start"
+        return
+    end if
     applyAudioOffset(m.subtitleOffsetOverlay.offset)
 end sub
 
@@ -1249,7 +1263,7 @@ function applyAudioOffset(offsetMs as integer) as boolean
     m.audioOffsetReload = m.subtitleOffsetOverlay.visible
     m.requestedAudioOffsetMs = offsetMs
     ' Nothing has played yet, so the load keeps the starting point it was given
-    reloadFrom(from, from <= 0)
+    reloadFrom(from, from <= 0, true)
     return true
 end function
 
@@ -1661,9 +1675,21 @@ sub onSubtitleChange()
     ' If previous subtitle was encoded, then we need to a video stop/start to change subtitle content
     if m.top.previousSubtitleWasEncoded then switchWithoutRefresh = false
 
-    if switchWithoutRefresh then return
+    if switchWithoutRefresh and not audioOffsetReturns() then return
     reloadWithSubtitle(m.top.SelectedSubtitle)
 end sub
+
+' Whether the subtitle that kept the audio offset off has made way, so the title loads again to have
+' it. With no offset set there's nothing to load, and the picker just offers it again.
+function audioOffsetReturns() as boolean
+    if not m.audioOffsetHeldBack then return false
+    carried = m.top.SelectedSubtitle = SubtitleSelection.NONE
+    for each subtitle in m.top.fullSubtitleData ?? []
+        if subtitle.Index = m.top.SelectedSubtitle then carried = audioOffset.CarriesSubtitle(subtitle)
+    end for
+    m.top.audioOffsetEligible = carried
+    return carried and audioOffset.FromStored(get_setting(AUDIO_OFFSET_SETTING)) <> 0
+end function
 
 ' Loads the item again from where it is, with this subtitle picked. A subtitle downloaded during
 ' playback isnt in the stream the player opened, so this is also how one gets shown.
@@ -2140,10 +2166,13 @@ sub retryPlaybackFromServer(startSeconds = -1 as float)
     if startSeconds < 0 then startSeconds = retryFrom(mediaPosition(), m.playedTo)
     if startSeconds > 0
         m.global.queueManager.callFunc("setTopStartingPoint", Int(startSeconds * 1000) * 10000&)
+        ' A moved stream that failed was already where the viewer should be
+        m.LoadMetaDataTask.exactStart = m.audioOffsetJobId <> ""
     end if
 
     ' Its stop report belongs to a reload, which keeps the control lane
     m.reloadStop = true
+    m.replacedAudioOffsetJobId = m.audioOffsetJobId
     m.top.control = VideoControl.STOP
 
     m.LoadMetaDataTask.selectedSubtitleIndex = m.top.SelectedSubtitle
@@ -2185,7 +2214,8 @@ sub replaceLoadTask()
         transcodeCodec: previous.transcodeCodec,
         serverUrl: previous.serverUrl,
         serverUserId: previous.serverUserId,
-        serverAuthToken: previous.serverAuthToken
+        serverAuthToken: previous.serverAuthToken,
+        exactStart: previous.exactStart
     })
     fresh.observeField("state", "onLoadTaskState")
     m.LoadMetaDataTask = fresh
@@ -2352,6 +2382,7 @@ sub onVideoContentLoaded(event as object)
 
     videoContent = m.LoadMetaDataTask.content
     m.LoadMetaDataTask.content = []
+    m.LoadMetaDataTask.exactStart = false
 
     ' What this load was for, and the next one is a tune unless whatever starts it says otherwise
     load = m.liveLoad
@@ -2405,8 +2436,18 @@ sub onVideoContentLoaded(event as object)
     m.mediaRuntime = videoContent[0].mediaRuntime ?? 0
     m.audioOffsetMs = videoContent[0].audioOffsetMs ?? 0
     m.requestedAudioOffsetMs = m.audioOffsetMs
-    m.audioOffsetJobId = videoContent[0].audioOffsetJobId ?? ""
+    movedJobId = videoContent[0].audioOffsetJobId ?? ""
+    if movedJobId = ""
+        ' Nothing at Moonbase takes the last moved stream's place, and one that failed may never report a stop
+        releaseAudioOffset(m.audioOffsetJobId)
+    else
+        ' A moved stream that never plays steps down to the server's own, whatever played before it
+        m.hasPlayed = false
+    end if
+    m.audioOffsetJobId = movedJobId
+    m.audioOffsetLoadedAt = m.uptime.TotalMilliseconds()
     m.top.audioOffsetEligible = videoContent[0].audioOffsetEligible = true
+    m.audioOffsetHeldBack = videoContent[0].audioOffsetHeldBack = true
     m.videoCodec = videoContent[0].videoCodec ?? ""
     m.streamSummary = streamSummary(videoContent[0])
     playingLine = "Playing " + m.streamSummary
@@ -2641,7 +2682,7 @@ sub stopHeldStart()
     m.startDelayTimer.control = "stop"
     restoreCaptionMode()
     ' No stop is reported for it, so Moonbase is told on its own to let the moved-audio stream go
-    releaseAudioOffset()
+    releaseAudioOffset(m.audioOffsetJobId)
     if not isValid(m.top.content) or m.top.content.live = true then return
     m.suppressStopReport = true
     if not playsFromSilo() then return
@@ -3392,6 +3433,10 @@ sub onState()
         m.streamLoading = false
         finishSubtitleSyncReload()
     end if
+    if m.pauseOnLanding and isStringEqual(m.top.state, MediaPlaybackState.PLAYING)
+        m.pauseOnLanding = false
+        m.top.control = VideoControl.PAUSE
+    end if
     updateLoadingLayer()
 
     m.global.syncPlayManager.callFunc("onVideoState", m.top, m.top.state)
@@ -3637,6 +3682,8 @@ end function
 function streamHolds(target as float) as boolean
     if m.timelineOffset = 0 and m.mediaRuntime <= 0 then return true
     local = target - m.timelineOffset
+    ' Further on than Moonbase has got, a stream started there is quicker than waiting for this one
+    if m.audioOffsetJobId <> "" and not audioOffset.HasMade(local, (m.uptime.TotalMilliseconds() - m.audioOffsetLoadedAt) / 1000) then return false
     return local >= 0 and local <= m.top.duration - 1
 end function
 
@@ -3659,9 +3706,11 @@ sub seekMedia(target as float)
 end sub
 
 ' Loads the item again from a point of the title, or from where it was already due to start
-sub reloadFrom(target as float, keepStart = false as boolean)
+sub reloadFrom(target as float, keepStart = false as boolean, exact = false as boolean)
     holdSkipPrompts()
     if not keepStart then m.global.queueManager.callFunc("setTopStartingPoint", int(target) * 10000000&)
+    ' Changing the audio offset, or seeking with one, goes on from this very spot rather than resuming
+    m.LoadMetaDataTask.exactStart = not keepStart and (exact or m.audioOffsetJobId <> "" or m.requestedAudioOffsetMs <> 0)
     stopForReload()
     m.LoadMetaDataTask.itemId = m.top.id
     runLoad()
@@ -3723,9 +3772,12 @@ sub ReportPlayback(state = "update" as string)
 
     ' A stop ends this session's control lane, unless it's a reload's (track, bitrate, seek, retry), which is
     ' marked before its stop lands and uses the mark up, so any later stop lets the lane go
+    movedJobId = m.audioOffsetJobId
     if state = "stop"
         if m.reloadStop
             m.reloadStop = false
+            ' One that lands after the new stream was handed over is still the old stream's
+            if not m.hasPlayed then movedJobId = m.replacedAudioOffsetJobId
         else
             letGoControlLane()
         end if
@@ -3741,14 +3793,14 @@ sub ReportPlayback(state = "update" as string)
     ' A stop that lets a live stream go gets a task of its own, since a progress report on the
     ' shared one can take its place and leave the server holding the tuner
     sendPlaystate(state, params, state = "stop" and isValidAndNotEmpty(params.LiveStreamId))
-    if state = "stop" then releaseAudioOffset()
+    if state = "stop" then releaseAudioOffset(movedJobId)
 end sub
 
 ' Has Moonbase stop making the moved-audio stream once nothing plays it. It goes on a task of its
 ' own, so the stop report, which the details page waits on, isn't held up by it
-sub releaseAudioOffset()
-    if m.audioOffsetJobId = "" then return
-    sendPlaystate("releaseAudioOffset", { AudioOffsetJobId: m.audioOffsetJobId }, true)
+sub releaseAudioOffset(jobId as string)
+    if jobId = "" then return
+    sendPlaystate("releaseAudioOffset", { AudioOffsetJobId: jobId }, true)
 end sub
 
 ' Where the server is told play is. A moved-audio stream starts partway into the title, so its
@@ -4213,12 +4265,14 @@ sub skipBy(delta as integer)
     if not isValid(bounds) then return
     target = clampSeconds(pressBase() + delta, bounds)
     m.pendingSeek = target
+    m.pendingSeekMade = false
     if m.kidsMode then drawKidsProgress()
     if syncPlayIntercepts()
         holdSkipPrompts(target)
     else if streamHolds(target)
         ' A point the stream lacks reloads the item, so it waits for the presses to settle
         seekMedia(target)
+        m.pendingSeekMade = true
     end if
     m.seekSettleTimer.control = "start"
     setVideoEndingTime(target)
@@ -4267,11 +4321,13 @@ sub scrubBy(delta as integer)
         ' A seek is still landing while the presses come, so each builds on where the last one aimed
         target = clampSeconds(pressBase() + delta, bounds)
         m.pendingSeek = target
+        m.pendingSeekMade = false
         if syncPlayIntercepts()
             holdSkipPrompts(target)
         else if streamHolds(target)
             ' A point the stream lacks reloads the item, so it waits for the presses to settle
             seekMedia(target)
+            m.pendingSeekMade = true
         end if
         m.seekSettleTimer.control = "start"
     end if
@@ -4354,7 +4410,9 @@ end sub
 
 sub onSeekSettled()
     if isValid(m.pendingSeek)
-        if not syncPlaySeek(m.pendingSeek) and not streamHolds(m.pendingSeek) then seekMedia(m.pendingSeek)
+        ' A stream still being made can reach the point while the presses settle, so what counts is
+        ' whether the seek was made, not whether the stream holds it by now
+        if not syncPlaySeek(m.pendingSeek) and not m.pendingSeekMade then seekMedia(m.pendingSeek)
         noteRewind(m.seekFrom, m.pendingSeek)
     end if
     m.pendingSeek = invalid
@@ -4370,7 +4428,7 @@ function resumeHeldScrub() as boolean
     hideSeekPreview()
     ' The scrub made this pause, so the unpause rewind has nothing to undo
     m.wasPaused = false
-    m.top.control = VideoControl.RESUME
+    playOn()
     return true
 end function
 
@@ -4378,8 +4436,17 @@ end function
 sub settleHeldScrub()
     if not m.scrubHold.active or not isValid(m.scrubHold.target) then return
     landHeldScrub(m.scrubHold.target)
+    m.pauseOnLanding = m.loadInFlight
     m.scrubHold.target = invalid
     hideSeekPreview()
+end sub
+
+' Plays on from a pause. An item being loaded again plays by itself once it's up, and a resume now
+' would be for the stream it replaces.
+sub playOn()
+    m.pauseOnLanding = false
+    if m.loadInFlight and not isValid(m.liveChannel) then return
+    m.top.control = VideoControl.RESUME
 end sub
 
 ' The player still sits where the scrub began, so that's where a short rewind is measured from
@@ -4396,7 +4463,7 @@ sub dropScrub()
     wasPlaying = m.scrubHold.active and m.scrubHold.wasPlaying
     m.scrubHold = { active: false, wasPlaying: false, target: invalid }
     hideSeekPreview()
-    if wasPlaying then m.top.control = VideoControl.RESUME
+    if wasPlaying then playOn()
 end sub
 
 ' The frame nearest the target. Until a sheet arrives the frame already showing stays.
@@ -5477,6 +5544,7 @@ sub stopForReload()
     end if
     ' The stop report this sends belongs to a reload, which keeps the control lane
     m.reloadStop = true
+    m.replacedAudioOffsetJobId = m.audioOffsetJobId
     m.top.control = VideoControl.STOP
 
     ' The stop never reaches the recovery, so the stream it watched would still look like one that

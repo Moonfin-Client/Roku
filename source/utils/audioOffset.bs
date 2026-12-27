@@ -6,6 +6,8 @@
 const AUDIO_OFFSET_SETTING = "playback.audioOffsetMs"
 const AUDIO_OFFSET_LIMIT_MS = 2000
 const AUDIO_OFFSET_STEP_MS = 50
+' The most of a title played again when a moved stream starts
+const AUDIO_OFFSET_REPLAY_SECONDS = 10
 
 namespace audioOffset
 
@@ -47,6 +49,38 @@ namespace audioOffset
         return Eligible(live, fromSilo, pluginInstalled, otherServer, videoPlayable)
     end function
 
+    ' Whether a title comes from a server other than the signed-in one, whose Moonbase isn't the one asked.
+    ' With several servers a title names its server even when that's the signed-in one.
+    function OnAnotherServer(titleServer as dynamic, active as dynamic) as boolean
+        if not isValid(titleServer) then return false
+        if not isValid(active) then return true
+        if audioOffset.ServerKey(titleServer.serverUrl) <> audioOffset.ServerKey(active.serverUrl) then return true
+        return LCase(toString(titleServer.userId)) <> LCase(toString(active.userId))
+    end function
+
+    function ServerKey(url as dynamic) as string
+        key = LCase(toString(url ?? "").Trim())
+        while Right(key, 1) = "/"
+            key = Left(key, Len(key) - 1)
+        end while
+        return key
+    end function
+
+    ' Whether a subtitle can show over the moved stream, which carries none of its own: text the server
+    ' hands out as a file. One read from the title's file, or drawn into the picture, can't.
+    function CarriesSubtitle(subtitle as dynamic) as boolean
+        if not isValid(subtitle) then return false
+        if subtitle.IsTextSubtitleStream <> true or subtitle.IsEncoded = true or subtitle.IsEmbeddedNative = true then return false
+        return isValidAndNotEmpty(chainLookupReturn(subtitle, "Track.TrackName", ""))
+    end function
+
+    ' Whether Moonbase has surely made the stream up to this point of it, so a seek there plays at once. Its
+    ' playlist lists the whole title from the start, but it makes the first minute straight away and
+    ' the rest at twice the speed of play. A little is kept in hand.
+    function HasMade(at as float, secondsSinceStart as float) as boolean
+        return at <= 45 + secondsSinceStart * 1.5
+    end function
+
     ' The server's text subtitles count from the title's start. The ticks in their address make it
     ' count from where the stream starts instead, so they meet the picture on the player's clock.
     function ShiftSubtitleUrl(url as string, startTicks as longinteger) as string
@@ -55,12 +89,14 @@ namespace audioOffset
         return pattern.Replace(url, "\1" + startTicks.ToStr() + "\2")
     end function
 
-    ' Where to begin in a stream that starts streamStart seconds into the title, to land on
-    ' wanted. The stream can start a few seconds early, at the keyframe before the asked point.
+    ' Where to begin in a stream that starts streamStart seconds into the title, to play from wanted. The
+    ' stream starts at the keyframe before the asked point, and a start inside it lands on the
+    ' keyframe after, so it plays from its own start: a few seconds heard again, and none missed. Only
+    ' a stream that had to start much earlier begins further in.
     ' (A parameter named like this function would read as the function.)
     function PlayStart(wanted as float, streamStart as float) as integer
         startAt = Int(wanted - streamStart + 0.5)
-        if startAt < 0 then return 0
+        if startAt <= AUDIO_OFFSET_REPLAY_SECONDS then return 0
         return startAt
     end function
 
