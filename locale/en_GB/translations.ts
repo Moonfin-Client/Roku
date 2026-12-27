@@ -1613,11 +1613,11 @@
     </message>
     <message>
         <source>Show Technical Details</source>
-        <translation>Show Technical Details?</translation>
+        <translation>Show Technical Details</translation>
     </message>
     <message>
         <source>Show Text</source>
-        <translation>Show Text?</translation>
+        <translation>Show Text</translation>
     </message>
     <message>
         <source>Use Series Thumbnails</source>
@@ -3313,7 +3313,7 @@
     </message>
     <message>
         <source>Gray</source>
-        <translation>Gray</translation>
+        <translation>Grey</translation>
     </message>
     <message>
         <source>Dark Gray</source>
@@ -4053,7 +4053,7 @@
     </message>
     <message>
         <source>Media Player Behavior</source>
-        <translation>Media Player Behavior</translation>
+        <translation>Media Player Behaviour</translation>
     </message>
     <message>
         <source>Media Segment Countdown</source>
@@ -4873,7 +4873,7 @@
     </message>
     <message>
         <source>The text color for the author in the What&apos;s New popup.</source>
-        <translation>The text colour for the author in the What&apos;s New popup</translation>
+        <translation>The text colour for the author in the What&apos;s New popup.</translation>
     </message>
     <message>
         <source>Colors specific to the home screen</source>
