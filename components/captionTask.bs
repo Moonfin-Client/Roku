@@ -24,7 +24,11 @@ sub init()
     ' The fallback font for scripts the system font lacks. Style changes cant open the file system,
     ' so it gets checked once here.
     m.fontUri = ""
-    if CreateObject("roFileSystem").Exists("tmp:/font") then m.fontUri = "tmp:/font"
+    fs = CreateObject("roFileSystem")
+    if fs.Exists("tmp:/font") then m.fontUri = "tmp:/font"
+    ' Sideloads can supply a local subtitle font for Emby, which has no Jellyfin fallback font endpoint.
+    m.embyFontUri = m.fontUri
+    if fs.Exists("pkg:/fonts/SubtitleFallback.ttf") then m.embyFontUri = "pkg:/fonts/SubtitleFallback.ttf"
     readStyle()
 end sub
 
@@ -57,7 +61,12 @@ end function
 
 ' The device wraps the name of a track it was handed, so the address sits somewhere inside it. A Plex
 ' sidecar can't be read without the token in its query, so that comes along.
-function trackAddress(trackName as string) as string
+function trackAddress(trackName as string, embyText = false as boolean) as string
+    ' Emby passes the full address directly, including signed queries and non-VTT file names.
+    if embyText
+        if CreateObject("roRegex", "^https?://[^ ]+$", "i").isMatch(trackName) then return trackName
+        return ""
+    end if
     found = CreateObject("roRegex", "(http\S*/library/streams/\S+|http.*?\.vtt)", "s").match(trackName)
     if found.count() = 0 then return ""
     return found[0]
@@ -69,14 +78,14 @@ sub onUrlChanged()
     m.captionList = []
     m.cueNodes = {}
     m.top.currentCaption = []
-    m.top.fetching = trackAddress(m.top.url) <> ""
+    m.top.fetching = trackAddress(m.top.url, m.top.embyText) <> ""
     if m.top.fetching then m.top.control = "RUN"
 end sub
 
 ' A pick that came in as the download finished is asked for again
 sub onTaskState()
     if m.top.state = "run" then return
-    if m.top.url <> m.loadedUrl and trackAddress(m.top.url) <> "" then m.top.control = "RUN"
+    if m.top.url <> m.loadedUrl and trackAddress(m.top.url, m.top.embyText) <> "" then m.top.control = "RUN"
 end sub
 
 ' An answer about a track the viewer has since moved off is dropped
@@ -105,15 +114,18 @@ sub loadTrack()
         if askedFor <> m.top.url
             if isValid(transfer) then transfer.AsyncCancel()
             askedFor = m.top.url
-            address = trackAddress(askedFor)
+            address = trackAddress(askedFor, m.top.embyText)
             if address = "" then exit while
             ' A Silo sidecar names its file and carries its token in the query
-            if silo.SiloServerOf(address) <> "" then address = CreateObject("roRegex", "(http\S*?\.vtt\S*)", "").Match(askedFor)[1] ?? address
+            if not m.top.embyText and silo.SiloServerOf(address) <> "" then address = CreateObject("roRegex", "(http\S*?\.vtt\S*)", "").Match(askedFor)[1] ?? address
             transfer = CreateObject("roUrlTransfer")
             transfer.SetMessagePort(port)
             transfer.SetUrl(address)
             setCertificateAuthority(transfer)
-            transfer.AsyncGetToString()
+            if not transfer.AsyncGetToString()
+                m.top.loaded = { url: askedFor, cues: [] }
+                exit while
+            end if
             clock.Mark()
         end if
 
@@ -123,10 +135,10 @@ sub loadTrack()
             if msg.GetResponseCode() = 200
                 text = msg.GetString()
             else
-                diagnostics.Playback(`Subtitle track download failed with ${msg.GetResponseCode()} ${msg.GetFailureReason()}`, diagnostics.LEVEL_WARN)
+                diagnostics.Playback(`Subtitle track download failed with ${msg.GetResponseCode()}`, diagnostics.LEVEL_WARN)
             end if
-            ' Plex hands out a sidecar file as it is
-            if Instr(1, trackAddress(askedFor), "/library/streams/") > 0
+            ' Emby can send short WebVTT timestamps, SRT or ASS text directly.
+            if m.top.embyText or Instr(1, trackAddress(askedFor), "/library/streams/") > 0
                 cues = subtitleText.Parse(text)
             else
                 cues = parseVTT(text)
@@ -167,7 +179,8 @@ sub updateCaption()
             id = entry.LookupCI("id")
             cached = m.cueNodes[id]
             if not isValid(cached)
-                rect = subtitleStyle.Cue(entry["text"], m.look, m.fontUri)
+                face = m.top.embyText ? m.embyFontUri : m.fontUri
+                rect = subtitleStyle.Cue(entry["text"], m.look, face)
                 rect.addreplace("id", id)
                 cached = { rect: rect, place: prepareStyles(entry["styles"], rect, entry["text"].count()).translation }
             end if

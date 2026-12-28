@@ -1,0 +1,40 @@
+import "pkg:/source/utils/serverCompatibility.bs"
+
+namespace embyCaption
+    function Enabled(serverUrl = "" as string) as boolean
+        return isEmbyServer(serverUrl) and get_user_setting_bool("playback.subs.embyText", true)
+    end function
+
+    ' Emby can expose text on its subtitle endpoint without converting the video.
+    ' Do not claim bitmap subtitle support.
+    sub OfferText(profile as object)
+        for each kind in ["ass", "ssa", "subrip", "webvtt", "mov_text"]
+            profile.SubtitleProfiles.push({ Format: kind, Method: "External" })
+        end for
+    end sub
+
+    function Readable(codec as string) as boolean
+        return codec = "srt" or codec = "subrip" or codec = "ass" or codec = "ssa" or codec = "vtt" or codec = "webvtt" or codec = "mov_text"
+    end function
+
+    ' Keep supplied links whole, including signed queries. Use the documented route only for a
+    ' text stream without a usable address. Video transcoding permissions do not describe this API.
+    function Path(stream as object, itemId as string, sourceId as string) as string
+        if not embyCaption.Readable(LCase(stream.LookupCI("Codec") ?? "")) then return ""
+        if LCase(stream.LookupCI("DeliveryMethod") ?? "") = "encode" then return ""
+        given = stream.LookupCI("DeliveryUrl") ?? ""
+        if given <> "" then return given
+        index = stream.LookupCI("Index")
+        if not isValid(index) or itemId = "" or sourceId = "" then return ""
+        return "/Videos/" + itemId.EncodeUriComponent() + "/" + sourceId.EncodeUriComponent() + "/Subtitles/" + index.toStr() + "/Stream.vtt"
+    end function
+
+    function LocalUrl(choice as dynamic) as string
+        if type(choice) <> "roAssociativeArray" then return ""
+        if choice.IsEncoded = true or choice.NeedsReload = true or choice.IsEmbeddedNative = true then return ""
+        if not embyCaption.Readable(LCase(choice.LookupCI("Codec") ?? "")) then return ""
+        address = chainLookupReturn(choice, "Track.TrackName", "")
+        if not CreateObject("roRegex", "^https?://[^ ]+$", "i").isMatch(address) then return ""
+        return address
+    end function
+end namespace
