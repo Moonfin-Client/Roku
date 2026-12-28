@@ -1,65 +1,79 @@
-import "pkg:/source/utils/misc.bs"
-
-const PILL_PAD = 6
-const SEGMENT_HEIGHT = 52
-const SEGMENT_PAD_X = 28
+const ROW_WIDTH = 673
+const SEGMENT_HEIGHT = 48
+const SEGMENT_PAD_X = 16
 const SEGMENT_GAP = 4
-const LABEL_SIZE = 26
+const LABEL_SIZE = 22
+' What the arrow at each end takes from the row
+const ARROW_INSET = 54
 
 sub init()
-    m.track = m.top.findNode("track")
     m.segments = m.top.findNode("segments")
+    m.arrowLeft = m.top.findNode("arrowLeft")
+    m.arrowRight = m.top.findNode("arrowRight")
     m.fills = []
     m.texts = []
+    m.widths = []
+    m.firstShown = 0
 end sub
 
 sub layout()
     labels = m.top.labels ?? []
-    area = m.top.area
-    if not isValid(area) or area.Count() < 4 then return
-
     m.segments.removeChildrenIndex(m.segments.getChildCount(), 0)
     m.fills = []
     m.texts = []
+    m.widths = []
 
-    x = PILL_PAD
+    x = 0
     for each text in labels
         fill = m.segments.createChild("Poster")
-        fill.uri = "pkg:/images/livetv/fill22.9.png"
+        fill.uri = "pkg:/images/pill/fill24.9.png"
         label = m.segments.createChild("Label")
         label.font = "font:SmallBoldSystemFont"
         label.font.size = LABEL_SIZE
         label.text = text
         width = label.boundingRect().width + SEGMENT_PAD_X * 2
-        fill.translation = [x, PILL_PAD]
+        fill.translation = [x, 0]
         fill.width = width
         fill.height = SEGMENT_HEIGHT
-        label.translation = [x, PILL_PAD]
+        label.translation = [x, 0]
         label.width = width
         label.height = SEGMENT_HEIGHT
         label.horizAlign = "center"
         label.vertAlign = "center"
         m.fills.push(fill)
         m.texts.push(label)
+        m.widths.push(width)
         x += width + SEGMENT_GAP
     end for
 
-    pillWidth = x - SEGMENT_GAP + PILL_PAD
-    pillHeight = SEGMENT_HEIGHT + PILL_PAD * 2
-    m.track.width = pillWidth
-    m.track.height = pillHeight
-    m.top.translation = [area[0] + (area[2] - pillWidth) / 2, area[1] + (area[3] - pillHeight) / 2]
+    m.rowWidth = x - SEGMENT_GAP
     paint()
 end sub
 
 sub paint()
-    for i = 0 to m.fills.Count() - 1
+    final = m.fills.Count() - 1
+    if final < 0 then return
+    ' More categories than fit show between the arrows
+    inset = 0
+    if m.rowWidth > ROW_WIDTH then inset = ARROW_INSET
+    at = m.top.selectedIndex
+    if at > final then at = final
+    shown = shownCategories(m.widths, SEGMENT_GAP, m.firstShown, at, ROW_WIDTH - inset * 2)
+    m.firstShown = shown.first
+    m.segments.translation = [inset - m.fills[shown.first].translation[0], 0]
+    m.arrowLeft.visible = inset > 0
+    m.arrowRight.visible = inset > 0
+    m.arrowLeft.opacity = shown.first > 0 ? 1.0 : 0.35
+    m.arrowRight.opacity = shown.last < final ? 1.0 : 0.35
+
+    for i = 0 to final
         chosen = i = m.top.selectedIndex
         m.fills[i].visible = chosen
+        m.texts[i].visible = i >= shown.first and i <= shown.last
         m.texts[i].color = "0xFFFFFFC7"
         if chosen
             m.fills[i].blendColor = m.top.accent
-            m.texts[i].color = "0xFFFFFFFF"
+            m.texts[i].color = m.top.onAccent
             if m.top.focusRing
                 m.fills[i].blendColor = "0xFFFFFFFF"
                 m.texts[i].color = "0x000000FF"
@@ -68,11 +82,38 @@ sub paint()
     end for
 end sub
 
+' Which categories show in the room there is, whole names only. The row starts at the first one and
+' moves only as far as showing the chosen one takes, or back to fill room left at its end.
+function shownCategories(widths as object, gap as float, first as integer, chosen as integer, room as float) as object
+    starts = []
+    x = 0
+    for each width in widths
+        starts.push(x)
+        x += width + gap
+    end for
+    if first > chosen then first = chosen
+    while first < chosen and starts[chosen] + widths[chosen] - starts[first] > room
+        first++
+    end while
+    final = widths.Count() - 1
+    last = chosen
+    while last < final
+        if starts[last + 1] + widths[last + 1] - starts[first] > room then exit while
+        last++
+    end while
+    while first > 0
+        if starts[final] + widths[final] - starts[first - 1] > room then exit while
+        first--
+    end while
+    return { first: first, last: last }
+end function
+
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
     if key <> "left" and key <> "right" then return false
     target = m.top.selectedIndex - 1
     if key = "right" then target = m.top.selectedIndex + 1
-    if target >= 0 and target < m.fills.Count() then m.top.selectedIndex = target
+    if target >= m.fills.Count() then return false
+    if target >= 0 then m.top.selectedIndex = target
     return true
 end function

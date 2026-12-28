@@ -9221,6 +9221,16 @@
         <translation>Live preview</translation>
     </message>
     <message>
+        <source>Hide settings</source>
+        <extracomment>Button in the bar over the settings live preview, takes the settings away so the preview fills the screen</extracomment>
+        <translation>Hide settings</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <extracomment>The same button while the settings are hidden, brings them back</extracomment>
+        <translation>Show settings</translation>
+    </message>
+    <message>
         <source>Shows on the {0} preview</source>
         <extracomment>Under the settings live preview, says the focused setting changes the named preview screen. {0} is the screen, like Home</extracomment>
         <translation>Shows on the {0} preview</translation>

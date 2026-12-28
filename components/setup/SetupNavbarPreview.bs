@@ -2,13 +2,8 @@ import "pkg:/components/navStyles/navStyleLook.bs"
 import "pkg:/components/setup/setupPreviewDraw.bs"
 import "pkg:/source/utils/settingsGlyphs.bs"
 
-' A miniature home screen with the navigation drawn where the choice would
-' put it, the pill bar across the top or a rail down the left. The screen
-' behind it is the featured hero home actually opens on, and the chrome uses
-' the app's real icons and logo.
-sub init()
-    redraw()
-end sub
+' A miniature home screen with the navigation drawn where the choice would put it, over the featured
+' hero Home opens on
 
 function navButtons() as object
     return [
@@ -26,6 +21,7 @@ sub redraw()
         m.top.removeChildIndex(0)
     end while
 
+    m.previewCover = m.top.cover
     pal = setupPreviewDraw.Palette()
     setupPreviewDraw.TakeThemeFonts()
     items = m.top.items
@@ -35,6 +31,11 @@ sub redraw()
         ' It sits on the page color the app's own screens use
         setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, themeChrome.Token("background", "0x101010FF"))
         m.top.appendChild(m.top.screen)
+    else if isValid(m.top.bar)
+        mediaBar = m.top.createChild("SetupMediaBarPreview")
+        mediaBar.cover = m.previewCover
+        mediaBar.setFields(m.top.bar)
+        mediaBar.items = items
     else
         setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, pal.background)
         setupPreviewDraw.Hero(m.top, items, pal, leftNav)
@@ -96,68 +97,58 @@ sub redraw()
         return
     end if
 
-    logo = m.top.createChild("Poster")
-    logo.translation = [64, 36]
-    logo.width = 56
-    logo.height = 56
-    logo.loadDisplayMode = "scaleToFit"
-    logo.uri = "pkg:/images/logo.webp"
-    drawAvatar(logo, 64, 36, 56)
+    drawStyleCorners([48, 33], [1672, 33], 64, pal)
 
-    ' An expanded bar names each button beside its icon, so the pill is measured first
+    ' Laid out the way the real bar is, whose buttons are 36 pixel icons 18 in from either side and 2
+    ' apart. An expanded one opens out to 24 and names itself, so the names are measured first.
     names = []
     widths = []
+    barWidth = -2.0
     for each button in buttons
-        width = 40.0
+        width = 72.0
+        name = invalid
         if expanded and button.label <> ""
-            name = setupPreviewDraw.TextLabel(m.top, button.label, 0, 46, 26, pal.onSurface, true)
-            name.height = 40
+            name = setupPreviewDraw.TextLabel(m.top, button.label, 0, 0, 22, pal.onSurface, true)
+            name.height = 70
             name.vertAlign = "center"
-            names.push(name)
-            width = 40 + 12 + name.boundingRect().width
-        else
-            names.push(invalid)
+            width = 94 + name.boundingRect().width
         end if
+        names.push(name)
         widths.push(width)
+        barWidth += width + 2
     end for
-    pillWidth = 70.0
-    for each width in widths
-        pillWidth = pillWidth + width + 26
-    end for
-    pillWidth = pillWidth - 26
     ' The real bar stops growing at 1400 and scrolls what's past it
-    if pillWidth > 1400 then pillWidth = 1400
-    pillX = 960 - pillWidth / 2
+    if barWidth > 1400 then barWidth = 1400
+    barX = 960 - barWidth / 2
 
     barColor = m.top.barColor
     if barColor = "" then barColor = "0x22252BE6"
-    setupPreviewDraw.Round(m.top, pillX, 28, pillWidth, 76, 38, barColor)
+    setupPreviewDraw.Round(m.top, barX, 30, barWidth, 70, 34, barColor)
+    ' Glass's sheen, or the border a theme gives the bar
+    glass = themeChrome.NavSheen()
+    border = themeChrome.NavBorder()
+    if glass or isValid(border) then setupPreviewDraw.Ring(m.top, barX, 30, barWidth, 70, 33, border ?? "0xFFFFFF4D")
+    if glass then setupPreviewDraw.Rect(m.top, barX + 35, 30, barWidth - 70, 1, "0xFFFFFF8C")
+
     row = m.top.createChild("Group")
-    row.clippingRect = [pillX + 16, 28, pillWidth - 32, 76]
-    x = pillX + 32
+    row.clippingRect = [barX, 30, barWidth, 70]
+    idle = playbackOverlay.WithAlpha(themeChrome.OnBackground(), 153)
+    x = barX
     for index = 0 to buttons.count() - 1
-        color = pal.onSurfaceDim
+        color = idle
         ' The real bar doesn't mark the page it's on
         if index = 0 and not m.top.realRail then color = pal.onSurface
-        drawButtonIcon(row, buttons[index], x, 46, 40, color)
         name = names[index]
+        pad = 18
+        if isValid(name) then pad = 24
+        drawButtonIcon(row, buttons[index], x + pad, 47, 36, color)
         if isValid(name)
-            ' Back on top of the pill
-            m.top.removeChild(name)
-            row.appendChild(name)
-            name.translation = [x + 52, 46]
+            setupPreviewDraw.OnTop(row, name)
+            name.translation = [x + pad + 46, 30]
             name.color = color
         end if
-        x = x + widths[index] + 26
+        x += widths[index] + 2
     end for
-
-    if m.top.showClock
-        clock = setupPreviewDraw.TextLabel(m.top, clockText(m.top.clock24), 1560, 28, 30, pal.onSurface, false)
-        clock.width = 300
-        clock.height = 76
-        clock.horizAlign = "right"
-        clock.vertAlign = "center"
-    end if
 end sub
 
 ' The real sidebar, which has no panel or names until it opens, and a pill on the first button while
@@ -170,6 +161,7 @@ sub drawRail(buttons as object, open as boolean, focused as boolean)
         edge = setupPreviewDraw.Shape(m.top, "pkg:/images/sidebar-edge-gradient.webp", 264, 0, 16, 1080, Left(barColor, 8) + "FF")
         edge.loadDisplayMode = "scaleToFill"
         edge.opacity = Val(Right(barColor, 2), 16) / 255
+        setupPreviewDraw.RunOut(edge)
     end if
     person = setupPreviewDraw.Icon(m.top, "pkg:/images/baseline_person_white_48dp.webp", 24, 34, 50, "0xFFFFFFFF")
     drawAvatar(person, 24, 34, 50)
@@ -239,7 +231,8 @@ sub drawReelRest(buttons as object)
 end sub
 
 sub drawTabline(buttons as object, pal as object)
-    tablineScrim(m.top)
+    ' The art's darkest is 87 percent black
+    setupPreviewDraw.RunOutFade(tablineScrim(m.top), "top", "0x000000FF", 0.87)
     clip = m.top.createChild("Group")
     clip.translation = [TABLINE_LEFT, TABLINE_TOP]
     row = clip.createChild("Group")
@@ -266,6 +259,8 @@ sub drawAtlas(buttons as object, pal as object)
     bar = atlasBarBack(m.top)
     bar.blendColor = Left(barColor, 8) + "FF"
     bar.opacity = Val(Right(barColor, 2), 16) / 255
+    setupPreviewDraw.RunOut(bar)
+    setupPreviewDraw.RunOut(m.top.findNode("atlasHairline"))
     clip = m.top.createChild("Group")
     clip.translation = [ATLAS_PAD + ATLAS_AVATAR + ATLAS_GAP, 0]
     clip.clippingRect = [0, 0, atlasRoom(m.top.showClock), ATLAS_BAR_HEIGHT]
@@ -287,12 +282,12 @@ sub drawAtlas(buttons as object, pal as object)
     drawStyleCorners(atlasAvatarSpot(), atlasClockSpot(), ATLAS_AVATAR, pal)
 end sub
 
-' The bar's own avatar and clock, which Tabline and Atlas move to new spots
+' The avatar and clock, which each top bar puts in its own spot
 sub drawStyleCorners(avatarSpot as object, clockSpot as object, avatarSize as integer, pal as object)
     person = setupPreviewDraw.Icon(m.top, "pkg:/images/baseline_person_white_48dp.webp", avatarSpot[0], avatarSpot[1], avatarSize, "0xFFFFFFFF")
     drawAvatar(person, avatarSpot[0], avatarSpot[1], avatarSize)
     if not m.top.showClock then return
-    clock = setupPreviewDraw.TextLabel(m.top, clockText(m.top.clock24), clockSpot[0], clockSpot[1], 30, pal.onSurface, false)
+    clock = setupPreviewDraw.TextLabel(m.top, clockText(m.top.clock24), clockSpot[0], clockSpot[1], 28, pal.onSurface, false)
     clock.width = 200
     clock.height = 64
     clock.horizAlign = "right"

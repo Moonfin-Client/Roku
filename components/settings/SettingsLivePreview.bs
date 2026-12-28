@@ -23,29 +23,36 @@ import "pkg:/source/utils/playedState.bs"
 import "pkg:/source/utils/ratingsRow.bs"
 import "pkg:/source/utils/recentRows.bs"
 import "pkg:/source/utils/serverMessages.bs"
+import "pkg:/source/utils/setupWizardGate.bs"
 import "pkg:/source/utils/themeChrome.bs"
 import "pkg:/source/utils/themeTrees.bs"
 
-' The stage is the setup wizard's, so the previews' rounded art comes out at the radius it was
-' cut for
-const STAGE_WIDTH = 1040
-const STAGE_HEIGHT = 585
-const STAGE_TOP = 56
-const SHADOW_MARGIN = 96
-const STAGE_RADIUS = 24
-const INSPECTOR_TOP = 657
-const INSPECTOR_HEIGHT = 271
-const INSPECTOR_PAD = 28
-const CHIP_HEIGHT = 44
-const CHIP_GAP = 10
-const LABEL_LEFT = 24
-const OPTION_GAP = 10
-const OPTION_MARKER = 28
+' Where the screen sits while the settings are up, right of their panel and under the scene bar. Its
+' backdrop runs on past it to fill the display.
+const FIT_X = 768
+const FIT_Y = 114
+const FIT_SCALE = 0.6
+' The bar and the card end at the display's right margin, and the card starts clear of the panel
+const RIGHT_EDGE = 1872
+const BAR_TOP = 42
+const BAR_HEIGHT = 66
+const BAR_PAD = 10
+const LABEL_GAP = 16
+const CARD_LEFT = 773
+const CARD_BOTTOM = 1038
+const CARD_PAD_X = 30
+const CARD_PAD_Y = 24
+const CARD_MIN = 118
+const CHIP_HEIGHT = 46
+const CHIP_PAD = 20
+const CHIP_GAP = 8
+const CHIP_TEXT = 22
 
 sub init()
     m.header = m.top.findNode("header")
     m.holder = m.top.findNode("holder")
     m.inspector = m.top.findNode("inspector")
+    m.items = []
     m.sceneKey = ""
     m.headerKey = ""
     m.inspectorKey = ""
@@ -57,52 +64,12 @@ sub init()
     m.homeRowCache = {}
     m.triedRows = {}
     m.rowTask = invalid
-
-    m.inspector.translation = [0, INSPECTOR_TOP]
-    m.holder.translation = [0, STAGE_TOP]
-    m.holder.clippingRect = [0, 0, STAGE_WIDTH, STAGE_HEIGHT]
-    drawStageFrame()
+    m.keepsSessionCopy = true
 end sub
 
-' The stage's shadow, its corners in the page color and its edge line only show along its edges,
-' so each one is clipped to bands there. Spread over the whole stage they cost the stick frames
-' whenever something on the stage moves, like a seasonal effect.
-sub drawStageFrame()
-    shadowTop = STAGE_TOP + 24 - SHADOW_MARGIN
-    shadowWidth = STAGE_WIDTH + 2 * SHADOW_MARGIN
-    shadowHeight = STAGE_HEIGHT + 2 * SHADOW_MARGIN
-    stageBottom = STAGE_TOP + STAGE_HEIGHT
-    outside = [
-        [-SHADOW_MARGIN, shadowTop, shadowWidth, STAGE_TOP - shadowTop],
-        [-SHADOW_MARGIN, stageBottom, shadowWidth, shadowTop + shadowHeight - stageBottom],
-        [-SHADOW_MARGIN, STAGE_TOP, SHADOW_MARGIN, STAGE_HEIGHT],
-        [STAGE_WIDTH, STAGE_TOP, SHADOW_MARGIN, STAGE_HEIGHT]
-    ]
-    shadow = m.top.findNode("shadow")
-    for each band in outside
-        clip = shadow.createChild("Group")
-        clip.clippingRect = band
-        setupPreviewDraw.Shape(clip, "pkg:/images/setup/stage24shadow.9.png", -SHADOW_MARGIN, shadowTop, shadowWidth, shadowHeight, "0x00000080")
-    end for
-
-    inside = [
-        [0, STAGE_TOP, STAGE_WIDTH, STAGE_RADIUS],
-        [0, stageBottom - STAGE_RADIUS, STAGE_WIDTH, STAGE_RADIUS],
-        [0, STAGE_TOP + STAGE_RADIUS, STAGE_RADIUS, STAGE_HEIGHT - 2 * STAGE_RADIUS],
-        [STAGE_WIDTH - STAGE_RADIUS, STAGE_TOP + STAGE_RADIUS, STAGE_RADIUS, STAGE_HEIGHT - 2 * STAGE_RADIUS]
-    ]
-    frame = m.top.findNode("frame")
-    m.covers = []
-    m.strokes = []
-    for each band in inside
-        clip = frame.createChild("Group")
-        clip.clippingRect = band
-        m.covers.push(setupPreviewDraw.Shape(clip, "pkg:/images/setup/stage24cover.9.png", 0, STAGE_TOP, STAGE_WIDTH, STAGE_HEIGHT, "0xFFFFFFFF"))
-        m.strokes.push(setupPreviewDraw.Shape(clip, "pkg:/images/setup/stage24s2.9.png", 0, STAGE_TOP, STAGE_WIDTH, STAGE_HEIGHT, "0xFFFFFFFF"))
-    end for
-end sub
-
+' Reading the field copies every title in it, so it's read once here rather than on each key press
 sub onItemsChanged()
+    m.items = m.top.items ?? []
     m.sceneKey = ""
     redraw()
 end sub
@@ -111,13 +78,6 @@ sub redraw()
     state = m.top.state
     if not isValid(state) or not isValid(state.values) then return
     pal = setupPreviewDraw.Palette()
-    ' Rectangles ignore masks on Roku, so the stage's corners are painted in the page color. It's solid
-    ' even under a see-through theme, or bright art would show in them.
-    strokeInk = playbackOverlay.WithAlpha(pal.onSurface, 51)
-    for i = 0 to m.covers.count() - 1
-        m.covers[i].blendColor = playbackOverlay.WithAlpha(state.pageColor, 255)
-        m.strokes[i].blendColor = strokeInk
-    end for
     drawHeader(state, pal)
     drawScene(state, pal)
     drawInspector(state, pal)
@@ -126,80 +86,124 @@ sub redraw()
     if isValid(m.effect) then m.effect.callFunc("hold")
 end sub
 
-' The remote reaches the chips from the list, and the chosen one is painted the way the category
-' pill paints its own, white while the row has focus.
+' The scenes and the button that hides the settings, in a bar at the top right. The scene showing is
+' filled with the accent, and the chip the remote is on is white.
 sub drawHeader(state as object, pal as object)
     accent = state.accent ?? pal.accent
-    key = FormatJson([state.scene, state.chipsFocused = true, accent, pal.accent, pal.onSurface, state.chips])
+    key = FormatJson([state.scene, state.chipFocus, accent, pal.onAccent, pal.onSurface, state.panel, state.chips])
     if key = m.headerKey then return
     m.headerKey = key
 
     m.header.removeChildrenIndex(m.header.getChildCount(), 0)
-    chips = m.header.createChild("Group")
-    chips.clippingRect = [0, 0, STAGE_WIDTH, CHIP_HEIGHT]
-    pieces = []
+    back = drawPanel(m.header, state.panel, pal)
+    title = setupPreviewDraw.TextLabel(m.header, UCase(tr("Live preview")), BAR_PAD + LABEL_GAP, 0, 18, playbackOverlay.WithAlpha(pal.onSurface, 153), true)
+    titleWidth = title.boundingRect().width
+    title.height = BAR_HEIGHT
+    title.vertAlign = "center"
+
+    clip = m.header.createChild("Group")
+    row = clip.createChild("Group")
+    labels = []
     widths = []
-    for each chip in state.chips ?? []
-        selected = chip.id = state.scene
-        fill = "0xFFFFFF38"
-        ink = playbackOverlay.WithAlpha(pal.onSurface, 179)
-        uri = "pkg:/images/login/stroke20w1.9.png"
-        if selected
-            fill = accent
-            ink = "0xFFFFFFFF"
-            uri = "pkg:/images/livetv/fill20.9.png"
-            if state.chipsFocused = true
-                fill = "0xFFFFFFFF"
-                ink = "0x000000FF"
-            end if
-        end if
-        shape = setupPreviewDraw.Shape(chips, uri, 0, 0, 0, CHIP_HEIGHT, fill)
-        label = setupPreviewDraw.TextLabel(chips, chip.label, 0, 0, 22, ink, true)
-        pieces.push([shape, label])
-        widths.push(label.boundingRect().width + 40)
+    focused = 0
+    for each chip in state.chips
+        if chip.id = state.chipFocus then focused = labels.Count()
+        label = setupPreviewDraw.TextLabel(row, chip.label, 0, 0, CHIP_TEXT, pal.onSurface, true)
+        labels.push(label)
+        widths.push(label.boundingRect().width)
     end for
 
-    layout = headerLayout(widths, CHIP_GAP, STAGE_WIDTH, LABEL_LEFT)
-    x = layout.start
-    for i = 0 to pieces.Count() - 1
-        pieces[i][0].translation = [x, 0]
-        pieces[i][0].width = widths[i]
-        label = pieces[i][1]
+    fit = barLayout(widths, CHIP_PAD * 2, CHIP_GAP, titleWidth + LABEL_GAP * 2, RIGHT_EDGE - CARD_LEFT - BAR_PAD * 2, focused)
+    x = 0
+    for i = 0 to labels.Count() - 1
+        chip = state.chips[i]
+        label = labels[i]
+        fill = invalid
+        fillUri = "pkg:/images/pill/fill23.9.png"
+        ink = playbackOverlay.WithAlpha(pal.onSurface, 199)
+        if chip.id = state.chipFocus
+            fill = "0xFFFFFFFF"
+            ink = "0x000000FF"
+        else if chip.id = state.scene
+            fill = accent
+            ink = pal.onAccent
+        else if chip.outlined = true
+            fill = playbackOverlay.WithAlpha(pal.onSurface, 77)
+            fillUri = "pkg:/images/login/stroke23w1.9.png"
+        end if
+        if isValid(fill)
+            setupPreviewDraw.Shape(row, fillUri, x, 0, fit.widths[i], CHIP_HEIGHT, fill)
+            setupPreviewDraw.OnTop(row, label)
+        end if
+        if fit.textScale < 1 then setupPreviewDraw.SetFont(label, Int(CHIP_TEXT * fit.textScale), true)
+        label.color = ink
         label.translation = [x, 0]
-        label.width = widths[i]
+        label.width = fit.widths[i]
         label.height = CHIP_HEIGHT
         label.horizAlign = "center"
         label.vertAlign = "center"
-        x = x + widths[i] + CHIP_GAP
+        x += fit.widths[i] + CHIP_GAP
     end for
 
-    if layout.labelWidth <= 0 then return
-    setupPreviewDraw.Shape(m.header, "pkg:/images/icons/circle.webp", 0, 16, 12, 12, pal.accent)
-    title = setupPreviewDraw.TextLabel(m.header, UCase(tr("Live preview")), LABEL_LEFT, 7, 22, playbackOverlay.WithAlpha(pal.onSurface, 153), true)
-    title.width = layout.labelWidth
+    title.visible = fit.labelShown
+    chipsX = BAR_PAD
+    if fit.labelShown then chipsX += titleWidth + LABEL_GAP * 2
+    clip.translation = [chipsX, BAR_PAD]
+    clip.clippingRect = [0, 0, fit.width, CHIP_HEIGHT]
+    row.translation = [-fit.shift, 0]
+    barWidth = chipsX + fit.width + BAR_PAD
+    for each piece in back
+        piece.width = barWidth
+        piece.height = BAR_HEIGHT
+    end for
+    m.header.translation = [RIGHT_EDGE - barWidth, BAR_TOP]
 end sub
 
-' Where the chips start and how wide the label may run. The chips keep their own widths, the label
-' gives way to them, and they never start left of the stage, so the first one always shows whole.
-function headerLayout(chipWidths as object, gap as float, stageWidth as float, labelLeft as float) as object
-    total = 0
-    for each width in chipWidths
-        total = total + width + gap
+' The panel's own fill and edge for the pieces over the scene, sized once their content is laid out
+function drawPanel(parent as object, look as object, pal as object) as object
+    fill = setupPreviewDraw.Shape(parent, "pkg:/images/pill/fill33.9.png", 0, 0, 0, 0, look.color)
+    fill.opacity = look.opacity
+    edge = setupPreviewDraw.Shape(parent, "pkg:/images/login/stroke33w1.9.png", 0, 0, 0, 0, playbackOverlay.WithAlpha(pal.onSurface, 36))
+    return [fill, edge]
+end function
+
+' How the scene bar holds its chips. When they don't all fit the label goes first, then their text
+' shrinks, and then the row slides just far enough to show the focused one.
+function barLayout(textWidths as object, padding as float, gap as float, labelWidth as float, room as float, focused as integer) as object
+    pads = textWidths.Count() * (padding + gap) - gap
+    textTotal = 0
+    for each width in textWidths
+        textTotal += width
     end for
-    start = stageWidth - total + gap
-    if start < 0 then start = 0
-    room = start - labelLeft - gap * 2
-    ' A sliver of the label would only show its ellipsis
-    if room < 60 then room = 0
-    return { start: start, labelWidth: room }
+    labelShown = labelWidth + pads + textTotal <= room
+    textScale = 1.0
+    if pads + textTotal > room then textScale = (room - pads) / textTotal
+    if textScale < 0.75 then textScale = 0.75
+
+    widths = []
+    total = 0
+    shift = 0
+    for i = 0 to textWidths.Count() - 1
+        widths.push(textWidths[i] * textScale + padding)
+        total += widths[i]
+        if i = focused and total > room then shift = total - room
+        total += gap
+    end for
+    shown = total - gap
+    if shown > room then shown = room
+    return { labelShown: labelShown, textScale: textScale, widths: widths, shift: shift, width: shown }
 end function
 
 ' The scene is built again only when what it draws changed, since a preview is a few dozen nodes
 sub drawScene(state as object, pal as object)
+    ' With the settings hidden the screen is drawn at its own size
+    fit = [FIT_X, FIT_Y, FIT_SCALE]
+    if state.hidden = true then fit = [0, 0, 1]
+    m.previewCover = [-fit[0] / fit[2], -fit[1] / fit[2], 1920 / fit[2], 1080 / fit[2]]
     config = sceneConfig(state)
     dialog = dialogColors(state)
     ' The palette and the fonts are in there for a theme picked while settings is open
-    key = config.component + FormatJson([config.fields, dialog, pal, fontApply.ThemeFaces()]) + config.variant
+    key = config.component + FormatJson([config.fields, dialog, pal, fontApply.ThemeFaces(), fit]) + config.variant
     if key = m.sceneKey then return
     m.sceneKey = key
 
@@ -218,10 +222,11 @@ sub drawScene(state as object, pal as object)
     end if
     m.holder.removeChildrenIndex(m.holder.getChildCount(), 0)
     preview = m.holder.createChild(config.component)
+    preview.cover = m.previewCover
     if isValid(config.page) then preview.page = config.page
     preview.setFields(config.fields)
-    ' Every preview draws on a full screen canvas and shrinks to the stage
-    preview.scale = [STAGE_WIDTH / 1920, STAGE_HEIGHT / 1080]
+    preview.translation = [fit[0], fit[1]]
+    preview.scale = [fit[2], fit[2]]
     if isValid(config.screen)
         m.calendar = CreateObject("roSGNode", config.screen)
         m.calendar.callFunc("calendarUsePrefs", config.calendarValues)
@@ -231,11 +236,17 @@ sub drawScene(state as object, pal as object)
     if isValid(config.rowItems) then preview.rowItems = config.rowItems
     preview.items = config.items
     if isValid(config.effect)
+        ' The effect runs over the whole display, so only what its followers land on is moved to where
+        ' the screen draws it
+        target = config.effect.target
+        if isValid(target)
+            rect = target.rect
+            target.rect = [fit[0] + rect[0] * fit[2], fit[1] + rect[1] * fit[2], rect[2] * fit[2], rect[3] * fit[2]]
+        end if
         m.effect = m.holder.createChild("SeasonalEffects")
-        m.effect.scale = preview.scale
         m.effect.callFunc("preview", config.effect)
     end if
-    if isValid(dialog) then drawDialog(dialog)
+    if isValid(dialog) then drawDialog(dialog, preview)
 end sub
 
 ' The colors the app's dialogs take while one of them has focus, or invalid
@@ -254,10 +265,11 @@ end function
 ' A copy of the system dialog the app raises with these colors, the Playback Options one Home asks
 ' with before it resumes a title. Its palette tints the panel, the title, the line under the title,
 ' the focus on the first button and that button's words, and the system dims the screen behind it.
-sub drawDialog(colors as object)
+sub drawDialog(colors as object, preview as object)
     layer = m.holder.createChild("Group")
-    layer.scale = [STAGE_WIDTH / 1920, STAGE_HEIGHT / 1080]
-    setupPreviewDraw.Rect(layer, 0, 0, 1920, 1080, "0x00000099")
+    layer.translation = preview.translation
+    layer.scale = preview.scale
+    setupPreviewDraw.RunOut(setupPreviewDraw.Rect(layer, 0, 0, 1920, 1080, "0x00000099"))
     buttons = [tr("Resume from ") + ticksToHuman(2520000000&) + ".", tr("Start over from the beginning.")]
     panelWidth = 1038
     panelHeight = 48 + 52 + 20 + 3 + 28 + buttons.Count() * 84 + 40
@@ -287,7 +299,7 @@ end sub
 function sceneConfig(state as object) as object
     values = state.values
     focusKey = state.focusKey ?? ""
-    items = m.top.items ?? []
+    items = m.items
 
     if state.scene = "details"
         ' The sample is a movie, but it follows whichever description switch has focus
@@ -296,8 +308,8 @@ function sceneConfig(state as object) as object
         hide = values[hideKey] = "true"
         fullDate = values["ui.itemdetail.showFullDate"] = "true"
         dateOrder = values["ui.dateFormat"] ?? ""
-        shown = items
-        if hide then shown = withoutField(items, "overview")
+        shown = movieFirst(items)
+        if hide then shown = withoutField(shown, "overview")
         shown = withDetailDates(shown, fullDate, dateOrder)
         style = normalizeDetailScreenStyleToken(values["ui.itemdetail.style"] ?? "frost")
         ' A theme's tree draws Stage's parts, so it takes Stage's buttons
@@ -326,8 +338,9 @@ function sceneConfig(state as object) as object
     if state.scene = "calendar"
         view = "CalendarAgendaView"
         if values["calendar.style"] = "countdown" then view = "CalendarCountdownView"
-        ' The week's first day only shows on the month grid both styles open
-        if focusKey = "calendar.weekStart" then view = "CalendarMonthScreen"
+        ' The week's first day only shows on the month grid both styles open, and that grid shows more of
+        ' the colors and dates than Countdown does
+        if focusKey = "calendar.weekStart" or (view = "CalendarCountdownView" and inArray(["calendar.colorBy", "ui.dateFormat"], focusKey)) then view = "CalendarMonthScreen"
         ' The calendar is handed the pickers' values, tried or saved, and reads its switches itself,
         ' so it's built again once one of those is saved
         tried = {}
@@ -351,33 +364,11 @@ function sceneConfig(state as object) as object
         "ui.home.mediaBarRowPeek", "ui.home.featuredMediaItems", "ui.home.mediaBarSortOrder"
     ]
     if Left(focusKey, 20) = "ui.mediaBar.ratings." or inArray(barKeys, focusKey)
-        opacity = -1.0
-        if values["ui.overlayOpacity"] <> "" then opacity = Val(values["ui.overlayOpacity"])
-        mode = values["ui.home.mediaBarMode"] ?? "moonfin"
-        pages = (values["ui.home.featuredMediaItems"] ?? "").ToInt()
-        if pages <= 0 then pages = 10
-        sortOrder = values["ui.home.mediaBarSortOrder"] ?? "default"
-        fields = { mode: mode, overlayColor: values["ui.overlayColor"] ?? "", overlayOpacity: opacity, ratings: ratingsFields(values, "mediaBar", sampleItem(true), false), pages: pages }
-        ' Peek Home Rows leaves the banner and no bar alone, as on Home
-        fields.rowPeek = values["ui.home.mediaBarRowPeek"] = "true" and not inArray(["banner", "off"], mode)
-        peek = invalid
-        if fields.rowPeek then peek = homePeekFields(values)
-        if isValid(peek) then fields.peek = peek
-        days = (values["ui.home.mediaBarNewReleaseDays"] ?? "30").ToInt()
-        release = sampleRelease(mediaBarNewRelease.KindsOf(values["ui.home.mediaBarNewReleaseKinds"] ?? mediaBarNewRelease.ALL_KINDS))
-        banner = values["ui.home.mediaBarNewReleaseBanner"] <> "false" and isValid(release) and sampleReleaseShows(days, CreateObject("roDateTime").AsSeconds())
-        rowItems = invalid
-        if focusKey = "ui.home.mediaBarSortOrder"
-            rowItems = items
-            items = sortPreviewItems(items, sortOrder)
-        else if banner
-            items = withNewReleaseSample(items, release)
-            variant += release.kind
-        end if
-        return { component: "SetupMediaBarPreview", fields: fields, items: items, rowItems: rowItems, variant: variant + banner.ToStr() + (focusKey = "ui.home.mediaBarSortOrder" ? sortOrder : "") }
+        bar = mediaBarScene(values, items, focusKey)
+        return { component: "SetupMediaBarPreview", fields: bar.fields, items: bar.items, rowItems: bar.rowItems, variant: variant + bar.variant }
     end if
     ' The library order shows on the bar while it lists each library, and on My Media otherwise
-    librariesOnBar = focusKey = "libraries.order" and librariesIndividually(values)
+    librariesOnBar = focusKey = "libraries.order" and librariesIndividually(values) and not barRests(values)
     ownRows = drawsHomeRows(focusKey) and not librariesOnBar
     if focusKey = "ui.home.rowsStyle" or focusKey = "ui.home.rowInfoOverlay" or focusKey = "ui.home.hideMediaDescription" or focusKey = "ui.home.backdropStyle" or Left(focusKey, 16) = "ui.home.ratings." or focusKey = "colorCursor" or ownRows
         modern = values["ui.home.rowsStyle"] <> "v1"
@@ -401,13 +392,56 @@ function sceneConfig(state as object) as object
     end if
     ' The rail only paints its color and shows its clock while it's open, which it is with the remote on it
     railFocus = inArray(["navbar.color", "navbar.opacity", "ui.showClock", "playback.use24hourclock"], focusKey) or librariesOnBar
-    config = { component: "SetupNavbarPreview", fields: navbarFields(values, state.avatar ?? "", railFocus), items: items, variant: variant }
+    fields = navbarFields(values, state.avatar ?? "", railFocus)
+    fields.bar = mediaBarScene(values, items, focusKey).fields
+    fields.bar.nav = fields.position
+    config = { component: "SetupNavbarPreview", fields: fields, items: items, variant: variant }
     ' The seasonal effect runs over Home only while its own setting has focus, and None builds nothing
     if inArray(["seasonal.surprise", "seasonal.density"], state.focusedSetting) and values["seasonal.surprise"] <> "none"
         config.effect = { effect: values["seasonal.surprise"], density: values["seasonal.density"] }
         config.variant = variant + config.effect.effect + config.effect.density
     end if
     return config
+end function
+
+' Home's media bar as the values show it. Its own settings can label a sample new release or sort the
+' titles, and anywhere else the bar draws them as they come.
+function mediaBarScene(values as object, items as object, focusKey as string) as object
+    opacity = -1.0
+    if values["ui.overlayOpacity"] <> "" then opacity = Val(values["ui.overlayOpacity"])
+    mode = drawnBarMode(values)
+    pages = (values["ui.home.featuredMediaItems"] ?? "").ToInt()
+    if pages <= 0 then pages = 10
+    sortOrder = values["ui.home.mediaBarSortOrder"] ?? "default"
+    fields = { mode: mode, overlayColor: values["ui.overlayColor"] ?? "", overlayOpacity: opacity, ratings: ratingsFields(values, "mediaBar", sampleItem(true), false), pages: pages }
+    ' Peek Home Rows leaves the banner and no bar alone, as on Home
+    fields.rowPeek = values["ui.home.mediaBarRowPeek"] = "true" and not inArray(["banner", "off"], LCase(mode))
+    peek = homePeekFields(values, LCase(mode), fields.rowPeek)
+    if isValid(peek) then fields.peek = peek
+    days = (values["ui.home.mediaBarNewReleaseDays"] ?? "30").ToInt()
+    release = sampleRelease(mediaBarNewRelease.KindsOf(values["ui.home.mediaBarNewReleaseKinds"] ?? mediaBarNewRelease.ALL_KINDS))
+    banner = values["ui.home.mediaBarNewReleaseBanner"] <> "false" and isValid(release) and sampleReleaseShows(days, CreateObject("roDateTime").AsSeconds())
+    variant = banner.ToStr()
+    rowItems = invalid
+    if focusKey = "ui.home.mediaBarSortOrder"
+        rowItems = items
+        items = sortPreviewItems(items, sortOrder)
+        variant += sortOrder
+    else if banner
+        items = withNewReleaseSample(items, release)
+        variant += release.kind
+    end if
+    return { fields: fields, items: items, rowItems: rowItems, variant: variant }
+end function
+
+' The bar the values give. A theme's own layout draws as the bar its look names, which is what the
+' app runs it as, without moving that bar's parts to where the theme puts them.
+function drawnBarMode(values as object) as string
+    treeKey = screenLayout.CatalogOf("mediaBar").setting
+    picked = { "ui.home.mediaBarMode": values["ui.home.mediaBarMode"] }
+    picked[screenLayout.MEDIA_BAR_SWITCH_SETTING] = values[screenLayout.MEDIA_BAR_SWITCH_SETTING]
+    picked[treeKey] = chainLookupReturn(sessionNow(), "user.settings", {})[treeKey]
+    return themeTrees.DrawnMediaBarMode(picked)
 end function
 
 ' Where in the title the player is shown for the focused setting
@@ -459,30 +493,26 @@ function homeRowsFields(values as object, focusKey as string) as dynamic
     rt = homeRowTypes.Current()
     choice = homeRowTypes.ChoiceOf(focusKey)
     if isValid(choice) and values.DoesExist(focusKey) then rt = homeRowTypes.WithChoice(rt, choice, values[focusKey])
-    modern = rt.all["type"] <> "classic"
-    paddingKey = "ui.home.classicRowsPadding"
-    if modern then paddingKey = "ui.home.modernRowsPadding"
-    spacing = homeRowsVerticalSpacing(modern, values[paddingKey])
-    marks = homeCardMarks(values)
-    sizeName = homeCards.CardSizeName(values["ui.posterSize"])
-    infoRoom = homeRowsPreview.MODERN_INFO_ROOM
-    if moonfinPlugin.IsRatingsEnabled("home") then infoRoom += homeRowsPreview.MODERN_RATINGS_ROOM
-
     ' Home's rows sit under the info area while a Classic row with Details on has focus, and near the
     ' top otherwise
     focusAt = homeRowsPreview.FocusIndex(rows, focusKey)
-    focusedLook = homeRowsPreview.Look(rows[focusAt], rt, sizeName, infoRoom)
+    sizeName = homeCards.CardSizeName(values["ui.posterSize"])
+    ' Carousel cards carry no titles, so their color shows on the first row of any other kind, or on a
+    ' row drawn as Modern when there's none
+    if focusKey = "colorHomeRowItemTitle"
+        titled = -1
+        for i = rows.Count() - 1 to 0 step -1
+            if homeRowsPreview.Look(rows[i], rt, sizeName, 0).carousel <> true then titled = i
+        end for
+        if titled >= 0 then focusAt = titled else rt = homeRowTypes.WithRow(rt, rows[focusAt].id, { "type": "modern" })
+    end if
+    ' Prefer Thumbnails only changes a thumbnail row, so the row it goes to is drawn as one
+    if focusKey = "ui.home.preferThumbnails" then rt = homeRowTypes.WithRow(rt, rows[focusAt].id, { "type": "classic", "imageType": "thumb" })
+    focusedLook = homeRowsPreview.Look(rows[focusAt], rt, sizeName, 0)
     band = focusedLook.details and not focusedLook.modern
     y = 170
     if band then y = 450
-    shown = []
-    for i = focusAt to rows.Count() - 1
-        if y >= 1080 then exit for
-        look = homeRowsPreview.Look(rows[i], rt, sizeName, infoRoom)
-        laid = homeRowsPreview.Laid(rows[i], look, i = focusAt, marks, y)
-        shown.push(laid)
-        y += laid.height + spacing
-    end for
+    shown = stackedHomeRows(rows, focusAt, values, rt, y, true)
 
     focused = rows[focusAt].items[0]
     text = homeRowsPreview.CardText(focused, false)
@@ -494,14 +524,39 @@ function homeRowsFields(values as object, focusKey as string) as dynamic
     return fields
 end function
 
-' Home's first row where Peek Home Rows puts it under the bar, or invalid when there's no Home
-' behind Settings
-function homePeekFields(values as object) as dynamic
+' The rows from one of them on, stacked from y down, with its first card in focus or none
+function stackedHomeRows(rows as object, startAt as integer, values as object, rt as object, y as float, focused as boolean) as object
+    modern = rt.all["type"] <> "classic"
+    paddingKey = "ui.home.classicRowsPadding"
+    if modern then paddingKey = "ui.home.modernRowsPadding"
+    spacing = homeRowsVerticalSpacing(modern, values[paddingKey])
+    marks = homeCardMarks(values)
+    sizeName = homeCards.CardSizeName(values["ui.posterSize"])
+    infoRoom = homeRowsPreview.MODERN_INFO_ROOM
+    if moonfinPlugin.IsRatingsEnabled("home") then infoRoom += homeRowsPreview.MODERN_RATINGS_ROOM
+    shown = []
+    for i = startAt to rows.Count() - 1
+        ' Past the foot of the screen the rows run on down the display
+        if y >= m.previewCover[1] + m.previewCover[3] then exit for
+        look = homeRowsPreview.Look(rows[i], rt, sizeName, infoRoom)
+        laid = homeRowsPreview.Laid(rows[i], look, focused and i = startAt, marks, y)
+        shown.push(laid)
+        y += laid.height + spacing
+    end for
+    return shown
+end function
+
+' Home's rows where the bar leaves room for them, or invalid when it doesn't or there's no Home
+' behind Settings. Only Banner and no bar at all show more than the first one.
+function homePeekFields(values as object, mode as string, rowPeek as boolean) as dynamic
+    tops = { aya: 884, banner: 571, off: 170 }
+    y = tops[mode]
+    if rowPeek then y = 890
+    if not isValid(y) then return invalid
     rows = arrangedHomeRows(values)
     if not isValid(rows) or rows.Count() = 0 then return invalid
-    look = homeRowsPreview.Look(rows[0], homeRowTypes.Current(), homeCards.CardSizeName(values["ui.posterSize"]), homeRowsPreview.MODERN_INFO_ROOM)
-    ' The bar keeps focus, so no card in the row is focused
-    return { rows: [homeRowsPreview.Laid(rows[0], look, false, homeCardMarks(values), 890)], ink: homeCardInk(values) }
+    if not inArray(["banner", "off"], mode) then rows = [rows[0]]
+    return { rows: stackedHomeRows(rows, 0, values, homeRowTypes.Current(), y, mode = "off"), ink: homeCardInk(values) }
 end function
 
 ' Home's rows in the order the Rows screen and the Display switches give now, merged the way
@@ -572,7 +627,7 @@ function withTriedRows(rows as object, values as object, focusKey as string) as 
         recent = []
         for each request in recentRowRequests("latestmedia", values[focusKey] = "true")
             row = byTitle[request.title]
-            ' Three rows fill the stage
+            ' Three rows fill the screen
             if not isValid(row) and recent.Count() < 3
                 items = triedRowItems(request.load, {})
                 if isValidAndNotEmpty(items) then row = { id: "latestmedia", title: request.title, items: items }
@@ -700,6 +755,9 @@ function homeCardFacts(node as object) as object
             if genres.Count() < 3 then genres.push(toString(genre))
         end for
     end if
+    ' A Seerr card keeps its status in a field, and any other card in the json already read here
+    seerr = json.LookupCI("SeerrStatus") ?? -1
+    if node.hasField("mediaInfoStatus") then seerr = seerrCardStatus(node)
     return {
         ' A Carousel row's panel draws from the card itself
         node: node,
@@ -727,7 +785,7 @@ function homeCardFacts(node as object) as object
         genres: genres,
         overview: toString(json.Overview),
         labels: node.LookupCI("posterLabels"),
-        seerr: seerrCardStatus(node),
+        seerr: seerr,
         icon: toString(node.LookupCI("iconUrl")),
         ' My Media draws a library with no art as a tile, and lays wide art across a poster card
         noArt: not isValidAndNotEmpty(chainLookupReturn(json, "ImageTags.Primary", "")),
@@ -906,18 +964,18 @@ end sub
 function navbarFields(values as object, avatar as string, railFocus = false as boolean, page = "home" as string) as object
     buttons = navbarButtons(values, navbarContext())
     position = values["navbar.position"] ?? "top"
-    styleKey = "navbar.topStyle"
-    if position = "left" then styleKey = "navbar.sidebarStyle"
+    styleKey = setupWizardGate.NavbarStyleKey(position)
     opacity = Val(values["navbar.opacity"] ?? "0.7")
     color = formatOverlayColor(values["navbar.color"], "0x475569FF")
-    ' The sidebar never goes below 60 percent, and a theme paints the top bar in its own surface
+    ' The sidebar never goes below 60 percent, and a theme paints the Classic top bar in its own surface
     if position = "left" and opacity < 0.6 then opacity = 0.6
-    if position <> "left" and themeChrome.IsActive() then color = themeChrome.Surface()
+    if position <> "left" and LCase(values[styleKey] ?? "") <> "atlas" and themeChrome.IsActive() then color = themeChrome.Surface()
+    opacity *= themeChrome.NavFill(invalid, position = "left")
     return {
         position: position,
         buttons: buttons,
         avatar: avatar,
-        userName: chainLookupReturn(m.global, "session.user.name", ""),
+        userName: chainLookupReturn(sessionNow(), "user.name", ""),
         realRail: true,
         railFocus: railFocus,
         expanded: values["navbar.alwaysExpanded"] = "true",
@@ -931,8 +989,11 @@ end function
 
 ' Reel and Mosaic list the libraries one by one whatever the switch says, the way the real sidebar does
 function librariesIndividually(values as object) as boolean
-    if values["navbar.show_libraries_individually"] = "true" then return true
-    return values["navbar.position"] = "left" and inArray(["reel", "mosaic"], LCase(values["navbar.sidebarStyle"] ?? ""))
+    return values["navbar.show_libraries_individually"] = "true" or barRests(values)
+end function
+
+function barRests(values as object) as boolean
+    return themeChrome.NavRests(values["navbar.position"] ?? "", values["navbar.sidebarStyle"] ?? "")
 end function
 
 ' The bar's buttons in the order the real one builds them, each kept by its switch and the checks
@@ -985,7 +1046,7 @@ end function
 
 ' What the real bars check before they add a button
 function navbarContext() as object
-    userSession = m.global.session
+    userSession = sessionNow()
     manager = m.global.syncPlayManager
     syncPlay = false
     if isValid(manager) then syncPlay = manager.callFunc("isEnabled") = true
@@ -1127,9 +1188,10 @@ end function
 ' reads the plugin's. The switches are saved as they're flipped, and the Rating Sources editor's
 ' draft stands in for the saved list.
 function ratingsFields(values as object, scope as string, onItem as object, episode as boolean) as object
-    holdSession()
     sourcesKey = moonfinPlugin.RatingsSetting(scope, "ratingSources")
-    if isValidAndNotEmpty(values[sourcesKey])
+    ' Holding the session copies all of it, so only a list that isn't the saved one does
+    if isValidAndNotEmpty(values[sourcesKey]) and values[sourcesKey] <> toString(sessionNow().user.settings[sourcesKey])
+        holdSession()
         held = sessionNow()
         held.user.settings[sourcesKey] = values[sourcesKey]
     end if
@@ -1161,7 +1223,7 @@ end function
 ' its own screens.
 function detailsTree(values as object) as string
     if not themeTrees.Taken(values) then return ""
-    tree = chainLookupReturn(m.global, "session.user.settings", {})[screenLayout.CatalogOf("details").setting]
+    tree = chainLookupReturn(sessionNow(), "user.settings", {})[screenLayout.CatalogOf("details").setting]
     if not screenLayout.IsText(tree) then return ""
     return tree
 end function
@@ -1180,6 +1242,7 @@ function detailLayout(values as object, style as string) as object
         blurAmount: blur,
         technical: values["ui.library.showTechnicalDetails"] <> "false",
         expandedTabs: values["ui.itemdetail.expandedTabs"] <> "false",
+        sidebar: values["navbar.position"] = "left",
         hiddenSections: buttonLayout.HiddenLookup(values[DETAIL_SECTIONS_HIDDEN_SETTING])
     }
 end function
@@ -1208,6 +1271,8 @@ function detailButtons(values as object, style as string) as object
         if style = "premiere" or style = "quickLook" or style = "frost" or style = "marquee" then styleCap = { maxVisible: 6, overflowAsMenu: true, countCapped: true }
         ' Quick Look's row, Frost's toolbar and Marquee's strip can't scroll, so they stop at six whatever the limit says
         if (style = "quickLook" or style = "frost" or style = "marquee") and (limit = -1 or limit > 5) then limit = 0
+        ' Stage stops at the five that fit under its poster
+        if style = "stage" and (limit = -1 or limit > 3) then limit = 0
         ' Play takes a place in the row and counts toward the cap
         split = buttonLayout.CountSplit(arranged.Count() + 1, buttonLayout.ApplyButtonLimit(limit, styleCap))
         if split.needsOverflow then kept = split.visibleCount - 1
@@ -1220,6 +1285,16 @@ function detailButtons(values as object, style as string) as object
     end for
     shown.push({ id: "more", icon: "dotDotDot", label: tr("More Actions") })
     return shown
+end function
+
+function movieFirst(items as object) as object
+    movies = []
+    others = []
+    for each item in items
+        if item.type = "Movie" then movies.push(item) else others.push(item)
+    end for
+    movies.Append(others)
+    return movies
 end function
 
 function withoutField(items as object, field as string) as object
@@ -1244,139 +1319,138 @@ function withDetailDates(items as object, fullDate as boolean, dateOrder as stri
     return shown
 end function
 
+' What has focus, spelled out in a card at the bottom right: where it lives, its name, whether the
+' preview shows it, and every choice its picker offers
 sub drawInspector(state as object, pal as object)
-    key = FormatJson([state.entry, state.cardColor, state.cardOpacity, pal.accent, pal.onSurface])
+    entry = state.entry
+    if state.hidden = true then entry = invalid
+    key = FormatJson([entry, state.panel, pal.accent, pal.onAccent, pal.onSurface])
     if key = m.inspectorKey then return
     m.inspectorKey = key
 
     m.inspector.removeChildrenIndex(m.inspector.getChildCount(), 0)
-    entry = state.entry
     if not isValid(entry) then return
 
-    card = setupPreviewDraw.Shape(m.inspector, "pkg:/images/pill/fill27.9.png", 0, 0, STAGE_WIDTH, INSPECTOR_HEIGHT, state.cardColor)
-    card.opacity = state.cardOpacity
-    textWidth = STAGE_WIDTH - INSPECTOR_PAD * 2
+    back = drawPanel(m.inspector, state.panel, pal)
+    cardWidth = RIGHT_EDGE - CARD_LEFT
+    room = cardWidth - CARD_PAD_X * 2
     muted = playbackOverlay.WithAlpha(pal.onSurface, 153)
 
-    y = 24
-    if entry.status <> ""
-        dotInk = muted
-        statusInk = muted
-        if entry.shows
-            dotInk = pal.accent
-            statusInk = pal.onSurface
-        end if
-        setupPreviewDraw.Shape(m.inspector, "pkg:/images/icons/circle.webp", INSPECTOR_PAD, y + 9, 12, 12, dotInk)
-        setupPreviewDraw.TextLabel(m.inspector, entry.status, INSPECTOR_PAD + 22, y, 22, statusInk, true)
-        y = y + 38
-    end if
+    choices = m.inspector.createChild("Group")
+    laid = drawOptions(choices, entry, room * 0.55, pal)
+    textWidth = room
+    if laid.width > 0 then textWidth = room - laid.width - 34
 
-    title = setupPreviewDraw.TextLabel(m.inspector, entry.title, INSPECTOR_PAD, y, 32, pal.onSurface, true)
-    title.width = textWidth
-    y = y + 48
-    ' A setting's own tile already reads out its description, so it shows where it lives instead
+    texts = m.inspector.createChild("Group")
+    y = 0
     if isValidAndNotEmpty(entry.path)
-        path = setupPreviewDraw.TextLabel(m.inspector, entry.path, INSPECTOR_PAD, y, 22, muted, false)
+        path = setupPreviewDraw.TextLabel(texts, entry.path, 0, y, 20, muted, false)
         path.width = textWidth
-    else if entry.description <> ""
-        description = setupPreviewDraw.Paragraph(m.inspector, entry.description, INSPECTOR_PAD, y, textWidth, 22, 2, muted)
+        y += 30
+    end if
+    title = setupPreviewDraw.TextLabel(texts, entry.title, 0, y, 32, pal.onSurface, true)
+    title.width = textWidth
+    y += 42
+    ' A setting's own tile already reads out its description, so its path is enough here
+    if not isValidAndNotEmpty(entry.path) and entry.description <> ""
+        description = setupPreviewDraw.Paragraph(texts, entry.description, 0, y, textWidth, 22, 2, muted)
         ' Left to size itself, the label leaves no room for the second line's spacing
-        description.height = 72
+        lines = 1
+        if description.boundingRect().height > 40 then lines = 2
+        description.height = 4 + lines * 34
+        y += lines * 34
+    end if
+    if entry.status <> ""
+        ink = muted
+        if entry.shows then ink = pal.accent
+        y += 6
+        setupPreviewDraw.Shape(texts, "pkg:/images/icons/circle.webp", 0, y + 7, 12, 12, ink)
+        status = setupPreviewDraw.TextLabel(texts, entry.status, 24, y, 20, ink, true)
+        status.width = textWidth - 24
+        y += 28
     end if
 
-    options = entry.options ?? []
-    if options.Count() = 0 or options.Count() > 8 then return
-    row = m.inspector.createChild("Group")
-    row.translation = [INSPECTOR_PAD, INSPECTOR_HEIGHT - INSPECTOR_PAD - CHIP_HEIGHT]
-    row.clippingRect = [0, 0, textWidth, CHIP_HEIGHT]
-    chips = []
-    widths = []
-    for i = 0 to options.Count() - 1
-        chip = row.createChild("Group")
-        widths.push(drawOption(chip, options[i], i = entry.live, entry.trying and i = entry.saved and i <> entry.live, pal))
-        chips.push(chip)
+    height = CARD_MIN
+    if y > height then height = y
+    if laid.height > height then height = laid.height
+    texts.translation = [CARD_PAD_X, CARD_PAD_Y + (height - y) / 2]
+    choices.translation = [CARD_PAD_X + room - laid.width, CARD_PAD_Y + (height - laid.height) / 2]
+    height += CARD_PAD_Y * 2
+    for each piece in back
+        piece.width = cardWidth
+        piece.height = height
     end for
-
-    shown = optionRange(widths, OPTION_GAP, textWidth, OPTION_MARKER, entry.live)
-    markerY = (CHIP_HEIGHT - OPTION_MARKER) / 2
-    x = 0
-    if shown.firstShown > 0
-        setupPreviewDraw.Icon(row, "pkg:/images/icons/dotDotDot.webp", x, markerY, OPTION_MARKER, muted)
-        x = OPTION_MARKER + OPTION_GAP
-    end if
-    for i = 0 to chips.Count() - 1
-        chips[i].visible = i >= shown.firstShown and i <= shown.lastShown
-        if chips[i].visible
-            chips[i].translation = [x, 0]
-            x = x + widths[i] + OPTION_GAP
-        end if
-    end for
-    if shown.lastShown < chips.Count() - 1 then setupPreviewDraw.Icon(row, "pkg:/images/icons/dotDotDot.webp", x, markerY, OPTION_MARKER, muted)
+    m.inspector.translation = [CARD_LEFT, CARD_BOTTOM - height]
 end sub
 
-' Which chips the row shows whole when they don't all fit. It runs from the first one, or slides on
-' just far enough to hold the one in the preview, and leaves room for dots on each side it cuts.
-function optionRange(widths as object, spacing as float, room as float, markerWidth as float, keep as integer) as object
-    firstShown = 0
-    lastShown = -1
-    while lastShown + 1 < widths.Count() and optionsFit(widths, spacing, room, markerWidth, firstShown, lastShown + 1)
-        lastShown++
-    end while
-    if keep > lastShown and keep < widths.Count()
-        firstShown = keep
-        lastShown = keep
-        while firstShown > 0 and optionsFit(widths, spacing, room, markerWidth, firstShown - 1, lastShown)
-            firstShown--
-        end while
-    end if
-    return { firstShown: firstShown, lastShown: lastShown }
+' The choices, wrapped onto as many lines as they need. Returns the room they take.
+function drawOptions(parent as object, entry as object, room as float, pal as object) as object
+    options = entry.options ?? []
+    if options.Count() > 8 then options = []
+    widths = []
+    for i = 0 to options.Count() - 1
+        widths.push(drawOption(parent.createChild("Group"), options[i], i = entry.live, entry.trying and i = entry.saved and i <> entry.live, pal, room))
+    end for
+    laid = wrapChips(widths, CHIP_GAP, CHIP_HEIGHT, room)
+    for i = 0 to laid.spots.Count() - 1
+        parent.getChild(i).translation = laid.spots[i]
+    end for
+    return laid
 end function
 
-function optionsFit(widths as object, spacing as float, room as float, markerWidth as float, firstShown as integer, lastShown as integer) as boolean
-    total = 0
-    for i = firstShown to lastShown
-        total = total + widths[i]
-        if i > firstShown then total = total + spacing
+' Where each chip goes when they run left to right and start another line once one is full
+function wrapChips(widths as object, gap as float, height as float, room as float) as object
+    spots = []
+    widest = 0
+    x = 0
+    y = 0
+    for each width in widths
+        if x > 0 and x + width > room
+            x = 0
+            y += height + gap
+        end if
+        spots.push([x, y])
+        x += width
+        if x > widest then widest = x
+        x += gap
     end for
-    if firstShown > 0 then total = total + markerWidth + spacing
-    if lastShown < widths.Count() - 1 then total = total + markerWidth + spacing
-    return total <= room
+    if spots.Count() > 0 then y += height
+    return { spots: spots, width: widest, height: y }
 end function
 
 ' The one drawn in the preview is filled, and the saved one is outlined in the accent while another
 ' is tried. Returns the chip's width.
-function drawOption(parent as object, text as string, live as boolean, saved as boolean, pal as object) as float
+function drawOption(parent as object, text as string, live as boolean, saved as boolean, pal as object, room as float) as float
     ink = pal.onSurface
-    if live then ink = "0x000000FF"
-    label = setupPreviewDraw.TextLabel(parent, text, 0, 0, 22, ink, true)
+    if live then ink = pal.onAccent
+    label = setupPreviewDraw.TextLabel(parent, text, 0, 0, CHIP_TEXT, ink, true)
     textWidth = label.boundingRect().width
-    width = textWidth + 36
-    tag = invalid
+    width = textWidth + CHIP_PAD * 2
+    labels = [label]
     if saved
-        tag = setupPreviewDraw.TextLabel(parent, UCase(tr("Saved")), 0, 0, 16, playbackOverlay.WithAlpha(pal.onSurface, 179), true)
-        width = width + tag.boundingRect().width + 10
+        note = setupPreviewDraw.TextLabel(parent, UCase(tr("Saved")), 0, 0, 16, playbackOverlay.WithAlpha(pal.onSurface, 179), true)
+        width += note.boundingRect().width + 10
+        labels.push(note)
+    end if
+    if width > room
+        textWidth -= width - room
+        width = room
     end if
 
     if live
-        setupPreviewDraw.Shape(parent, "pkg:/images/livetv/fill20.9.png", 0, 0, width, CHIP_HEIGHT, "0xFFFFFFFF")
+        setupPreviewDraw.Shape(parent, "pkg:/images/pill/fill23.9.png", 0, 0, width, CHIP_HEIGHT, pal.accent)
     else
-        setupPreviewDraw.Shape(parent, "pkg:/images/livetv/fill20.9.png", 0, 0, width, CHIP_HEIGHT, "0xFFFFFF0F")
+        setupPreviewDraw.Shape(parent, "pkg:/images/pill/fill23.9.png", 0, 0, width, CHIP_HEIGHT, "0xFFFFFF0F")
         ring = "0xFFFFFF24"
         if saved then ring = pal.accent
-        setupPreviewDraw.Shape(parent, "pkg:/images/login/stroke20w1.9.png", 0, 0, width, CHIP_HEIGHT, ring)
+        setupPreviewDraw.Shape(parent, "pkg:/images/login/stroke23w1.9.png", 0, 0, width, CHIP_HEIGHT, ring)
     end if
-    ' The text goes back on top of the chip
-    parent.removeChild(label)
-    parent.appendChild(label)
-    label.translation = [18, 0]
-    label.height = CHIP_HEIGHT
-    label.vertAlign = "center"
-    if isValid(tag)
-        parent.removeChild(tag)
-        parent.appendChild(tag)
-        tag.translation = [18 + textWidth + 10, 0]
-        tag.height = CHIP_HEIGHT
-        tag.vertAlign = "center"
-    end if
+    for i = 0 to labels.Count() - 1
+        setupPreviewDraw.OnTop(parent, labels[i])
+        labels[i].translation = [CHIP_PAD + i * (textWidth + 10), 0]
+        labels[i].height = CHIP_HEIGHT
+        labels[i].vertAlign = "center"
+    end for
+    label.width = textWidth + 2
     return width
 end function
