@@ -389,8 +389,9 @@ def write_setup_images():
     # The stage shadow's 80 px blur is a Gaussian with a sigma of 40, faded out by 96 px
     write_glow(os.path.join(setup, 'stage24shadow.9.png'), 24, 40, 0, 96)
     # The previews are shrunk onto the stage, but Roku draws a 9-patch's corners at their own size,
-    # so these are cut at the radii the real screens' masks (8, 14, 16 and 18) end up with there
-    for radius in (4, 8, 9, 10):
+    # so these are cut at the radii the real screens' masks (8, 14 and 18) end up with there, in the
+    # settings live preview and at full size
+    for radius in (4, 5, 8, 10, 11, 14, 18):
         write_cover(os.path.join(setup, f'corners{radius}.9.png'), radius, 0)
     # The hairline round the detail screens' 75 px buttons, at its size on the stage
     write_stroke(os.path.join(setup, 'ring20.9.png'), 20, 1)

@@ -1,17 +1,17 @@
 import "pkg:/components/setup/setupPreviewDraw.bs"
+import "pkg:/source/utils/nouveauLayout.bs"
 import "pkg:/source/utils/screenLayout.bs"
 
+' Where the text starts on the pages that don't move over for a sidebar
+const PAGE_LEFT = 96
+
 ' Detail screens, one per style the picker offers, filled with a real title's art and facts.
-
-sub init()
-    redraw()
-end sub
-
 sub redraw()
     while m.top.getChildCount() > 0
         m.top.removeChildIndex(0)
     end while
 
+    m.previewCover = m.top.cover
     pal = setupPreviewDraw.Palette()
     setupPreviewDraw.TakeThemeFonts()
     m.items = m.top.items
@@ -48,7 +48,7 @@ sub redraw()
 end sub
 
 ' One page over a dimmed backdrop: logo and facts down the left, the poster in the top right
-' corner, the actions centered and the metadata card underneath. Classic is the one style that
+' corner, the actions centered, then the metadata card and the cast. Classic is the one style that
 ' can go without its backdrop, and it asks the server for the picture already blurred.
 sub drawClassic(pal as object)
     if not m.live or m.pageLayout.showBackdrop
@@ -58,10 +58,20 @@ sub drawClassic(pal as object)
     end if
     setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, "0x000000C8")
 
-    if sectionShown("poster") then setupPreviewDraw.Art(m.top, 1585, 140, 239, 360, setupPreviewDraw.ItemField(m.items, 0, "posterUrl"), pal.surfaceVariant)
-    setupPreviewDraw.Logo(m.top, m.items, 0, 96, 130, 507, 116)
-    shift = drawFacts(pal, 96, 280)
-    drawOverview(pal, 96, 336 + shift, 1300, 2)
+    title = drawTitle(m.top, PAGE_LEFT, 130, 507, 116, 46, 1350)
+    y = 142 + title.boundingRect().height
+    if title.isSubtype("Poster") then y += 17
+    y = drawHeader(pal, PAGE_LEFT, y, {
+        gap: 0, factsHeight: 46, size: 24, bold: true, ink: "0xFFFFFFE6", classic: true,
+        chips: { gap: 9, height: 34, pad: 12, spacing: 8, size: 19, bold: false, border: "0xFFFFFF4D", ink: "0xFFFFFFCC" },
+        scoresGap: 0, scores: { valueSize: 19, nameSize: 19 },
+        overviewGap: 12, overviewSize: 26, overviewWidth: 1290
+    })
+    ' The poster ends level with the text, or the buttons clear it when the text is shorter
+    if sectionShown("poster")
+        if y < 490 then y = 490
+        drawPoster(m.top, 1585, y - 360, 239, 360)
+    end if
 
     ' Classic writes each button's name under it
     buttons = [["detail_play", tr("Play")]]
@@ -72,27 +82,42 @@ sub drawClassic(pal as object)
     else
         buttons.Append([["detail_trailer", tr("Trailer")], ["detail_watched", tr("Unwatched")], ["detail_favorite", tr("Favorite")], ["detail_shuffle", tr("Shuffle")]])
     end if
-    drawClassicButtons(444 + shift, buttons)
+    y += 44
+    y += drawClassicButtons(y, buttons) + 45
 
-    setupPreviewDraw.Round(m.top, 96, 590 + shift, 1728, 330, 16, "0xFFFFFF0D")
-    found = setupPreviewDraw.Entry(m.items, 0)
-    genres = ""
-    if isValid(found.genres) then genres = found.genres.join(", ")
-    columns = [[tr("Genres"), genres], [tr("Runtime"), found.runtime ?? ""], [tr("Director"), ""]]
-    for column = 0 to 2
-        x = 160 + column * 560
-        setupPreviewDraw.TextLabel(m.top, UCase(columns[column][0]), x, 634 + shift, 24, pal.accent, true)
-        if columns[column][1] = ""
-            setupPreviewDraw.Round(m.top, x, 684 + shift, 300, 24, 12, pal.onSurfaceFaint)
+    cells = []
+    genres = setupPreviewDraw.Entry(m.items, 0).genres
+    if isValidAndNotEmpty(genres) then cells.push([tr("Genres"), genres.join(", ")])
+    byLabel = {}
+    for each credit in creditChips()
+        if byLabel.DoesExist(credit.label)
+            byLabel[credit.label][1] += ", " + credit.value
         else
-            value = setupPreviewDraw.TextLabel(m.top, columns[column][1], x, 676 + shift, 30, pal.onSurface, false)
-            value.width = 480
+            byLabel[credit.label] = [credit.label, credit.value]
+            cells.push(byLabel[credit.label])
         end if
     end for
+    if cells.count() > 0
+        fill = setupPreviewDraw.Shape(m.top, "pkg:/images/details/surface12.9.png", PAGE_LEFT, y, 1728, 82, "0xFFFFFFFF")
+        fill.opacity = 0.03
+        border = setupPreviewDraw.Shape(m.top, "pkg:/images/details/cardborder12.9.png", PAGE_LEFT, y, 1728, 82, "0xFFFFFFFF")
+        border.opacity = 0.06
+        cellWidth = 1728 / cells.count()
+        for i = 0 to cells.count() - 1
+            x = PAGE_LEFT + i * cellWidth
+            if i > 0 then setupPreviewDraw.Rect(m.top, x, y, 1, 82, "0xFFFFFF0F")
+            setupPreviewDraw.TextLabel(m.top, UCase(cells[i][0]), x + 20, y + 14, 18, "0xFFFFFF66", true)
+            value = setupPreviewDraw.TextLabel(m.top, cells[i][1], x + 20, y + 40, 23, "0xFFFFFFD9", false)
+            value.width = cellWidth - 40
+        end for
+        y += 82
+    end if
+
+    if sectionShown("cast") then drawRail(m.top, "cast", tr("Cast"), PAGE_LEFT, y + 48, { person: [262, 206, 37], titleSize: 36, textScale: 1.4 })
 end sub
 
-' Cinematic: full bleed art, scrims darkening the left and bottom, the text block top left,
-' buttons and the tab strip below
+' Cinematic: full bleed art, scrims darkening the left and bottom, the text block top left, the
+' buttons, then the tab strip over what the open tab holds
 sub drawModern(pal as object)
     drawBackdrop(pal)
     gradient = 1.0
@@ -101,29 +126,53 @@ sub drawModern(pal as object)
         scrim.opacity = 0.8 * scrimFactor()
         gradient = 0.3 + 0.7 * scrimFactor()
     end if
-    setupPreviewDraw.FadeRight(m.top, 0, 0, 1400, 1080, "0x000000", gradient)
-    setupPreviewDraw.FadeUp(m.top, 0, 640, 1920, 440, "0x000000", 0.85 * gradient)
+    setupPreviewDraw.FadeRight(m.top, 0, 0, 1400, 1080, "0x000000FF", gradient)
+    setupPreviewDraw.FadeUp(m.top, 0, 640, 1920, 440, "0x000000FF", 0.85 * gradient)
 
-    setupPreviewDraw.Logo(m.top, m.items, 0, 96, 130, 500, 200)
-    shift = drawFacts(pal, 96, 372)
-    drawOverview(pal, 96, 428 + shift, 1000, 2)
-
-    drawPillButtons(96, 560 + shift, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "detail_shuffle", "dotDotDot"]))
+    title = drawTitle(m.top, PAGE_LEFT, 130, 435, 109, 45, 1350)
+    y = drawHeader(pal, PAGE_LEFT, 130 + title.boundingRect().height, {
+        gap: 9, size: 24, bold: false, ink: "0xFFFFFFBF",
+        chips: { gap: 9, pad: 12, spacing: 9, size: 19, bold: false, border: "0xFFFFFF4D", ink: "0xFFFFFFCC", fileSize: true },
+        scoresGap: 9, scores: { valueSize: 19, nameSize: 19 },
+        overviewGap: 12, overviewSize: 26, overviewWidth: 1100
+    })
+    ' The chips already push the buttons down, so the page closes the gap over them
+    y += 35
+    if m.live and m.pageLayout.technical then y -= 18
+    drawPillButtons(PAGE_LEFT, y, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "detail_shuffle", "dotDotDot"]))
 
     ' The first tab opens with the page only while Expanded Tabs is on
+    y += 98
     opened = not m.live or m.pageLayout.expandedTabs <> false
-    x = 96
-    index = 0
-    tabs = sectionsShown([["", tr("Overview")], ["cast", tr("Cast")], ["extras", tr("Extras")], ["moreLikeThis", tr("Similar")]])
-    for each shownTab in tabs
-        ink = pal.onSurfaceDim
-        if index = 0 and opened then ink = pal.onSurface
-        label = setupPreviewDraw.TextLabel(m.top, shownTab[1], x, 972, 30, ink, true)
-        tabWidth = label.boundingRect().width
-        if index = 0 and opened then setupPreviewDraw.Rect(m.top, x, 1022, tabWidth, 6, pal.accent)
-        x += tabWidth + 56
-        index++
+    tabs = sectionsShown([["cast", tr("Cast")], ["crew", tr("Crew")], ["studios", tr("Studios")], ["chapters", tr("Chapters")], ["extras", tr("Extras")], ["mediaInfo", tr("Details")], ["moreLikeThis", tr("More Like This")], ["reviews", tr("Reviews")]])
+    if tabs.count() = 0 then return
+    thumb = invalid
+    if opened then thumb = "0xFFFFFF1F"
+    drawTabs(PAGE_LEFT, y, tabs, { height: 55, pad: 4, segment: 22, size: 23, thumb: thumb, ink: "0xFFFFFFFF" })
+    if opened then drawRail(m.top, tabs[0][0], "", PAGE_LEFT, y + 103, { person: [160, 140, 30], poster: [200, 300, 30], wide: [284, 160, 30], textScale: 1.25 })
+end sub
+
+' A strip of tabs on its faint track, with the first one lit when the look has a color for it
+sub drawTabs(x as float, y as float, tabs as object, look as object)
+    barHeight = look.height + look.pad * 2
+    bar = setupPreviewDraw.Round(m.top, x, y, 0, barHeight, barHeight / 2, "0xFFFFFFFF")
+    bar.opacity = 0.08
+    tabX = x + look.pad
+    for i = 0 to tabs.count() - 1
+        thumb = invalid
+        ink = "0xFFFFFFBF"
+        if i = 0 and isValid(look.thumb)
+            thumb = setupPreviewDraw.Round(m.top, tabX, y + look.pad, 0, look.height, look.height / 2, look.thumb)
+            ink = look.ink
+        end if
+        label = setupPreviewDraw.TextLabel(m.top, tabs[i][1], tabX + look.segment, y + look.pad, look.size, ink, true)
+        tabWidth = label.boundingRect().width + look.segment * 2
+        label.height = look.height
+        label.vertAlign = "center"
+        if isValid(thumb) then thumb.width = tabWidth
+        tabX += tabWidth
     end for
+    bar.width = tabX + look.pad - x
 end sub
 
 ' Whether the Sections screen leaves a section on, which the wizard always does
@@ -140,89 +189,206 @@ function sectionsShown(parts as object) as object
     return kept
 end function
 
-' Artwork first: the hero sits high on the picture and a band of summary cards under it names
+' Artwork first: the hero sits high on the picture and a band of summary cards along the foot names
 ' what each one opens
 sub drawSpotlight(pal as object)
     drawBackdrop(pal)
     drawArtworkScrims(pal, 640, 440)
 
-    setupPreviewDraw.Logo(m.top, m.items, 0, 80, 142, 600, 150)
-    shift = drawFacts(pal, 80, 312)
-    drawOverview(pal, 80, 400 + shift, 1500, 3)
+    title = drawTitle(m.top, PAGE_LEFT, 130, 480, 120, 52, 1000)
+    y = drawHeader(pal, PAGE_LEFT, 130 + title.boundingRect().height, {
+        gap: 10, size: 24, bold: false, ink: "0xFFFFFFBF",
+        chips: { gap: 10, pad: 12, spacing: 9, size: 24, bold: false, border: "0xFFFFFF4D", ink: "0xFFFFFFCC", fileSize: true },
+        scoresGap: 10, scores: {},
+        overviewGap: 10, overviewSize: 22, overviewWidth: 800
+    })
+    drawPillButtons(PAGE_LEFT, y + 10, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "dotDotDot"]))
 
-    drawPillButtons(80, 559 + shift, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "dotDotDot"]))
-
-    index = 0
-    shown = sectionsShown([["cast", tr("Cast")], ["extras", tr("Extras")], ["moreLikeThis", tr("More Like This")]])
-    for each section in shown
-        x = 80 + index * 412
-        setupPreviewDraw.Round(m.top, x, 723 + shift, 380, 216, 16, "0xFFFFFF14")
-        setupPreviewDraw.TextLabel(m.top, section[1], x + 28, 822 + shift, 30, pal.onSurface, true)
-        setupPreviewDraw.Round(m.top, x + 28, 870 + shift, 160, 20, 10, pal.onSurfaceFaint)
-        index++
+    x = PAGE_LEFT
+    for each summary in summaryCards()
+        card = m.top.createChild("SpotlightSummaryCard")
+        fontApply.ApplyThemeFonts(card)
+        card.cardSize = [356, 200]
+        card.cardData = summary
+        card.translation = [x, 840]
+        x += 372
     end for
 end sub
 
-' Every section stacked down one page, so the hero is shallow and two rails already sit under it
+' Spotlight's cards for the sample title, each left out with the sections it opens
+function summaryCards() as object
+    found = setupPreviewDraw.Entry(m.items, 0)
+    counts = []
+    people = 0
+    if sectionShown("cast") then people += peopleCards("cast").count()
+    if sectionShown("crew") then people += peopleCards("crew").count()
+    if people > 0 then counts.push(countText(people, tr("1 person"), tr("{count} people")))
+    if sectionShown("studios") and isValidAndNotEmpty(found.studios) then counts.push(countText(found.studios.count(), tr("1 studio"), tr("{count} studios")))
+    parts = []
+    if counts.count() > 0 then parts.push([tr("Cast, Crew, and Studios"), counts, "people", 0])
+    counts = []
+    if sectionShown("chapters") then counts.push(countText(12, "", tr("{count} chapters")))
+    if sectionShown("extras") then counts.push(countText(4, "", tr("{count} extras")))
+    if counts.count() > 0 then parts.push([tr("Chapters and Extras"), counts, "chapters_extras", 1])
+    if sectionShown("mediaInfo") then parts.push([tr("File Details"), ["MKV", "6.90 GB"], "file_details", 0])
+    if sectionShown("moreLikeThis") then parts.push([tr("Recommendations"), [countText(12, "", tr("{count} titles"))], "similar", 2])
+    if sectionShown("reviews") then parts.push([tr("Reviews"), [countText(5, "", tr("{count} reviews"))], "reviews", 0])
+    if sectionShown("collections") then parts.push([tr("Collections"), [tr("1 collection")], "collections", 3])
+
+    cards = []
+    for each part in parts
+        cards.push({ title: part[0], subtitle: part[1].join(" · "), iconKey: part[2], imageUrl: setupPreviewDraw.ItemField(m.items, part[3], "backdropUrl") })
+    end for
+    return cards
+end function
+
+function countText(count as integer, one as string, many as string) as string
+    if count = 1 then return one
+    return many.Replace("{count}", count.toStr())
+end function
+
+' Every section stacked down one page, so the hero is shallow and the rails already sit under it
 sub drawNouveau(pal as object)
     drawBackdrop(pal)
     drawArtworkScrims(pal, 500, 580)
 
-    setupPreviewDraw.Logo(m.top, m.items, 0, 80, 96, 520, 124)
-    shift = drawFacts(pal, 80, 236)
-    drawOverview(pal, 80, 320 + shift, 1420, 2)
-
-    ' Nouveau keeps Play open and leaves a little more room after it
-    drawPillButtons(80, 424 + shift, rowButtons(["detail_watched", "detail_favorite", "dotDotDot"]), 18)
-
-    ' The rails move up into the place of one that's switched off
-    railY = 552 + shift
-    if sectionShown("extras")
-        drawRail(pal, tr("Extras"), railY, 5, 192, 108, "backdropUrl")
-        railY += 188
+    ' The genres have a line of their own over the logo, and their room stays when they're off
+    y = 130
+    genres = setupPreviewDraw.Entry(m.items, 0).genres
+    if isValidAndNotEmpty(genres) and (not m.live or inArray(m.pageLayout.metadata, "genres"))
+        line = setupPreviewDraw.TextLabel(m.top, genres.join(` ${fontApply.ThemeSeparator()} `), PAGE_LEFT, y, 15, "0xFFFFFFA3", true)
+        y += line.boundingRect().height + 17
+    else
+        y += 31
     end if
-    if sectionShown("moreLikeThis") then drawRail(pal, tr("More Like This"), railY, 7, 108, 162, "posterUrl")
+    title = drawTitle(m.top, PAGE_LEFT, y, 480, 106, 41, 680)
+    y = drawHeader(pal, PAGE_LEFT, y + title.boundingRect().height, {
+        gap: 28, size: 16, bold: false, ink: "0xFFFFFFA8", noGenres: true,
+        chips: { gap: 15, height: 24, pad: 10, spacing: 7, size: 13, bold: false, border: "0xFFFFFF4D", ink: "0xFFFFFFCC", fileSize: true, plainSize: true },
+        scoresGap: 15, scores: {},
+        overviewGap: 22, overviewSize: 18, overviewWidth: 590
+    })
+    y += 36
+    ' Nouveau keeps Play open and leaves a little more room after it
+    drawPillButtons(PAGE_LEFT, y, rowButtons(["detail_watched", "detail_favorite", "dotDotDot"]), 18)
+
+    y += 139
+    sizes = nouveauLayout.Metrics()
+    look = {
+        poster: [sizes.posterWidth, sizes.posterHeight, NOUVEAU_RAIL_GAP],
+        wide: [sizes.mediaWidth, sizes.mediaArtworkHeight, NOUVEAU_RAIL_GAP],
+        person: [sizes.personWidth, sizes.personAvatar, NOUVEAU_TV_RAIL_GAP]
+    }
+    for each section in sectionsShown([["chapters", tr("Chapters")], ["extras", tr("Extras")], ["moreLikeThis", tr("Similar")], ["cast", tr("Cast")]])
+        y += drawRail(m.top, section[0], section[1], PAGE_LEFT, y, look) + 64
+    end for
 end sub
 
-' Mostly picture, with the title, one play button and the episodes along the bottom
+' Mostly picture, with the title, its scores and one play button along the bottom. A show has its
+' episodes under them, which the wizard draws to say what the style is for.
 sub drawMinimalist(pal as object)
     drawBackdrop(pal)
     scrim = setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, "0x0000008C")
+    foot = 1036
     if m.live
         ' The same ramp minimalistRules.ScrimOpacity gives the real screen, copied here since
         ' importing it would pull the whole API client into this preview
         scrim.color = "0x000000FF"
         scrim.opacity = 0.35 + scrimFactor() * 0.5
+    else
+        for i = 0 to 5
+            setupPreviewDraw.Art(m.top, PAGE_LEFT + i * 286, 886, 266, 150, setupPreviewDraw.ItemField(m.items, i + 1, "backdropUrl"), "0xFFFFFF29")
+        end for
+        foot = 852
     end if
 
-    lift = 0
+    foot -= 75
+    drawPillButtons(PAGE_LEFT, foot, rowButtons(["detail_shuffle", "detail_favorite"]))
+    foot -= 26
     if m.live
-        scoresRow = setupPreviewDraw.RatingsLine(m.top, m.top.ratings, 56, 0, { maxWidth: 760 })
+        scoresRow = setupPreviewDraw.RatingsLine(m.top, m.top.ratings, 0, 0, { maxWidth: 760 })
         if isValid(scoresRow)
-            lift = scoresRow.boundingRect().height + 14
-            scoresRow.translation = [56, 759 - lift]
+            foot -= scoresRow.boundingRect().height
+            scoresRow.translation = [PAGE_LEFT, foot]
+            foot -= 14
         end if
     end if
-    setupPreviewDraw.Logo(m.top, m.items, 0, 56, 639 - lift, 440, 104)
-    drawPillButtons(56, 771, rowButtons(["detail_shuffle", "detail_favorite"]))
-
-    for i = 0 to 3
-        setupPreviewDraw.Art(m.top, 56 + i * 256, 899, 236, 133, setupPreviewDraw.ItemField(m.items, i + 1, "backdropUrl"), "0xFFFFFF29")
-    end for
+    title = drawTitle(m.top, PAGE_LEFT, 0, 340, 160, 56, 760)
+    title.translation = [PAGE_LEFT, foot - title.boundingRect().height]
 end sub
 
-' The poster on the left with Play spanning it and the circles under that, and the title, facts and
-' overview beside it
+' The poster on the left with Play spanning it and the circles under that, and the title, facts,
+' overview and credits beside it
 sub drawStage(pal as object)
     drawStageBackdrop(pal)
 
-    setupPreviewDraw.Art(m.top, 200, 172, 388, 583, setupPreviewDraw.ItemField(m.items, 0, "posterUrl"), pal.surfaceVariant)
-    drawStageButtons(200, 782, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "dotDotDot"]))
+    x = pageInset()
+    drawPoster(m.top, x, 172, 388, 583)
+    drawStageButtons(x, 782, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "dotDotDot"]))
 
-    setupPreviewDraw.Logo(m.top, m.items, 0, 656, 172, 601, 173)
-    shift = drawFacts(pal, 656, 372, stageScores(1184))
-    drawOverview(pal, 656, 432 + shift, 1184, 4)
+    column = x + 456
+    columnWidth = 1840 - column
+    title = drawTitle(m.top, column, 172, 601, 173, 63, columnWidth)
+    below = m.top.createChild("Group")
+    below.translation = [column, 172 + title.boundingRect().height]
+    y = drawHeader(pal, 0, 0, stageLook(columnWidth), below)
+    drawCredits(below, y + 30, columnWidth)
+    fitLogo(title, 601, 173, below)
 end sub
+
+' How far in Stage and Marquee start, which leaves room for a sidebar
+function pageInset() as float
+    if m.live and m.pageLayout.sidebar then return 200
+    return 80
+end function
+
+' The header the way Stage writes it, which the styles built on its page keep
+function stageLook(room as float) as object
+    overviewWidth = room
+    if overviewWidth > 1436 then overviewWidth = 1436
+    return {
+        gap: 17, size: 22, bold: true, ink: "0xFFFFFFFF", chips: stageChips(),
+        scoresGap: 17, scores: stageScores(room),
+        overviewGap: 20, overviewSize: 25, overviewLine: 1.36, overviewWidth: overviewWidth
+    }
+end function
+
+function stageChips() as object
+    return { gap: 17, height: 40, pad: 15, spacing: 10, size: 20, bold: true, border: "0xFFFFFF59", ink: "0xFFFFFFFF" }
+end function
+
+' Who made the title, in the app's own box of columns
+sub drawCredits(parent as object, y as float, boxWidth as float)
+    chips = creditChips()
+    if chips.count() = 0 then return
+    row = parent.createChild("StageChipRow")
+    row.columns = true
+    row.maxWidth = boxWidth
+    row.chips = chips
+    row.translation = [0, y]
+end sub
+
+' The directors, writers and studios left on, each under the heading the real pages give it
+function creditChips() as object
+    found = setupPreviewDraw.Entry(m.items, 0)
+    groups = []
+    if sectionShown("crew")
+        groups.push([tr("Director"), tr("Directors"), found.directors])
+        groups.push([tr("Writer"), tr("Writers"), found.writers])
+    end if
+    if sectionShown("studios") then groups.push([tr("Studio"), tr("Studio"), found.studios])
+    chips = []
+    for each group in groups
+        if isValidAndNotEmpty(group[2])
+            heading = group[0]
+            if group[2].count() > 1 then heading = group[1]
+            for each name in group[2]
+                chips.push({ label: heading, value: name })
+            end for
+        end if
+    end for
+    return chips
+end function
 
 ' Play as a pill the poster's width with focus on it, and up to three circles and More under it. In a
 ' theme's layout Play spans a narrow cell the same way, and leads a line of circles in a wide one.
@@ -239,31 +405,34 @@ sub drawStageButtons(x as float, y as float, icons as object, parent = invalid a
     pill = setupPreviewDraw.Round(parent, x, y, pillWidth, playHeight, playHeight / 2, themeChrome.Token("buttonFocused", "#FFFFFF"))
     pill.opacity = 0.95
     setupPreviewDraw.Ring(parent, x, y, pillWidth, playHeight, playHeight / 2, themeChrome.Token("inputBorderFocused", "#FFFFFF"))
-    ' The label goes on after the pill, so it draws over it
-    parent.removeChild(play)
-    parent.appendChild(play)
+    setupPreviewDraw.OnTop(parent, play)
     left = x + (pillWidth - 86 - labelWidth) / 2
     play.translation = [left + 86, y]
     play.height = playHeight
     play.vertAlign = "center"
     setupPreviewDraw.Icon(parent, "pkg:/images/icons/detail_play.webp", left, y + 24, 42, focusInk)
 
-    restFill = themeChrome.Token("buttonNormal", "#FFFFFF")
-    restInk = themeChrome.Token("onButtonNormal", "#FFFFFFFF")
     top = y + playHeight + 21
     bx = x
     if wide
         top = y + (playHeight - size) / 2
         bx = x + pillWidth + screenLayout.BUTTON_GAP
     end if
-    for i = 0 to icons.count() - 1
-        if i > 3 then exit for
-        fill = setupPreviewDraw.Round(parent, bx, top, size, size, size / 2, restFill)
+    drawCircles(parent, bx, top, icons.slice(0, 4), size, 41, 13)
+end sub
+
+' The buttons after Play, at rest
+sub drawCircles(parent as object, x as float, y as float, icons as object, size as integer, iconSize as integer, gap as integer)
+    fillInk = themeChrome.Token("buttonNormal", "#FFFFFF")
+    iconInk = themeChrome.Token("onButtonNormal", "#FFFFFFFF")
+    inset = (size - iconSize) / 2
+    for each icon in icons
+        fill = setupPreviewDraw.Round(parent, x, y, size, size, size / 2, fillInk)
         fill.opacity = 0.06
-        border = setupPreviewDraw.Ring(parent, bx, top, size, size, size / 2, "0xFFFFFFFF")
+        border = setupPreviewDraw.Ring(parent, x, y, size, size, size / 2, "0xFFFFFFFF")
         border.opacity = 0.35
-        setupPreviewDraw.Icon(parent, `pkg:/images/icons/${icons[i]}.webp`, bx + 23, top + 23, 41, restInk)
-        bx += size + 13
+        setupPreviewDraw.Icon(parent, `pkg:/images/icons/${icon}.webp`, x + inset, y + inset, iconSize, iconInk)
+        x += size + gap
     end for
 end sub
 
@@ -298,7 +467,7 @@ sub drawLayout(pal as object)
     cardsOver = m.top.createChild("Group")
     m.layoutParts = m.top.createChild("Group")
     m.layoutDrawn = {}
-    laid = screenLayout.Arrange(root, 200, 172, 1640, drawLayoutBlock, {}, screenLayout.DETAILS_SCALE)
+    laid = screenLayout.Arrange(root, pageInset(), 172, 1840 - pageInset(), drawLayoutBlock, {}, screenLayout.DETAILS_SCALE)
 
     ' The cards the backdrop sits in are under it
     for each path in laid.cards
@@ -337,34 +506,31 @@ function drawLayoutBlock(id as string, width as float) as object
         return [width, 173]
     else if id = "poster"
         scale = screenLayout.FitScale(width, 388)
-        setupPreviewDraw.Art(group, 0, 0, 388 * scale, 583 * scale, setupPreviewDraw.ItemField(m.items, 0, "posterUrl"), pal.surfaceVariant)
+        drawPoster(group, 0, 0, 388 * scale, 583 * scale)
         return [388 * scale, 583 * scale]
     else if id = "backdrop"
         height = screenLayout.ArtHeight(width)
         drawLayoutBackdrop(group, width, height)
         return [width, height]
     else if id = "info"
-        drawFacts(pal, 0, 0, stageScores(width), group)
+        look = stageLook(width)
+        look.gap = 0
+        drawFacts(pal, 0, 0, look, group)
         bounds = group.localBoundingRect()
         return [screenLayout.Lesser(bounds.x + bounds.width, width), bounds.y + bounds.height]
     else if id = "overview"
-        drawOverview(pal, 0, 0, screenLayout.Lesser(width, 1436), 4, group)
+        look = stageLook(width)
+        look.overviewGap = 0
+        return [width, drawOverview(pal, 0, 0, look, group)]
     else if id = "actions"
         drawStageButtons(0, 0, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "dotDotDot"]), group, width)
     else if id = "cast"
-        setupPreviewDraw.CardRow(group, m.items, tr("Cast"), 0, 0, 150, 225, layoutCards(width), pal, 1)
+        return [width, drawRail(group, "cast", tr("Cast"), 0, 0, stageRails())]
     else if id = "similar"
-        setupPreviewDraw.CardRow(group, m.items, tr("More Like This"), 0, 0, 150, 225, layoutCards(width), pal, 4)
+        return [width, drawRail(group, "moreLikeThis", tr("More Like This"), 0, 0, stageRails())]
     end if
     bounds = group.localBoundingRect()
     return [width, bounds.y + bounds.height]
-end function
-
-' A row runs on past its cell, the way the page's rows do, until the cell cuts it off
-function layoutCards(width as float) as integer
-    count = Int(width / 174) + 1
-    if count > 12 then count = 12
-    return count
 end function
 
 ' A placed backdrop's picture under its scrim, with its corners rounded into the page and each card it sits in
@@ -397,60 +563,77 @@ sub drawPremiere(pal as object)
     ' The same shading the real screen fades its picture with, darker as the blur slider goes up
     shade = 0.6 + 0.4 * scrimFactor()
     setupPreviewDraw.Scrim(m.top, "pkg:/images/details/premiere/vignette.webp", 0, 0, 1920, 1080, pal.background, shade)
-    setupPreviewDraw.Scrim(m.top, "pkg:/images/details/premiere/fade.webp", 0, 0, 1920, 1080, pal.background, 1)
-    setupPreviewDraw.Scrim(m.top, "pkg:/images/details/premiere/fade_dim.webp", 0, 0, 1920, 1080, pal.background, shade)
+    setupPreviewDraw.FadeUp(m.top, 0, 0, 1920, 1080, pal.background, 1, "pkg:/images/details/premiere/fade.webp")
+    setupPreviewDraw.FadeUp(m.top, 0, 0, 1920, 1080, pal.background, shade, "pkg:/images/details/premiere/fade_dim.webp")
 
-    setupPreviewDraw.Icon(m.top, "pkg:/images/icons/keyboard_arrow_down.webp", 935, 1010, 50, playbackOverlay.WithAlpha(pal.onSurface, 166))
+    page = m.top.createChild("Group")
+    ' It centers in the room a sidebar leaves it
+    if m.live and m.pageLayout.sidebar then page.translation = [23, 0]
+    setupPreviewDraw.Icon(page, "pkg:/images/icons/keyboard_arrow_down.webp", 935, 1010, 50, playbackOverlay.WithAlpha(pal.onSurface, 166))
     ' The scores open the sections under the buttons, so they sit over the arrow and lift the rest
     lift = 0
-    scoresRow = setupPreviewDraw.RatingsLine(m.top, m.top.ratings, 0, 0, stageScores(1552))
+    scoresRow = setupPreviewDraw.RatingsLine(page, m.top.ratings, 0, 0, stageScores(1552))
     if isValid(scoresRow)
         bounds = scoresRow.boundingRect()
         lift = bounds.height
         scoresRow.translation = [(1920 - bounds.width) / 2, 990 - lift]
     end if
-    drawPremiereButtons(863 - lift, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "add_to_playlist", "dotDotDot"]))
+    drawPremiereButtons(863 - lift, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "add_to_playlist", "dotDotDot"]), -1, page)
 
-    overview = setupPreviewDraw.Paragraph(m.top, setupPreviewDraw.ItemField(m.items, 0, "overview"), 326, 756 - lift, 1269, 23, 2, playbackOverlay.WithAlpha(pal.onSurface, 209))
-    overview.horizAlign = "center"
-    ' A wrapped label with no height can stop at its first line
-    overview.height = 76
-    y = 739 - lift
+    ' Without a description the title comes down into its place
+    y = 826 - lift
+    if setupPreviewDraw.ItemField(m.items, 0, "overview") <> ""
+        overview = setupPreviewDraw.Paragraph(page, setupPreviewDraw.ItemField(m.items, 0, "overview"), 326, 0, 1269, 23, 6, playbackOverlay.WithAlpha(pal.onSurface, 209))
+        overview.horizAlign = "center"
+        overview.lineSpacing = 8
+        textHeight = overview.boundingRect().height
+        y -= textHeight + 8
+        overview.translation = [326, y + 4]
+        ' A wrapped label with no height can stop at its first line
+        overview.height = textHeight + 6
+        y -= 17
+    end if
 
     if m.live and m.pageLayout.technical
-        chips = m.top.createChild("Group")
-        drawTechChips(0, 0, chips)
-        y -= 36
+        chips = page.createChild("Group")
+        y -= drawTechChips(0, 0, chips, stageChips())
         chips.translation = [(1920 - chips.boundingRect().width) / 2, y]
         y -= 10
     end if
 
-    order = invalid
-    if m.live then order = m.pageLayout.metadata
-    facts = m.top.createChild("Group")
-    setupPreviewDraw.MetaLine(facts, m.items, 0, leadScore(facts, 0, 0, 26, pal.onSurface), 0, 26, playbackOverlay.WithAlpha(pal.onSurface, 230), order)
-    y -= 32
-    facts.translation = [(1920 - facts.boundingRect().width) / 2, y]
+    facts = page.createChild("Group")
+    writeFacts(facts, leadScore(facts, 0, 0, 22, pal.onSurface), stageLook(1552))
+    bounds = facts.localBoundingRect()
+    if bounds.height > 0
+        y -= bounds.height
+        facts.translation = [(1920 - bounds.width) / 2, y]
+        y -= 20
+    end if
 
-    logo = setupPreviewDraw.Logo(m.top, m.items, 0, 526, y - 20 - 238, 868, 238, 100)
-    if logo.isSubtype("Label")
-        logo.text = UCase(logo.text)
-        logo.horizAlign = "center"
+    title = drawTitle(page, 184, 0, 868, 238, 100, 1552)
+    if title.isSubtype("Label")
+        title.text = UCase(title.text)
+        title.horizAlign = "center"
+        title.translation = [184, y - title.boundingRect().height]
+    else
+        title.translation = [526, y - 238]
+        fitLogo(title, 868, 238)
     end if
 end sub
 
 ' Play as a pill as wide as its label with focus on it, and the circles after it, the whole row
 ' centered unless it's given where to start
-sub drawPremiereButtons(y as float, icons as object, left = -1 as float)
+sub drawPremiereButtons(y as float, icons as object, left = -1 as float, parent = invalid as dynamic)
+    if parent = invalid then parent = m.top
     size = 87
     gap = 14
     playHeight = 90
     focusInk = themeChrome.Token("onButtonFocused", "#000000FF")
-    pill = setupPreviewDraw.Round(m.top, 0, y, playHeight, playHeight, playHeight / 2, themeChrome.Token("buttonFocused", "#FFFFFF"))
+    pill = setupPreviewDraw.Round(parent, 0, y, playHeight, playHeight, playHeight / 2, themeChrome.Token("buttonFocused", "#FFFFFF"))
     pill.opacity = 0.95
-    ring = setupPreviewDraw.Ring(m.top, 0, y, playHeight, playHeight, playHeight / 2, themeChrome.Token("inputBorderFocused", "#FFFFFF"))
-    playIcon = setupPreviewDraw.Icon(m.top, "pkg:/images/icons/detail_play.webp", 0, y + 24, 42, focusInk)
-    play = setupPreviewDraw.TextLabel(m.top, tr("Play"), 0, y, 23, focusInk, true)
+    ring = setupPreviewDraw.Ring(parent, 0, y, playHeight, playHeight, playHeight / 2, themeChrome.Token("inputBorderFocused", "#FFFFFF"))
+    playIcon = setupPreviewDraw.Icon(parent, "pkg:/images/icons/detail_play.webp", 0, y + 24, 42, focusInk)
+    play = setupPreviewDraw.TextLabel(parent, tr("Play"), 0, y, 23, focusInk, true)
 
     ' The pill is only as wide as its word, and the row centers once that's known
     pillWidth = play.boundingRect().width + 143
@@ -465,18 +648,7 @@ sub drawPremiereButtons(y as float, icons as object, left = -1 as float)
     play.height = playHeight
     play.vertAlign = "center"
 
-    restFill = themeChrome.Token("buttonNormal", "#FFFFFF")
-    restInk = themeChrome.Token("onButtonNormal", "#FFFFFFFF")
-    bx = x + pillWidth + gap
-    top = y + (playHeight - size) / 2
-    for each icon in icons
-        fill = setupPreviewDraw.Round(m.top, bx, top, size, size, size / 2, restFill)
-        fill.opacity = 0.06
-        border = setupPreviewDraw.Ring(m.top, bx, top, size, size, size / 2, "0xFFFFFFFF")
-        border.opacity = 0.35
-        setupPreviewDraw.Icon(m.top, `pkg:/images/icons/${icon}.webp`, bx + 23, top + 23, 41, restInk)
-        bx += size + gap
-    end for
+    drawCircles(parent, x + pillWidth + gap, y + (playHeight - size) / 2, icons, size, 41, gap)
 end sub
 
 ' The drawer down the right over a dimmed row of titles: the picture fading into it, the title, its
@@ -500,21 +672,20 @@ sub drawQuickLook(pal as object)
     hint.translation = [1917 - hintWidth, 23]
     hint.height = 46
     hint.vertAlign = "center"
-    ' It was measured before its pill was drawn, so it goes back on top of it
-    m.top.removeChild(hint)
-    m.top.appendChild(hint)
+    setupPreviewDraw.OnTop(m.top, hint)
 
     title = setupPreviewDraw.TextLabel(m.top, setupPreviewDraw.ItemField(m.items, 0, "title"), 1003, y, 45, pal.onSurface, true)
     title.width = 874
     y += title.boundingRect().height + 10
-    order = invalid
-    if m.live then order = m.pageLayout.metadata
-    setupPreviewDraw.MetaLine(m.top, m.items, 0, leadScore(m.top, 1003, y, 22, pal.onSurface), y, 22, playbackOverlay.WithAlpha(pal.onSurface, 230), order)
-    y += 32
+    facts = m.top.createChild("Group")
+    factsLook = stageLook(874)
+    factsLook.wrap = 874
+    writeFacts(facts, leadScore(facts, 0, 0, 22, pal.onSurface), factsLook)
+    facts.translation = [1003, y]
+    y += facts.localBoundingRect().height
     if m.live and m.pageLayout.technical
         y += 10
-        drawTechChips(1003, y)
-        y += 36
+        y += drawTechChips(1003, y, m.top, stageChips())
     end if
 
     ' The drawer leaves the sources' names off whatever the setting says
@@ -543,71 +714,122 @@ sub drawQuickLook(pal as object)
 end sub
 
 ' The art blurred and dimmed behind a glass window that holds it sharp, with the title at the window's
-' foot, the buttons in a capsule over its edge and the tabs in a bar under them
+' foot, the buttons in a capsule over its edge and the tabs in a bar under them. The page is drawn at
+' its own size and shrunk clear of the nav, the way the real one is.
 sub drawFrost(pal as object)
     shown = not m.live or m.pageLayout.showBackdrop
     uri = setupPreviewDraw.ItemField(m.items, 0, "backdropUrl")
     if shown and uri <> "" then setupPreviewDraw.Art(m.top, 0, 0, 1920, 1080, `${uri}&blur=30`, pal.surfaceVariant)
     setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, "0x0000008C")
-    setupPreviewDraw.Shape(m.top, "pkg:/images/details/frost/vignette.webp", 0, 0, 1920, 1080, "0x000000FF")
+    setupPreviewDraw.RunOut(setupPreviewDraw.Shape(m.top, "pkg:/images/details/frost/vignette.webp", 0, 0, 1920, 1080, "0x000000FF"))
 
-    setupPreviewDraw.Round(m.top, 36, 18, 1848, 843, 66, "0x1C1C208C")
+    roomX = 0
+    roomY = 0
+    if m.live
+        if m.pageLayout.sidebar then roomX = 78 else roomY = 100
+    end if
+    stageWidth = 1080 * (1920 - roomX) / (1080 - roomY)
+    if stageWidth < 1920 then stageWidth = 1920
+    stageHeight = stageWidth * (1080 - roomY) / (1920 - roomX)
+    page = m.top.createChild("Group")
+    page.scale = [(1920 - roomX) / stageWidth, (1920 - roomX) / stageWidth]
+    page.translation = [roomX, roomY]
+    windowWidth = stageWidth - 72
+    windowHeight = stageHeight - 237
+    foot = 18 + windowHeight
+    center = stageWidth / 2
+
+    setupPreviewDraw.Round(page, 36, 18, windowWidth, windowHeight, 66, "0x1C1C208C")
     if shown
-        window = m.top.createChild("ScreenMask")
+        window = page.createChild("ScreenMask")
         window.translation = [36, 18]
         window.maskUri = "pkg:/images/details/frost/window_mask.webp"
-        window.size = [1848, 843]
-        setupPreviewDraw.Art(window, 0, 0, 1848, 843, uri, pal.surfaceVariant)
+        window.size = [windowWidth, windowHeight]
+        setupPreviewDraw.Art(window, 0, 0, windowWidth, windowHeight, uri, pal.surfaceVariant)
         for each fade in ["fade_up", "fade_right"]
-            setupPreviewDraw.Scrim(window, `pkg:/images/details/frost/${fade}.webp`, 0, 0, 1848, 843, "0x0C0C0EFF", 1)
+            setupPreviewDraw.Scrim(window, `pkg:/images/details/frost/${fade}.webp`, 0, 0, windowWidth, windowHeight, "0x0C0C0EFF", 1)
         end for
     end if
 
-    title = setupPreviewDraw.TextLabel(m.top, setupPreviewDraw.ItemField(m.items, 0, "title"), 120, 270, 96, "0xFFFFFFFF", true)
+    ' The column hangs from the window's foot, so what's off lets the title down
+    column = page.createChild("Group")
+    title = setupPreviewDraw.TextLabel(column, setupPreviewDraw.ItemField(m.items, 0, "title"), 0, 0, 96, "0xFFFFFFFF", true)
     title.width = 1470
-    order = invalid
-    if m.live then order = m.pageLayout.metadata
-    factsEnd = setupPreviewDraw.MetaLine(m.top, m.items, 0, leadScore(m.top, 120, 393, 27, "0xFFFFFFFF"), 393, 27, "0xEBEBF5C7", order)
-    if m.live and m.pageLayout.technical then drawTechChips(factsEnd + 8, 393, invalid, { height: 33, pad: 9, size: 18, bold: true, border: "0xEBEBF58C", ink: "0xEBEBF5D9" })
+    title.wrap = true
+    title.maxLines = 2
+    y = title.boundingRect().height + 18
+    facts = column.createChild("Group")
+    writeFacts(facts, leadScore(facts, 0, 0, 27, "0xFFFFFFFF"), { size: 27, bold: false, ink: "0xEBEBF5C7", wrap: 1470 })
+    facts.translation = [0, y]
+    bounds = facts.localBoundingRect()
+    factsHeight = bounds.height
+    if m.live and m.pageLayout.technical
+        chips = column.createChild("Group")
+        chipsHeight = drawTechChips(0, 0, chips, { height: 33, pad: 9, spacing: 9, size: 18, bold: true, border: "0xEBEBF58C", ink: "0xEBEBF5D9" })
+        after = 0
+        if bounds.width > 0 then after = bounds.width + 21
+        ' They follow the facts, or go under them when the line has no room left
+        if after + chips.localBoundingRect().width <= 1470
+            if factsHeight < chipsHeight then factsHeight = chipsHeight
+            facts.translation = [0, y + (factsHeight - bounds.height) / 2]
+            chips.translation = [after, y + (factsHeight - chipsHeight) / 2]
+        else
+            chips.translation = [0, y + factsHeight + 9]
+            factsHeight += 9 + chipsHeight
+        end if
+    end if
+    y += factsHeight
     ' The scores in a strip of columns between two hairlines, over the overview
     frostScores = { columns: true, labelFont: "font:SmallestBoldSystemFont", valueFont: "font:SmallestBoldSystemFont", nameSize: 18, valueSize: 42, columnsWidth: 1560, columnsHeight: 150 }
-    if isValid(setupPreviewDraw.RatingsLine(m.top, m.top.ratings, 120, 462, frostScores))
-        setupPreviewDraw.Rect(m.top, 120, 462, 1560, 1.5, "0xFFFFFF24")
-        setupPreviewDraw.Rect(m.top, 120, 610.5, 1560, 1.5, "0xFFFFFF24")
+    if isValid(setupPreviewDraw.RatingsLine(column, m.top.ratings, 0, y + 21, frostScores))
+        y += 21
+        setupPreviewDraw.Rect(column, 0, y, 1560, 1.5, "0xFFFFFF24")
+        setupPreviewDraw.Rect(column, 0, y + 148.5, 1560, 1.5, "0xFFFFFF24")
+        y += 150
     end if
-    overview = setupPreviewDraw.Paragraph(m.top, setupPreviewDraw.ItemField(m.items, 0, "overview"), 120, 648, 960, 27, 3, playbackOverlay.WithAlpha(pal.onSurface, 230))
-    ' A wrapped label with no height can stop short of its lines
-    overview.height = 117
+    y += 21
+    rowTop = y
+    if setupPreviewDraw.ItemField(m.items, 0, "overview") <> ""
+        overview = setupPreviewDraw.Paragraph(column, setupPreviewDraw.ItemField(m.items, 0, "overview"), 0, y + 15, 960, 27, 3, playbackOverlay.WithAlpha(pal.onSurface, 230))
+        textHeight = overview.boundingRect().height
+        ' A wrapped label with no height can stop short of its lines
+        overview.height = textHeight + 6
+        y += textHeight + 36
+    end if
+    y = drawFrostCredits(column, y)
+    ' The subtitle picker beside the overview keeps the row at least this tall
+    if y < rowTop + 63 then y = rowTop + 63
+    column.translation = [120, foot - 75 - y]
 
     ' Play as a white pill with focus on it, and the rest as bare icons, in a capsule centered over the
     ' window's foot
     icons = rowButtons(["detail_restart", "detail_trailer", "detail_watched", "detail_favorite", "dotDotDot"])
-    play = setupPreviewDraw.TextLabel(m.top, tr("Play"), 0, 819, 29, "0x000000FF", true)
+    play = setupPreviewDraw.TextLabel(page, tr("Play"), 0, foot - 42, 29, "0x000000FF", true)
     pillWidth = play.boundingRect().width + 128
     if pillWidth < 300 then pillWidth = 300
     barWidth = pillWidth + 18 + icons.count() * 99 - 9 + 24
-    left = 960 - barWidth / 2
-    setupPreviewDraw.Round(m.top, left, 807, barWidth, 114, 57, "0x303036E6")
-    glow = setupPreviewDraw.Round(m.top, left + 6, 813, pillWidth + 12, 102, 51, "0xFFFFFFFF")
+    left = center - barWidth / 2
+    setupPreviewDraw.Round(page, left, foot - 54, barWidth, 114, 57, "0x303036E6")
+    glow = setupPreviewDraw.Round(page, left + 6, foot - 48, pillWidth + 12, 102, 51, "0xFFFFFFFF")
     glow.opacity = 0.3
-    setupPreviewDraw.Round(m.top, left + 12, 819, pillWidth, 90, 45, "0xFFFFFFFF")
+    setupPreviewDraw.Round(page, left + 12, foot - 42, pillWidth, 90, 45, "0xFFFFFFFF")
     content = (pillWidth - play.boundingRect().width - 44) / 2
-    setupPreviewDraw.Icon(m.top, "pkg:/images/icons/detail_play.webp", left + 12 + content, 849.5, 29, "0x000000FF")
-    play.translation = [left + 12 + content + 44, 819]
+    setupPreviewDraw.Icon(page, "pkg:/images/icons/detail_play.webp", left + 12 + content, foot - 11.5, 29, "0x000000FF")
+    play.translation = [left + 12 + content + 44, foot - 42]
     play.height = 90
     play.vertAlign = "center"
-    ' It was measured before the pill was drawn, so it goes back on top of it
-    m.top.removeChild(play)
-    m.top.appendChild(play)
+    setupPreviewDraw.OnTop(page, play)
     x = left + 12 + pillWidth + 18
     for each icon in icons
-        setupPreviewDraw.Icon(m.top, `pkg:/images/icons/${icon}.webp`, x + 26, 845, 38, "0xFFFFFFFF")
+        setupPreviewDraw.Icon(page, `pkg:/images/icons/${icon}.webp`, x + 26, foot - 16, 38, "0xFFFFFFFF")
         x += 99
     end for
 
     ' The tabs under the buttons, with Overview open
     tabs = []
-    kept = sectionsShown([["", "smart_display_outlined", tr("Overview")], ["cast", "people_outline", tr("Cast & Crew")], ["extras", "video_library_outlined", tr("Extras")], ["chapters", "movie_outlined", tr("Chapters")], ["moreLikeThis", "grid_view", tr("More Like This")], ["collections", "collections_bookmark_outlined", tr("Collections")], ["", "info_outline", tr("Details")]])
+    castTab = "cast"
+    if sectionShown("crew") then castTab = ""
+    kept = sectionsShown([["", "smart_display_outlined", tr("Overview")], [castTab, "people_outline", tr("Cast & Crew")], ["extras", "video_library_outlined", tr("Extras")], ["chapters", "movie_outlined", tr("Chapters")], ["moreLikeThis", "grid_view", tr("More Like This")], ["collections", "collections_bookmark_outlined", tr("Collections")], ["", "info_outline", tr("Details")]])
     for each shownTab in kept
         tabs.push([shownTab[1], shownTab[2]])
     end for
@@ -620,88 +842,102 @@ sub drawFrost(pal as object)
         widths.push(measure.boundingRect().width + 102)
         barWidth += widths.peek() + 6
     end for
-    x = 960 - barWidth / 2
-    setupPreviewDraw.Round(m.top, x, 936, barWidth, 90, 45, "0x303036E6")
-    setupPreviewDraw.Round(m.top, x + 9, 945, widths[0], 72, 36, "0xFFFFFF29")
+    x = center - barWidth / 2
+    setupPreviewDraw.Round(page, x, foot + 75, barWidth, 90, 45, "0x303036E6")
+    setupPreviewDraw.Round(page, x + 9, foot + 84, widths[0], 72, 36, "0xFFFFFF29")
     x += 9
     for i = 0 to tabs.count() - 1
-        setupPreviewDraw.Icon(m.top, `pkg:/images/icons/${tabs[i][0]}.webp`, x + 27, 964.5, 33, "0xFFFFFFFF")
-        label = setupPreviewDraw.TextLabel(m.top, tabs[i][1], x + 75, 945, 24, "0xFFFFFFFF", true)
+        setupPreviewDraw.Icon(page, `pkg:/images/icons/${tabs[i][0]}.webp`, x + 27, foot + 103.5, 33, "0xFFFFFFFF")
+        label = setupPreviewDraw.TextLabel(page, tabs[i][1], x + 75, foot + 84, 24, "0xFFFFFFFF", true)
         label.height = 72
         label.vertAlign = "center"
         x += widths[i] + 6
     end for
 end sub
 
+' The first names of the cast and who directed, on one line under the overview. Returns where it ends.
+function drawFrostCredits(parent as object, y as float) as float
+    found = setupPreviewDraw.Entry(m.items, 0)
+    lines = []
+    if sectionShown("cast") and isValidAndNotEmpty(found.cast)
+        names = []
+        for each person in found.cast
+            if names.count() < 3 then names.push(person.name)
+        end for
+        lines.push([tr("Cast"), names.join(", ")])
+    end if
+    if sectionShown("crew") and isValidAndNotEmpty(found.directors) then lines.push([tr("Director"), found.directors.join(", ")])
+    if lines.count() = 0 then return y
+
+    y += 9
+    x = 0
+    bottom = y
+    for each line in lines
+        heading = setupPreviewDraw.TextLabel(parent, line[0], x, y, 24, "0xEBEBF59E", true)
+        x += heading.boundingRect().width + 10.5
+        names = setupPreviewDraw.TextLabel(parent, line[1], x, y, 24, "0xFFFFFFEB", false)
+        bounds = names.boundingRect()
+        if x + bounds.width > 960 then names.width = 960 - x
+        bottom = y + bounds.height
+        x += bounds.width + 27
+        if x >= 960 then exit for
+    end for
+    return bottom
+end function
+
 ' A movie's tabs over its name with the first one picked, the word over them, then the name, the facts
-' and the overview, with Play as a ticket leading the icon tiles and the chapters under them
+' and the overview, with Play as a ticket leading the icon tiles and the chapters and cast under them
 sub drawMarquee(pal as object)
     drawStageBackdrop(pal)
-    x = 80
+    x = pageInset()
     setupPreviewDraw.TextLabel(m.top, tr("Now showing"), x, 150, 26, "0xFFFFFF9E", true)
-
-    bar = setupPreviewDraw.Round(m.top, x, 198, 0, 79, 39, "0xFFFFFFFF")
-    bar.opacity = 0.08
-    tabX = x + 8
     tabs = sectionsShown([["", tr("Movie")], ["extras", tr("Extras")], ["moreLikeThis", tr("Similar")], ["", tr("Details")]])
-    for i = 0 to tabs.count() - 1
-        thumb = invalid
-        ink = "0xFFFFFFBF"
-        if i = 0
-            thumb = setupPreviewDraw.Round(m.top, tabX, 206, 0, 63, 31, pal.accent)
-            ink = pal.onAccent
-        end if
-        label = setupPreviewDraw.TextLabel(m.top, tabs[i][1], tabX + 24, 206, 24, ink, true)
-        tabWidth = label.boundingRect().width + 48
-        label.height = 63
-        label.vertAlign = "center"
-        if isValid(thumb) then thumb.width = tabWidth
-        tabX += tabWidth
-    end for
-    bar.width = tabX + 8 - x
+    drawTabs(x, 198, tabs, { height: 63, pad: 8, segment: 24, size: 24, thumb: pal.accent, ink: pal.onAccent })
 
-    setupPreviewDraw.Logo(m.top, m.items, 0, x, 295, 601, 150)
-    shift = drawFacts(pal, x, 463, stageScores(1436))
-    drawOverview(pal, x, 519 + shift, 1436, 3)
-    y = 655 + shift
-    drawMarqueeButtons(x, y, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "add_to_playlist", "dotDotDot"]))
+    title = drawTitle(m.top, x, 295, 601, 173, 63, 1436)
+    below = m.top.createChild("Group")
+    below.translation = [x, 295 + title.boundingRect().height]
+    look = stageLook(1436)
+    look.wrap = 1436
+    look.gap = 18
+    look.scoresGap = 18
+    look.chips = invalid
+    y = drawHeader(pal, 0, 0, look, below) + 30
+    drawMarqueeButtons(0, y, rowButtons(["detail_trailer", "detail_watched", "detail_favorite", "add_to_playlist", "dotDotDot"]), below)
 
     ' The first tab's rows run full width under the buttons, and move up into the place of one that's off
-    rowY = y + 160
-    if sectionShown("chapters")
-        drawRail(pal, tr("Chapters"), rowY, 6, 300, 169, "backdropUrl")
-        rowY += 250
-    end if
-    if sectionShown("cast") then drawRail(pal, tr("Cast"), rowY, 10, 150, 225, "posterUrl")
+    y += 160
+    for each section in sectionsShown([["chapters", tr("Chapters")], ["cast", tr("Cast")]])
+        y += drawRail(below, section[0], section[1], 0, y, stageRails()) + 30
+    end for
+    fitLogo(title, 601, 173, below)
 end sub
 
 ' Play as a ticket with focus on it, the runtime on the stub past the dotted line, and the rest as bare
 ' icons
-sub drawMarqueeButtons(x as float, y as float, icons as object)
+sub drawMarqueeButtons(x as float, y as float, icons as object, parent as object)
     focusInk = themeChrome.Token("onButtonFocused", "#000000FF")
-    play = setupPreviewDraw.TextLabel(m.top, tr("Play"), x + 86, y, 29, focusInk, true)
+    play = setupPreviewDraw.TextLabel(parent, tr("Play"), x + 86, y, 29, focusInk, true)
     stubX = x + 128 + play.boundingRect().width
-    stub = setupPreviewDraw.TextLabel(m.top, setupPreviewDraw.ItemField(m.items, 0, "runtime"), stubX + 34, y, 25, focusInk, true)
+    stub = setupPreviewDraw.TextLabel(parent, setupPreviewDraw.ItemField(m.items, 0, "runtime"), stubX + 34, y, 25, focusInk, true)
     ticketWidth = stubX - x
     if stub.text <> "" then ticketWidth += 61 + stub.boundingRect().width
-    setupPreviewDraw.Round(m.top, x, y, ticketWidth, 90, 45, themeChrome.Token("buttonFocused", "#FFFFFF"))
-    setupPreviewDraw.Icon(m.top, "pkg:/images/icons/detail_play.webp", x + 42, y + 30.5, 29, focusInk)
+    setupPreviewDraw.Round(parent, x, y, ticketWidth, 90, 45, themeChrome.Token("buttonFocused", "#FFFFFF"))
+    setupPreviewDraw.Icon(parent, "pkg:/images/icons/detail_play.webp", x + 42, y + 30.5, 29, focusInk)
     if stub.text <> ""
         for i = 0 to 5
-            setupPreviewDraw.Shape(m.top, "pkg:/images/icons/circle.webp", stubX, y + 6 + i * 14, 7, 7, focusInk)
+            setupPreviewDraw.Shape(parent, "pkg:/images/icons/circle.webp", stubX, y + 6 + i * 14, 7, 7, focusInk)
         end for
     end if
-    ' They were measured before the ticket was drawn, so they go back on top of it
     for each label in [play, stub]
-        m.top.removeChild(label)
-        m.top.appendChild(label)
+        setupPreviewDraw.OnTop(parent, label)
         label.height = 90
         label.vertAlign = "center"
     end for
 
     bx = x + ticketWidth + 13
     for each icon in icons
-        setupPreviewDraw.Icon(m.top, `pkg:/images/icons/${icon}.webp`, bx + 26, y + 26, 38, themeChrome.Token("onButtonNormal", "#FFFFFFFF"))
+        setupPreviewDraw.Icon(parent, `pkg:/images/icons/${icon}.webp`, bx + 26, y + 26, 38, themeChrome.Token("onButtonNormal", "#FFFFFFFF"))
         bx += 103
     end for
 end sub
@@ -741,22 +977,170 @@ sub drawArtworkScrims(pal as object, fadeY as float, fadeHeight as float)
     setupPreviewDraw.FadeUp(m.top, 0, fadeY, 1920, fadeHeight, pal.background, gradient)
 end sub
 
-' The facts line, then the file's chips and the scores under it when the settings show them, in
-' the order the real headers stack them. The look styles the scores like the real screen's. Returns
-' how far the chips and scores push the rest of the page down.
-function drawFacts(pal as object, x as float, y as float, look = invalid as dynamic, parent = invalid as dynamic) as float
-    if parent = invalid then parent = m.top
-    order = invalid
-    if m.live then order = m.pageLayout.metadata
-    setupPreviewDraw.MetaLine(parent, m.items, 0, leadScore(parent, x, y, 26, pal.onSurface), y, 26, playbackOverlay.WithAlpha(pal.onSurface, 230), order)
-    if not m.live then return 0
-
-    below = y + 52
-    if m.pageLayout.technical then below += drawTechChips(x, below, parent) + 14
-    scoresRow = setupPreviewDraw.RatingsLine(parent, m.top.ratings, x, below, look)
-    if isValid(scoresRow) then below += scoresRow.boundingRect().height + 14
-    return below - y - 52
+' What follows the title, stacked with the gaps the real page leaves, so a part that's off or empty
+' leaves no gap. The look holds the page's sizes and the gap over each part. Returns where it ends.
+function drawHeader(pal as object, x as float, y as float, look as object, parent = invalid as dynamic) as float
+    return drawOverview(pal, x, drawFacts(pal, x, y, look, parent), look, parent)
 end function
+
+' The facts line, then the file's chips and the scores under it when the settings show them
+function drawFacts(pal as object, x as float, y as float, look as object, parent = invalid as dynamic) as float
+    if parent = invalid then parent = m.top
+    facts = parent.createChild("Group")
+    writeFacts(facts, leadScore(facts, 0, 0, look.size, pal.onSurface), look)
+    facts.translation = [x, y + look.gap]
+    height = look.factsHeight ?? facts.localBoundingRect().height
+    if height > 0 then y += look.gap + height
+    if not m.live then return y
+
+    if m.pageLayout.technical and isValid(look.chips) then y += look.chips.gap + drawTechChips(x, y + look.chips.gap, parent, look.chips)
+    scores = m.top.ratings
+    if look.classic = true then scores = withoutCommunity(scores)
+    scoresRow = setupPreviewDraw.RatingsLine(parent, scores, x, y + look.scoresGap, look.scores)
+    if isValid(scoresRow) then y += look.scoresGap + scoresRow.boundingRect().height
+    return y
+end function
+
+' Classic writes the community score among the facts, so its row of scores leaves it out
+function withoutCommunity(scores as dynamic) as object
+    kept = []
+    for each entry in chainLookupReturn(scores, "data", [])
+        if entry.source <> "stars" then kept.push(entry)
+    end for
+    return { data: kept, showNames: scores.showNames, showBadges: scores.showBadges }
+end function
+
+' The facts in the Metadata Row's order, dotted apart the way the real pages space them. Classic
+' puts the age rating in a filled badge and follows the running time with the community score.
+sub writeFacts(parent as object, x as float, look as object)
+    found = setupPreviewDraw.Entry(m.items, 0)
+    order = ["year", "parentalRating", "runtimeAndSeasons", "genres"]
+    if m.live then order = m.pageLayout.metadata
+    classic = look.classic = true
+    separator = fontApply.ThemeSeparator()
+    lead = 21
+    trail = 12
+    if classic
+        separator = "•"
+        lead = 7
+        trail = 7
+    end if
+
+    parts = []
+    for each id in order
+        if id = "year" and isValidAndNotEmpty(found.year)
+            parts.push(factText(parent, found.year, look))
+        else if id = "parentalRating" and isValidAndNotEmpty(found.officialRating)
+            if classic
+                parts.push(ratingBadge(parent, found.officialRating))
+            else
+                parts.push(factText(parent, found.officialRating, look))
+            end if
+        else if id = "runtimeAndSeasons" and isValidAndNotEmpty(found.runtime)
+            if classic
+                parts.push(factText(parent, found.runtime, look))
+            else
+                parts.push(iconFact(parent, "pkg:/images/details/schedule.webp", look.ink, 26, found.runtime, look))
+            end if
+            if found.type <> "Series" then parts.push(factText(parent, tr("Ends at %1").Replace("%1", getEndTimeFromTicks(found.runTimeTicks)), look))
+        else if id = "genres" and isValidAndNotEmpty(found.genres) and look.noGenres <> true
+            parts.push(factText(parent, found.genres.join(` ${separator} `), look))
+        end if
+        if classic and id = "runtimeAndSeasons"
+            for each entry in chainLookupReturn(m.top.ratings, "data", [])
+                if entry.source = "stars" then parts.push(iconFact(parent, "pkg:/images/sharp_star_white_18dp.webp", "0xFFD700FF", 25, entry.formatted, look))
+            end for
+        end if
+    end for
+
+    y = 0
+    for i = 0 to parts.count() - 1
+        width = parts[i].boundingRect().width
+        if i > 0
+            x += lead
+            dot = setupPreviewDraw.TextLabel(parent, separator, x, y, look.size, "0xFFFFFF80", look.bold)
+            dotBounds = dot.boundingRect()
+            x += dotBounds.width + trail
+            ' The line breaks where the dot would go
+            if isValid(look.wrap) and x + width > look.wrap
+                parent.removeChild(dot)
+                x = 0
+                y += dotBounds.height + 7
+            end if
+        end if
+        parts[i].translation = [x, y + parts[i].translation[1]]
+        x += width
+    end for
+end sub
+
+function factText(parent as object, value as string, look as object) as object
+    return setupPreviewDraw.TextLabel(parent, value, 0, 0, look.size, look.ink, look.bold)
+end function
+
+' A fact with its icon in front, the text starting textX along
+function iconFact(parent as object, uri as string, iconInk as string, textX as float, value as string, look as object) as object
+    group = parent.createChild("Group")
+    label = setupPreviewDraw.TextLabel(group, value, textX, 0, look.size, look.ink, look.bold)
+    setupPreviewDraw.Icon(group, uri, 0, (label.boundingRect().height - 20) / 2, 20, iconInk)
+    return group
+end function
+
+function ratingBadge(parent as object, value as string) as object
+    group = parent.createChild("Group")
+    group.translation = [0, -4]
+    fill = setupPreviewDraw.Round(group, 0, 0, 0, 34, 6, "0xFFFFFF26")
+    label = setupPreviewDraw.TextLabel(group, value, 11, 0, 19, "0xFFFFFFE6", false)
+    fill.width = label.boundingRect().width + 22
+    label.height = 34
+    label.vertAlign = "center"
+    return group
+end function
+
+' The logo in its box, or the title on up to two lines
+function drawTitle(parent as object, x as float, y as float, boxWidth as float, boxHeight as float, titleSize as integer, titleWidth as float) as object
+    if setupPreviewDraw.ItemField(m.items, 0, "logoUrl") <> "" then return setupPreviewDraw.Logo(parent, m.items, 0, x, y, boxWidth, boxHeight)
+    title = setupPreviewDraw.TextLabel(parent, setupPreviewDraw.ItemField(m.items, 0, "title"), x, y, titleSize, "0xFFFFFFFF", true)
+    title.width = titleWidth
+    title.wrap = true
+    title.maxLines = 2
+    return title
+end function
+
+' Stage, Marquee and Premiere shrink the box to the logo once it's in, so it sits flush with the text.
+' What's under it moves up with it, and one with nothing given to move keeps its foot and its middle.
+sub fitLogo(node as object, boxWidth as float, boxHeight as float, below = invalid as dynamic)
+    if node.isSubtype("Label") then return
+    m.logoFit = { node: node, boxWidth: boxWidth, boxHeight: boxHeight, below: below }
+    node.observeField("loadStatus", "onLogoLoaded")
+    onLogoLoaded()
+end sub
+
+sub onLogoLoaded()
+    fit = m.logoFit
+    node = fit.node
+    if node.loadStatus <> "ready" or node.bitmapWidth <= 0 or node.bitmapHeight <= 0 then return
+    scale = fit.boxWidth / node.bitmapWidth
+    if node.bitmapHeight * scale > fit.boxHeight then scale = fit.boxHeight / node.bitmapHeight
+    at = node.translation
+    shownWidth = Int(node.bitmapWidth * scale)
+    shownHeight = Int(node.bitmapHeight * scale)
+    if isValid(fit.below)
+        fit.below.translation = [at[0], at[1] + shownHeight]
+    else
+        node.translation = [at[0] + (node.width - shownWidth) / 2, at[1] + node.height - shownHeight]
+    end if
+    node.width = shownWidth
+    node.height = shownHeight
+end sub
+
+' The sample title's poster with its corners rounded the way the page rounds them
+sub drawPoster(parent as object, x as float, y as float, posterWidth as float, posterHeight as float)
+    frame = parent.createChild("ScreenMask")
+    frame.translation = [x, y]
+    frame.maskUri = "pkg:/images/details/poster_mask.webp"
+    frame.size = [posterWidth, posterHeight]
+    setupPreviewDraw.Art(frame, 0, 0, posterWidth, posterHeight, setupPreviewDraw.ItemField(m.items, 0, "posterUrl"), "0xFFFFFF1F")
+end sub
 
 ' The wizard has no scores to hand in, so it leads the facts with the community score instead of
 ' drawing the row. Returns where the facts start.
@@ -772,20 +1156,39 @@ function stageScores(maxWidth as float) as object
     return { valueSize: 27, nameSize: 17, iconHeight: 34, maxWidth: maxWidth }
 end function
 
-' Sample chips for what the file is, outlined like the real ones. Returns their height.
-function drawTechChips(x as float, y as float, parent = invalid as dynamic, look = invalid as dynamic) as float
-    if parent = invalid then parent = m.top
-    if look = invalid then look = { height: 36, pad: 12, size: 22, bold: false, border: "0xFFFFFF4D", ink: "0xFFFFFFCC" }
+' Sample chips for what the file is, outlined like the real ones, led by its size on the pages that
+' write it. Returns their height.
+function drawTechChips(x as float, y as float, parent as object, look as object) as float
+    height = look.height
+    if not isValid(height)
+        measure = CreateObject("roSGNode", "Label")
+        setupPreviewDraw.SetFont(measure, look.size, look.bold)
+        measure.text = "4K"
+        height = measure.boundingRect().height + 8
+    end if
     at = x
+    if look.fileSize = true
+        plain = look.plainSize = true
+        fileSize = "6.90 GB"
+        sizeInk = "0xFFFFFFA8"
+        if not plain
+            fileSize = `${fileSize}  ${fontApply.ThemeSeparator()}`
+            sizeInk = "0xFFFFFFE6"
+        end if
+        label = setupPreviewDraw.TextLabel(parent, fileSize, at, y, look.size, sizeInk, not plain)
+        at += label.boundingRect().width + 12
+        label.height = height
+        label.vertAlign = "center"
+    end if
     for each text in ["4K", "HDR10", "HEVC", "MKV", "5.1", "EAC3"]
         label = setupPreviewDraw.TextLabel(parent, text, at + look.pad, y, look.size, look.ink, look.bold)
         chipWidth = label.boundingRect().width + look.pad * 2
-        label.height = look.height
+        label.height = height
         label.vertAlign = "center"
-        setupPreviewDraw.Ring(parent, at, y, chipWidth, look.height, 6, look.border)
-        at += chipWidth + 9
+        setupPreviewDraw.Ring(parent, at, y, chipWidth, height, 6, look.border)
+        at += chipWidth + look.spacing
     end for
-    return look.height
+    return height
 end function
 
 ' The buttons after Play, the saved arrangement's once the settings preview hands one in
@@ -798,25 +1201,89 @@ function rowButtons(fallback as object) as object
     return icons
 end function
 
-sub drawOverview(pal as object, x as float, y as float, width as float, lines as integer, parent = invalid as dynamic)
+' The app's own overview, which boxes a long one and offers the rest. Returns where it ends, which is
+' where it started when there's none.
+function drawOverview(pal as object, x as float, y as float, look as object, parent = invalid as dynamic) as float
+    text = setupPreviewDraw.ItemField(m.items, 0, "overview")
+    if text = "" then return y
     if parent = invalid then parent = m.top
-    setupPreviewDraw.Paragraph(parent, setupPreviewDraw.ItemField(m.items, 0, "overview"), x, y, width, 26, lines, playbackOverlay.WithAlpha(pal.onSurface, 204))
-end sub
+    overview = parent.createChild("ExpandableOverview")
+    fontApply.ApplyThemeFonts(overview)
+    overview.findNode("overviewText").color = playbackOverlay.WithAlpha(pal.onSurface, 204)
+    overview.fontSize = look.overviewSize
+    overview.lineHeight = look.overviewLine ?? 1.45
+    overview.maxWidth = look.overviewWidth
+    overview.text = text
+    overview.translation = [x, y + look.overviewGap]
+    return y + look.overviewGap + overview.boxHeight
+end function
 
-sub drawRail(pal as object, title as string, y as float, count as integer, cardWidth as float, cardHeight as float, field as string)
-    setupPreviewDraw.TextLabel(m.top, title, 80, y - 8, 30, pal.onSurface, true)
-    for i = 0 to count - 1
-        setupPreviewDraw.Art(m.top, 80 + i * (cardWidth + 20), y + 44, cardWidth, cardHeight, setupPreviewDraw.ItemField(m.items, i + 1, field), "0xFFFFFF24")
+' One of the page's rows on the app's own rail. The look has the width, height and gap of each kind of
+' card. Returns how tall it is, or nothing for a section that isn't a row.
+function drawRail(parent as object, id as string, title as string, x as float, y as float, look as object) as float
+    component = "NouveauCaptionCard"
+    if id = "cast" or id = "crew"
+        component = "NouveauPeopleCard"
+        size = look.person
+        cards = peopleCards(id)
+    else if id = "chapters" or id = "extras"
+        size = look.wide
+        cards = titleCards(id)
+    else if id = "moreLikeThis"
+        size = look.poster
+        cards = titleCards(id)
+    else
+        return 0
+    end if
+    spec = { title: title, component: component, cardSize: [size[0], size[1]], gap: size[2], stopsPerCard: 1, cards: cards, viewport: look.viewport }
+    if isValid(look.titleSize)
+        spec.titleSize = look.titleSize
+        spec.titleRegular = true
+    end if
+    if isValid(look.textScale) then spec.textScale = look.textScale
+    rail = parent.createChild("NouveauRail")
+    rail.callFunc("setContent", spec)
+    rail.translation = [x, y]
+    return rail.railHeight
+end function
+
+' The rows at the sizes Stage's page draws them, running to the edge of the screen
+function stageRails() as object
+    return { person: [174, 150, 20], poster: [250, 375, 36], wide: [284, 160, 34], titleSize: 37, textScale: 1.3, viewport: 1920 - pageInset() }
+end function
+
+' The sample title's people, or blank faces until they're in
+function peopleCards(id as string) as object
+    people = setupPreviewDraw.Entry(m.items, 0)[id]
+    if isValidAndNotEmpty(people) then return people
+    blanks = []
+    for i = 1 to 8
+        blanks.push({ imageUrl: "", name: "", role: "" })
     end for
-end sub
+    return blanks
+end function
+
+' The other sample titles standing in for what a row holds
+function titleCards(id as string) as object
+    cards = []
+    for i = 1 to 8
+        found = setupPreviewDraw.Entry(m.items, i)
+        card = { imageUrl: found.backdropUrl ?? "", title: `${tr("Chapter")} ${i}`, subtitle: "" }
+        if id = "extras"
+            card.title = tr("Trailer")
+        else if id = "moreLikeThis"
+            card = { imageUrl: found.posterUrl ?? "", title: found.title ?? "", subtitle: found.year ?? "" }
+        end if
+        cards.push(card)
+    end for
+    return cards
+end function
 
 ' The real buttons of the four newer styles, at their real size: 75 px circles on faint glass with
 ' a hairline round them, led by Play as the open pill that focus starts on, its word showing
 sub drawPillButtons(x as float, y as float, icons as object, leadGap = 12 as integer)
     size = 75
     focusInk = themeChrome.Token("onButtonFocused", "#000000FF")
-    restFill = themeChrome.Token("buttonNormal", "#FFFFFF")
-    restInk = themeChrome.Token("onButtonNormal", "#FFFFFFFF")
 
     pill = setupPreviewDraw.Round(m.top, x, y, size, size, size / 2, themeChrome.Token("buttonFocused", "#FFFFFF"))
     pill.opacity = 0.95
@@ -829,25 +1296,19 @@ sub drawPillButtons(x as float, y as float, icons as object, leadGap = 12 as int
     pill.width = size + labelWidth + 44
     ring.width = pill.width
 
-    bx = x + size + labelWidth + 41 + leadGap
-    for each icon in icons
-        fill = setupPreviewDraw.Round(m.top, bx, y, size, size, size / 2, restFill)
-        fill.opacity = 0.06
-        border = setupPreviewDraw.Ring(m.top, bx, y, size, size, size / 2, "0xFFFFFFFF")
-        border.opacity = 0.35
-        setupPreviewDraw.Icon(m.top, `pkg:/images/icons/${icon}.webp`, bx + 20, y + 20, 35, restInk)
-        bx += size + 12
-    end for
+    drawCircles(m.top, x + size + labelWidth + 41 + leadGap, y, icons, size, 35, 12)
 end sub
 
 ' Classic's real buttons: an 84 px rounded square on faint glass with its word underneath, in
 ' columns centered on the screen. Play holds focus, filled and grown by a tenth about its center.
-sub drawClassicButtons(y as float, buttons as object)
+' Returns how tall the row is.
+function drawClassicButtons(y as float, buttons as object) as float
     side = 84
     column = 157
     gap = 12
     x = 960 - (buttons.count() * (column + gap) - gap) / 2
     index = 0
+    tallest = 0
     for each button in buttons
         tile = m.top.createChild("Group")
         tile.translation = [x + (column - side) / 2, y]
@@ -872,7 +1333,10 @@ sub drawClassicButtons(y as float, buttons as object)
         label.horizAlign = "center"
         label.wrap = true
         label.maxLines = 2
+        labelHeight = label.boundingRect().height
+        if labelHeight > tallest then tallest = labelHeight
         x += column + gap
         index++
     end for
-end sub
+    return side + 12 + tallest
+end function

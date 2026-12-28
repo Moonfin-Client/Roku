@@ -59,7 +59,6 @@ const selections = {
     'source/utils/externalList.bs': null,
     'source/utils/seasonalRow.bs': null,
     'source/utils/galleryGlow.bs': null,
-    'source/utils/afterHours.bs': null,
     'source/utils/seasonalEffects.bs': null,
     'source/utils/liveRecovery.bs': null,
     'source/utils/deviceCapabilities.bs': ['getSubtitleProfiles', 'transcodableAudioCodecOf', 'transcodeAudioCodecPicks', 'canTranscodeAudioCodecAway', 'keptAudioCodecs', 'applyTranscodeAudioCodecs'],
@@ -94,6 +93,7 @@ const selections = {
     'source/utils/themeChrome.bs': null,
     'source/utils/themeSpec.bs': null,
     'source/utils/screenLayout.bs': null,
+    'source/utils/themeTrees.bs': null,
     'source/api/ThemeStore.bs': null,
     'source/utils/librarySorts.bs': null,
     'source/utils/libraryGroupBy.bs': null,
@@ -116,13 +116,15 @@ const selections = {
     'source/utils/watchPartyModel.bs': null,
     'source/utils/recentRows.bs': null,
     'source/utils/homeCache.bs': null,
-    'components/settings/SettingsLivePreview.bs': ['headerLayout', 'navbarButtons', 'librariesIndividually', 'inLibraryOrder', 'optionRange', 'optionsFit', 'playerMoment', 'drawsHomeRows', 'sampleReleaseShows', 'sampleRelease', 'seerrStyleOf', 'homeBlur', 'followerTarget', 'withDetailDates'],
+    'components/settings/SettingsLivePreview.bs': ['barLayout', 'navbarButtons', 'librariesIndividually', 'barRests', 'inLibraryOrder', 'wrapChips', 'playerMoment', 'drawsHomeRows', 'sampleReleaseShows', 'sampleRelease', 'seerrStyleOf', 'homeBlur', 'followerTarget', 'withDetailDates'],
     'components/settings/SettingsPlayerPreview.bs': ['arrangedOsdButtons', 'osdTimeText', 'clockAt', 'subtitleBottom', 'seekBarY', 'timeRowShows', 'promptAt', 'segmentSpan', 'scrubPauses'],
+    'components/settings/SettingsCategoryPill.bs': ['shownCategories'],
     'components/calendar/calendarHost.bs': ['calendarUsePrefs'],
     'components/settings/settingsEditors.bs': ['editorArrangement'],
-    'components/settings/settings.bs': ['settingPath', 'previewSceneTable', 'themeColorsOver'],
+    'components/settings/settings.bs': ['settingPath', 'previewSceneTable', 'themeColorsOver', 'pushSettingIfValid', 'settingPlaces', 'settingIndex', 'takeSettingByName', 'takeSettings'],
     'components/settings/settingsStyle.bs': ['settingsLook', 'settingsTitleGlow', 'settingsArgb', 'settingsColor', 'settingsTint', 'settingsImages'],
     'components/setup/SetupNavbarPreview.bs': ['previewMarkedButton'],
+    'components/setup/setupPreviewDraw.bs': null,
     'components/details/stage/StageChipRow.bs': ['columnShares'],
     'components/details/QuickLookItemDetails.bs': ['buttonCap'],
     'source/utils/detailActions.bs': ['snapRating', 'starLabel', 'markedRatingIndex', 'ratingRequest'],
@@ -212,7 +214,6 @@ source += '\n' + await readFile('test/home-backdrop-style.bs', 'utf8');
 source += '\n' + await readFile('test/home-poster-retry.bs', 'utf8');
 source += '\n' + await readFile('test/subtitle-burn-in.bs', 'utf8');
 source += '\n' + await readFile('test/seasonal-row.bs', 'utf8');
-source += '\n' + await readFile('test/after-hours.bs', 'utf8');
 source += '\n' + await readFile('test/live-recovery.bs', 'utf8');
 source += '\n' + await readFile('test/caption-download.bs', 'utf8');
 source += '\n' + await readFile('test/subtitle-profiles.bs', 'utf8');
@@ -424,7 +425,7 @@ source += '\n' + await readFile('test/home-row-types.bs', 'utf8');
 // Home's rows in the settings preview, without Look, which reads the saved settings
 const homeRowsPreviewFile = await readFile('source/utils/homeRowsPreview.bs', 'utf8');
 source += '\nnamespace homeRowsPreview\n' + homeRowsPreviewFile.match(/^    const .+$/gm).join('\n') + '\n';
-for (const name of ['Arrange', 'Merged', 'ListOf', 'WithRow', 'WithRecent', 'WithSample', 'RecentWithWatched', 'FocusIndex', 'Shows', 'ItemShows', 'SeerrMark', 'Laid', 'CardArt', 'FirstOf', 'CardText']) {
+for (const name of ['Arrange', 'Merged', 'ListOf', 'WithRow', 'WithRecent', 'WithSample', 'WithEachMark', 'RecentWithWatched', 'FocusIndex', 'Shows', 'ItemShows', 'SeerrMark', 'Laid', 'CardArt', 'FirstOf', 'CardText']) {
     const match = homeRowsPreviewFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'));
     assert.ok(match, `Missing homeRowsPreview.${name}`);
     source += '\n' + match[0];
@@ -738,7 +739,7 @@ assert.match(recentLoader.match(/function loadLatestMedia\([^]*?end function/)[0
 assert.match(await readFile('components/home/HomeRows.bs', 'utf8'), /HIDE_WATCHED_SETTING, false\) then params\.Filters = "IsUnplayed"/, 'The multi-server Recently Released row follows Hide Watched');
 assert.match(await readFile('components/home/MediaBarTask.bs', 'utf8'), /if m\.top\.hideWatched then query\.filters = "IsUnplayed"/, 'The media bar Recently Released pool follows Hide Watched');
 const recentOptions = await readFile('components/settings/settings.bs', 'utf8');
-assert.match(recentOptions, /takeSettings\(configTree, \["ui\.home\.hideWatchedInRecentRows", /, 'Hide Watched leads the recent rows options');
+assert.match(recentOptions, /takeSettings\(places, \["ui\.home\.hideWatchedInRecentRows", /, 'Hide Watched leads the recent rows options');
 assert.match(recentOptions, /settingsSection\("RECENTLY ADDED AND RELEASED"\)/, 'The recent rows options name both rows');
 
 const multiServerUtils = await readFile('source/utils/multiserver.bs', 'utf8');
@@ -1246,31 +1247,6 @@ assert.match(await readFile('components/home/LoadItemsTask.xml', 'utf8'), /<fiel
 assert.match(await readFile('components/settings/settings.bs', 'utf8'), /settingName = seasonalRow\.ALL_YEAR_SETTING then m\.homeRowsSwitched = true/, 'Switching Show All Year lays Home out again');
 process.stdout.write('PASS: seasonal row wiring (14 checks)\n');
 
-// After Hours opens after seven presses of Version, and every sprite, image and sound it names by
-// string ships in the package
-const aboutScreen = await readFile('components/settings/settings.bs', 'utf8');
-assert.match(aboutScreen, /title: "Version",[^}]*afterHours: true/, 'The Version row in About counts presses toward After Hours');
-assert.match(aboutScreen, /if isValid\(selectedItem\.afterHours\)\s+pressVersion\(\)/, 'and OK on it is a press');
-const arcadeKit = await readFile('components/afterHours/arcadeKit.bs', 'utf8');
-const arcadeArt = [...arcadeKit.match(/function ahArtTable\(\)[^]*?end function/)[0].matchAll(/^\s+(\w+): \[/gm)].map((match) => match[1]);
-const arcadeFiles = await Promise.all(['bufferRun.bs', 'fastForward.bs', 'cableCrawl.bs', 'caseStack.bs', 'pixelPurge.bs', 'AfterHours.bs'].map((name) => readFile(`components/afterHours/${name}`, 'utf8')));
-const arcadeImages = [arcadeKit, ...arcadeFiles].join('\n').matchAll(/ahImage\([^,]+, "(\w+)",|AH_ART \+ "(\w+)\.webp"/g);
-const afterHoursImages = [...arcadeArt, ...[...arcadeImages].map((match) => match[1] ?? match[2]),
-    ...['buffer-run', 'fast-forward', 'cable-crawl', 'case-stack', 'pixel-purge'].map((id) => `thumb_${id}`),
-    ...['blue', 'purple', 'coral'].map((color) => `marquee_${color}`),
-    ...[0, 1, 2].flatMap((tone) => [0, 1, 2, 3, 4, 5].map((seed) => `block${tone}${seed}`)), 'keyframe1', 'keyframe2', 'keyframe3'];
-const castSprites = [...(await readFile('source/utils/afterHours.bs', 'utf8')).match(/function Cast\(id as string\)[^]*?end function/)[0].matchAll(/\["(\w+)", "/g)].map((match) => match[1]);
-assert.equal(castSprites.length, 31, 'How to play lists every enemy, obstacle and powerup');
-for (const name of [...afterHoursImages, ...castSprites]) await access(`images/afterHours/${name}.webp`);
-for (const name of castSprites) assert.ok(arcadeArt.includes(name), `${name} is in the sprite table`);
-const arcade = await readFile('components/afterHours/AfterHours.bs', 'utf8');
-for (const [, name] of arcade.match(/function soundLengths\(\)[^]*?end function/)[0].matchAll(/(\w+): \d+/g)) await access(`sounds/afterHours/${name}.wav`);
-await access('sounds/afterHours/menu-loop.mp3');
-assert.match(arcade, /const AH_VOICES = 4/, 'After Hours plays four sounds at most, since the firmware refuses a sixth');
-assert.match(arcade.match(/sub showMenu\(\)[^]*?end sub/)[0], /warmDemo\(\)/, 'The menu demo starts a couple of seconds into a run');
-assert.match(await readFile('bsconfig.json', 'utf8'), /"sounds\/\*\*\/\*\.\*"/, 'The sounds folder ships');
-process.stdout.write(`PASS: After Hours wiring (${afterHoursImages.length} images)\n`);
-
 // Watching Now row wiring
 assert.match(settingsSyncSource, /\{ pluginKey: "mdblistWatchingNowEnabled", rokuKey: "mdblist\.watchingnow\.enabled", type: "bool" \}/, 'The watching now switch syncs as a bool');
 assert.match(settingsSyncSource.match(/function GetRowToggleMappings\([^]*?end function/)[0], /"mdblist_watching_now"/, 'The pulled layout drives the watching now switch');
@@ -1359,8 +1335,8 @@ assert.equal(optionIds('ui.home.audioRowsSortBy'), 'name,dateAdded,premiereDate,
 assert.equal(rowSortSetting('ui.home.audioRowsSortOrder').default, 'ascending', 'Audio goes ascending until another order is picked, like Core');
 assert.equal(optionIds('ui.home.audioRowsSortOrder'), 'ascending,descending', 'Audio offers both orders');
 const rowOptionGroups = (await readFile('components/settings/settings.bs', 'utf8'));
-assert.match(rowOptionGroups, /title: "AUDIO", settings: takeSettings\(configTree, \["ui\.home\.displayAudioRows", "ui\.home\.audioRowsSortBy", "ui\.home\.audioRowsSortOrder"\]\)/, 'The audio sort settings sit under the Audio row in Row Options');
-assert.match(rowOptionGroups, /title: "COLLECTIONS", settings: takeSettings\(configTree, \["ui\.home\.displayCollectionsRows", "ui\.home\.collectionsRowSortBy", "ui\.home\.collectionsRowSortOrder",/, 'The Collections sort order sits under its sort in Row Options');
+assert.match(rowOptionGroups, /title: "AUDIO", settings: takeSettings\(places, \["ui\.home\.displayAudioRows", "ui\.home\.audioRowsSortBy", "ui\.home\.audioRowsSortOrder"\]\)/, 'The audio sort settings sit under the Audio row in Row Options');
+assert.match(rowOptionGroups, /title: "COLLECTIONS", settings: takeSettings\(places, \["ui\.home\.displayCollectionsRows", "ui\.home\.collectionsRowSortBy", "ui\.home\.collectionsRowSortOrder",/, 'The Collections sort order sits under its sort in Row Options');
 for (const [pluginKey, rokuKey] of [['collectionsRowSortOrder', 'ui.home.collectionsRowSortOrder'], ['audioRowsSortBy', 'ui.home.audioRowsSortBy'], ['audioRowsSortOrder', 'ui.home.audioRowsSortOrder']]) {
     assert.ok(settingsSyncSource.includes(`{ pluginKey: "${pluginKey}", rokuKey: "${rokuKey}", type: "direct" }`), `${rokuKey} syncs with the plugin as ${pluginKey}`);
 }
@@ -1540,10 +1516,10 @@ const effectRunner = await readFile('components/seasonal/SeasonalEffects.bs', 'u
 assert.match(effectRunner.match(/sub preview\([^]*?end sub/)[0], /unobserveFieldScoped\("overlaySettingsChanged"\)[^]*?runEffect\(effect, density, tried\.follow = true and isValid\(tried\.target\)\)/, 'The preview effect stops listening for saves and builds followers only where it\'s told they land');
 assert.match(homeSource.match(/sub onSettingsOpen\([^]*?end sub/)[0], /settingsOpen = true\s+m\.seasonalEffects\.callFunc\("halt"\)[^]*?isSameNode\(m\.top\)\s+m\.seasonalEffects\.callFunc\("play"\)/, "Home's effect stops under Settings and comes back once it closes over Home");
 assert.match(homeSource.match(/sub onSettingsOpen\([^]*?end sub/)[0], /isSameNode\(m\.top\)[^]*?m\.homeRows\.focusBitmapBlendColor = coreFocusColor\(\)\s+end if/, 'Settings closing over Home gives the cursor the focus color back after a theme recolored it');
-// The stage's frame shows only along its edges, so it's clipped to bands there rather than redrawn over the whole stage on every frame of an effect
-assert.doesNotMatch(await readFile('components/settings/SettingsLivePreview.xml', 'utf8'), /stage24/, 'No stage frame image spans the whole stage');
 assert.doesNotMatch(await readFile('components/home/homeRowStack.bs', 'utf8'), /clippingRect = .*\[0, 0, 0, 0\]/, 'An empty clip would hide Home\'s backdrop');
-assert.match(effectPreview, /clip\.clippingRect = band[^]*?stage24cover[^]*?stage24s2/, 'The stage corners and line are drawn in clipped bands');
+assert.doesNotMatch(effectPreview, /m\.holder\.clippingRect/, 'The preview draws over the whole display, since a clip would cut its backdrop off at the screen');
+// Corners of artwork are painted over it, so every size the previews ask for has to ship
+for (const scale of [0.5417, 0.6, 1]) for (const radius of [8, 14, 18]) await readFile(`images/setup/corners${Math.floor(radius * scale + 0.5)}.9.png`);
 // The preview's particles hold still while the remote is in use, through the same hold home uses on a low end device
 assert.match(effectRunner.match(/sub preview\([^]*?end sub/)[0], /m\.holdsOnAnyTier = true/, 'The preview effect holds on any device');
 assert.match(effectRunner.match(/sub hold\([^]*?end sub/)[0], /m\.tier <> "low" and not m\.holdsOnAnyTier/, 'Through the one hold home uses');
@@ -1570,7 +1546,7 @@ const syncTask = await readFile('components/settings/SettingsSyncTask.bs', 'utf8
 for (const name of ['loadProfile', 'saveProfile', 'resetProfile']) assert.match(syncTask, new RegExp(`^sub ${name}\\(\\)`, 'm'), `The task can ${name}`);
 assert.match(syncTask.match(/sub resetProfile\([^]*?end sub/)[0], /DeleteProfile[^]*RestoreLocalDefaults\(\)\s+settingsSync\.PullFromServer\(\)/, 'A reset clears the server, then this device, then reads the profile again');
 assert.match(settingsSource, /selectedItem\.settingName = "plugin\.syncProfiles"\s+showSettingsSyncPanel\(\)/, 'The sync entry opens the panel');
-assert.match(settingsSource, /takeSettings\(configTree, \["plugin\.enabled", "plugin\.syncProfiles"\]\)\s+'[^\n]*\s+takeSettingByName\(configTree, "plugin\.settingsSync"\)/, 'Settings Sync lists the plugin switch and the panel, and the sync switch stays out of the list');
+assert.match(settingsSource, /takeSettings\(places, \["plugin\.enabled", "plugin\.syncProfiles"\]\)\s+'[^\n]*\s+takeSettingByName\(places, "plugin\.settingsSync"\)/, 'Settings Sync lists the plugin switch and the panel, and the sync switch stays out of the list');
 const syncEntry = findSetting(settingsTree, 'plugin.syncProfiles');
 assert.equal(syncEntry.type, '', 'The sync entry opens a panel rather than holding a value');
 assert.equal(findSetting(settingsTree, 'plugin.settingsSync').default, 'true', 'The sync switch keeps its default');
@@ -1592,12 +1568,12 @@ assert.match(keyboardSource, /isValidAndNotEmpty\(m\.global\.session\.user\.auth
 assert.match(keyboardSource, /if entry = "IME"\s+openStylePicker\(\)/, 'The keyboard key opens the style picker');
 assert.match(keyboardSource, /if m\.pickingStyle\s+pickStyle\(value\)/, 'Picking a style saves it and switches the keyboard');
 assert.deepEqual(keyboardStyle.options.map(option => option.id), ['native', 'classic', 'glass', 'docked'], 'The keyboard styles keep the values the profile stores');
-assert.match(settingsSource, /input = takeSettings\(configTree, \["ui\.keyboard\.style"\]\)[^]*generalChildren\.push\(settingsSection\("Input"\)\)\s+generalChildren\.Append\(input\)/, 'Keyboard Style sits under General > Input');
+assert.match(settingsSource, /input = takeSettings\(places, \["ui\.keyboard\.style"\]\)[^]*generalChildren\.push\(settingsSection\("Input"\)\)\s+generalChildren\.Append\(input\)/, 'Keyboard Style sits under General > Input');
 assert.match(syncFunction('GetMappings'), /\{ pluginKey: "dateFormat", rokuKey: "ui\.dateFormat", type: "dateFormat" \}/, 'The date format syncs under the profile\'s name');
 const dateFormat = findSetting(settingsTree, 'ui.dateFormat');
 assert.equal(dateFormat.default, 'system', 'Locale Default is the date format default');
 assert.deepEqual(dateFormat.options.map(option => option.id), ['system', 'monthDay', 'dayMonth'], 'The date formats keep the values the profile stores');
-assert.match(settingsSource, /clock = takeSettings\(configTree, \["ui\.showClock", "playback\.use24hourclock", "ui\.dateFormat"\]\)/, 'Date Format sits with the clock settings');
+assert.match(settingsSource, /clock = takeSettings\(places, \["ui\.showClock", "playback\.use24hourclock", "ui\.dateFormat"\]\)/, 'Date Format sits with the clock settings');
 const styleStrings = await readFile('locale/en_US/translations.ts', 'utf8');
 for (const name of ['Video Library Style', 'Docked', 'Show', 'Display', 'Music Library Style', 'Quick Access', 'Immersive', 'Keyboard Style', 'Native', 'Classic', 'Glass', 'Input']) assert.match(styleStrings, new RegExp(`<source>${name}</source>`), `${name} is translated`);
 for (const name of ['Date Format', 'Locale Default', 'Month / Day (Nov 10)', 'Day / Month (10 Nov)']) assert.ok(styleStrings.includes(`<source>${name}</source>`), `${name} is translated`);
@@ -1708,7 +1684,7 @@ assert.match(settingsSyncSource, /\{ pluginKey: "episodePreviewEnabled", rokuKey
 assert.match(settingsSyncSource, /\{ pluginKey: "mediaPreviewMode", rokuKey: "ui\.home\.mediaPreviewMode", type: "direct" \}/, 'The Media Preview mode syncs with the plugin');
 assert.match(settingsSyncSource, /\{ pluginKey: "previewAudioEnabled", rokuKey: "ui\.home\.previewAudioEnabled", type: "bool" \}/, 'Preview Audio syncs with the plugin');
 const previewSettingsScreen = await readFile('components/settings/settings.bs', 'utf8');
-assert.match(previewSettingsScreen, /homeLooks = takeSettings\(configTree, \[[^\]]*"ui\.home\.mediaPreviewMode", "ui\.home\.previewAudioEnabled"[^\]]*\]\)/, 'Both preview settings sit in the Home Screen Looks group');
+assert.match(previewSettingsScreen, /homeLooks = takeSettings\(places, \[[^\]]*"ui\.home\.mediaPreviewMode", "ui\.home\.previewAudioEnabled"[^\]]*\]\)/, 'Both preview settings sit in the Home Screen Looks group');
 const previewChoice = previewSettingsScreen.match(/sub applyRadioChoice\([^]*?^end sub/m)[0];
 assert.match(previewSettingsScreen.match(/function storeRadioChoice\([^]*?^end function/m)[0], /if isStringEqual\(settingName, "ui\.home\.mediaPreviewMode"\) then dependsOn = "ui\.home\.episodePreviewEnabled"\s+if isStringEqual\(settingName, "ui\.home\.backdropStyle"\) then dependsOn = "ui\.home\.showBackdrop"\s+if dependsOn <> ""\s+switchOn = "true"\s+if isStringEqual\(selectedValue, "off"\) then switchOn = "false"\s+set_user_setting\(dependsOn, switchOn\)/, 'Picking a preview mode or a backdrop style writes its switch too');
 assert.match(previewChoice, /dependsOn = storeRadioChoice\(selectedSetting\.settingName, selectedValue\)\s+if dependsOn <> "" then syncSettingToServer\(dependsOn, settingOr\(dependsOn, ""\)\)/, 'and syncs it');
@@ -1936,13 +1912,14 @@ assert.match(rowTypesScreen.match(/sub applyRadioChoice\([^]*?^end sub/m)[0], /c
 assert.match(rowTypesScreen.match(/sub boolSettingChanged\([^]*?^end sub/m)[0], /keepRowTypeChoice\(choice, not selectedSetting\.default\)/, 'and so does a Details switch');
 assert.match(rowTypesScreen.match(/sub keepRowTypeChoice\([^]*?^end sub/m)[0], /homeRowTypes\.Keep\(rt, tmpSettings, m\.global\.session\.user\.id\)[^]*?syncSettingToServer\(homeRowTypes\.SETTING, homeRowTypes\.Encode\(rt\)\)[^]*?m\.homeRowsSwitched = true/, 'A pick saves the row types with the old fields, syncs them and has Home lay its rows out again');
 assert.match(rowTypesScreen, /if isValid\(selectedItem\.settingName\) and selectedItem\.settingName = "ui\.home\.rowImageTypes"\s+m\.rowTypesScreen = selectedItem\s+selectedItem\.children = rowTypeRows\(homeRowTypes\.Current\(\)\)/, 'Row Type opens All rows and a page for each row');
-assert.match(rowTypesScreen, /takeSettings\(configTree, \["ui\.home\.rowsStyle", "ui\.home\.modernCardsOnMyMediaRow", "ui\.home\.rowInfoOverlay"\]\)/, 'The old style, My Media and Info Overlay rows give way to Row Type');
+assert.match(rowTypesScreen, /takeSettings\(places, \["ui\.home\.rowsStyle", "ui\.home\.modernCardsOnMyMediaRow", "ui\.home\.rowInfoOverlay"\]\)/, 'The old style, My Media and Info Overlay rows give way to Row Type');
 const rowTypesSync = await readFile('source/utils/settingsSync.bs', 'utf8');
 assert.match(rowTypesSync.match(/function PullFromServer\(\)[^]*?end function/)[0], /syncedRowTypes = homeRowTypes\.Decode\(profile\.homeRowTypes\)\s+if isValid\(syncedRowTypes\) then homeRowTypes\.Keep\(homeRowTypes\.WithServerFields\(syncedRowTypes, sentRowFields, homeRowTypes\.StoredValues\(syncUserId\), homeRowTypes\.CatalogueIds\(\)\), tmpSettings, syncUserId\)/, 'Synced row types land with what an older version changed in the old fields on top');
 assert.match(rowTypesSync.match(/function PreparePush\([^]*?end function/)[0], /if rokuKey = homeRowTypes\.SETTING then return settingsSync\.ProfilePush\(settingsSync\.RowTypesProfile\(\)\)/, 'Saved row types go out with the old fields they work out to');
 assert.match(rowTypesSync.match(/function FullProfile\(\)[^]*?end function/)[0], /profileData\["homeRowTypes"\] = rowTypesJson/, 'and with the whole profile');
 const rowTypesPreview = await readFile('components/settings/SettingsLivePreview.bs', 'utf8');
-assert.match(rowTypesPreview.match(/function homeRowsFields\([^]*?end function/)[0], /if isValid\(choice\) and values\.DoesExist\(focusKey\) then rt = homeRowTypes\.WithChoice\(rt, choice, values\[focusKey\]\)[^]*?look = homeRowsPreview\.Look\(rows\[i\], rt, sizeName, infoRoom\)/, 'The preview draws each row by its type, with the pick being tried');
+assert.match(rowTypesPreview.match(/function homeRowsFields\([^]*?end function/)[0], /if isValid\(choice\) and values\.DoesExist\(focusKey\) then rt = homeRowTypes\.WithChoice\(rt, choice, values\[focusKey\]\)[^]*?shown = stackedHomeRows\(rows, focusAt, values, rt, y, true\)/, 'The preview draws each row by its type, with the pick being tried');
+assert.match(rowTypesPreview.match(/function stackedHomeRows\([^]*?end function/)[0], /look = homeRowsPreview\.Look\(rows\[i\], rt, sizeName, infoRoom\)/, 'and each by its own');
 for (const text of ['All rows', 'Follow All rows', '{0} right now', 'Follow All rows ({0})', 'Details on', 'Details off', 'Card image for this row']) assert.ok(previewStrings.includes(`<source>${text}</source>`), `${text} is translated`);
 process.stdout.write('PASS: per-row Home types wiring\n');
 

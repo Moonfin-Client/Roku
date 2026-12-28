@@ -1,5 +1,6 @@
 import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/homeCards.bs"
+import "pkg:/source/utils/homeRowLayout.bs"
 import "pkg:/source/utils/homeRowTypes.bs"
 import "pkg:/source/utils/misc.bs"
 
@@ -197,16 +198,32 @@ namespace homeRowsPreview
     end function
 
     ' Adds a sample when nothing Home loaded shows the setting: My List at the front of My Media for
-    ' its icon, or an available title in a Seerr row for the Seerr badges
+    ' its icon, an available title in a Seerr row for the Seerr badges, a labeled poster for Poster
+    ' Labels, or the first row's titles in a row that has none of its own while its type is picked
     function WithSample(rows as object, focusKey as string) as object
+        choice = homeRowTypes.ChoiceOf(focusKey)
+        if isValid(choice) and rows.Count() > 0
+            for each row in rows
+                if homeRowsPreview.Shows(row, focusKey) then return rows
+            end for
+            for each row in homeRowLayout.Catalogue()
+                if isStringEqual(row.id, choice.rowId) then return homeRowsPreview.WithRow(rows, -1, { id: row.id, title: tr(row.label), items: rows[0].items })
+            end for
+            return rows
+        end if
+        if focusKey = "ui.watchedIndicator" then return homeRowsPreview.WithEachMark(rows)
+
         badges = inArray(["seerr.showAvailabilityBadges", "seerr.badgeStyle"], focusKey)
-        if not badges and focusKey <> "colorHomeMyListIcon" then return rows
+        labels = focusKey = "ui.posterLabels"
+        if not badges and not labels and focusKey <> "colorHomeMyListIcon" then return rows
         at = -1
         for i = 0 to rows.Count() - 1
+            fits = (rows[i].id = "smalllibrarytiles") <> labels
             for each item in rows[i].items
-                if badges and isValid(homeRowsPreview.SeerrMark(item)) then return rows
-                if not badges and isStringEqual(item.collectionType, "mylist") then return rows
-                if at < 0 and ((badges and (item.seerr ?? -1) >= 0) or (not badges and rows[i].id = "smalllibrarytiles")) then at = i
+                if homeRowsPreview.ItemShows(item, LCase(focusKey)) then return rows
+                if focusKey = "colorHomeMyListIcon" and isStringEqual(item.collectionType, "mylist") then return rows
+                if badges then fits = (item.seerr ?? -1) >= 0
+                if at < 0 and fits then at = i
             end for
         end for
         if at < 0 then return rows
@@ -215,13 +232,48 @@ namespace homeRowsPreview
         items.Append(rows[at].items)
         sample = {}
         sample.Append(items[0])
-        if badges
-            sample.seerr = 5
-            items[0] = sample
-        else
+        if focusKey = "colorHomeMyListIcon"
             sample.Append({ id: "", name: `My List`, collectionType: "mylist", noArt: true })
             items.Unshift(sample)
+        else
+            if badges then sample.seerr = 5
+            if labels
+                sample.labels = []
+                for each text in ["4K", "HDR"]
+                    sample.labels.push({ corner: "topleft", text: text, icon: "", flag: "", shape: "rounded", size: 1.0, fill: "0x2563EBFF", border: "", textColor: "0xFFFFFFFF" })
+                end for
+            end if
+            items[0] = sample
         end if
+        return homeRowsPreview.WithRow(rows, at, { id: rows[at].id, title: rows[at].title, items: items })
+    end function
+
+    ' Watched Indicators treats an unwatched count, an episode's tick and any other tick differently,
+    ' so its row leads with the first of each that Home has
+    function WithEachMark(rows as object) as object
+        firsts = {}
+        for each row in rows
+            for each item in row.items
+                mark = ""
+                if item.played then mark = "tick"
+                if item.played and isStringEqual(item.type, "Episode") then mark = "episode"
+                if item.unplayed > 0 then mark = "count"
+                if mark <> "" and not isValid(firsts[mark]) then firsts[mark] = item
+            end for
+        end for
+        items = []
+        led = {}
+        for each mark in ["count", "episode", "tick"]
+            if isValid(firsts[mark])
+                items.push(firsts[mark])
+                led[firsts[mark].id] = true
+            end if
+        end for
+        if items.Count() = 0 then return rows
+        at = homeRowsPreview.FocusIndex(rows, "ui.watchedIndicator")
+        for each item in rows[at].items
+            if not led.DoesExist(item.id) then items.push(item)
+        end for
         return homeRowsPreview.WithRow(rows, at, { id: rows[at].id, title: rows[at].title, items: items })
     end function
 

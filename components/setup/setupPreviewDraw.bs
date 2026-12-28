@@ -13,26 +13,92 @@ namespace setupPreviewDraw
     ' What the previews shrink by on the wizard's stage, 1040 of 1920
     const STAGE_SCALE = 0.5417
 
+    ' What the preview being drawn shrinks by. The settings live preview gives each one the whole
+    ' display as its cover, measured on the preview's own canvas, and the wizard gives none.
+    function StageScale() as float
+        if not isValid(m.previewCover) then return STAGE_SCALE
+        return 1920 / m.previewCover[2]
+    end function
+
+    ' A box with each side that sits on the edge of its screen moved out to the cover's. The far sides
+    ' go two pixels past it, since scaling down can round them a pixel short of the display.
+    function RunOutBox(cover as object, x as float, y as float, width as float, height as float) as object
+        farX = x + width
+        farY = y + height
+        if x = 0 then x = cover[0]
+        if y = 0 then y = cover[1]
+        if farX = 1920 then farX = cover[0] + cover[2] + 2
+        if farY = 1080 then farY = cover[1] + cover[3] + 2
+        return [x, y, farX - x, farY - y]
+    end function
+
+    ' Runs a backdrop, wash or bar on past its screen to the edges of the display
+    sub RunOut(node as object)
+        if not isValid(m.previewCover) then return
+        at = node.translation
+        area = setupPreviewDraw.RunOutBox(m.previewCover, at[0], at[1], node.width, node.height)
+        node.translation = [area[0], area[1]]
+        node.width = area[2]
+        node.height = area[3]
+    end sub
+
+    ' Boxes inside a group have their own corner, so only the ones drawn straight on the screen run out
+    function RunsOut(parent as object) as boolean
+        return isValid(m.previewCover) and parent.isSameNode(m.top)
+    end function
+
+    ' A fade that's darkest on the edge of its screen keeps its length, so the text over it reads the
+    ' same, and a plain strip carries its darkest end on to the edge of the display
+    sub RunOutFade(node as object, darkSide as string, ink as string, darkest = 1.0 as float)
+        if not isValid(m.previewCover) then return
+        at = node.translation
+        nodeWidth = node.width
+        nodeHeight = node.height
+        area = setupPreviewDraw.RunOutBox(m.previewCover, at[0], at[1], nodeWidth, nodeHeight)
+        if darkSide = "left"
+            node.translation = [at[0], area[1]]
+            node.height = area[3]
+            strip = [area[0], area[1], at[0] - area[0], area[3]]
+        else
+            node.translation = [area[0], at[1]]
+            node.width = area[2]
+            strip = [area[0], area[1], area[2], at[1] - area[1]]
+            if darkSide = "bottom" then strip = [area[0], at[1] + nodeHeight, area[2], area[1] + area[3] - at[1] - nodeHeight]
+        end if
+        if strip[2] <= 0 or strip[3] <= 0 then return
+        filler = node.getParent().createChild("Rectangle")
+        filler.translation = [strip[0], strip[1]]
+        filler.width = strip[2]
+        filler.height = strip[3]
+        filler.color = ink
+        filler.opacity = node.opacity * darkest
+    end sub
+
+    ' Text is measured before the shape under it can be drawn, so it's put back over it
+    sub OnTop(parent as object, node as object)
+        node.getParent().removeChild(node)
+        parent.appendChild(node)
+    end sub
+
     ' How far above the art's foot a card's bottom labels sit while its progress bar shows, as on
     ' HomeItem
     const LABELS_ABOVE_PROGRESS = 26
 
     function Palette() as object
+        settings = sessionNow().user.settings
         onSurface = themeChrome.OnSurface()
-        settings = m.global.session.user.settings
         opacitySetting = settings["ui.overlayOpacity"]
         overlayOpacity = 0.5
         if isValid(opacitySetting) then overlayOpacity = opacitySetting.toFloat()
         return {
-            background: formatSceneGraphColor(chainLookupReturn(m.global.session, "user.settings.colorBackground", ""), ColorPalette.VIEWBACKGROUND),
+            background: formatSceneGraphColor(chainLookupReturn(settings, "colorBackground", ""), ColorPalette.VIEWBACKGROUND),
             surface: themeChrome.Surface(),
             surfaceVariant: themeChrome.SurfaceVariant(),
             onSurface: onSurface,
             onSurfaceDim: playbackOverlay.WithAlpha(onSurface, 96),
-            onSurfaceFaint: playbackOverlay.WithAlpha(onSurface, 40),
             accent: themeChrome.Accent(),
             onAccent: themeChrome.OnAccent(),
-            cursor: formatSceneGraphColor(chainLookupReturn(m.global.session, "user.settings.colorCursor", ""), ColorPalette.WHITE),
+            cursor: formatSceneGraphColor(chainLookupReturn(settings, "colorCursor", ""), ColorPalette.WHITE),
             overlay: formatOverlayColor(settings["ui.overlayColor"], "0x808080FF"),
             overlayOpacity: overlayOpacity
         }
@@ -52,6 +118,7 @@ namespace setupPreviewDraw
         node.width = width
         node.height = height
         node.color = color
+        if setupPreviewDraw.RunsOut(parent) then setupPreviewDraw.RunOut(node)
         return node
     end function
 
@@ -104,6 +171,7 @@ namespace setupPreviewDraw
         node.width = width
         node.height = height
         node.loadDisplayMode = "scaleToZoom"
+        if setupPreviewDraw.RunsOut(parent) then setupPreviewDraw.RunOut(node)
         if isValidAndNotEmpty(uri) then node.uri = uri
         return node
     end function
@@ -112,10 +180,11 @@ namespace setupPreviewDraw
     ' rounded shape in a preview takes the art with the radius it ends up with on the stage. It never
     ' takes more than half the shape's short side there, or a pill's ends squash.
     function FitUri(radius as float, width as float, height as float, choices as object) as string
-        target = radius * STAGE_SCALE
+        shrink = setupPreviewDraw.StageScale()
+        target = radius * shrink
         shortSide = height
         if width > 0 and width < height then shortSide = width
-        ceiling = shortSide * STAGE_SCALE / 2 + 0.01
+        ceiling = shortSide * shrink / 2 + 0.01
         picked = choices[0]
         for each choice in choices
             if choice[0] <= ceiling and Abs(choice[0] - target) < Abs(picked[0] - target) then picked = choice
@@ -125,18 +194,20 @@ namespace setupPreviewDraw
 
     function Round(parent as object, x as float, y as float, width as float, height as float, radius as float, color as string) as object
         fills = [[3, "pkg:/images/settings/round3.9.png"], [6, "pkg:/images/livetv/fill6.9.png"], [10, "pkg:/images/livetv/fill10.9.png"], [12, "pkg:/images/livetv/fill12.9.png"], [15, "pkg:/images/livetv/fill15.9.png"], [18, "pkg:/images/livetv/fill18.9.png"], [20, "pkg:/images/livetv/fill20.9.png"], [22, "pkg:/images/livetv/fill22.9.png"], [28, "pkg:/images/livetv/fill28.9.png"]]
+        if isValid(m.previewCover) then fills.Append([[33, "pkg:/images/pill/fill33.9.png"], [36, "pkg:/images/pill/fill36.9.png"], [37, "pkg:/images/pill/fill37.9.png"], [38, "pkg:/images/pill/fill38.9.png"], [43, "pkg:/images/details/btnfill43.9.png"], [45, "pkg:/images/details/frost/fill45.9.png"], [51, "pkg:/images/details/frost/fill51.9.png"], [60, "pkg:/images/details/frost/fill60.9.png"]])
         return setupPreviewDraw.Shape(parent, setupPreviewDraw.FitUri(radius, width, height, fills), x, y, width, height, color)
     end function
 
     function Ring(parent as object, x as float, y as float, width as float, height as float, radius as float, color as string) as object
         strokes = [[6, "pkg:/images/livetv/stroke6w1_5.9.png"], [8, "pkg:/images/playback/stroke8w2.9.png"], [10, "pkg:/images/playback/stroke10w2.9.png"], [12, "pkg:/images/livetv/stroke12w1.9.png"], [20, "pkg:/images/login/stroke20w1.9.png"]]
+        if isValid(m.previewCover) then strokes.Append([[27, "pkg:/images/login/stroke27w1.9.png"], [33, "pkg:/images/login/stroke33w1.9.png"], [37, "pkg:/images/details/btnborder.9.png"], [43, "pkg:/images/details/btnborder43.9.png"], [45, "pkg:/images/details/btnborder45.9.png"]])
         return setupPreviewDraw.Shape(parent, setupPreviewDraw.FitUri(radius, width, height, strokes), x, y, width, height, color)
     end function
 
     ' Rectangles ignore masks on Roku, so artwork is rounded by painting its corners in the color
     ' behind it. The radius is the real screen's mask (8, 14 or 18), cut to its size on the stage.
     function Corners(parent as object, x as float, y as float, width as float, height as float, radius as integer, color as string) as object
-        onStage = Int(radius * STAGE_SCALE + 0.5)
+        onStage = Int(radius * setupPreviewDraw.StageScale() + 0.5)
         return setupPreviewDraw.Shape(parent, `pkg:/images/setup/corners${onStage}.9.png`, x, y, width, height, color)
     end function
 
@@ -148,6 +219,12 @@ namespace setupPreviewDraw
 
     ' A stretched fade, tinted, the way the real screens feather their scrims
     function Scrim(parent as object, uri as string, x as float, y as float, width as float, height as float, color as string, alpha as float) as object
+        node = setupPreviewDraw.Fade(parent, uri, x, y, width, height, color, alpha)
+        if setupPreviewDraw.RunsOut(parent) then setupPreviewDraw.RunOut(node)
+        return node
+    end function
+
+    function Fade(parent as object, uri as string, x as float, y as float, width as float, height as float, color as string, alpha as float) as object
         node = parent.createChild("Poster")
         node.translation = [x, y]
         node.width = width
@@ -161,12 +238,16 @@ namespace setupPreviewDraw
 
     ' Dark at the left edge, clear by the right
     function FadeRight(parent as object, x as float, y as float, width as float, height as float, color as string, alpha as float) as object
-        return setupPreviewDraw.Scrim(parent, "pkg:/images/sidebar-edge-gradient.webp", x, y, width, height, color, alpha)
+        node = setupPreviewDraw.Fade(parent, "pkg:/images/sidebar-edge-gradient.webp", x, y, width, height, color, alpha)
+        if setupPreviewDraw.RunsOut(parent) then setupPreviewDraw.RunOutFade(node, "left", color)
+        return node
     end function
 
     ' Clear at the top, dark at the bottom edge
-    function FadeUp(parent as object, x as float, y as float, width as float, height as float, color as string, alpha as float) as object
-        return setupPreviewDraw.Scrim(parent, "pkg:/images/seerr_gradient.webp", x, y, width, height, color, alpha)
+    function FadeUp(parent as object, x as float, y as float, width as float, height as float, color as string, alpha as float, uri = "pkg:/images/seerr_gradient.webp" as string) as object
+        node = setupPreviewDraw.Fade(parent, uri, x, y, width, height, color, alpha)
+        if setupPreviewDraw.RunsOut(parent) then setupPreviewDraw.RunOutFade(node, "bottom", color)
+        return node
     end function
 
     ' One of the app's own icon assets, tinted like the chrome it sits in
@@ -233,22 +314,18 @@ namespace setupPreviewDraw
     end function
 
     ' Year, the age rating in its outlined badge, runtime and genres, dotted apart like the real
-    ' info lines. The order takes the Metadata Row's ids, and leaves out the ones it doesn't name.
-    ' Returns where the line ends.
-    function MetaLine(parent as object, items as object, index as integer, x as float, y as float, size as integer, ink as string, order = invalid as dynamic) as float
+    ' info lines
+    sub MetaLine(parent as object, items as object, index as integer, x as float, y as float, size as integer, ink as string)
         found = setupPreviewDraw.Entry(items, index)
-        if not isValid(order) then order = ["year", "parentalRating", "runtimeAndSeasons", "genres"]
         parts = []
-        for each id in order
-            if id = "year" and isValidAndNotEmpty(found.year) then parts.push({ text: found.year, badge: false })
-            if id = "parentalRating" and isValidAndNotEmpty(found.officialRating) then parts.push({ text: found.officialRating, badge: true })
-            if id = "runtimeAndSeasons" and isValidAndNotEmpty(found.runtime) then parts.push({ text: found.runtime, badge: false })
-            if id = "genres" and isValid(found.genres)
-                for each genre in found.genres
-                    parts.push({ text: genre, badge: false })
-                end for
-            end if
-        end for
+        if isValidAndNotEmpty(found.year) then parts.push({ text: found.year, badge: false })
+        if isValidAndNotEmpty(found.officialRating) then parts.push({ text: found.officialRating, badge: true })
+        if isValidAndNotEmpty(found.runtime) then parts.push({ text: found.runtime, badge: false })
+        if isValid(found.genres)
+            for each genre in found.genres
+                parts.push({ text: genre, badge: false })
+            end for
+        end if
 
         at = x
         padX = size * 0.4
@@ -267,8 +344,7 @@ namespace setupPreviewDraw
                 at += label.boundingRect().width + size * 0.5
             end if
         end for
-        return at
-    end function
+    end sub
 
     ' The star and score the real rows lead their facts with
     function Score(parent as object, items as object, index as integer, x as float, y as float, size as integer, ink as string) as float
@@ -401,61 +477,56 @@ namespace setupPreviewDraw
         end if
     end sub
 
-    ' The featured bar home opens on with the default style: full bleed artwork, the logo top
-    ' left, the translucent info panel with the facts and overview along the bottom, page marks
-    ' under it and paging arrows on the edges. Docked moves it clear of a sidebar. Scores sit
-    ' between the facts and the overview, and the panel grows upward to hold them like the real one.
-    ' A lift raises the panel, the marks and the arrows over a peeking row, and the panel steps in
-    ' clear of the arrows then, as the real bar's does. There's a page mark for each title the bar
-    ' holds.
-    sub Hero(parent as object, items as object, pal as object, docked = false as boolean, scores = invalid as dynamic, lift = 0 as float, pages = 5 as integer)
+    ' The featured bar home opens on with the default style, laid out to the real one's numbers: full
+    ' bleed artwork, the logo top left, the info panel with the facts, the scores and the overview
+    ' along the bottom, page marks under it and paging arrows on the edges. The panel grows upward to
+    ' hold what's in it. Docked moves it clear of a sidebar, and a lift raises it all over a peeking
+    ' row. There's a page mark for each title the bar holds. Returns where a new release label goes.
+    function Hero(parent as object, items as object, pal as object, docked = false as boolean, scores = invalid as dynamic, lift = 0 as float, pages = 5 as integer) as object
         setupPreviewDraw.Art(parent, 0, 0, 1920, 1080, setupPreviewDraw.ItemField(items, 0, "backdropUrl"), pal.surfaceVariant)
-        setupPreviewDraw.FadeUp(parent, 0, 640, 1920, 440, "0x000000", 0.55)
 
-        edge = 48
-        logoX = 80
+        edge = 36
+        logoAt = [58, 130]
         if docked
-            edge = 176
-            logoX = 208
+            edge = 104
+            logoAt = [186, 81]
         else if lift > 0
+            ' Clear of the arrows
             edge = 106
         end if
-        setupPreviewDraw.Logo(parent, items, 0, logoX, 112, 560, 240, 64)
+        setupPreviewDraw.Logo(parent, items, 0, logoAt[0], logoAt[1], 406, 174, 41)
 
-        scoresRow = setupPreviewDraw.RatingsLine(parent, scores, edge + 32, 0, { labelColor: "#FFFFFF", labelFont: "font:SmallBoldSystemFont", iconHeight: 28, ratingSpacing: 14 })
-        scoresLift = 0
-        if isValid(scoresRow)
-            scoresLift = scoresRow.boundingRect().height + 12
-            ' It goes back on top once the panel is under it
-            parent.removeChild(scoresRow)
-        end if
+        ' What's in the panel is measured before the panel can be drawn under it
+        content = parent.createChild("Group")
+        panelWidth = 1920 - edge * 2
+        setupPreviewDraw.MetaLine(content, items, 0, 0, 2, 17, "0xFFFFFFE6")
+        bottom = 24
+        scoresRow = setupPreviewDraw.RatingsLine(content, scores, 0, bottom + 9, { labelColor: "#FFFFFF", labelFont: "font:SmallBoldSystemFont", iconHeight: 28, ratingSpacing: 14 })
+        if isValid(scoresRow) then bottom += 9 + scoresRow.boundingRect().height
+        overview = setupPreviewDraw.Paragraph(content, setupPreviewDraw.ItemField(items, 0, "overview"), 0, bottom + 12, panelWidth - 46, 20, 3, "0xFFFFFFE6")
+        overview.lineSpacing = 8
+        if overview.text <> "" then bottom += 12 + overview.boundingRect().height
+        panelTop = 1028 - lift - bottom - 34
+        panel = setupPreviewDraw.Round(parent, edge, panelTop, panelWidth, bottom + 34, 23, pal.overlay)
+        panel.opacity = pal.overlayOpacity
+        setupPreviewDraw.OnTop(parent, content)
+        content.translation = [edge + 23, panelTop + 17]
 
-        panelWidth = 1920 - edge - 48
-        if lift > 0 and not docked then panelWidth = 1920 - edge * 2
-        panelTop = 790 - scoresLift - lift
-        panel = setupPreviewDraw.Round(parent, edge, panelTop, panelWidth, 218 + scoresLift, 23, pal.overlay)
-        panel.opacity = 0.75 * pal.overlayOpacity
-        setupPreviewDraw.MetaLine(parent, items, 0, edge + 32, panelTop + 26, 24, "0xFFFFFFE6")
-        if isValid(scoresRow)
-            parent.appendChild(scoresRow)
-            scoresRow.translation = [edge + 32, panelTop + 72]
-        end if
-        setupPreviewDraw.Paragraph(parent, setupPreviewDraw.ItemField(items, 0, "overview"), edge + 32, panelTop + 72 + scoresLift, panelWidth - 64, 28, 3, "0xFFFFFFE6")
+        dotsWidth = pages * 24 + 24
+        dotsBg = setupPreviewDraw.Round(parent, 960 - dotsWidth / 2, 1036 - lift, dotsWidth, 32, 16, pal.overlay)
+        dotsBg.opacity = pal.overlayOpacity
+        setupPreviewDraw.Dots(parent, 960, 1045 - lift, pages, 12, 14, 12, "0xFFFFFF80")
 
-        dotsWidth = 20 + (pages - 1) * 32 + 64
-        dotsBg = setupPreviewDraw.Round(parent, 960 - dotsWidth / 2, 1020 - lift, dotsWidth, 44, 22, pal.overlay)
-        dotsBg.opacity = 0.6 * pal.overlayOpacity
-        setupPreviewDraw.Dots(parent, 960, 1032 - lift, pages, 16, 20, 16, "0xFFFFFF80")
-
-        ' The arrows stay level with the middle of what the bar shows
-        arrowTop = 492 - lift / 2
-        ' A docked sidebar takes the left arrow's place, as on Home
-        arrows = [[1808, "chevron-right"]]
-        if not docked then arrows.Unshift([16, "chevron-left"])
+        ' The arrows stay level with the middle of what the bar shows, and a docked sidebar takes the
+        ' left one's place, as on Home
+        arrowTop = 505 - lift / 2
+        arrows = [[1830, 13, "chevron-right"]]
+        if not docked then arrows.Unshift([20, 8, "chevron-left"])
         for each arrow in arrows
-            circle = setupPreviewDraw.Shape(parent, "pkg:/images/icons/circle.webp", arrow[0], arrowTop, 96, 96, "0x000000")
-            circle.opacity = 0.4
-            setupPreviewDraw.Icon(parent, `pkg:/images/icons/${arrow[1]}.webp`, arrow[0] + 20, arrowTop + 20, 56, playbackOverlay.WithAlpha(pal.onSurface, 230))
+            circle = setupPreviewDraw.Shape(parent, "pkg:/images/icons/circle.webp", arrow[0], arrowTop, 70, 70, pal.overlay)
+            circle.opacity = pal.overlayOpacity
+            setupPreviewDraw.Icon(parent, `pkg:/images/icons/${arrow[2]}.webp`, arrow[0] + arrow[1], arrowTop + 11, 48, "0xFFFFFFFF")
         end for
-    end sub
+        return [logoAt[0], logoAt[1] + 187]
+    end function
 end namespace

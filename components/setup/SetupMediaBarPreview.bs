@@ -6,31 +6,33 @@ import "pkg:/source/utils/galleryGlow.bs"
 
 ' With Peek Home Rows on, Home puts the first row this far down and the bar lays itself out above it
 const PEEK_ROWS_TOP = 890
+const ROWS_LEFT = 111
 ' MakD's column ends this far above where the rows start
 const MAKD_COLUMN_LIFT = 35
-const MAKD_LEFT = 77
 const MAKD_WIDTH = 883
-
-sub init()
-    redraw()
-end sub
+' Where the real bar stands its books, 30 down a bar that starts 223 down the screen
+const BOOKS_TOP = 253
 
 sub redraw()
     while m.top.getChildCount() > 0
         m.top.removeChildIndex(0)
     end while
 
+    m.previewCover = m.top.cover
     m.pal = setupPreviewDraw.Palette()
     setupPreviewDraw.TakeThemeFonts()
     ' The settings live preview hands in the overlay it's trying, and the wizard keeps the saved one
     if m.top.overlayColor <> "" then m.pal.overlay = formatOverlayColor(m.top.overlayColor, m.pal.overlay)
     if m.top.overlayOpacity >= 0 then m.pal.overlayOpacity = m.top.overlayOpacity
     m.items = m.top.items
-    m.rowItems = (isValid(m.top.rowItems) and m.top.rowItems.count() > 0) ? m.top.rowItems : m.items
+    m.rowItems = m.top.rowItems
+    if not isValidAndNotEmpty(m.rowItems) then m.rowItems = m.items
     m.scores = m.top.ratings
     ' How far the bar's content rises, or its art shrinks, to stay clear of a peeking row
     m.lift = 0
     if m.top.rowPeek then m.lift = 1080 - PEEK_ROWS_TOP
+    docked = isStringEqual(m.top.nav, "left")
+    m.makdLeft = docked ? 155 : 77
     setupPreviewDraw.Rect(m.top, 0, 0, 1920, 1080, m.pal.background)
 
     mode = m.top.mode
@@ -41,35 +43,42 @@ sub redraw()
     else if isStringEqual(mode, "gallery")
         drawGallery()
     else if isStringEqual(mode, "banner")
-        drawBanner()
+        drawBanner(docked ? 138 : 44)
     else if isStringEqual(mode, "aya")
         drawAya()
     else if isStringEqual(mode, "off")
         drawOff()
     else
-        setupPreviewDraw.Hero(m.top, m.items, m.pal, false, m.scores, m.lift, m.top.pages)
+        labelAt = setupPreviewDraw.Hero(m.top, m.items, m.pal, docked, m.scores, m.lift, m.top.pages)
         release = releaseLabel()
-        if isValid(release) then release.translation = [80, 365]
+        if isValid(release) then release.translation = labelAt
     end if
-    if m.top.rowPeek then drawPeekRow()
+    if hasPeekRows()
+        drawPeekRows()
+    else if m.top.rowPeek
+        setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Continue Watching"), ROWS_LEFT, PEEK_ROWS_TOP, 300, 169, 6, m.pal, 1, "backdropUrl")
+    end if
 end sub
 
-' Home's first row with its title and the top of its cards showing under the bar, or the sample
-' row when Settings wasn't opened over Home
-sub drawPeekRow()
-    peek = m.top.peek
-    if isValid(peek) and isValidAndNotEmpty(peek.rows)
-        setupPreviewDraw.HomeRow(m.top, peek.rows[0], 111, m.pal, peek.ink, false)
-        return
-    end if
-    setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Continue Watching"), 111, PEEK_ROWS_TOP, 300, 169, 6, m.pal, 1, "backdropUrl")
+' Home's own rows from where the bar leaves off
+sub drawPeekRows()
+    rows = m.top.peek.rows
+    for i = 0 to rows.count() - 1
+        ' With no bar over them the rows hold the focus
+        setupPreviewDraw.HomeRow(m.top, rows[i], ROWS_LEFT, m.pal, m.top.peek.ink, i = 0 and isStringEqual(m.top.mode, "off"))
+    end for
 end sub
+
+' Whether Home was behind Settings to hand its rows in
+function hasPeekRows() as boolean
+    return isValid(m.top.peek) and isValidAndNotEmpty(m.top.peek.rows)
+end function
 
 ' The sample series' new release label, which the settings live preview sets while the banner is on
-function releaseLabel() as dynamic
+function releaseLabel(parent = m.top as object) as dynamic
     found = setupPreviewDraw.Entry(m.items, 0)
     if not isValid(found.newRelease) then return invalid
-    label = m.top.createChild("MediaBarNewReleaseLabel")
+    label = parent.createChild("MediaBarNewReleaseLabel")
     label.release = found.newRelease
     return label
 end function
@@ -86,7 +95,7 @@ sub drawMakd()
     washOpacity = m.pal.overlayOpacity * 1.3
     if washOpacity > 1 then washOpacity = 1
     setupPreviewDraw.Scrim(m.top, "pkg:/images/makd/wash130.webp", 0, 0, 1920, 1080, tint, washOpacity)
-    setupPreviewDraw.Scrim(m.top, "pkg:/images/makd/fadeBottom.webp", 0, 994, 1920, 86, m.pal.background, 1.0)
+    setupPreviewDraw.FadeUp(m.top, 0, 994, 1920, 86, m.pal.background, 1.0, "pkg:/images/makd/fadeBottom.webp")
 
     ' The column ends above the peeking row, or at the screen's foot without one
     columnBottom = 1080 - m.lift - MAKD_COLUMN_LIFT
@@ -96,12 +105,12 @@ sub drawMakd()
 
     overview = setupPreviewDraw.ItemField(m.items, 0, "overview")
     if overview <> ""
-        paragraph = setupPreviewDraw.Paragraph(m.top, overview, MAKD_LEFT, 0, MAKD_WIDTH, 20, 3, "0xFFFFFFFF")
+        paragraph = setupPreviewDraw.Paragraph(m.top, overview, m.makdLeft, 0, MAKD_WIDTH, 20, 3, "0xFFFFFFFF")
         paragraph.height = 0
         overviewHeight = paragraph.boundingRect().height
         paragraph.height = overviewHeight
         y -= overviewHeight
-        paragraph.translation = [MAKD_LEFT, y]
+        paragraph.translation = [m.makdLeft, y]
         y -= 18
     end if
 
@@ -110,14 +119,14 @@ sub drawMakd()
     if isValid(found.genres) then genres = found.genres
     if genres.count() > 0
         y -= 27
-        x = MAKD_LEFT
+        x = m.makdLeft
         for i = 0 to genres.count() - 1
             if i = 3 then exit for
             if i > 0
                 setupPreviewDraw.Shape(m.top, "pkg:/images/icons/circle.webp", x + 5, y + 10, 7, 7, "0xFFFFFF8C")
                 x += 17
             end if
-            label = setupPreviewDraw.TextLabel(m.top, genres[i], x, y + 2, 20, "0xFFFFFFFF", false)
+            label = makdText(genres[i], x, y + 2, 20, "0xFFFFFFFF")
             x += label.boundingRect().width
         end for
         y -= 18
@@ -129,7 +138,7 @@ sub drawMakd()
     release = releaseLabel()
     if isValid(release)
         y -= release.labelHeight
-        release.translation = [MAKD_LEFT, y]
+        release.translation = [m.makdLeft, y]
         y -= 18
     end if
     y -= 8
@@ -138,12 +147,12 @@ sub drawMakd()
     logoUri = setupPreviewDraw.ItemField(m.items, 0, "logoUrl")
     if logoUri <> ""
         ' scaleToFit centers the logo in its box, so the box narrows to it once it loads
-        m.makdLogo = setupPreviewDraw.Logo(m.top, m.items, 0, MAKD_LEFT, y - 238, MAKD_WIDTH, 238)
+        m.makdLogo = setupPreviewDraw.Logo(m.top, m.items, 0, m.makdLeft, y - 238, MAKD_WIDTH, 238)
         m.makdLogo.observeFieldScoped("loadStatus", "onMakdLogoLoaded")
         ' A logo that's already cached is ready before anything watches it
         onMakdLogoLoaded()
     else
-        title = setupPreviewDraw.Logo(m.top, m.items, 0, MAKD_LEFT, y - 238, MAKD_WIDTH, 238)
+        title = setupPreviewDraw.Logo(m.top, m.items, 0, m.makdLeft, y - 238, MAKD_WIDTH, 238)
         setupPreviewDraw.SetFont(title, 80, false)
     end if
 
@@ -159,8 +168,25 @@ sub drawMakd()
                 dot.scale = [1.7, 1.7]
             end if
         end for
+        for each arrow in [[1688, "chevron-left"], [1773, "chevron-right"]]
+            circle = setupPreviewDraw.Shape(m.top, "pkg:/images/icons/circle.webp", arrow[0], 505, 70, 70, "0x0A0C12FF")
+            circle.opacity = 0.42
+            setupPreviewDraw.Shape(m.top, "pkg:/images/icons/circleRing.webp", arrow[0], 505, 70, 70, "0xFFFFFF47")
+            setupPreviewDraw.Icon(m.top, `pkg:/images/icons/${arrow[1]}.webp`, arrow[0] + 15, 520, 40, "0xFFFFFFFF")
+        end for
     end if
 end sub
+
+' The real bar's own narrow face, which a theme's font still replaces
+function makdText(text as string, x as float, y as float, size as integer, color as string, face = "Medium" as string) as object
+    label = setupPreviewDraw.TextLabel(m.top, text, x, y, size, color, false)
+    if isValid(m.previewFaces) then return label
+    font = CreateObject("roSGNode", "Font")
+    font.uri = `pkg:/fonts/ArchivoNarrow-${face}.ttf`
+    font.size = size
+    label.font = font
+    return label
+end function
 
 sub onMakdLogoLoaded()
     logo = m.makdLogo
@@ -170,7 +196,7 @@ sub onMakdLogoLoaded()
     if logo.bitmapHeight * fit > 238 then fit = 238 / logo.bitmapHeight
     logo.width = logo.bitmapWidth * fit
     logo.height = logo.bitmapHeight * fit
-    logo.translation = [MAKD_LEFT, m.makdLogoBottom - logo.height]
+    logo.translation = [m.makdLeft, m.makdLogoBottom - logo.height]
 end sub
 
 ' The scores, year, rating badge and runtime, dotted apart. The wizard hands in no scores, so the
@@ -192,7 +218,7 @@ sub drawMakdFacts(found as object, y as float)
     if isValidAndNotEmpty(found.year) then facts.push({ text: found.year })
     if isValidAndNotEmpty(found.officialRating) then facts.push({ badge: true, text: found.officialRating })
     if isValidAndNotEmpty(found.runtime) then facts.push({ text: found.runtime })
-    x = MAKD_LEFT
+    x = m.makdLeft
     for i = 0 to facts.count() - 1
         fact = facts[i]
         if i > 0
@@ -206,11 +232,11 @@ sub drawMakdFacts(found as object, y as float)
         end if
         if fact.badge ?? false
             badge = setupPreviewDraw.Shape(m.top, "pkg:/images/details/badgefill6.9.png", x, y, 0, 27, "0xFFFFFFCC")
-            label = setupPreviewDraw.TextLabel(m.top, fact.text, x + 10, y, 20, "0x000000FF", true)
+            label = makdText(fact.text, x + 10, y, 20, "0x000000FF", "Bold")
             badge.width = label.boundingRect().width + 20
             x += badge.width
         else
-            label = setupPreviewDraw.TextLabel(m.top, fact.text, x, y, 20, "0xFFFFFFFF", true)
+            label = makdText(fact.text, x, y, 20, "0xFFFFFFFF")
             x += label.boundingRect().width
         end if
         label.height = 28
@@ -220,12 +246,12 @@ end sub
 
 ' Info with the bar's focus ring on it, a white Play, and Favorite
 sub drawMakdButtons(y as float)
-    x = MAKD_LEFT
+    x = m.makdLeft
     for each kind in ["info", "play", "favorite"]
         if kind = "play"
             fill = setupPreviewDraw.Shape(m.top, "pkg:/images/details/surface8.9.png", x, y, 0, 50, "0xFFFFFFFF")
             setupPreviewDraw.Icon(m.top, "pkg:/images/icons/play.webp", x + 13, y + 14, 22, "0x000000FF")
-            label = setupPreviewDraw.TextLabel(m.top, tr("Play"), x + 41, y, 18, "0x000000FF", true)
+            label = makdText(tr("Play"), x + 41, y, 18, "0x000000FF", "Bold")
             label.height = 50
             label.vertAlign = "center"
             fill.width = 54 + label.boundingRect().width
@@ -245,7 +271,6 @@ end sub
 ' The real shelf: the open book standing face out at the left, then a run of spines tinted
 ' from the shelf's own colors, each with its number and its title up the side
 sub drawBookshelf()
-    spineColors = ["0xBF441BFF", "0xae792dFF", "0xD98934FF", "0x870F19FF", "0x7A5334FF", "0x592B2BFF", "0x30A49CFF", "0x6C7851FF"]
     shelf = m.top.createChild("Poster")
     shelf.width = 1920
     shelf.height = 1080
@@ -253,30 +278,39 @@ sub drawBookshelf()
     shelf.uri = "pkg:/images/bookshelfBg.webp"
     ' Over a peeking row the art ends on it, and the books shrink to stand on its ledge
     shelf.translation = [0, -m.lift]
+    setupPreviewDraw.RunOut(shelf)
+    shrink = 1
+    if m.lift > 0 then shrink = (PEEK_ROWS_TOP - 26 - BOOKS_TOP) / 800
+    ' The open book stands in the middle of the screen
     books = m.top.createChild("Group")
-    shrink = (PEEK_ROWS_TOP - 26 - 223 - 30) / 800
-    if m.lift > 0 then books.scale = [shrink, shrink]
-    books.scaleRotateCenter = [0, 30]
+    books.scale = [shrink, shrink]
+    books.translation = [960 - 389 * shrink, BOOKS_TOP]
+    ' The cover's art runs on below the shelf, where the real grid clips it
+    books.clippingRect = [0, 0, 1960, 800]
 
-    setupPreviewDraw.Shape(books, "pkg:/images/bookWide.webp", 59, 30, 620, 850, spineColors[0])
-    setupPreviewDraw.Art(books, 127, 30, 560, 800, setupPreviewDraw.ItemField(m.items, 0, "posterUrl"), m.pal.surfaceVariant)
+    setupPreviewDraw.Shape(books, "pkg:/images/bookWide.webp", 30, 0, 620, 850, glowOf(0))
+    setupPreviewDraw.Art(books, 98, 0, 560, 800, setupPreviewDraw.ItemField(m.items, 0, "posterUrl"), m.pal.surfaceVariant)
 
     ' A spine for each title after the open book, as far as the shelf runs
     spines = m.top.pages - 1
     if spines > 19 then spines = 19
     for i = 1 to spines
-        x = 694 + (i - 1) * 65
-        setupPreviewDraw.Shape(books, "pkg:/images/bookSpine.png", x, 90, 60, 740, spineColors[i mod 8])
-        number = setupPreviewDraw.TextLabel(books, Right("0" + (i + 1).toStr(), 2), x + 14, 105, 22, "0xE5D9C3FF", true)
-        number.width = 32
+        x = 695 + (i - 1) * 65
+        setupPreviewDraw.Shape(books, "pkg:/images/bookSpine.png", x, 60, 60, 740, glowOf(i))
+        number = setupPreviewDraw.TextLabel(books, Right("0" + (i + 1).toStr(), 2), x + 14, 75, 20, "0xE5D9C3FF", true)
+        number.width = 30
         number.horizAlign = "center"
-        spineTitle = setupPreviewDraw.TextLabel(books, UCase(setupPreviewDraw.ItemField(m.items, i, "title")), x + 15, 795, 22, "0xE5D9C3FF", true)
-        spineTitle.width = 620
+        spineTitle = setupPreviewDraw.TextLabel(books, setupPreviewDraw.ItemField(m.items, i, "title"), x + 15, 765, 20, "0xE5D9C3FF", true)
+        spineTitle.width = 650
         spineTitle.height = 30
         spineTitle.horizAlign = "center"
         spineTitle.rotation = 1.5708
     end for
 end sub
+
+function glowOf(index as integer) as string
+    return galleryGlow.ForGenres(setupPreviewDraw.Entry(m.items, index).genres)
+end function
 
 ' One wide panel open on the current title, its facts and overview on the left and who made it
 ' on the right, with the next few folded into narrow panels that carry their titles on their side
@@ -286,45 +320,18 @@ sub drawGallery()
     ' The panels end as far above a peeking row as they do above the foot of the screen
     panelHeight = 951 - m.lift
     found = setupPreviewDraw.Entry(m.items, 0)
-    glowColor = galleryGlow.ForGenres(found.genres)
+    glowColor = glowOf(0)
     setupPreviewDraw.Scrim(m.top, "pkg:/images/gallery/glow.png", panelX - 56, panelY - 303, 1600, 1600, glowColor, 0.42)
 
     setupPreviewDraw.Art(m.top, panelX, panelY, 1478, panelHeight, setupPreviewDraw.ItemField(m.items, 0, "backdropUrl"), m.pal.surfaceVariant)
     setupPreviewDraw.Scrim(m.top, "pkg:/images/gallery/panelscrim.webp", panelX, panelY, 1478, panelHeight, "0xFFFFFFFF", 1)
     setupPreviewDraw.Corners(m.top, panelX, panelY, 1478, panelHeight, 14, m.pal.background)
 
-    textX = panelX + 48
-    title = setupPreviewDraw.TextLabel(m.top, UCase(setupPreviewDraw.ItemField(m.items, 0, "title")), textX, panelY + 40, 64, "0xFFFFFFFF", true)
-    title.width = 812
-    title.wrap = true
-    title.maxLines = 2
-    pillY = panelY + 40 + title.boundingRect().height + 24
-    release = releaseLabel()
-    if isValid(release)
-        release.translation = [textX, pillY]
-        pillY += release.labelHeight + 24
-    end if
-    pillX = textX
-    for each pill in galleryPills(found)
-        pillX = drawGalleryPill(pill, pillX, pillY, glowColor) + 14
-    end for
-    ' The gallery's row only ever carries the title's own scores
-    scoresRow = setupPreviewDraw.RatingsLine(m.top, ownScores(m.scores), textX, pillY + 78, { labelFont: "font:SmallestBoldSystemFont", labelColor: "#FFFFFF", iconHeight: 26, ratingSpacing: 16 })
-    overviewY = pillY + 78
-    if isValid(scoresRow) then overviewY += scoresRow.boundingRect().height + 26
-    setupPreviewDraw.Paragraph(m.top, setupPreviewDraw.ItemField(m.items, 0, "overview"), textX, overviewY, 812, 30, 4, "0xFFFFFFE6")
+    drawGalleryFacts(found, panelX + 48, panelY + panelHeight / 2, glowColor)
+    drawGalleryCredits(panelX + 888, panelY + panelHeight / 2)
 
-    creditsX = panelX + 888
-    creditsY = panelY + 40
-    credits = setupPreviewDraw.Round(m.top, creditsX, creditsY, 542, 220, 18, "0x000000")
-    credits.opacity = 0.55
-    setupPreviewDraw.Ring(m.top, creditsX, creditsY, 542, 220, 18, "0xFFFFFF1F")
-    setupPreviewDraw.TextLabel(m.top, UCase(tr("Director")), creditsX + 36, creditsY + 32, 22, m.pal.accent, true)
-    setupPreviewDraw.Round(m.top, creditsX + 36, creditsY + 66, 240, 24, 12, playbackOverlay.WithAlpha(m.pal.onSurface, 31))
-    setupPreviewDraw.TextLabel(m.top, UCase(tr("Starring")), creditsX + 36, creditsY + 112, 22, m.pal.accent, true)
-    setupPreviewDraw.Round(m.top, creditsX + 36, creditsY + 146, 320, 24, 12, playbackOverlay.WithAlpha(m.pal.onSurface, 31))
-    setupPreviewDraw.Round(m.top, creditsX + 36, creditsY + 182, 280, 24, 12, playbackOverlay.WithAlpha(m.pal.onSurface, 31))
-
+    titleRun = Int((panelHeight - 32) * 0.66)
+    lineHeight = (panelHeight - 32 - titleRun - 66) / 2
     for i = 1 to 4
         x = panelX + 1478 + 6 + (i - 1) * 98
         art = setupPreviewDraw.Art(m.top, x, panelY, 92, panelHeight, setupPreviewDraw.ItemField(m.items, i, "backdropUrl"), "0x00000000")
@@ -332,19 +339,69 @@ sub drawGallery()
         setupPreviewDraw.Scrim(m.top, "pkg:/images/gallery/panelscrim.webp", x, panelY, 92, panelHeight, "0xFFFFFFFF", 1)
         setupPreviewDraw.Corners(m.top, x, panelY, 92, panelHeight, 14, m.pal.background)
 
-        number = setupPreviewDraw.TextLabel(m.top, Right("0" + (i + 1).toStr(), 2), x, panelY + 16, 28, "0xFFFFFFD9", true)
+        number = setupPreviewDraw.TextLabel(m.top, Right("0" + (i + 1).toStr(), 2), x, panelY + 16, 20, "0xFFFFFFD9", true)
         number.width = 92
         number.horizAlign = "center"
-        lineInk = playbackOverlay.WithAlpha(m.pal.accent, 179)
-        setupPreviewDraw.Rect(m.top, x + 45, panelY + 96, 2, 48, lineInk)
-        setupPreviewDraw.Rect(m.top, x + 45, panelY + panelHeight - 111, 2, 48, lineInk)
-        sideTitle = setupPreviewDraw.TextLabel(m.top, UCase(setupPreviewDraw.ItemField(m.items, i, "title")), x + 66, panelY + 160, 28, "0xFFFFFFFF", true)
-        sideTitle.width = 664
-        sideTitle.height = 40
+        lineInk = glowOf(i)
+        titleTop = panelY + 62 + lineHeight
+        setupPreviewDraw.Rect(m.top, x + 45, panelY + 52, 2, lineHeight, lineInk)
+        setupPreviewDraw.Rect(m.top, x + 45, titleTop + titleRun + 10, 2, lineHeight, lineInk)
+        sideTitle = setupPreviewDraw.TextLabel(m.top, UCase(setupPreviewDraw.ItemField(m.items, i, "title")), x + 46 - titleRun / 2, titleTop + titleRun / 2 - 15, 22, "0xFFFFFFFF", true)
+        sideTitle.width = titleRun
+        sideTitle.height = 30
         sideTitle.horizAlign = "center"
         sideTitle.vertAlign = "center"
+        sideTitle.scaleRotateCenter = [titleRun / 2, 15]
         sideTitle.rotation = -1.5708
     end for
+end sub
+
+' The open panel's title, facts, scores and overview, stacked and then centered on the panel
+sub drawGalleryFacts(found as object, x as float, middle as float, glowColor as string)
+    facts = m.top.createChild("Group")
+    title = setupPreviewDraw.TextLabel(facts, UCase(setupPreviewDraw.ItemField(m.items, 0, "title")), 0, 0, 52, "0xFFFFFFFF", true)
+    title.width = 812
+    title.wrap = true
+    title.maxLines = 2
+    y = title.boundingRect().height + 12
+    release = releaseLabel(facts)
+    if isValid(release)
+        release.translation = [0, y]
+        y += release.labelHeight + 12
+    end if
+    pillX = 0
+    pillHeight = 0
+    for each pill in galleryPills(found)
+        drawn = drawGalleryPill(facts, pill, pillX, y, glowColor)
+        pillX += drawn.width + 8
+        pillHeight = drawn.height
+    end for
+    if pillHeight > 0 then y += pillHeight + 12
+    ' The gallery's row only ever carries the title's own scores
+    scoresRow = setupPreviewDraw.RatingsLine(facts, ownScores(m.scores), 0, y, { labelFont: "font:SmallestBoldSystemFont", labelColor: "#FFFFFF", iconHeight: 26, ratingSpacing: 16 })
+    if isValid(scoresRow) then y += scoresRow.boundingRect().height
+    overview = setupPreviewDraw.ItemField(m.items, 0, "overview")
+    if overview <> ""
+        paragraph = setupPreviewDraw.Paragraph(facts, overview, 0, y + 14, 812, 22, 4, "0xFFFFFFE6")
+        paragraph.lineSpacing = 10
+        y += 14 + paragraph.boundingRect().height
+    end if
+    facts.translation = [x, middle - y / 2]
+end sub
+
+' Who made it, as bars where the names go
+sub drawGalleryCredits(x as float, middle as float)
+    height = 180
+    y = middle - height / 2
+    fill = setupPreviewDraw.Round(m.top, x, y, 542, height, 18, "0x000000")
+    fill.opacity = 0.55
+    setupPreviewDraw.Ring(m.top, x, y, 542, height, 18, "0xFFFFFF1F")
+    ink = playbackOverlay.WithAlpha(m.pal.onSurface, 31)
+    setupPreviewDraw.TextLabel(m.top, UCase(tr("Director")), x + 18, y + 18, 16, m.pal.accent, true)
+    setupPreviewDraw.Round(m.top, x + 18, y + 44, 160, 18, 9, ink)
+    setupPreviewDraw.TextLabel(m.top, UCase(tr("Starring")), x + 18, y + 80, 16, m.pal.accent, true)
+    setupPreviewDraw.Round(m.top, x + 18, y + 106, 480, 18, 9, ink)
+    setupPreviewDraw.Round(m.top, x + 18, y + 136, 280, 18, 9, ink)
 end sub
 
 ' Runtime, the outlined age rating, the year, then the genres tinted with the panel's glow
@@ -361,42 +418,64 @@ function galleryPills(found as object) as object
     return pills
 end function
 
-function drawGalleryPill(pill as object, x as float, y as float, glowColor as string) as float
+function drawGalleryPill(parent as object, pill as object, x as float, y as float, glowColor as string) as object
+    label = setupPreviewDraw.TextLabel(parent, pill.text, x + 10, y + 5, 18, "0xFFFFFFFF", true)
+    bounds = label.boundingRect()
+    width = bounds.width + 20
+    height = bounds.height + 10
     if pill.look = "outlined"
-        fill = setupPreviewDraw.Ring(m.top, x, y, 0, 52, 8, "0xFFFFFF8C")
+        setupPreviewDraw.Ring(parent, x, y, width, height, 8, "0xFFFFFF8C")
     else
-        fill = setupPreviewDraw.Round(m.top, x, y, 0, 52, 8, "0x00000059")
+        fill = setupPreviewDraw.Round(parent, x, y, width, height, 8, "0x00000059")
         if pill.look = "tinted" then fill.blendColor = playbackOverlay.WithAlpha(glowColor, 77)
     end if
-    label = setupPreviewDraw.TextLabel(m.top, pill.text, x + 20, y, 24, "0xFFFFFFFF", true)
-    label.height = 52
-    label.vertAlign = "center"
-    pillWidth = label.boundingRect().width + 40
-    fill.width = pillWidth
-    return x + pillWidth
+    setupPreviewDraw.OnTop(parent, label)
+    return { width: width, height: height }
 end function
 
 ' The wide rounded banner across the top of the screen with the logo and facts in its bottom corner
 ' and the page marks in its top one, then the rows carrying on underneath
-sub drawBanner()
-    cardX = 44
+sub drawBanner(cardX as integer)
     cardY = 4
-    cardWidth = 1832
+    cardWidth = 1876 - cardX
     cardHeight = 535
     setupPreviewDraw.Art(m.top, cardX, cardY, cardWidth, cardHeight, setupPreviewDraw.ItemField(m.items, 0, "backdropUrl"), m.pal.surfaceVariant)
     setupPreviewDraw.Scrim(m.top, "pkg:/images/banner/cardgradient.webp", cardX, cardY, cardWidth, cardHeight, "0xFFFFFFFF", 1)
     ' There's no corner piece for the card's 23 on the stage, so it takes the nearest one
     setupPreviewDraw.Corners(m.top, cardX, cardY, cardWidth, cardHeight, 18, m.pal.background)
 
-    ' The block sits on the foot of the card, so the scores under the facts lift the rest
-    lift = liftForScores(setupPreviewDraw.RatingsLine(m.top, m.scores, cardX + 33, 0, smallScores()), 512, 13)
-    ' The label sits between the logo and the facts, so it lifts the logo
+    ' The block sits on the foot of the card, so it's stacked upward from there
+    x = cardX + 33
+    foot = 512
+    scoresRow = setupPreviewDraw.RatingsLine(m.top, m.scores, x, 0, { labelFont: "font:SmallestBoldSystemFont", labelColor: "#FFFFFF", iconHeight: 24, ratingSpacing: 16 })
+    if isValid(scoresRow)
+        foot -= scoresRow.boundingRect().height
+        scoresRow.translation = [x, foot]
+        foot -= 13
+    end if
+    found = setupPreviewDraw.Entry(m.items, 0)
+    facts = []
+    for each fact in [found.year, found.runtime, found.officialRating]
+        if isValidAndNotEmpty(fact) then facts.push(fact)
+    end for
+    if facts.count() > 0
+        meta = setupPreviewDraw.TextLabel(m.top, facts.join(`  ${fontApply.ThemeSeparator()}  `), x, 0, 20, "0xFFFFFFBF", true)
+        foot -= meta.boundingRect().height
+        meta.translation = [x, foot]
+        foot -= 10
+    end if
     release = releaseLabel()
-    shift = 0
-    if isValid(release) then shift = release.labelHeight + 13
-    setupPreviewDraw.Logo(m.top, m.items, 0, cardX + 33, 381 - lift - shift, 400, 93, 46)
-    if isValid(release) then release.translation = [cardX + 33, 381 - lift - shift + 106]
-    setupPreviewDraw.MetaLine(m.top, m.items, 0, cardX + 33, 484 - lift, 24, "0xFFFFFFBF")
+    if isValid(release)
+        foot -= release.labelHeight
+        release.translation = [x, foot]
+        foot -= 13
+    end if
+    logo = setupPreviewDraw.Logo(m.top, m.items, 0, x, foot - 93, 400, 93, 46)
+    if logo.hasField("loadStatus")
+        m.bannerLogo = logo
+        logo.observeFieldScoped("loadStatus", "onBannerLogoLoaded")
+        onBannerLogoLoaded()
+    end if
 
     ' The banner shows at most seven marks, through a window that holds the current one
     marks = m.top.pages
@@ -407,7 +486,15 @@ sub drawBanner()
         setupPreviewDraw.Shape(m.top, "pkg:/images/icons/circle.webp", marksX + 34 + (i - 1) * 17, cardY + 20, 10, 10, "0xFFFFFF66")
     end for
 
-    setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Recently Added"), 111, 571, 170, 255, 10, m.pal, 1)
+    if not hasPeekRows() then setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Recently Added"), ROWS_LEFT, 571, 170, 255, 10, m.pal, 1)
+end sub
+
+' scaleToFit centers a narrow logo in its box, so the box narrows to it as the real one does
+sub onBannerLogoLoaded()
+    logo = m.bannerLogo
+    if logo.loadStatus <> "ready" or logo.bitmapHeight <= 0 then return
+    drawnWidth = logo.bitmapWidth * logo.height / logo.bitmapHeight
+    if drawnWidth < logo.width then logo.width = drawnWidth
 end sub
 
 ' Artwork first in a rounded frame with the logo in its top corner and the page marks in the
@@ -418,8 +505,16 @@ sub drawAya()
     frameWidth = 1760
     frameHeight = 702
     if m.top.rowPeek then frameHeight = 708
-    setupPreviewDraw.RoundArt(m.top, frameX, frameY, frameWidth, frameHeight, setupPreviewDraw.ItemField(m.items, 0, "backdropUrl"), m.pal.surfaceVariant, 18, m.pal.background)
-    setupPreviewDraw.Logo(m.top, m.items, 0, frameX + 44, frameY + 40, 340, 100, 52)
+    artUrl = setupPreviewDraw.ItemField(m.items, 0, "backdropUrl")
+    ' The page behind carries the same artwork, dimmed, so the frame is masked round over it
+    wash = setupPreviewDraw.Art(m.top, 0, 0, 1920, 1080, artUrl, m.pal.background)
+    wash.opacity = 0.3
+    frame = m.top.createChild("ScreenMask")
+    frame.maskUri = "pkg:/images/mediabar/aya_frame_mask.webp"
+    frame.translation = [frameX, frameY]
+    frame.size = [frameWidth, frameHeight]
+    setupPreviewDraw.Art(frame, 0, 0, frameWidth, frameHeight, artUrl, m.pal.surfaceVariant)
+    setupPreviewDraw.Logo(m.top, m.items, 0, frameX + 44, frameY + 40, 340, 100, 34)
     release = releaseLabel()
     if isValid(release) then release.translation = [frameX + 44, frameY + 153]
 
@@ -429,29 +524,23 @@ sub drawAya()
         setupPreviewDraw.Rect(m.top, marksX + 21 + (i - 1) * 15, frameY + 22, 10, 4, "0xFFFFFF4D")
     end for
 
-    ' Peek Home Rows draws Home's own row there instead
-    if not m.top.rowPeek then setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Continue Watching"), frameX, 890, 300, 169, 6, m.pal, 1, "backdropUrl")
+    if not m.top.rowPeek and not hasPeekRows() then setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Continue Watching"), frameX, 890, 300, 169, 6, m.pal, 1, "backdropUrl")
 end sub
 
 ' No media bar at all, the rows start at the top of the screen
 sub drawOff()
-    setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Continue Watching"), 80, 48, 300, 169, 6, m.pal, 0, "backdropUrl")
-    setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Recently Added"), 80, 400, 170, 255, 10, m.pal, 3)
-    setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Next Up"), 80, 820, 300, 169, 6, m.pal, 6, "backdropUrl")
+    if hasPeekRows() then return
+    ' Under the navigation the rows start where Home's do
+    x = 80
+    y = 48
+    if m.top.nav <> ""
+        x = ROWS_LEFT
+        y = 170
+    end if
+    setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Continue Watching"), x, y, 300, 169, 6, m.pal, 0, "backdropUrl")
+    setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Recently Added"), x, y + 352, 170, 255, 10, m.pal, 3)
+    setupPreviewDraw.CardRow(m.top, m.rowItems, tr("Next Up"), x, y + 772, 300, 169, 6, m.pal, 6, "backdropUrl")
 end sub
-
-function smallScores() as object
-    return { labelFont: "font:SmallestBoldSystemFont", labelColor: "#FFFFFF", iconHeight: 24, ratingSpacing: 16 }
-end function
-
-' A row of scores is drawn before the block it joins, so it's moved to end at the foot and the
-' rest of the block is lifted by its height and the gap. Returns that lift.
-function liftForScores(scoresRow as dynamic, foot as float, gap as float) as float
-    if not isValid(scoresRow) then return 0
-    height = scoresRow.boundingRect().height
-    scoresRow.translation = [scoresRow.translation[0], foot - height]
-    return height + gap
-end function
 
 function ownScores(scores as object) as object
     if not isValid(scores) or not isValid(scores.data) then return scores

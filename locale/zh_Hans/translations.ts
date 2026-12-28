@@ -4558,14 +4558,6 @@
         <translation>已暂停</translation>
     </message>
     <message>
-        <source>Start</source>
-        <translation>开始</translation>
-    </message>
-    <message>
-        <source>Static</source>
-        <translation>静止</translation>
-    </message>
-    <message>
         <source>Playing</source>
         <translation>播放中</translation>
     </message>
@@ -5338,10 +5330,6 @@
         <translation>在媒体库网格中，于每个媒体项的图片下方显示标题和详情。</translation>
     </message>
     <message>
-        <source>A 2 by 2 block every fifth signal.</source>
-        <translation>每五个信号出现一个 2×2 方块。</translation>
-    </message>
-    <message>
         <source>Vote for what you want to watch. The host plays one.</source>
         <translation>为你想看的内容投票。房主会播放其中一部。</translation>
     </message>
@@ -5764,170 +5752,6 @@
     <message>
         <source>Day / Month (10 Nov)</source>
         <translation>日 / 月（10 / 11）</translation>
-    </message>
-    <message>
-        <source>After Hours unlocked</source>
-        <translation>深夜档已解锁</translation>
-    </message>
-    <message>
-        <source>Endless runner with a gravity flip</source>
-        <translation>可翻转重力的无尽跑酷</translation>
-    </message>
-    <message>
-        <source>Three-lane runner</source>
-        <translation>三跑道跑酷</translation>
-    </message>
-    <message>
-        <source>Grid crawler</source>
-        <translation>网格爬行</translation>
-    </message>
-    <message>
-        <source>One-button stacker</source>
-        <translation>单键叠放游戏</translation>
-    </message>
-    <message>
-        <source>Paddle breaker</source>
-        <translation>打砖块游戏</translation>
-    </message>
-    <message>
-        <source>Play again</source>
-        <translation>再玩一次</translation>
-    </message>
-    <message>
-        <source>Back to the arcade</source>
-        <translation>返回街机</translation>
-    </message>
-    <message>
-        <source>Scores on this device</source>
-        <translation>此设备上的分数</translation>
-    </message>
-    <message>
-        <source>PERFECT</source>
-        <translation>完美</translation>
-    </message>
-    <message>
-        <source>BOX SET</source>
-        <translation>套装</translation>
-    </message>
-    <message>
-        <source>How to play</source>
-        <translation>玩法说明</translation>
-    </message>
-    <message>
-        <source>Obstacles</source>
-        <translation>障碍物</translation>
-    </message>
-    <message>
-        <source>Powerups</source>
-        <translation>道具</translation>
-    </message>
-    <message>
-        <source>Back to the game</source>
-        <translation>返回游戏</translation>
-    </message>
-    <message>
-        <source>Hops along the floor or the ceiling toward you. Jump it.</source>
-        <translation>沿着地板或天花板向你跳来。跳起躲开。</translation>
-    </message>
-    <message>
-        <source>Cable Coil</source>
-        <translation>线缆线圈</translation>
-    </message>
-    <message>
-        <source>Low on the floor or the ceiling. Jump it.</source>
-        <translation>贴近地板或天花板。跳起躲开。</translation>
-    </message>
-    <message>
-        <source>Three seconds of dash that smashes anything.</source>
-        <translation>三秒冲刺，可撞碎一切。</translation>
-    </message>
-    <message>
-        <source>Loose Reel</source>
-        <translation>松脱的胶片卷</translation>
-    </message>
-    <message>
-        <source>Rolls down your lane faster than you run. Jump it.</source>
-        <translation>沿你的跑道滚下，速度比你奔跑还快。跳起躲开。</translation>
-    </message>
-    <message>
-        <source>Usher</source>
-        <translation>引座员</translation>
-    </message>
-    <message>
-        <source>Walks toward you and changes lanes once.</source>
-        <translation>向你走来，并会切换一次跑道。</translation>
-    </message>
-    <message>
-        <source>Velvet Rope</source>
-        <translation>天鹅绒围栏</translation>
-    </message>
-    <message>
-        <source>Low. Jump it or change lanes.</source>
-        <translation>位置较低。跳起躲开或切换跑道。</translation>
-    </message>
-    <message>
-        <source>Ticket</source>
-        <translation>电影票</translation>
-    </message>
-    <message>
-        <source>Interference Bug</source>
-        <translation>干扰虫</translation>
-    </message>
-    <message>
-        <source>Wanders at random.</source>
-        <translation>随机游荡。</translation>
-    </message>
-    <message>
-        <source>Tangle</source>
-        <translation>缠结</translation>
-    </message>
-    <message>
-        <source>Slowly chases your plug.</source>
-        <translation>缓慢追逐你的插头。</translation>
-    </message>
-    <message>
-        <source>Cuts the cable in half for bonus points.</source>
-        <translation>将线缆剪成两半以获得奖励分数。</translation>
-    </message>
-    <message>
-        <source>Signal</source>
-        <translation>信号</translation>
-    </message>
-    <message>
-        <source>Points, and two more segments.</source>
-        <translation>得分，并增加两段线缆。</translation>
-    </message>
-    <message>
-        <source>Shelf Cat</source>
-        <translation>架子猫</translation>
-    </message>
-    <message>
-        <source>Bats a case as it comes in, so that one slides faster.</source>
-        <translation>在光盘盒落下时拍击它，使其下滑得更快。</translation>
-    </message>
-    <message>
-        <source>Box Set</source>
-        <translation>套装</translation>
-    </message>
-    <message>
-        <source>Dead Pixel</source>
-        <translation>坏点</translation>
-    </message>
-    <message>
-        <source>Falls from cleared blocks. Catching it shrinks the scrubber.</source>
-        <translation>从清除的方块中掉落。接住它可缩小进度条滑块。</translation>
-    </message>
-    <message>
-        <source>Macroblock</source>
-        <translation>宏块</translation>
-    </message>
-    <message>
-        <source>Buffer</source>
-        <translation>缓冲</translation>
-    </message>
-    <message>
-        <source>A net under the scrubber that saves one miss.</source>
-        <translation>进度条滑块下方的网，可挽救一次失误。</translation>
     </message>
     <message>
         <source>Episode Writer</source>
@@ -6512,14 +6336,6 @@
     <message>
         <source>When the next episode isn&apos;t in your library yet, the end of episode card says when it airs</source>
         <translation>当下一集尚未加入媒体库时，剧集末尾的卡片会显示其播出时间</translation>
-    </message>
-    <message>
-        <source>Enemies</source>
-        <translation>敌人</translation>
-    </message>
-    <message>
-        <source>Popcorn</source>
-        <translation>爆米花</translation>
     </message>
     <message>
         <source>You don&apos;t have access to what they&apos;re watching.</source>
@@ -7290,134 +7106,6 @@
         <translation>月 / 日（11 / 10）</translation>
     </message>
     <message>
-        <source>Leaderboards</source>
-        <translation>排行榜</translation>
-    </message>
-    <message>
-        <source>No scores yet</source>
-        <translation>暂无分数</translation>
-    </message>
-    <message>
-        <source>Game over</source>
-        <translation>游戏结束</translation>
-    </message>
-    <message>
-        <source>Arrows turn. The cable never stops.</source>
-        <translation>方向键转向。线缆永不停歇。</translation>
-    </message>
-    <message>
-        <source>OK drops the case.</source>
-        <translation>按“确定”放下光盘盒。</translation>
-    </message>
-    <message>
-        <source>Left and Right slide the scrubber.</source>
-        <translation>按“左”和“右”移动进度条滑块。</translation>
-    </message>
-    <message>
-        <source>Lag Bat</source>
-        <translation>延迟球棒</translation>
-    </message>
-    <message>
-        <source>Swoops in at head height. Slide under it.</source>
-        <translation>在头部高度俯冲而来。从下方滑行穿过。</translation>
-    </message>
-    <message>
-        <source>Static Gremlin</source>
-        <translation>静电小精灵</translation>
-    </message>
-    <message>
-        <source>Buffering Banner</source>
-        <translation>缓冲横幅</translation>
-    </message>
-    <message>
-        <source>Slide under the sign. Its pole is a wall on the other side.</source>
-        <translation>从标牌下滑过。它的立柱在另一侧相当于一堵墙。</translation>
-    </message>
-    <message>
-        <source>A shield that takes one hit.</source>
-        <translation>可抵挡一次攻击的护盾。</translation>
-    </message>
-    <message>
-        <source>25 points a piece.</source>
-        <translation>每个 25 分。</translation>
-    </message>
-    <message>
-        <source>Popcorn Cart</source>
-        <translation>爆米花车</translation>
-    </message>
-    <message>
-        <source>Too tall to jump. Change lanes.</source>
-        <translation>太高，无法跳过。切换跑道。</translation>
-    </message>
-    <message>
-        <source>Front Row Pass</source>
-        <translation>前排通行证</translation>
-    </message>
-    <message>
-        <source>Magnet</source>
-        <translation>磁铁</translation>
-    </message>
-    <message>
-        <source>Pulls in tickets from every lane for eight seconds.</source>
-        <translation>八秒内从每条跑道吸走电影票。</translation>
-    </message>
-    <message>
-        <source>A dead cell. One appears every third signal.</source>
-        <translation>一个失效单元。每隔三个信号出现一次。</translation>
-    </message>
-    <message>
-        <source>Power Brick</source>
-        <translation>电源适配器</translation>
-    </message>
-    <message>
-        <source>Ghost</source>
-        <translation>幽灵</translation>
-    </message>
-    <message>
-        <source>Five seconds of passing through everything but the edge.</source>
-        <translation>五秒内可穿过除边缘外的所有物体。</translation>
-    </message>
-    <message>
-        <source>Snip</source>
-        <translation>剪刀</translation>
-    </message>
-    <message>
-        <source>A title from your library. The overhang gets trimmed off.</source>
-        <translation>你媒体库中的一部作品。超出边缘的部分会被削掉。</translation>
-    </message>
-    <message>
-        <source>Steelbook</source>
-        <translation>铁盒装</translation>
-    </message>
-    <message>
-        <source>Every tenth case. Slides much faster.</source>
-        <translation>每十个盒子出现一个。下滑速度快得多。</translation>
-    </message>
-    <message>
-        <source>Perfect Drop</source>
-        <translation>完美落位</translation>
-    </message>
-    <message>
-        <source>Land it dead on and the stack grows a little wider.</source>
-        <translation>精准落下可使塔身稍微变宽。</translation>
-    </message>
-    <message>
-        <source>One hit clears it.</source>
-        <translation>一次撞击即可清除。</translation>
-    </message>
-    <message>
-        <source>Keyframe</source>
-        <translation>关键帧</translation>
-    </message>
-    <message>
-        <source>Takes three hits and drops a powerup.</source>
-        <translation>需要三次撞击，并掉落一个道具。</translation>
-    </message>
-    <message>
-        <source>A scrubber twice as wide for eight seconds.</source>
-        <translation>八秒内进度条滑块宽度翻倍。</translation>
-    </message>
-    <message>
         <source>Guest Star</source>
         <translation>客串演员</translation>
     </message>
@@ -7688,22 +7376,6 @@
     <message>
         <source>Color by</source>
         <translation>着色依据</translation>
-    </message>
-    <message>
-        <source>OK jumps, again mid-air to flip sides. Down slides. On the ceiling Up and Down swap.</source>
-        <translation>按“确定”跳跃，空中再按一次翻转到另一侧。按“下”滑行。在天花板上时“上”和“下”互换。</translation>
-    </message>
-    <message>
-        <source>Up and Down change lanes. OK jumps.</source>
-        <translation>按“上”和“下”切换跑道，按“确定”跳跃。</translation>
-    </message>
-    <message>
-        <source>Blu-ray Case</source>
-        <translation>Blu-ray 光盘盒</translation>
-    </message>
-    <message>
-        <source>Three perfect drops in a row grow it a lot wider.</source>
-        <translation>连续三次完美落位可使其大幅变宽。</translation>
     </message>
     <message>
         <source>Episode Director</source>
@@ -9800,110 +9472,6 @@
     <message>
         <source>Moonbase couldn&apos;t be installed. {0}</source>
         <translation>无法安装 Moonbase。{0}</translation>
-    </message>
-    <message>
-        <source>{0} more presses</source>
-        <translation>再按 {0} 次</translation>
-    </message>
-    <message>
-        <source>1 more press</source>
-        <translation>再按 1 次</translation>
-    </message>
-    <message>
-        <source>The runner from the loading screen finally gets somewhere to go.</source>
-        <translation>加载画面里的奔跑小人终于有地方可去了。</translation>
-    </message>
-    <message>
-        <source>A sprint down three lobby aisles.</source>
-        <translation>在三条大厅过道间全速冲刺。</translation>
-    </message>
-    <message>
-        <source>Steer an HDMI cable around the back of the TV cabinet and plug into signal.</source>
-        <translation>操控 HDMI 线绕过电视柜背面，接通信号。</translation>
-    </message>
-    <message>
-        <source>Build a shelf-high tower of Blu-ray cases, each one a title from your own library.</source>
-        <translation>将你媒体库中的影片蓝光盒叠成齐架高的高塔。</translation>
-    </message>
-    <message>
-        <source>A bad encode left the picture full of blocky artifacts, and they creep down a little every second.</source>
-        <translation>糟糕的编码让画面布满色块，它们每秒都会向下逼近一点。</translation>
-    </message>
-    <message>
-        <source>Every game&apos;s top 3 at once.</source>
-        <translation>一览每款游戏的前 3 名。</translation>
-    </message>
-    <message>
-        <source>Top 3 · This server</source>
-        <translation>前 3 名 · 此服务器</translation>
-    </message>
-    <message>
-        <source>Top 3 · This device</source>
-        <translation>前 3 名 · 此设备</translation>
-    </message>
-    <message>
-        <source>YOU</source>
-        <translation>你</translation>
-    </message>
-    <message>
-        <source>Quit</source>
-        <translation>退出</translation>
-    </message>
-    <message>
-        <source>Sound on</source>
-        <translation>声音：开</translation>
-    </message>
-    <message>
-        <source>Sound off</source>
-        <translation>声音：关</translation>
-    </message>
-    <message>
-        <source>{0} · Top 3</source>
-        <translation>{0} · 前 3 名</translation>
-    </message>
-    <message>
-        <source>New #{0} on the board</source>
-        <translation>新晋榜单第 {0} 名</translation>
-    </message>
-    <message>
-        <source>Scores from {0}</source>
-        <translation>来自 {0} 的成绩</translation>
-    </message>
-    <message>
-        <source>Director&apos;s Cut</source>
-        <translation>导演剪辑版</translation>
-    </message>
-    <message>
-        <source>Special Edition</source>
-        <translation>特别版</translation>
-    </message>
-    <message>
-        <source>Widescreen</source>
-        <translation>宽银幕版</translation>
-    </message>
-    <message>
-        <source>Bonus Features</source>
-        <translation>特别收录</translation>
-    </message>
-    <message>
-        <source>Theatrical Cut</source>
-        <translation>院线版</translation>
-    </message>
-    <message>
-        <source>Remastered</source>
-        <translation>重制版</translation>
-    </message>
-    <message>
-        <source>Collector&apos;s Edition</source>
-        <translation>典藏版</translation>
-    </message>
-    <message>
-        <source>Extended Edition</source>
-        <translation>加长版</translation>
-    </message>
-    <message>
-        <source>Down</source>
-        <translation>下键</translation>
     </message>
     <message>
         <source>{0} (Episode Director)</source>

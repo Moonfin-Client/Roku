@@ -11,7 +11,6 @@ import "pkg:/source/enums/KeyCode.bs"
 import "pkg:/source/enums/PlaybackMethod.bs"
 import "pkg:/source/enums/SettingType.bs"
 import "pkg:/source/enums/String.bs"
-import "pkg:/source/utils/afterHours.bs"
 import "pkg:/source/utils/buttonLayout.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/detailMetadataLayout.bs"
@@ -35,6 +34,7 @@ import "pkg:/source/utils/seerrSliders.bs"
 import "pkg:/source/utils/SeerrUtils.bs"
 import "pkg:/source/utils/settingsMetrics.bs"
 import "pkg:/source/utils/settingsSync.bs"
+import "pkg:/source/utils/setupWizardGate.bs"
 import "pkg:/source/utils/signInPin.bs"
 import "pkg:/source/utils/themeApply.bs"
 import "pkg:/source/utils/themeRegistry.bs"
@@ -45,15 +45,17 @@ import "pkg:/source/utils/userConfigSync.bs"
 const TOAST_LINE_HEIGHT = 45
 const TOAST_CHARACTER_WIDTH = 16
 
-' The live preview layout: the category pill across the top, the list column on the left and the
-' preview beside it
-const LIST_X = 48
-const BODY_Y = 128
-const BODY_HEIGHT = 928
-const TOP_BAR_Y = 24
-const TOP_BAR_HEIGHT = 80
+' The panel over the live preview: the screen's title, the category pill and the list under them
+const PANEL_X = 48
+const PANEL_Y = 42
+const PANEL_HEIGHT = 996
+const LIST_TOP = 140
+' Kept clear at the foot of the list, where the panel's corners round
+const LIST_FOOT = 8
 ' The preview's scene chips from left to right
 const PREVIEW_SCENES = ["home", "details", "player", "search", "calendar", "library"]
+' The button after them that hides the settings and brings them back
+const HIDE_CHIP = "hide"
 const THEME_PREVIEW_SETTING = "ui.theme.preview"
 ' The values a theme's layout replaced, kept on this device only. settings.json names it too.
 const LAYOUT_SNAPSHOT_SETTING = "ui.theme.layoutSnapshot"
@@ -75,7 +77,9 @@ sub init()
     m.screenTitle = m.top.findNode("screenTitle")
     m.categoryPill = m.top.findNode("categoryPill")
     m.livePreview = m.top.findNode("livePreview")
+    m.column = m.top.findNode("column")
     m.panelFill = m.top.findNode("panelFill")
+    m.panelEdge = m.top.findNode("panelEdge")
     m.openAnim = m.top.findNode("openAnim")
     m.closeAnim = m.top.findNode("closeAnim")
     m.pushAnim = m.top.findNode("pushAnim")
@@ -89,7 +93,7 @@ sub init()
     m.sliderPending = invalid
 
     m.integerSetting = m.top.findNode("integerSetting")
-    m.colorgrid = m.top.findNode("colorgrid")
+    m.colorgrid = invalid
 
     m.integerSetting.observeField("submit", "onKeyGridSubmit")
     m.integerSetting.observeField("escape", "onKeyGridEscape")
@@ -101,10 +105,10 @@ sub init()
     m.settingsMenu.observeField("itemFocused", "settingFocused")
     m.settingsMenu.observeField("itemSelected", "settingSelected")
 
-    m.colorgrid.observeField("itemSelected", "onColorSelected")
-    m.colorgrid.observeField("itemFocused", "onColorFocused")
     m.sliderSaveTimer = m.top.findNode("sliderSaveTimer")
     m.sliderSaveTimer.observeField("fire", "flushSliderSave")
+    m.registryTimer = m.top.findNode("registryTimer")
+    m.registryTimer.observeField("fire", "flushRegistry")
     m.closeAnim.observeField("state", "onCloseAnimState")
 
     m.postTask = createObject("roSGNode", "PostTask")
@@ -135,21 +139,25 @@ sub init()
 
     m.previewScene = "home"
     m.previewKey = ""
+    m.previewStateKey = ""
     m.tryKey = ""
     m.tryValue = invalid
     m.tryIndex = -1
     m.chipsFocused = false
+    m.chipFocus = ""
     m.chipScene = ""
+    m.settingsHidden = false
     m.previewSaves = 0
     ' A smaller size than the bar asks for, since a poster sharing its uri can stall in loading
     m.previewAvatar = UserImageURL(chainLookupReturn(m.global, "session.user.id", ""), { maxHeight: "128", maxWidth: "128" })
     m.previewScenes = previewSceneTable()
     buildPreviewChips()
     m.previewDefaults = {}
+    places = settingPlaces(m.configTree)
     for each key in m.previewScenes
-        item = findConfigTreeKey(key, m.configTree)
         m.previewDefaults[key] = ""
-        if isValid(item) and isValid(item.default) then m.previewDefaults[key] = item.default
+        at = settingIndex(places[key], key)
+        if at >= 0 and isValid(places[key][at].default) then m.previewDefaults[key] = places[key][at].default
     end for
     ' The Rows screen's order and off list, which the preview arranges Home's rows by
     m.previewDefaults[homeRowLayout.ORDER_SETTING] = ""
@@ -169,6 +177,12 @@ sub init()
     buildCategories()
     showCategory(0)
     focusPill(true)
+end sub
+
+sub flushRegistry()
+    if not isValid(m.unflushedSection) then return
+    m.unflushedSection.Flush()
+    m.unflushedSection = invalid
 end sub
 
 sub onPreviewItemsLoaded()
@@ -223,16 +237,44 @@ sub focusPill(focused as boolean)
     updatePreview()
 end sub
 
-' Right from the list steps onto the scene chips, on the one showing. The list keeps its row, so
-' leaving the chips goes back to the setting they were reached from.
+' Right from the list, or past the last category, steps onto the scene chips, on the one showing.
+' Leaving them goes back to where they were reached from.
 sub focusChips(focused as boolean)
+    if not focused and m.pillFocused
+        focusPill(true)
+        return
+    end if
     m.chipsFocused = focused
     if focused
         m.chipScene = m.previewScene
+        m.chipFocus = m.previewScene
+        m.categoryPill.focusRing = false
         m.livePreview.setFocus(true)
     else
         m.settingsMenu.setFocus(true)
     end if
+    updatePreview()
+end sub
+
+' A scene shows as soon as its chip has focus
+sub moveChip(direction as integer)
+    at = 0
+    for i = 0 to m.previewChips.Count() - 1
+        if m.previewChips[i].id = m.chipFocus then at = i
+    end for
+    at += direction
+    if at < 0
+        if not m.settingsHidden then focusChips(false)
+    else if at < m.previewChips.Count()
+        m.chipFocus = m.previewChips[at].id
+        if m.chipFocus <> HIDE_CHIP then m.chipScene = m.chipFocus
+        updatePreview()
+    end if
+end sub
+
+sub hideSettings(hidden as boolean)
+    m.settingsHidden = hidden
+    m.column.visible = not hidden
     updatePreview()
 end sub
 
@@ -244,7 +286,7 @@ sub hideEditingControls()
     m.integerSetting.visible = false
     m.integerSetting.textEditBox.secureMode = false
     m.integerSetting.textEditBox.hintText = ""
-    if not m.colorgrid.visible then return
+    if not isValid(m.colorgrid) or not m.colorgrid.visible then return
     m.colorgrid.visible = false
     m.settingsMenu.visible = true
     m.tryKey = ""
@@ -257,14 +299,15 @@ sub applySettingsStyle()
     m.cleanStyle = BuildSettingsStyle(true)
     palette = m.style.palette
     m.backdrop.color = palette.background
-    m.panelFill.blendColor = palette.dialog.color
-    m.panelFill.opacity = palette.dialog.opacity
+    m.panelFill.blendColor = palette.panel.color
+    m.panelFill.opacity = palette.panel.opacity
+    m.panelEdge.blendColor = palette.panelEdge.color
+    m.panelEdge.opacity = palette.panelEdge.opacity
     m.screenTitle.font = palette.fonts.appTitle
     m.screenTitle.color = palette.title
     m.screenTitle.text = tr("Settings")
     m.categoryPill.accent = palette.header
-    titleWidth = m.screenTitle.boundingRect().width
-    m.categoryPill.area = [LIST_X + titleWidth + 40, TOP_BAR_Y, 1872 - LIST_X - titleWidth - 40, TOP_BAR_HEIGHT]
+    m.categoryPill.onAccent = themeChrome.OnAccent()
     m.animate = not palette.lowTier
     m.settingsMenu.animate = m.animate
     updatePreview()
@@ -294,7 +337,9 @@ end sub
 function newPickerDialog(title as string, options as object) as object
     closePicker()
     dialog = CreateObject("roSGNode", "SettingsPickerDialog")
-    dialog.area = [LIST_X, BODY_Y, settingsMetrics.PANEL_WIDTH, BODY_HEIGHT]
+    dialog.area = [PANEL_X, PANEL_Y, settingsMetrics.PANEL_WIDTH, PANEL_HEIGHT]
+    ' The dimming keeps to the panel's rounded corners
+    dialog.findNode("barrier").uri = "pkg:/images/pill/fill33.9.png"
     dialog.style = m.sectionStyle
     dialog.title = title
     dialog.options = options
@@ -576,6 +621,7 @@ sub buildPreviewChips()
         if sceneId = "library" then shown = m.hasVideoLibrary or m.hasMusicLibrary
         if shown then m.previewChips.push({ id: sceneId, label: previewSceneName(sceneId) })
     end for
+    m.previewChips.push({ id: HIDE_CHIP, outlined: true })
 end sub
 
 function previewSceneName(sceneId as string) as string
@@ -584,20 +630,19 @@ function previewSceneName(sceneId as string) as string
 end function
 
 ' The saved values the previews draw, with the option a picker is trying in place of its own. It
-' reads the way getUserSettingValue does, but takes the session once, since every read of it copies
-' the whole thing and this runs on each key press.
+' reads the way getUserSettingValue does, but takes the registry's in one go, since this runs on
+' each key press.
 function previewValues() as object
-    user = chainLookupReturn(m.global, "session.user", {})
+    user = chainLookupReturn(sessionNow(), "user", {})
     settings = user.settings ?? {}
-    saved = invalid
-    if isValid(user.id) then saved = CreateObject("roRegistrySection", user.id)
     values = {}
+    if isValid(user.id) then values.Append(CreateObject("roRegistrySection", user.id).ReadMulti(m.previewDefaults.Keys()))
     for each key in m.previewDefaults
-        value = invalid
-        if isValid(saved) and saved.Exists(key) then value = saved.Read(key)
-        if not isValid(value) then value = settings[key]
-        if not isValid(value) then value = m.previewDefaults[key]
-        values[key] = dynamicToDisplayString(value)
+        if not isValid(values[key])
+            value = settings[key]
+            if not isValid(value) then value = m.previewDefaults[key]
+            values[key] = dynamicToDisplayString(value)
+        end if
     end for
     values.Append(editorPreviewValues(m.editor))
     if isValid(m.libraryOrderIds) then values["libraries.order"] = FormatJson(m.libraryOrderIds)
@@ -637,6 +682,12 @@ function previewEntryFor(item as object) as object
         if detailSectionLayout.StyleSkips(settingName, style) then entry.shows = false
         ' The details preview only draws the top of the page, so some sections never show
         if settingName = "ui.itemdetail.section" then entry.shows = detailSectionLayout.PreviewDraws(item.sectionId, style)
+    end if
+    if sceneId = "home"
+        position = dynamicToDisplayString(getUserSettingValue("navbar.position", "top"))
+        styleKey = setupWizardGate.NavbarStyleKey(position)
+        if themeChrome.NavSkips(settingName, position, dynamicToDisplayString(getUserSettingValue(styleKey, "classic"))) then entry.shows = false
+        if themeTrees.MediaBarSkips(settingName, sessionNow().user.settings) then entry.shows = false
     end if
     entry.status = tr("Not shown in the preview")
     if entry.shows then entry.status = Substitute(tr("Shows on the {0} preview"), previewSceneName(sceneId))
@@ -705,28 +756,38 @@ sub updatePreview()
     if m.chipsFocused
         shownScene = m.chipScene
         ' Another scene shows its usual look, not the one the last setting picked
-        if shownScene <> m.previewScene then shownKey = ""
+        if shownScene <> m.previewScene
+            shownKey = ""
+            focusKey = ""
+        end if
     end if
 
-    ' The row the list has in focus, which the seasonal effect runs for and goes with
-    focusedSetting = focusKey
-    if m.chipsFocused then focusedSetting = ""
+    hideLabel = tr("Hide settings")
+    if m.settingsHidden then hideLabel = tr("Show settings")
+    m.previewChips.Peek().label = hideLabel
+    chipFocus = ""
+    if m.chipsFocused then chipFocus = m.chipFocus
     palette = m.style.palette
-    m.livePreview.state = {
+    preview = {
         scene: shownScene,
         focusKey: shownKey,
         values: previewValues(),
         entry: entry,
         chips: m.previewChips,
-        chipsFocused: m.chipsFocused,
+        chipFocus: chipFocus,
+        hidden: m.settingsHidden,
         accent: palette.header,
         avatar: m.previewAvatar,
-        pageColor: palette.background,
-        cardColor: palette.dialog.color,
-        cardOpacity: palette.dialog.opacity,
+        panel: palette.panel,
         saves: m.previewSaves,
-        focusedSetting: focusedSetting
+        focusedSetting: focusKey
     }
+    ' Opening a screen asks for the same preview more than once, and even one that draws nothing new
+    ' takes a frame or two to find that out
+    key = m.global.sessionVersion.ToStr() + FormatJson(preview)
+    if key = m.previewStateKey then return
+    m.previewStateKey = key
+    m.livePreview.state = preview
 end sub
 
 function getFocusedSetting() as dynamic
@@ -1374,9 +1435,7 @@ function getSettingCurrentValueLabel(settingItem as dynamic) as string
     end if
 
     currentValue = get_user_setting(settingItem.settingName)
-    if not isValid(currentValue) and isValid(m.global.session.user.settings[settingItem.settingName])
-        currentValue = m.global.session.user.settings[settingItem.settingName]
-    end if
+    if not isValid(currentValue) then currentValue = sessionNow().user.settings[settingItem.settingName]
     if not isValid(currentValue) then currentValue = settingItem.default
 
     if isMediaBarMultiSelectSetting(settingItem.settingName)
@@ -1598,9 +1657,7 @@ function boolSettingDisplay(settingItem as object) as string
     end if
 
     rawVal = get_user_setting(settingItem.settingName)
-    if not isValid(rawVal) and isValid(m.global.session.user.settings[settingItem.settingName])
-        rawVal = m.global.session.user.settings[settingItem.settingName]
-    end if
+    if not isValid(rawVal) then rawVal = sessionNow().user.settings[settingItem.settingName]
     if not isValid(rawVal)
         rawVal = settingItem.default
     end if
@@ -1726,6 +1783,27 @@ sub flushSliderSave()
     m.sliderPending = invalid
     if not isValid(pending) then return
     applyRadioChoice(pending.item, pending.item.options[pending.index].id)
+end sub
+
+' Building every swatch takes 30 ms, so the grid is made for the first color setting picked
+sub makeColorGrid()
+    if isValid(m.colorgrid) then return
+
+    m.colorgrid = m.top.createChild("ColorGrid")
+    m.colorgrid.setFields({
+        translation: [90, 281],
+        itemComponentName: "ColorOption",
+        numColumns: 10,
+        numRows: 11,
+        rowHeights: [50],
+        visible: false,
+        vertFocusAnimationStyle: "fixed",
+        itemSize: [50, 50],
+        itemSpacing: [13, 13],
+        drawFocusFeedback: true
+    })
+    m.colorgrid.observeField("itemSelected", "onColorSelected")
+    m.colorgrid.observeField("itemFocused", "onColorFocused")
 end sub
 
 ' The preview draws the color in focus until the grid closes
@@ -2790,28 +2868,39 @@ function titleExistsInList(titles as object, title as string) as boolean
     return false
 end function
 
-' Removes the setting with this name from wherever it sits in the tree and returns it.
-function takeSettingByName(items as object, settingName as string) as dynamic
-    if not isValid(items) then return invalid
-
-    for i = 0 to items.count() - 1
-        item = items[i]
-        if isStringEqual(item.settingName, settingName)
-            items.Delete(i)
-            return item
-        end if
-
-        found = takeSettingByName(item.children, settingName)
-        if isValid(found) then return found
+' The list each setting sits in, by its name, so finding one doesn't search the whole tree
+function settingPlaces(items as object, places = {} as object) as object
+    for each item in items
+        if isValid(item.settingName) and not places.DoesExist(item.settingName) then places[item.settingName] = items
+        if isValid(item.children) then settingPlaces(item.children, places)
     end for
-
-    return invalid
+    return places
 end function
 
-function takeSettings(items as object, settingNames as object) as object
+function settingIndex(items as dynamic, settingName as string) as integer
+    if not isValid(items) then return -1
+
+    for i = 0 to items.count() - 1
+        if isStringEqual(items[i].settingName, settingName) then return i
+    end for
+
+    return -1
+end function
+
+function takeSettingByName(places as object, settingName as string) as dynamic
+    items = places[settingName]
+    at = settingIndex(items, settingName)
+    if at < 0 then return invalid
+
+    item = items[at]
+    items.Delete(at)
+    return item
+end function
+
+function takeSettings(places as object, settingNames as object) as object
     taken = []
     for each settingName in settingNames
-        pushSettingIfValid(taken, takeSettingByName(items, settingName))
+        pushSettingIfValid(taken, takeSettingByName(places, settingName))
     end for
     return taken
 end function
@@ -2899,57 +2988,58 @@ function reorderSettingsForFlutter(configTree as object) as object
     userInterface = findSettingsSectionByTitle(configTree, "User Interface")
 
     ' Single settings move first, while every screen is still attached to the tree.
-    signIn = takeSettings(configTree, ["global.rememberme", "global.saveCredentials"])
-    pinCode = takeSettings(configTree, ["global.pinCodeProtection", "pin.setCode", "pin.remove"])
-    family = takeSettings(configTree, ["kids.turnOn", "parental.blockedRatings", "ui.home.recommendationsParentalCap"])
-    syncSettings = takeSettings(configTree, ["plugin.enabled", "plugin.syncProfiles"])
+    places = settingPlaces(configTree)
+    signIn = takeSettings(places, ["global.rememberme", "global.saveCredentials"])
+    pinCode = takeSettings(places, ["global.pinCodeProtection", "pin.setCode", "pin.remove"])
+    family = takeSettings(places, ["kids.turnOn", "parental.blockedRatings", "ui.home.recommendationsParentalCap"])
+    syncSettings = takeSettings(places, ["plugin.enabled", "plugin.syncProfiles"])
     ' The sync switch lives on the sync panel, and taking it keeps it out of Additional Settings
-    takeSettingByName(configTree, "plugin.settingsSync")
-    clock = takeSettings(configTree, ["ui.showClock", "playback.use24hourclock", "ui.dateFormat"])
-    behavior = takeSettings(configTree, ["load.allowwhatsnew"])
-    input = takeSettings(configTree, ["ui.keyboard.style"])
-    themePicker = takeSettings(configTree, ["ui.theme.picker", "ui.theme.preview", "ui.theme.restoreLayout"])
-    display = takeSettings(configTree, ["useFallbackFont", "ui.backdrop.homeBlurAmount", "ui.watchedIndicator", "ui.tvshows.disableUnwatchedEpisodeCount", "ui.posterLabels"])
-    shuffleContent = takeSettingByName(configTree, "shuffle_content_type")
+    takeSettingByName(places, "plugin.settingsSync")
+    clock = takeSettings(places, ["ui.showClock", "playback.use24hourclock", "ui.dateFormat"])
+    behavior = takeSettings(places, ["load.allowwhatsnew"])
+    input = takeSettings(places, ["ui.keyboard.style"])
+    themePicker = takeSettings(places, ["ui.theme.picker", "ui.theme.preview", "ui.theme.restoreLayout"])
+    display = takeSettings(places, ["useFallbackFont", "ui.backdrop.homeBlurAmount", "ui.watchedIndicator", "ui.tvshows.disableUnwatchedEpisodeCount", "ui.posterLabels"])
+    shuffleContent = takeSettingByName(places, "shuffle_content_type")
 
-    homeRows = takeSettings(configTree, ["ui.home.rowLayout"])
-    homeLooks = takeSettings(configTree, ["ui.home.rowImageTypes", "ui.home.mediaPreviewMode", "ui.home.previewAudioEnabled", "ui.home.classicRowsPadding", "ui.home.modernRowsPadding", "ui.posterSize", "ui.home.mediaTypeBadgeBehavior", "ui.home.preferThumbnails", "ui.home.backdropStyle", "ui.home.hideMediaDescription"])
+    homeRows = takeSettings(places, ["ui.home.rowLayout"])
+    homeLooks = takeSettings(places, ["ui.home.rowImageTypes", "ui.home.mediaPreviewMode", "ui.home.previewAudioEnabled", "ui.home.classicRowsPadding", "ui.home.modernRowsPadding", "ui.posterSize", "ui.home.mediaTypeBadgeBehavior", "ui.home.preferThumbnails", "ui.home.backdropStyle", "ui.home.hideMediaDescription"])
     ' The Row Type screen sets these for each row now, and keeps them for older versions
-    takeSettings(configTree, ["ui.home.rowsStyle", "ui.home.modernCardsOnMyMediaRow", "ui.home.rowInfoOverlay"])
-    homeRatings = takeSettings(configTree, ["ui.home.ratings.enabled", "ui.home.ratings.ratingSources", "ui.home.ratings.episodeRatings", "ui.home.ratings.showRatingNames", "ui.home.ratings.showRatingBadges"])
-    continueWatching = takeSettings(configTree, ["ui.home.mergeContinueWatchingNextUp", "ui.home.continueWatchingDefaultAction", "ui.details.maxdaysnextup"])
-    recentlyAdded = takeSettings(configTree, ["ui.home.hideWatchedInRecentRows", "ui.home.recentlyReleasedSeriesType", "ui.home.mergeRecentRowsByType"])
+    takeSettings(places, ["ui.home.rowsStyle", "ui.home.modernCardsOnMyMediaRow", "ui.home.rowInfoOverlay"])
+    homeRatings = takeSettings(places, ["ui.home.ratings.enabled", "ui.home.ratings.ratingSources", "ui.home.ratings.episodeRatings", "ui.home.ratings.showRatingNames", "ui.home.ratings.showRatingBadges"])
+    continueWatching = takeSettings(places, ["ui.home.mergeContinueWatchingNextUp", "ui.home.continueWatchingDefaultAction", "ui.details.maxdaysnextup"])
+    recentlyAdded = takeSettings(places, ["ui.home.hideWatchedInRecentRows", "ui.home.recentlyReleasedSeriesType", "ui.home.mergeRecentRowsByType"])
     rowTypes = [
-        { title: "AUDIO", settings: takeSettings(configTree, ["ui.home.displayAudioRows", "ui.home.audioRowsSortBy", "ui.home.audioRowsSortOrder"]) },
-        { title: "COLLECTIONS", settings: takeSettings(configTree, ["ui.home.displayCollectionsRows", "ui.home.collectionsRowSortBy", "ui.home.collectionsRowSortOrder", "ui.home.collectionsRowShowEpisodes"]) },
-        { title: "FAVORITES", settings: takeSettings(configTree, ["ui.home.displayFavoritesRows"]) },
-        { title: "GENRES", settings: takeSettings(configTree, ["ui.home.displayGenresRows", "ui.home.genresRowSortBy", "ui.home.genresRowItemFilter"]) },
-        { title: "PLAYLISTS", settings: takeSettings(configTree, ["ui.home.displayPlaylistsRows", "ui.home.playlistsRowShowEpisodes"]) },
-        { title: "REWATCH", settings: takeSettings(configTree, ["ui.home.displayRewatchRow", "ui.home.rewatchSortBy", "ui.home.rewatchIncludeMovies", "ui.home.rewatchIncludeShows", "ui.home.rewatchIncludeCollections"]) },
-        { title: "SINCE YOU WATCHED", settings: takeSettings(configTree, ["ui.home.sinceYouWatchedSource", "ui.home.sinceYouWatchedSourceType", "ui.home.sinceYouWatchedSourceItem", "ui.home.sinceYouWatchedNumRows", "ui.home.sinceYouWatchedIncludeWatched"]) },
-        { title: "STUDIOS", settings: takeSettings(configTree, ["ui.home.displayStudiosRows"]) }
+        { title: "AUDIO", settings: takeSettings(places, ["ui.home.displayAudioRows", "ui.home.audioRowsSortBy", "ui.home.audioRowsSortOrder"]) },
+        { title: "COLLECTIONS", settings: takeSettings(places, ["ui.home.displayCollectionsRows", "ui.home.collectionsRowSortBy", "ui.home.collectionsRowSortOrder", "ui.home.collectionsRowShowEpisodes"]) },
+        { title: "FAVORITES", settings: takeSettings(places, ["ui.home.displayFavoritesRows"]) },
+        { title: "GENRES", settings: takeSettings(places, ["ui.home.displayGenresRows", "ui.home.genresRowSortBy", "ui.home.genresRowItemFilter"]) },
+        { title: "PLAYLISTS", settings: takeSettings(places, ["ui.home.displayPlaylistsRows", "ui.home.playlistsRowShowEpisodes"]) },
+        { title: "REWATCH", settings: takeSettings(places, ["ui.home.displayRewatchRow", "ui.home.rewatchSortBy", "ui.home.rewatchIncludeMovies", "ui.home.rewatchIncludeShows", "ui.home.rewatchIncludeCollections"]) },
+        { title: "SINCE YOU WATCHED", settings: takeSettings(places, ["ui.home.sinceYouWatchedSource", "ui.home.sinceYouWatchedSourceType", "ui.home.sinceYouWatchedSourceItem", "ui.home.sinceYouWatchedNumRows", "ui.home.sinceYouWatchedIncludeWatched"]) },
+        { title: "STUDIOS", settings: takeSettings(places, ["ui.home.displayStudiosRows"]) }
     ]
 
-    detailsDisplay = takeSettings(configTree, ["ui.itemdetail.style", screenLayout.SWITCH_SETTING, "ui.itemdetail.showBackdrop", "ui.itemdetail.backdropShuffle", "ui.itemdetail.backdropIntervalMs", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible", "ui.itemdetail.personalRatingStyle", "ui.itemdetail.personalRatingIntervals"])
-    detailsContent = takeSettings(configTree, ["ui.itemdetail.metadataLayout", "ui.itemdetail.sections", "ui.itemdetail.expandedTabs", "ui.library.showTechnicalDetails", "ui.itemdetail.showFullDate", "ui.itemdetail.originalTitleMode", "ui.itemdetail.useSeriesThumbnails", "ui.itemdetail.minimalistEpisodeDetails"])
-    recommendations = takeSettings(configTree, ["ui.home.recommendationSource"])
-    ratingSettings = takeSettings(configTree, ["plugin.mdblist.enabled", "plugin.mdblist.ratingSources", "plugin.tmdb.episodeRatings", "plugin.mdblist.showRatingNames", "plugin.mdblist.showRatingBadges", "ui.itemdetail.showRatings"])
-    themeMusic = takeSettings(configTree, ["playback.thememusic.enabled", "playback.thememusic.homeRows", "playback.thememusic.loop"])
+    detailsDisplay = takeSettings(places, ["ui.itemdetail.style", screenLayout.SWITCH_SETTING, "ui.itemdetail.showBackdrop", "ui.itemdetail.backdropShuffle", "ui.itemdetail.backdropIntervalMs", "ui.backdrop.detailBlurAmount", "ui.itemdetail.buttonLayout", "ui.itemdetail.buttonsMaxVisible", "ui.itemdetail.personalRatingStyle", "ui.itemdetail.personalRatingIntervals"])
+    detailsContent = takeSettings(places, ["ui.itemdetail.metadataLayout", "ui.itemdetail.sections", "ui.itemdetail.expandedTabs", "ui.library.showTechnicalDetails", "ui.itemdetail.showFullDate", "ui.itemdetail.originalTitleMode", "ui.itemdetail.useSeriesThumbnails", "ui.itemdetail.minimalistEpisodeDetails"])
+    recommendations = takeSettings(places, ["ui.home.recommendationSource"])
+    ratingSettings = takeSettings(places, ["plugin.mdblist.enabled", "plugin.mdblist.ratingSources", "plugin.tmdb.episodeRatings", "plugin.mdblist.showRatingNames", "plugin.mdblist.showRatingBadges", "ui.itemdetail.showRatings"])
+    themeMusic = takeSettings(places, ["playback.thememusic.enabled", "playback.thememusic.homeRows", "playback.thememusic.loop"])
 
-    playerSettings = takeSettings(configTree, ["playback.resumeRewind", "playback.unpauseRewind", "playback.skipBackLength", "playback.skipForwardLength", "playback.seekStep", "playback.showChapterMarkers", "playback.showDescriptionOnPause", "ui.osd.buttonLayout"])
-    trickPlay = takeSettings(configTree, ["playback.trickplay.enabled", "playback.trickplay.pauseWhileScrubbing"])
-    progressBarTime = takeSettings(configTree, ["playback.timeAboveLeft", "playback.timeAboveCenter", "playback.timeAboveRight", "playback.timeBelowLeft", "playback.timeBelowCenter", "playback.timeBelowRight"])
-    musicTime = takeSettings(configTree, ["playback.musicTimeDisplay"])
-    streaming = takeSettings(configTree, ["playback.media.forceTranscode"])
-    videoStartDelay = takeSettings(configTree, ["playback.videoStartDelay"])
-    liveTvDirect = takeSettings(configTree, ["playback.liveTvDirect"])
-    cinemaMode = takeSettings(configTree, ["playback.cinemamode", "playback.cinemamode.episodes", "playback.cinemamode.skip"])
-    audioStream = takeSettings(configTree, ["playback.audioPreferredLanguage", "playback.audioFallbackLanguage", "playback.playDefaultAudioTrack", "playback.preferAudioDescription"])
-    audioAdvanced = takeSettings(configTree, ["playback.media.maxAudioChannels", "playback.transcodeAudioCodecs", "playback.preferredAudioCodec"])
-    subtitleMode = takeSettings(configTree, ["playback.subs.mode", "playback.quickSubtitleToggle", "playback.quickSubtitleToggleToast", "playback.rewindSubtitles", "playback.subs.downloadLanguages"])
-    subtitleStream = takeSettings(configTree, ["playback.subs.language", "playback.subs.secondary.enabled", "playback.subs.secondary.language", "playback.subs.fallbackLanguage", "playback.preferSdhSubtitles"])
-    customSubtitles = takeSettings(configTree, ["playback.subs.custom"])
-    subtitleRendering = takeSettings(configTree, ["playback.subs.embyText", "playback.subs.assdirectplay", "playback.subs.burnin", "playback.subs.onlytext"])
+    playerSettings = takeSettings(places, ["playback.resumeRewind", "playback.unpauseRewind", "playback.skipBackLength", "playback.skipForwardLength", "playback.seekStep", "playback.showChapterMarkers", "playback.showDescriptionOnPause", "ui.osd.buttonLayout"])
+    trickPlay = takeSettings(places, ["playback.trickplay.enabled", "playback.trickplay.pauseWhileScrubbing"])
+    progressBarTime = takeSettings(places, ["playback.timeAboveLeft", "playback.timeAboveCenter", "playback.timeAboveRight", "playback.timeBelowLeft", "playback.timeBelowCenter", "playback.timeBelowRight"])
+    musicTime = takeSettings(places, ["playback.musicTimeDisplay"])
+    streaming = takeSettings(places, ["playback.media.forceTranscode"])
+    videoStartDelay = takeSettings(places, ["playback.videoStartDelay"])
+    liveTvDirect = takeSettings(places, ["playback.liveTvDirect"])
+    cinemaMode = takeSettings(places, ["playback.cinemamode", "playback.cinemamode.episodes", "playback.cinemamode.skip"])
+    audioStream = takeSettings(places, ["playback.audioPreferredLanguage", "playback.audioFallbackLanguage", "playback.playDefaultAudioTrack", "playback.preferAudioDescription"])
+    audioAdvanced = takeSettings(places, ["playback.media.maxAudioChannels", "playback.transcodeAudioCodecs", "playback.preferredAudioCodec"])
+    subtitleMode = takeSettings(places, ["playback.subs.mode", "playback.quickSubtitleToggle", "playback.quickSubtitleToggleToast", "playback.rewindSubtitles", "playback.subs.downloadLanguages"])
+    subtitleStream = takeSettings(places, ["playback.subs.language", "playback.subs.secondary.enabled", "playback.subs.secondary.language", "playback.subs.fallbackLanguage", "playback.preferSdhSubtitles"])
+    customSubtitles = takeSettings(places, ["playback.subs.custom"])
+    subtitleRendering = takeSettings(places, ["playback.subs.embyText", "playback.subs.assdirectplay", "playback.subs.burnin", "playback.subs.onlytext"])
 
     ' Then the screens that keep their own page.
     navigationBar = takeChildByTitle(moonfinSettings, "Navigation")
@@ -3205,7 +3295,7 @@ function reorderSettingsForFlutter(configTree as object) as object
                 if Left(item.settingName ?? "", 20) = "playback.subs.style." then customization.push(item)
             end for
             for each item in customization
-                takeSettingByName(subtitles.children, item.settingName)
+                takeSettingByName(places, item.settingName)
                 ' The screen opens only with Custom Subtitles on, so a row keeps just its other requirements
                 rule = (item.requires ?? "").Replace("setting:playback.subs.custom&&", "").Replace("setting:playback.subs.custom", "")
                 item.requires = invalid
@@ -3245,9 +3335,9 @@ function reorderSettingsForFlutter(configTree as object) as object
             segments = takeChildByTitle(automation, "Media Segment Actions")
             automationChildren = [settingsSection("Playback Enhancements")]
             automationChildren.Append(cinemaMode)
-            if isValid(segments) then automationChildren.Append(takeSettings(segments.children, ["playback.mediasegments.intro", "playback.mediasegments.recap", "playback.mediasegments.preview", "playback.mediasegments.commercial", "playback.mediasegments.outro", "playback.mediasegments.autohide", "playback.mediasegments.countdown"]))
+            if isValid(segments) then automationChildren.Append(takeSettings(places, ["playback.mediasegments.intro", "playback.mediasegments.recap", "playback.mediasegments.preview", "playback.mediasegments.commercial", "playback.mediasegments.outro", "playback.mediasegments.autohide", "playback.mediasegments.countdown"]))
             automationChildren.push(settingsSection("Automatic Queuing"))
-            automationChildren.Append(takeSettings(automation.children, ["playback.autoplaynextepisode", "episodeQueueLimit", "playback.nextupbehavior", "playback.nextuptimeout", "playback.nextupbuttonseconds", "playback.replaceskipoutrowithnextup", "playback.showNextUpAfterFinish", "stillwatchingPopupInactivityTime"]))
+            automationChildren.Append(takeSettings(places, ["playback.autoplaynextepisode", "episodeQueueLimit", "playback.nextupbehavior", "playback.nextuptimeout", "playback.nextupbuttonseconds", "playback.replaceskipoutrowithnextup", "playback.showNextUpAfterFinish", "stillwatchingPopupInactivityTime"]))
             pushRemainingSettings(automationChildren, automation)
             automation.children = automationChildren
         end if
@@ -3310,8 +3400,8 @@ function reorderSettingsForFlutter(configTree as object) as object
 
     if isValid(diagLogging)
         diagLogging.clean = true
-        logging = takeSettings(diagLogging.children, ["diagnostics.enabled", "diagnostics.crashReports"])
-        reports = takeSettings(diagLogging.children, ["diagnostics.viewLogs"])
+        logging = takeSettings(places, ["diagnostics.enabled", "diagnostics.crashReports"])
+        reports = takeSettings(places, ["diagnostics.viewLogs"])
         diagChildren = [settingsSection("Logging")]
         diagChildren.Append(logging)
         diagChildren.push(settingsSection("Reports"))
@@ -3327,9 +3417,7 @@ function reorderSettingsForFlutter(configTree as object) as object
             title: "Version",
             description: m.global.app.version,
             glyph: "info_outline",
-            type: "",
-            ' Seven presses open After Hours
-            afterHours: true
+            type: ""
         },
         {
             title: "What's New",
@@ -3410,7 +3498,10 @@ end sub
 
 ' An animation only takes over a frame after it starts, so the list is put on its first frame first
 sub startSlide(anim as object)
-    m.listGroup.setFields({ translation: anim.getChild(0).keyValue[0], opacity: anim.getChild(1).keyValue[0] })
+    slide = anim.getChild(0)
+    listTop = m.listGroup.translation[1]
+    slide.keyValue = [[slide.keyValue[0][0], listTop], [0, listTop]]
+    m.listGroup.setFields({ translation: slide.keyValue[0], opacity: anim.getChild(1).keyValue[0] })
     anim.control = "start"
 end sub
 
@@ -3433,6 +3524,15 @@ sub showSection(configSection as object)
         end for
     end if
 
+    ' The pill already names a category's own screen, so the bar over it only shows for an action
+    m.titleBar.visible = m.userLocation.Count() > 1 or isValidAndNotEmpty(configSection.titleAction)
+    listTop = LIST_TOP
+    if m.titleBar.visible then listTop += settingsMetrics.TITLE_BAR_HEIGHT
+    m.pushAnim.control = "stop"
+    m.popAnim.control = "stop"
+    m.listGroup.setFields({ translation: [0, listTop], opacity: 1.0 })
+    m.settingsMenu.viewHeight = PANEL_HEIGHT - listTop - LIST_FOOT
+
     m.sectionStyle = m.style
     if configSection.clean = true then m.sectionStyle = m.cleanStyle
 
@@ -3449,14 +3549,12 @@ sub showSection(configSection as object)
     m.settingsMenu.content = built.content
     if isValid(configSection.selectedIndex) and configSection.selectedIndex > 0 then m.settingsMenu.jumpToItem = configSection.selectedIndex
 
-    isRoot = m.userLocation.Count() <= 1
     title = tr("Settings")
     if isValid(configSection.title)
         ' A menu can name itself apart from the row that opens it
         title = tr(configSection.pathTitle ?? configSection.title)
     end if
     m.titleBar.style = m.sectionStyle
-    m.titleBar.isRoot = isRoot
     m.titleBar.action = configSection.titleAction ?? ""
     m.titleBar.title = title
     focusTitleAction(false)
@@ -3487,11 +3585,6 @@ sub settingSelected()
     selectedItem = getFocusedSetting()
 
     if not isValid(selectedItem) then return
-
-    if isValid(selectedItem.afterHours)
-        pressVersion()
-        return
-    end if
 
     hideEditingControls()
 
@@ -3716,6 +3809,7 @@ sub settingSelected()
         end if
 
         if isStringEqual(selectedItem.type, SettingType.COLORGRID)
+            makeColorGrid()
             m.colorgrid.setting = selectedItem
             m.settingsMenu.visible = false
             m.colorgrid.visible = true
@@ -4049,6 +4143,7 @@ end sub
 sub OnScreenShown(_isReturning = false as boolean)
     ' The libraries come from the navigation bar, which can only be reached once settings is on screen
     buildPreviewChips()
+    if m.settingsHidden then hideSettings(false)
     if isValid(m.settingsMenu) then focusPill(m.pillFocused)
     if m.opened then return
     m.opened = true
@@ -4060,8 +4155,7 @@ end sub
 ' Posts a new device profile to the server using the task thread
 sub OnScreenHidden()
     forgetKidsAsk()
-    m.postTask.arrayData = getDeviceCapabilities()
-    m.postTask.apiUrl = "/Sessions/Capabilities/Full"
+    m.postTask.functionName = "postCapabilities"
     m.postTask.control = "RUN"
     m.postTask.observeField("responseCode", "postFinished")
 end sub
@@ -4075,7 +4169,7 @@ end sub
 
 ' Returns true if any of the data entry forms are in focus
 function isFormInFocus() as boolean
-    return m.integerSetting.hasFocus() or m.colorgrid.hasFocus()
+    return m.integerSetting.hasFocus() or (isValid(m.colorgrid) and m.colorgrid.hasFocus())
 end function
 
 sub checkMagicKeyPressSequence(key as string)
@@ -4104,6 +4198,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if m.categoryPill.hasFocus()
         if key = "down" or key = "OK"
             focusPill(false)
+        else if key = "right"
+            if m.livePreview.visible then focusChips(true)
         else if key = "back" or key = "options"
             dismissPanel(true)
         end if
@@ -4111,22 +4207,14 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
 
     if m.chipsFocused
-        if key = "left" or key = "right"
-            at = 0
-            for i = 0 to m.previewChips.Count() - 1
-                if m.previewChips[i].id = m.chipScene then at = i
-            end for
-            if key = "left" then at = at - 1 else at = at + 1
-            if at < 0
-                focusChips(false)
-            else if at < m.previewChips.Count()
-                m.chipScene = m.previewChips[at].id
-                updatePreview()
-            end if
+        if key = "left"
+            moveChip(-1)
+        else if key = "right"
+            moveChip(1)
+        else if key = "OK"
+            if m.chipFocus = HIDE_CHIP then hideSettings(not m.settingsHidden)
         else if key = "back"
-            focusChips(false)
-        else if key = "up"
-            focusPill(true)
+            if m.settingsHidden then hideSettings(false) else focusChips(false)
         else if key = "options"
             dismissPanel(true)
         end if
@@ -4338,17 +4426,13 @@ sub onLibraryOrderMoved(event as object)
     updatePreview()
 end sub
 
-' A settings screen drawn as a panel of its own takes the list column's place, so the preview
-' beside it stays in view
+' A settings screen drawn as a panel of its own takes the list's place on the same panel, so the
+' preview around it stays in view
 sub fitToListColumn(screen as object)
-    ' A theme's panel can be see-through, and the list would show behind this one
     m.listPanel.visible = false
-    screen.findNode("panel").translation = [LIST_X, BODY_Y]
-    fill = screen.findNode("panelFill")
-    fill.width = settingsMetrics.PANEL_WIDTH
-    fill.height = BODY_HEIGHT
+    screen.findNode("panel").translation = [PANEL_X, PANEL_Y]
     list = screen.findNode("checklist")
-    if isValid(list) then list.viewHeight = BODY_HEIGHT - settingsMetrics.TITLE_BAR_HEIGHT
+    if isValid(list) then list.viewHeight = PANEL_HEIGHT - settingsMetrics.TITLE_BAR_HEIGHT - LIST_FOOT
 end sub
 
 ' A panel closed right after a move is still saving, and is held until the server has the order,
@@ -4483,47 +4567,6 @@ sub onDiagnosticsReportSent(event as object)
     else
         m.diagnosticsPanel.status = tr("Couldnt send the report.") + " (" + code.ToStr() + ")"
     end if
-end sub
-
-' Presses of Version count toward opening After Hours. Each one ticks, a toast counts down from
-' the third, and the count starts over after three seconds without one.
-sub pressVersion()
-    now = UpTime(0) * 1000
-    count = m.versionPresses
-    if count = invalid then count = 0
-    count = afterHours.Press(count, m.versionPressedAt, now)
-    m.versionPresses = count
-    m.versionPressedAt = now
-    message = afterHours.PressToast(count)
-
-    if count < AFTER_HOURS_PRESSES
-        if message <> "" then showItemMenuToast(message)
-        if get_setting(AFTER_HOURS_SOUND_SETTING, "true") <> "false"
-            if not isValid(m.versionTick)
-                m.versionTick = m.top.createChild("SoundEffect")
-                m.versionTick.uri = "pkg:/sounds/afterHours/tick.wav"
-            end if
-            m.versionTick.control = "play"
-        end if
-        return
-    end if
-
-    ' The arcade wants every voice, and a sound holds one until it's stopped
-    if isValid(m.versionTick) then m.versionTick.control = "stop"
-    m.arcade = CreateObject("roSGNode", "AfterHours")
-    m.arcade.observeField("closed", "onAfterHoursClosed")
-    m.top.getScene().appendChild(m.arcade)
-    m.arcade.callFunc("open")
-    ' Shown once the arcade is up, so the toast lands on top of it
-    showItemMenuToast(message)
-end sub
-
-sub onAfterHoursClosed()
-    m.arcade.unobserveField("closed")
-    m.arcade.setFocus(false)
-    m.settingsMenu.setFocus(true)
-    m.top.getScene().removeChild(m.arcade)
-    m.arcade = invalid
 end sub
 
 ' The achievements panel sits over this one rather than replacing it, so leaving it lands back
@@ -4687,7 +4730,7 @@ function settingConditionMet(condition as string) as boolean
         end if
     end if
 
-    settings = m.global.session.user.settings
+    settings = sessionNow().user.settings
     ' A theme's tree draws the bar as Moonfin, so the bar's rows follow the style it's drawn in, and
     ' the Details rows follow Stage's while a tree draws titles
     if key = "ui.home.mediaBarMode"
