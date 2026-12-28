@@ -9,7 +9,7 @@ namespace embyCaption
     ' Do not claim bitmap subtitle support.
     sub OfferText(profile as object)
         for each kind in ["ass", "ssa", "subrip", "webvtt", "mov_text"]
-            profile.SubtitleProfiles.push({ Format: kind, Method: "External" })
+            profile.SubtitleProfiles.push({ "Format": kind, "Method": "External" })
         end for
     end sub
 
@@ -22,19 +22,38 @@ namespace embyCaption
     function Path(stream as object, itemId as string, sourceId as string) as string
         if not embyCaption.Readable(LCase(stream.LookupCI("Codec") ?? "")) then return ""
         if LCase(stream.LookupCI("DeliveryMethod") ?? "") = "encode" then return ""
+        if stream.LookupCI("SupportsExternalStream") = false then return ""
         given = stream.LookupCI("DeliveryUrl") ?? ""
-        if given <> "" then return given
+        if isString(given) and given <> "" then return given
         index = stream.LookupCI("Index")
         if not isValid(index) or itemId = "" or sourceId = "" then return ""
         return "/Videos/" + itemId.EncodeUriComponent() + "/" + sourceId.EncodeUriComponent() + "/Subtitles/" + index.toStr() + "/Stream.vtt"
     end function
 
-    function LocalUrl(choice as dynamic) as string
+    ' Compare only the authority and scheme. A signed query can itself contain a URL.
+    ' Reject userinfo, backslashes and control characters before handing a URL to Roku.
+    function Origin(address as string) as string
+        if CreateObject("roRegex", "[\x00-\x20\x7f\\]", "").IsMatch(address) then return ""
+        parts = CreateObject("roRegex", "^(https?)://([a-z0-9._-]+|\[[0-9a-f:.]+\])(?::([0-9]{1,5}))?(?:[/?]|$)", "i").Match(address)
+        if parts.Count() < 3 then return ""
+        scheme = LCase(parts[1])
+        port = parts[3] ?? ""
+        if port = "" then port = scheme = "https" ? "443" : "80"
+        if port.ToInt() < 1 or port.ToInt() > 65535 then return ""
+        return scheme + "://" + LCase(parts[2]) + ":" + port
+    end function
+
+    function SameOrigin(address as string, serverUrl as string) as boolean
+        targetOrigin = embyCaption.Origin(address)
+        return targetOrigin <> "" and targetOrigin = embyCaption.Origin(serverUrl)
+    end function
+
+    function LocalUrl(choice as dynamic, serverUrl as string) as string
         if type(choice) <> "roAssociativeArray" then return ""
         if choice.IsEncoded = true or choice.NeedsReload = true or choice.IsEmbeddedNative = true then return ""
         if not embyCaption.Readable(LCase(choice.LookupCI("Codec") ?? "")) then return ""
         address = chainLookupReturn(choice, "Track.TrackName", "")
-        if not CreateObject("roRegex", "^https?://[^ ]+$", "i").isMatch(address) then return ""
+        if not isString(address) or not embyCaption.SameOrigin(address, serverUrl) then return ""
         return address
     end function
 end namespace

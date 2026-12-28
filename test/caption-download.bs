@@ -4,4 +4,184 @@ sub testCaptionDownload()
     assertEqual(trackAddress("{video}http://plex.test:32400/library/streams/41?X-Plex-Token=abc-1_2"), "http://plex.test:32400/library/streams/41?X-Plex-Token=abc-1_2", "A Plex sidecar keeps the token it's read with")
     assertEqual(trackAddress("eia608/1"), "", "A track the device reads from the stream has no address")
     assertEqual(trackAddress(""), "", "No track has no address")
+    savedTop = m.top
+    savedGlobal = m.global
+    savedSettings = m.testSettingsOn
+    savedPlayback = m.playbackInfo
+    testCaptionOrigins()
+    testCaptionSelection()
+    testCaptionRequests()
+    m.top = savedTop
+    m.global = savedGlobal
+    m.testSettingsOn = savedSettings
+    m.playbackInfo = savedPlayback
+end sub
+
+sub testCaptionOrigins()
+    server = "https://emby.test/emby"
+    m.global = { session: { server: { url: "https://jellyfin.test", serverType: "jellyfin" }, user: { settings: {} } } }
+    m.top = { serverUrl: server, serverAuthToken: "test" }
+    m.testSettingsOn = true
+    signed = server + "/Stream.srt?api_key=test&sig=a%2Fb%3D"
+    assertEqual(trackAddress(signed, true, server), signed, "An Emby sidecar keeps its signed query")
+    assertEqual(embyCaption.SameOrigin("https://EMBY.test:443/s.vtt?next=https://other.test", server), true, "Compare the origin independently of paths and signed queries")
+    assertEqual(embyCaption.SameOrigin("http://[::1]:8096/s.vtt", "http://[::1]:8096"), true, "An IPv6 server keeps its explicit port")
+    for each bad in ["https://other.test/s.vtt", "http://emby.test/s.vtt", "https://emby.test:8443/s.vtt", "https://emby.test@other.test/s.vtt", "https://emby.test\other.test/s.vtt", "https://emby.test/s.vtt" + Chr(10), "pkg:/manifest", ""]
+        assertEqual(trackAddress(bad, true, server), "", "Reject malformed or foreign Emby addresses")
+    end for
+    assertEqual(trackAddress("{video}https://other.test/x.vtt", false, server), "", "Custom rendering checks wrapped Emby tracks too")
+    stream = { Type: "Subtitle", Codec: "subrip", Index: 4, DeliveryMethod: "Embed", Language: "eng" }
+    assertEqual(embyCaption.Path(stream, "01", "src"), "/Videos/01/src/Subtitles/4/Stream.vtt", "A missing capability flag still permits Emby text extraction")
+    assertEqual(embyCaption.Path({ Codec: "pgssub", Index: 5 }, "01", "src"), "", "Never request PGS as WebVTT")
+    assertEqual(embyCaption.Path({ Codec: "ass", Index: 5, DeliveryMethod: "Encode" }, "01", "src"), "", "Leave a server burn-in alone")
+    stream.SupportsExternalStream = false
+    assertEqual(embyCaption.Path(stream, "01", "src"), "", "An explicit refusal disables the Emby endpoint")
+    source = { Id: "src", SupportsTranscoding: true, MediaStreams: [stream] }
+    m.playbackInfo = { MediaSources: [source] }
+    video = { id: "01", content: {} }
+    for each toggle in [true, false]
+        m.testSettingsOn = toggle
+        addSubtitlesToVideo(video, video)
+        assertEqual(video.content.SubtitleTracks.Count(), 0, "Neither extraction fallback hands a refused stream to Roku as a URL")
+        assertEqual(video.fullSubtitleData[0].IsEmbeddedNative, true, "Keep the embedded track available")
+        profile = { SubtitleProfiles: getSubtitleProfiles() }
+        embyCaption.OfferText(profile)
+        externalCount = 0
+        embeddedCount = 0
+        for each entry in profile.SubtitleProfiles
+            if entry.Format = "srt" and entry.Method = "External" then externalCount++
+            if entry.Format = "srt" and entry.Method = "Embed" then embeddedCount++
+        end for
+        assertEqual(externalCount, 1, "The combined profile advertises external SRT once")
+        assertEqual(embeddedCount, 1, "The combined profile advertises embedded SRT once")
+    end for
+    m.testSettingsOn = true
+    stream.SupportsExternalStream = true
+    stream.DeliveryUrl = "//other.test/Stream.vtt"
+    addSubtitlesToVideo(video, video)
+    assertEqual(video.content.SubtitleTracks.Count(), 0, "A foreign URL never reaches Roku")
+    assertEqual(video.fullSubtitleData.Count(), 0, "A blocked link cannot be picked as either subtitle")
+    stream.DeliveryUrl = "/emby/Stream.srt?api_key=test&sig=a%2Fb%3D"
+    addSubtitlesToVideo(video, video)
+    assertEqual(video.content.SubtitleTracks[0].TrackName, signed, "Resolve against the selected server, keeping a single proxy prefix")
+    assertEqual(embyCaption.LocalUrl(video.fullSubtitleData[0], server), signed, "Use the complete same-origin URL for the overlay")
+end sub
+
+sub testCaptionSelection()
+    server = "https://emby.test/emby"
+    signed = server + "/Stream.srt?sig=test"
+    m.global = { session: { user: { settings: {} } }, queueManager: { callFunc: captionQueueCall } }
+    m.top = { availableSubtitleTracks: [], subtitleTrack: "", globalCaptionMode: "Off", fullSubtitleData: [], secondarySubtitleIndex: -1 }
+    m.embySubtitleServer = server
+    m.subtitleWait = {}
+    m.embyCaptionUrl = ""
+    delayed = { Index: 4, Track: { TrackName: server + "/zh.vtt" } }
+    early = { TrackName: "{video}" + server + "/en.vtt" }
+    late = { TrackName: "{video}" + server + "/zh.vtt" }
+    setNativeSubtitleTrack(delayed)
+    m.top.availableSubtitleTracks = [early]
+    applyWaitingSubtitle()
+    assertEqual(m.top.suppressCaptions, true, "A partial list cannot display Roku's default language")
+    assertEqual(m.top.subtitleTrack, "", "An unrelated first track stays off")
+    assertEqual(availSubtitleTrackIdx(""), SubtitleSelection.NONE, "An empty URL never matches track zero")
+    m.top.selectedSubtitle = 4
+    putSubtitleOn({ Index: 5, Track: { TrackName: "" } }, true)
+    assertEqual(m.top.selectedSubtitle, 4, "Reject an empty pick without changing the selection")
+    assertEqual(isValid(m.global.queueManager.preferred), false, "The rejected pick is not remembered")
+    assertEqual(m.pendingNativeUrl, delayed.Track.TrackName, "An invalid choice leaves a valid wait intact")
+    m.top.availableSubtitleTracks = [early, late]
+    applyWaitingSubtitle()
+    assertEqual(m.top.subtitleTrack, late.TrackName, "A late track is applied when its entry arrives")
+    assertEqual(m.top.suppressCaptions, false, "The native renderer can now show the requested language")
+    assertEqual(m.subtitleWait.control, "stop", "The wait diagnostic is cancelled on a match")
+    m.captionGroup = { getChildCount: captionChildCount, removeChildrenIndex: captionRemoveChildren }
+    m.captionTask = {}
+    for each custom in [true, false]
+        m.global.session.user.settings["playback.subs.custom"] = custom
+        m.embyCaptionUrl = signed
+        loadCaption()
+        clearEmbyCaption()
+        setNativeSubtitleTrack(delayed)
+        assertEqual(m.top.suppressCaptions, custom, "Returning to the same native track restores the chosen renderer")
+        assertEqual(m.captionTask.url, custom ? late.TrackName : "", "Only custom rendering needs the wrapped track")
+    end for
+    m.top.availableSubtitleTracks = []
+    setNativeSubtitleTrack(delayed)
+    m.wp = {}
+    wpApplySubtitle(SubtitleSelection.NONE)
+    m.top.availableSubtitleTracks = [late]
+    applyWaitingSubtitle()
+    assertEqual(m.top.globalCaptionMode, "Off", "A late track cannot undo the host turning captions off")
+    m.embyCaptionUrl = signed
+    m.captionTask.url = signed
+    wpApplySubtitle(SubtitleSelection.NONE)
+    assertEqual(m.captionTask.url, "", "A repeated host Off clears a local overlay")
+    m.wp = invalid
+
+    m.top.fullSubtitleData = [{ Index: 7, IsExternal: false, Track: { Language: "eng" } }]
+    selectEmbeddedSubtitle(7)
+    assertEqual(m.top.suppressCaptions, true, "Embedded picks also wait with other tracks hidden")
+    cancelWaitingSubtitle()
+    m.top.availableSubtitleTracks = [{ TrackName: "embedded/1", Language: "eng" }]
+    applyWaitingSubtitle()
+    assertEqual(m.top.subtitleTrack, "", "A cancelled embedded request cannot take over the next load")
+    m.captionTask = invalid
+    m.captionGroup = invalid
+end sub
+
+sub testCaptionRequests()
+    server = "https://emby.test/emby"
+    signed = server + "/a.vtt?sig=test"
+    m.top = { url: signed, state: "stop", embyText: true, embyServer: server, observeField: captionObserve, unobserveField: captionUnobserve }
+    m.captionTimer = {}
+    m.requestId = 0
+    onUrlChanged()
+    m.top.loaded = { id: 1, cues: [1] }
+    onCuesLoaded()
+    m.top.url = server + "/other.vtt"
+    onUrlChanged()
+    m.top.url = signed
+    onUrlChanged()
+    m.top.control = "STOP"
+    for each oldId in [2, 1]
+        m.top.loaded = { id: oldId, cues: [2] }
+        onCuesLoaded()
+        assertEqual(m.captionList.Count(), 0, "Discard both stale downloads after A to B to A")
+    end for
+    onTaskState()
+    assertEqual(m.top.control, "RUN", "The latest pick still needs a download")
+    m.captionStarts = []
+    loadTrack()
+    assertEqual(m.captionStarts.Count(), 2, "A rejected start is retried just once")
+    assertEqual(m.captionStarts[1], signed, "The retry downloads the latest selection")
+    assertEqual(m.top.loaded.failed, true, "A rejected start returns a failure")
+    m.captionStarts = invalid
+    onCuesLoaded()
+    m.top.control = "STOP"
+    onTaskState()
+    assertEqual(m.top.fetching, false, "A rejected download stops the spinner")
+    assertEqual(m.top.control, "STOP", "Failure does not restart the worker indefinitely")
+    assertEqual(m.captionTimer.control, "stop", "Failure does not publish a successful empty track")
+    m.top.url = server + "/empty.vtt"
+    onUrlChanged()
+    m.top.loaded = { id: m.requestId, cues: [] }
+    onCuesLoaded()
+    assertEqual(m.captionTimer.control, "start", "An empty successful response is still a completed download")
+end sub
+
+sub captionObserve(field as string, port as object)
+end sub
+
+sub captionUnobserve(field as string)
+end sub
+
+sub captionQueueCall(name as string, choice as object)
+    m.preferred = choice
+end sub
+
+function captionChildCount() as integer
+    return 0
+end function
+
+sub captionRemoveChildren(count as integer, startIndex as integer)
 end sub

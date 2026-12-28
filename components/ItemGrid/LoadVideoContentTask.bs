@@ -1139,7 +1139,7 @@ sub addSubtitlesToVideo(video, meta)
 
     ' A track the device reads from the stream itself is already in it
     for each subtitle in safesubs
-        if not subtitle.IsEmbeddedNative and not subtitle.NeedsReload then subtitleTracks.push(subtitle.track)
+        if not subtitle.IsEmbeddedNative and not subtitle.NeedsReload and isValidAndNotEmpty(subtitle.track.TrackName) then subtitleTracks.push(subtitle.track)
     end for
 
     video.content.SubtitleTracks = subtitleTracks
@@ -1338,12 +1338,22 @@ function sortSubtitles(MediaStreams, source = invalid as dynamic, videoId = "" a
     textTracks = []
     settings = isValid(m.global) and isValid(m.global.session) ? m.global.session.user.settings : {}
 
+    target = m.top.serverUrl
+    token = ""
+    if isValidAndNotEmpty(target)
+        token = m.top.serverAuthToken
+    else
+        target = get_url() ?? ""
+    end if
+    emby = isEmbyServer(m.top.serverUrl)
     embyText = m.loadIsLive <> true and embyCaption.Enabled(m.top.serverUrl)
     for each stream in MediaStreams
         if stream.type = "Subtitle"
 
             url = ""
             deliveryUrl = stream.DeliveryUrl
+            canExtract = not emby or stream.LookupCI("SupportsExternalStream") <> false
+            if not canExtract or not isString(deliveryUrl) or deliveryUrl = "" then deliveryUrl = invalid
             embeddedNative = false
             needsReload = stream.LookupCI("SiloReplan") = true
             codec = LCase(stream.LookupCI("Codec") ?? "")
@@ -1353,7 +1363,7 @@ function sortSubtitles(MediaStreams, source = invalid as dynamic, videoId = "" a
             end if
             if not isValid(deliveryUrl) and not needsReload and isStringEqual(stream.LookupCI("DeliveryMethod"), "Embed") and stream.IsExternal <> true
                 ' Plex can't take a track out of a file, so one it didn't burn in is read from the file
-                if inArray(["srt", "subrip", "mov_text"], codec) and chainLookupReturn(source, "SupportsTranscoding", true) <> false and not isPlexServer(m.top.serverUrl)
+                if canExtract and inArray(["srt", "subrip", "mov_text"], codec) and chainLookupReturn(source, "SupportsTranscoding", true) <> false and not isPlexServer(m.top.serverUrl)
                     ' Left in the file, but the server can still pull the text out as its own file. MP4
                     ' text has no other way to show, since the Roku can't read it from the file.
                     deliveryUrl = `/Videos/${videoId}/${chainLookupReturn(source, "Id", videoId)}/Subtitles/${stream.index}/0/Stream.vtt`
@@ -1363,15 +1373,13 @@ function sortSubtitles(MediaStreams, source = invalid as dynamic, videoId = "" a
                 end if
             end if
             if isValid(deliveryUrl)
-                url = playbackResourceURL(deliveryUrl)
-                target = get_url() ?? ""
-                token = ""
-                if isValidAndNotEmpty(m.top.serverUrl)
-                    target = m.top.serverUrl
-                    token = m.top.serverAuthToken
-                end if
+                url = resolvePlaybackURL(target, deliveryUrl)
+                ' Filter before either the native player or a caption task sees the link.
+                if emby and not embyCaption.SameOrigin(url, target) then url = ""
                 url = authenticatedResourceURL(url, target, token)
             end if
+
+            if emby and url = "" and not embeddedNative and not needsReload and stream.DeliveryMethod <> "Encode" then continue for
 
             ' stream is rebuilt below without these fields, so read them while they are still here
             hearingImpaired = toBoolean(chainLookupReturn(stream, "IsHearingImpaired", false)) = true

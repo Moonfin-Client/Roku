@@ -172,6 +172,14 @@ sub init()
         m.itemServerData = invalid
     end if
 
+    m.embySubtitleServer = ""
+    if isEmbyServer(m.LoadMetaDataTask.serverUrl)
+        m.embySubtitleServer = m.LoadMetaDataTask.serverUrl
+        if m.embySubtitleServer = "" then m.embySubtitleServer = get_url() ?? ""
+    end if
+    m.subtitleWait = m.top.findNode("subtitleWait")
+    m.subtitleWait.observeField("fire", "onSubtitleWait")
+
     m.loadInFlight = false
     m.abandonedLoads = []
     m.startHeld = false
@@ -277,8 +285,6 @@ sub init()
     m.subtitleOffsetOverlay = m.top.findNode("subtitleOffsetOverlay")
     m.subtitleOffsetOverlay.observeField("offset", "onSubtitleOffsetChanged")
     m.subtitleOffsetOverlay.observeField("closed", "onSubtitleOffsetClosed")
-    m.pendingEmbeddedSubtitle = invalid
-    m.pendingNativeUrl = ""
     m.top.observeField("availableSubtitleTracks", "applyWaitingSubtitle")
     m.subtitleAppearance = m.top.findNode("subtitleAppearance")
     m.subtitleAppearance.observeField("changed", "onSubtitleAppearanceChanged")
@@ -1336,7 +1342,7 @@ end function
 ' and no dependency on Roku listing an external language before the video starts.
 function beginEmbyCaption(choice as dynamic) as boolean
     if not m.top.allowCaptions or not useEmbyText() then return false
-    address = embyCaption.LocalUrl(choice)
+    address = embyCaption.LocalUrl(choice, m.embySubtitleServer)
     if address = "" then return false
     m.embyCaptionUrl = address
     m.top.suppressCaptions = true
@@ -1348,35 +1354,65 @@ function beginEmbyCaption(choice as dynamic) as boolean
     return true
 end function
 
-' A device can publish multiple partial lists before the requested track arrives.
-' Only the last request remains live. Never select by array position or by an empty URL.
+function validSubtitleChoice(choice as object) as boolean
+    if not isValid(choice.Index) then return false
+    if choice.Index = SubtitleSelection.NONE or choice.IsEncoded = true or choice.NeedsReload = true or choice.IsEmbeddedNative = true then return true
+    target = chainLookupReturn(choice, "Track.TrackName", "")
+    if not isString(target) or not isValidAndNotEmpty(target) then return false
+    return m.embySubtitleServer = "" or embyCaption.SameOrigin(target, m.embySubtitleServer)
+end function
+
+' Roku can publish partial lists. Keep its default language hidden until the requested track arrives.
 sub setNativeSubtitleTrack(selectedSubtitle as object)
-    cancelWaitingSubtitle()
-    if selectedSubtitle.IsEncoded = true then return
     target = chainLookupReturn(selectedSubtitle, "Track.TrackName", "")
-    if not isValidAndNotEmpty(target) then return
+    if selectedSubtitle.IsEncoded = true or not isValidAndNotEmpty(target) then return
+    cancelWaitingSubtitle()
     m.pendingNativeUrl = target
+    waitForSubtitle()
+end sub
+
+sub waitForSubtitle()
+    m.top.suppressCaptions = true
     m.top.globalCaptionMode = "On"
     applyWaitingSubtitle()
-    if m.pendingNativeUrl <> "" then m.top.subtitleTrack = ""
+    if isValid(m.pendingEmbeddedSubtitle) or m.pendingNativeUrl <> ""
+        m.top.subtitleTrack = ""
+        if isValid(m.captionTask) then m.captionTask.url = ""
+        m.subtitleWait.control = "start"
+    end if
+end sub
+
+sub onSubtitleWait()
+    if isValid(m.pendingEmbeddedSubtitle) or m.pendingNativeUrl <> ""
+        diagnostics.Playback("Still waiting for the selected subtitle track after 10 seconds", diagnostics.LEVEL_WARN)
+    end if
 end sub
 
 sub cancelWaitingSubtitle()
     m.pendingEmbeddedSubtitle = invalid
     m.pendingNativeUrl = ""
+    m.subtitleWait.control = "stop"
 end sub
 
 sub applyWaitingSubtitle()
     if isValid(m.pendingEmbeddedSubtitle)
-        applyEmbeddedSubtitle()
-        return
+        trackName = embeddedTrackNameFor(m.pendingEmbeddedSubtitle)
+        if trackName = "" then return
+    else
+        if not isValidAndNotEmpty(m.pendingNativeUrl) then return
+        nativeIndex = availSubtitleTrackIdx(m.pendingNativeUrl)
+        if nativeIndex = SubtitleSelection.NONE then return
+        trackName = m.top.availableSubtitleTracks[nativeIndex].TrackName
     end if
-    if not isValidAndNotEmpty(m.pendingNativeUrl) then return
-    nativeIndex = availSubtitleTrackIdx(m.pendingNativeUrl)
-    if nativeIndex = SubtitleSelection.NONE then return
-    m.pendingNativeUrl = ""
-    m.top.globalCaptionMode = "On"
-    m.top.subtitleTrack = m.top.availableSubtitleTracks[nativeIndex].TrackName
+    cancelWaitingSubtitle()
+    sameTrack = m.top.subtitleTrack = trackName
+    m.top.subtitleTrack = trackName
+    ' Returning from an Emby overlay to the same track won't fire the field observer.
+    if not isValid(m.captionTask)
+        m.top.suppressCaptions = false
+    else if sameTrack
+        loadCaption()
+    end if
 end sub
 
 sub clearEmbyCaption()
@@ -1392,6 +1428,7 @@ sub onAllowCaptionsChange()
     m.captionGroup = m.top.findNode("captionGroup")
     m.captionGroup.createchildren(9, "LayoutGroup")
     m.captionTask = createObject("roSGNode", "captionTask")
+    m.captionTask.embyServer = m.embySubtitleServer
     m.captionTask.isHdr = m.isHdrOutput
     m.captionTask.observeField("currentCaption", "updateCaption")
     m.captionTask.observeField("useThis", "checkCaptionMode")
@@ -1399,7 +1436,7 @@ sub onAllowCaptionsChange()
     m.top.observeField("subtitleTrack", "loadCaption")
     m.top.observeField("globalCaptionMode", "toggleCaption")
 
-    if m.embyCaptionUrl <> ""
+    if m.embyCaptionUrl <> "" or m.pendingNativeUrl <> "" or isValid(m.pendingEmbeddedSubtitle)
         loadCaption()
         toggleCaption()
     else if m.global.session.user.settings["playback.subs.custom"]
@@ -1414,6 +1451,11 @@ end sub
 ' can only be drawn by the device, so custom subtitles step aside for it. A second track has the
 ' player draw the first one too, since only then can it stack the two.
 sub loadCaption()
+    if m.pendingNativeUrl <> "" or isValid(m.pendingEmbeddedSubtitle)
+        m.top.suppressCaptions = true
+        m.captionTask.url = ""
+        return
+    end if
     if m.embyCaptionUrl <> ""
         m.top.suppressCaptions = true
         m.captionTask.embyText = true
@@ -1587,6 +1629,7 @@ sub loadSecondary(stream as object)
         m.secondaryTask.observeField("fetching", "placeCaptions")
     end if
     m.secondaryTask.isHdr = m.isHdrOutput
+    m.secondaryTask.embyServer = m.embySubtitleServer
     m.secondaryTask.embyText = useEmbyText()
     applySecondaryStyle()
     m.secondaryTask.playerState = m.top.state + "on"
@@ -1680,9 +1723,10 @@ end sub
 
 ' Puts a track on, remembering it for the title and the queue unless it's only for a short rewind
 sub putSubtitleOn(choice as object, remember as boolean)
+    if not validSubtitleChoice(choice) then return
     cancelWaitingSubtitle()
     clearEmbyCaption()
-    for each item in m.top.fullSubtitleData
+    for each item in m.top.fullSubtitleData ?? []
         if item.index = m.top.selectedSubtitle
             m.top.previousSubtitleWasEncoded = item.IsEncoded
             exit for
@@ -1703,7 +1747,6 @@ sub putSubtitleOn(choice as object, remember as boolean)
     if choice.NeedsReload = true or choice.IsEncoded = true
         m.top.globalCaptionMode = "Off"
     else if choice.IsEmbeddedNative = true
-        m.top.suppressCaptions = false
         selectEmbeddedSubtitle(choice.Index)
     else if not beginEmbyCaption(choice)
         setNativeSubtitleTrack(choice)
@@ -1798,7 +1841,7 @@ function playableSubtitles() as object
                 playable.push(item)
             else if item.IsEmbeddedNative = true
                 if embeddedTrackNameFor(item.Index) <> "" then playable.push(item)
-            else if (embyText and embyCaption.LocalUrl(item) <> "") or availSubtitleTrackIdx(chainLookupReturn(item, "Track.TrackName", "")) <> SubtitleSelection.NONE
+            else if (embyText and embyCaption.LocalUrl(item, m.embySubtitleServer) <> "") or availSubtitleTrackIdx(chainLookupReturn(item, "Track.TrackName", "")) <> SubtitleSelection.NONE
                 playable.push(item)
             end if
         end if
@@ -2147,6 +2190,7 @@ end sub
 sub runLoad()
     ' Nothing loads into a player that closed, such as a seek that settles after Back
     if m.endedOnServer or m.closed then return
+    cancelWaitingSubtitle()
     ' A start the delay holds is of the stream this load replaces. It stays marked held, so closing the
     ' player still stops its session and restores the captions
     if m.startHeld then m.startDelayTimer.control = "stop"
@@ -2577,10 +2621,14 @@ sub onVideoContentLoaded(event as object)
         m.top.globalCaptionMode = "Off"
     end if
 
+    selectedIndex = videoContent[0].selectedSubtitle
+    if not subtitlesBurnedIn and selectedIndex >= 0 and (not isValid(selectedSubtitle) or not validSubtitleChoice(selectedSubtitle))
+        selectedSubtitle = invalid
+        selectedIndex = SubtitleSelection.NONE
+    end if
     if not subtitlesBurnedIn and isValid(selectedSubtitle) and selectedSubtitle.IsEmbeddedNative = true
-        m.top.suppressCaptions = false
         selectEmbeddedSubtitle(selectedSubtitle.Index)
-    else if not subtitlesBurnedIn and isValid(selectedSubtitle)
+    else if not subtitlesBurnedIn and isValid(selectedSubtitle) and selectedSubtitle.IsEncoded <> true and selectedSubtitle.NeedsReload <> true
         if not beginEmbyCaption(selectedSubtitle)
             setNativeSubtitleTrack(selectedSubtitle)
         end if
@@ -2591,8 +2639,8 @@ sub onVideoContentLoaded(event as object)
     end if
 
     ' Check if video content selected a subtitle
-    if m.top.selectedSubtitle <> videoContent[0].selectedSubtitle
-        m.top.selectedSubtitle = videoContent[0].selectedSubtitle
+    if m.top.selectedSubtitle <> selectedIndex
+        m.top.selectedSubtitle = selectedIndex
     end if
 
     m.top.observeField("selectedSubtitle", "onSubtitleChange")
@@ -3854,21 +3902,9 @@ end function
 ' A track the server cant pull out of the file is picked from the ones the device finds in the
 ' stream. Those only appear once the stream opens, so the pick waits for them if it has to.
 sub selectEmbeddedSubtitle(index as integer)
-    m.pendingNativeUrl = ""
+    cancelWaitingSubtitle()
     m.pendingEmbeddedSubtitle = index
-    applyEmbeddedSubtitle()
-end sub
-
-sub applyEmbeddedSubtitle()
-    if not isValid(m.pendingEmbeddedSubtitle) then return
-    trackName = embeddedTrackNameFor(m.pendingEmbeddedSubtitle)
-    if trackName = ""
-        if (m.top.availableSubtitleTracks ?? []).count() > 0 then diagnostics.Playback(`Embedded subtitle stream ${m.pendingEmbeddedSubtitle} has no matching track among the device's ${m.top.availableSubtitleTracks.count()}`, diagnostics.LEVEL_WARN)
-        return
-    end if
-    m.pendingEmbeddedSubtitle = invalid
-    m.top.globalCaptionMode = "On"
-    m.top.subtitleTrack = trackName
+    waitForSubtitle()
 end sub
 
 ' The device lists a file's own subtitles in the file's order, so the pick is found by its place

@@ -43,6 +43,7 @@ brs.types.RoRegex.prototype.registerMethods = function (methods) {
 // device registry starts empty on every run.
 const selections = {
     'source/utils/serverCompatibility.bs': null,
+    'source/utils/embyCaption.bs': null,
     'source/utils/accentFolding.bs': null,
     'source/utils/fontRegistry.bs': null,
     'source/utils/fontApply.bs': null,
@@ -143,8 +144,8 @@ const selections = {
     'source/utils/embyFeatures.bs': null,
     'components/embyPreview/EmbyPreviewTask.bs': ['loadPreviewData'],
     'components/PlaystateTask.bs': ['closeEmbyPlayback', 'closeUnstartedLiveStream'],
-    'components/captionTask.bs': ['trackAddress'],
-    'components/ItemGrid/LoadVideoContentTask.bs': ['playbackResourceURL', 'resolvePlaybackURL', 'playbackPort', 'normalizedPlaybackPort', 'playbackUsesServerAuth', 'isHTTPStream', 'getTranscodeReasons', 'addVideoContentURL', 'addSourceCodecs', 'streamDetails', 'joinedDetails', 'shouldBurnInSubtitle', 'transcodeCopiesVideo', 'audioPlaysDirect', 'containersOverlap', 'liveDirectStreamFormat'],
+    'components/captionTask.bs': ['trackAddress', 'onUrlChanged', 'onTaskState', 'onCuesLoaded', 'loadTrack'],
+    'components/ItemGrid/LoadVideoContentTask.bs': ['sortSubtitles', 'addSubtitlesToVideo', 'playbackResourceURL', 'resolvePlaybackURL', 'playbackPort', 'normalizedPlaybackPort', 'playbackUsesServerAuth', 'isHTTPStream', 'getTranscodeReasons', 'addVideoContentURL', 'addSourceCodecs', 'streamDetails', 'joinedDetails', 'shouldBurnInSubtitle', 'transcodeCopiesVideo', 'audioPlaysDirect', 'containersOverlap', 'liveDirectStreamFormat'],
     'components/ItemGrid/LoadItemsTask2.bs': ['getTargetImageURL', 'getTargetServerUrl', 'isUsingRemoteServer'],
     'source/api/userauth.bs': ['passwordLoginRequest', 'validPasswordLogin', 'passwordLoginError', 'signInRefusedMessage', 'AuthenticateViaQuickConnect', 'sessionLoginOf'],
     'source/utils/config.bs': ['current_user_id', 'get_user_setting', 'settingOr', 'getSavedUsers', 'savedUserFirst', 'findConfigTreeKey'],
@@ -153,7 +154,8 @@ const selections = {
     'source/utils/multiserver.bs': ['buildURLForSession', 'buildImageURLForServer', 'librariesByServer', 'oneAccountPerServer', 'accountForServer'],
     'source/utils/detailsBackdropCycle.bs': ['backdropCycleUrls', 'backdropCycleOrder'],
     'source/api/Items.bs': ['ItemMetaData', 'playbackDeviceProfile', 'asksForServerStream', 'asksToEncodeVideo', 'audioQualityLabel'],
-    'components/video/VideoPlayerView.bs': ['startEmbyPreview', 'nextTranscodeStep', 'retryAction', 'retryFrom', 'streamSummary', 'liveFallbackMethod', 'liveReResolveRequest', 'rewindStartupStall', 'liveHoldback', 'noteLivePoint', 'liveReconnectingLabel', 'rokuAudioTrack', 'nearsEnd'],
+    'components/video/watchPartyPlayer.bs': ['wpApplySubtitle'],
+    'components/video/VideoPlayerView.bs': ['validSubtitleChoice', 'putSubtitleOn', 'clearEmbyCaption', 'loadCaption', 'availSubtitleTrackIdx', 'setNativeSubtitleTrack', 'selectEmbeddedSubtitle', 'waitForSubtitle', 'applyWaitingSubtitle', 'cancelWaitingSubtitle', 'embeddedTrackNameFor', 'startEmbyPreview', 'nextTranscodeStep', 'retryAction', 'retryFrom', 'streamSummary', 'liveFallbackMethod', 'liveReResolveRequest', 'rewindStartupStall', 'liveHoldback', 'noteLivePoint', 'liveReconnectingLabel', 'rokuAudioTrack', 'nearsEnd'],
     'components/manager/QueueManager.bs': ['getCurrentItem', 'getItemByIndex', 'setTopStartingPoint'],
     'components/itemMenu/ItemMenuTask.bs': ['playlistRenumbered'],
     'components/home/homeRowStack.bs': ['blurMatchingLoadWidth'],
@@ -1158,7 +1160,10 @@ const loadTrack = captionTask.match(/sub loadTrack\(\)[^]*?end sub/)[0];
 assert.match(captionTask, /m\.top\.functionName = "loadTrack"/, 'The caption task runs its download as a task');
 assert.doesNotMatch(captionTask, /[^c]GetToString\(\)/, 'No caption download waits on the server');
 assert.equal((captionTask.match(/CreateObject\("roUrlTransfer"\)/g) || []).length, (loadTrack.match(/CreateObject\("roUrlTransfer"\)/g) || []).length, 'The caption transfer is only made inside the task');
-process.stdout.write('PASS: caption download wiring (3 checks)\n');
+assert.match(await readFile('source/utils/embyCaption.bs', 'utf8'), /"Format": kind, "Method": "External"/, 'Roku preserves the case of quoted profile keys');
+assert.match(await readFile('source/utils/subtitleText.bs', 'utf8'), /Chr\(65279\)[^]*?subtitleText\.Ass\(text\)/, 'Remove the BOM before detecting ASS on Roku');
+assert.match(playerView, /sub runLoad\(\)[^]*?cancelWaitingSubtitle\(\)[^]*?m\.LoadMetaDataTask\.control = TaskControl\.RUN/, 'Cancel a pending pick before a new load can fail');
+process.stdout.write('PASS: caption download wiring (6 checks)\n');
 
 // Media results reach the screen before people, which get their own request with a limit
 const itemsSearch = (await readFile('source/api/Items.bs', 'utf8')).match(/function searchViaItems\([^]*?end function/)[0];
