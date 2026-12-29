@@ -11294,5 +11294,13 @@
         <source>TAB_SORT</source>
         <translation>Ordenar</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>Esconder definições</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>Mostrar definições</translation>
+    </message>
 </context>
 </TS>
