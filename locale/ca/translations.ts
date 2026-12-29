@@ -11025,5 +11025,13 @@
         <source>Part of {0}</source>
         <translation>Forma part de {0}</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>Amaga la configuració</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>Mostra la configuració</translation>
+    </message>
 </context>
 </TS>
