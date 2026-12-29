@@ -10776,5 +10776,13 @@
         <source>Part of {0}</source>
         <translation>En del av {0}</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>Dölj inställningar</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>Visa inställningar</translation>
+    </message>
 </context>
 </TS>
