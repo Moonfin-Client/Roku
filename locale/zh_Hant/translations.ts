@@ -10696,5 +10696,13 @@
         <source>Part of {0}</source>
         <translation>收錄於 {0}</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>隱藏設定</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>顯示設定</translation>
+    </message>
 </context>
 </TS>
