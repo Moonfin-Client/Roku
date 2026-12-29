@@ -9588,7 +9588,7 @@
     </message>
     <message>
         <source>The watch party has ended.</source>
-        <translation>A sessão conjunta terminou.</translation>
+        <translation>A sessão em conjunto terminou.</translation>
     </message>
     <message>
         <source>{0} ended the party</source>
@@ -9596,7 +9596,7 @@
     </message>
     <message>
         <source>You were removed from the watch party.</source>
-        <translation>Foi removido da sessão conjunta.</translation>
+        <translation>Foi removido da sessão em conjunto.</translation>
     </message>
     <message>
         <source>Reconnecting to the party...</source>
