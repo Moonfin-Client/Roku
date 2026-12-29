@@ -2601,7 +2601,7 @@
     </message>
     <message>
         <source>Trick Play</source>
-        <translation>特技遊戲</translation>
+        <translation>時間軸縮圖</translation>
     </message>
     <message>
         <source>Show preview thumbnails when seeking</source>
