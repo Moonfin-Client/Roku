@@ -11050,5 +11050,13 @@
         <source>Part of {0}</source>
         <translation>Part of {0}</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>Hide settings</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>Show settings</translation>
+    </message>
 </context>
 </TS>
