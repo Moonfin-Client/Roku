@@ -11019,5 +11019,13 @@
         <source>Part of {0}</source>
         <translation>Fait partie de {0}</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>Masquer les paramètres</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>Afficher les paramètres</translation>
+    </message>
 </context>
 </TS>
