@@ -3,6 +3,7 @@ import "pkg:/source/enums/CaptionMoveDirection.bs"
 import "pkg:/source/enums/MediaPlaybackState.bs"
 import "pkg:/source/enums/String.bs"
 import "pkg:/source/utils/config.bs"
+import "pkg:/source/utils/embyCaption.bs"
 import "pkg:/source/utils/subtitleStyle.bs"
 import "pkg:/source/utils/subtitleText.bs"
 
@@ -20,11 +21,15 @@ sub init()
     m.captionTimer.ObserveField("fire", "updateCaption")
 
     m.captionList = []
-    m.loadedUrl = ""
+    m.requestId = 0
     ' The fallback font for scripts the system font lacks. Style changes cant open the file system,
     ' so it gets checked once here.
     m.fontUri = ""
-    if CreateObject("roFileSystem").Exists("tmp:/font") then m.fontUri = "tmp:/font"
+    fs = CreateObject("roFileSystem")
+    if fs.Exists("tmp:/font") then m.fontUri = "tmp:/font"
+    ' Sideloads can supply a local subtitle font for Emby, which has no Jellyfin fallback font endpoint.
+    m.embyFontUri = m.fontUri
+    if fs.Exists("pkg:/fonts/SubtitleFallback.ttf") then m.embyFontUri = "pkg:/fonts/SubtitleFallback.ttf"
     readStyle()
 end sub
 
@@ -57,9 +62,15 @@ end function
 
 ' The device wraps the name of a track it was handed, so the address sits somewhere inside it. A Plex
 ' sidecar can't be read without the token in its query, so that comes along.
-function trackAddress(trackName as string) as string
+function trackAddress(trackName as string, embyText = false as boolean, embyServer = "" as string) as string
+    ' Emby passes the full address directly, including signed queries and non-VTT file names.
+    if embyText
+        if embyCaption.SameOrigin(trackName, embyServer) then return trackName
+        return ""
+    end if
     found = CreateObject("roRegex", "(http\S*/library/streams/\S+|http.*?\.vtt)", "s").match(trackName)
     if found.count() = 0 then return ""
+    if embyServer <> "" and not embyCaption.SameOrigin(found[0], embyServer) then return ""
     return found[0]
 end function
 
@@ -69,22 +80,24 @@ sub onUrlChanged()
     m.captionList = []
     m.cueNodes = {}
     m.top.currentCaption = []
-    m.top.fetching = trackAddress(m.top.url) <> ""
+    m.requestId++
+    address = trackAddress(m.top.url, m.top.embyText, m.top.embyServer)
+    ' Send one snapshot to the worker, even for A -> B -> A or an explicit reload of A.
+    m.top.request = { id: m.requestId, address: address, track: m.top.url, embyText: m.top.embyText, embyServer: m.top.embyServer }
+    m.top.fetching = address <> ""
     if m.top.fetching then m.top.control = "RUN"
 end sub
 
-' A pick that came in as the download finished is asked for again
+' RUN can be ignored if a previous task was about to stop.
 sub onTaskState()
-    if m.top.state = "run" then return
-    if m.top.url <> m.loadedUrl and trackAddress(m.top.url) <> "" then m.top.control = "RUN"
+    if m.top.state <> "run" and m.top.fetching then m.top.control = "RUN"
 end sub
 
-' An answer about a track the viewer has since moved off is dropped
 sub onCuesLoaded()
     loaded = m.top.loaded
-    if loaded.url <> m.top.url then return
+    if loaded.id <> m.requestId then return
     m.top.fetching = false
-    m.loadedUrl = loaded.url
+    if loaded.failed = true then return
     m.captionList = loaded.cues
     m.cueNodes = {}
     m.captionTimer.control = "start"
@@ -96,54 +109,65 @@ end sub
 sub loadTrack()
     m.tags = CreateObject("roRegex", "{\\an\d*}|&lt;.*?&gt;|<.*?>", "s")
     port = CreateObject("roMessagePort")
-    m.top.observeField("url", port)
+    m.top.observeField("request", port)
     clock = CreateObject("roTimespan")
     transfer = invalid
-    askedFor = invalid
+    activeId = -1
 
     while true
-        if askedFor <> m.top.url
+        pending = m.top.request
+        if activeId <> pending.id
             if isValid(transfer) then transfer.AsyncCancel()
-            askedFor = m.top.url
-            address = trackAddress(askedFor)
+            activeId = pending.id
+            address = pending.address
             if address = "" then exit while
             ' A Silo sidecar names its file and carries its token in the query
-            if silo.SiloServerOf(address) <> "" then address = CreateObject("roRegex", "(http\S*?\.vtt\S*)", "").Match(askedFor)[1] ?? address
-            transfer = CreateObject("roUrlTransfer")
-            transfer.SetMessagePort(port)
-            transfer.SetUrl(address)
-            setCertificateAuthority(transfer)
-            transfer.AsyncGetToString()
+            if not pending.embyText and pending.embyServer = "" and silo.SiloServerOf(address) <> "" then address = CreateObject("roRegex", "(http\S*?\.vtt\S*)", "").Match(pending.track)[1] ?? address
+            ' A rejected start has no completion event. Retry once with a fresh transfer.
+            started = false
+            for attempt = 1 to 2
+                transfer = CreateObject("roUrlTransfer")
+                transfer.SetMessagePort(port)
+                transfer.SetUrl(address)
+                setCertificateAuthority(transfer)
+                started = transfer.AsyncGetToString()
+                if started then exit for
+            end for
+            if not started
+                diagnostics.Playback("Subtitle track download could not start", diagnostics.LEVEL_WARN)
+                m.top.loaded = { id: activeId, failed: true }
+                exit while
+            end if
             clock.Mark()
         end if
 
         msg = wait(1000, port)
         if type(msg) = "roUrlEvent" and msg.GetSourceIdentity() = transfer.GetIdentity() and msg.GetInt() = 1
-            text = ""
-            if msg.GetResponseCode() = 200
-                text = msg.GetString()
-            else
-                diagnostics.Playback(`Subtitle track download failed with ${msg.GetResponseCode()} ${msg.GetFailureReason()}`, diagnostics.LEVEL_WARN)
+            if msg.GetResponseCode() <> 200
+                diagnostics.Playback(`Subtitle track download failed with ${msg.GetResponseCode()}`, diagnostics.LEVEL_WARN)
+                m.top.loaded = { id: activeId, failed: true }
+                exit while
             end if
-            ' Plex hands out a sidecar file as it is
-            if Instr(1, trackAddress(askedFor), "/library/streams/") > 0
+            text = msg.GetString()
+            ' Emby can send short WebVTT timestamps, SRT or ASS text directly.
+            if pending.embyText or Instr(1, pending.address, "/library/streams/") > 0
                 cues = subtitleText.Parse(text)
             else
                 cues = parseVTT(text)
             end if
-            m.top.loaded = { url: askedFor, cues: cues }
+            m.top.loaded = { id: activeId, cues: cues }
             exit while
         end if
 
         if clock.TotalMilliseconds() > DOWNLOAD_TIMEOUT_MS
             transfer.AsyncCancel()
             diagnostics.Playback("Subtitle track download timed out", diagnostics.LEVEL_WARN)
-            m.top.loaded = { url: askedFor, cues: [] }
+            m.top.loaded = { id: activeId, failed: true }
             exit while
         end if
     end while
 
-    m.top.unobserveField("url")
+    m.top.unobserveField("request")
 end sub
 
 sub updateCaption()
@@ -167,7 +191,8 @@ sub updateCaption()
             id = entry.LookupCI("id")
             cached = m.cueNodes[id]
             if not isValid(cached)
-                rect = subtitleStyle.Cue(entry["text"], m.look, m.fontUri)
+                face = m.top.embyText ? m.embyFontUri : m.fontUri
+                rect = subtitleStyle.Cue(entry["text"], m.look, face)
                 rect.addreplace("id", id)
                 cached = { rect: rect, place: prepareStyles(entry["styles"], rect, entry["text"].count()).translation }
             end if
