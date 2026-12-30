@@ -10773,5 +10773,13 @@
         <source>Part of {0}</source>
         <translation>جزء من {0}</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>إخفاء الإعدادات</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>إظهار الإعدادات</translation>
+    </message>
 </context>
 </TS>
