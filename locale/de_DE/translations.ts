@@ -11278,5 +11278,13 @@
         <source>Part of {0}</source>
         <translation>Teil von {0}</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>Einstellungen ausblenden</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>Einstellungen anzeigen</translation>
+    </message>
 </context>
 </TS>
