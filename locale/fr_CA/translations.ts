@@ -10942,5 +10942,13 @@
         <source>Streaming</source>
         <translation>Diffusion en continu</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>Masquer les paramètres</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>Afficher les paramètres</translation>
+    </message>
 </context>
 </TS>
