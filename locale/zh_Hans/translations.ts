@@ -11031,5 +11031,13 @@
         <source>Part of {0}</source>
         <translation>收录于 {0}</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>隐藏设置</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>显示设置</translation>
+    </message>
 </context>
 </TS>
