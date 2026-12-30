@@ -10832,5 +10832,13 @@
         <source>Part of {0}</source>
         <translation>Koleksiyon: {0}</translation>
     </message>
+    <message>
+        <source>Hide settings</source>
+        <translation>Ayarları gizle</translation>
+    </message>
+    <message>
+        <source>Show settings</source>
+        <translation>Ayarları göster</translation>
+    </message>
 </context>
 </TS>
