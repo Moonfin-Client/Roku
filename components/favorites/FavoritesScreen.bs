@@ -396,6 +396,12 @@ sub showTab(index as integer)
     m.grid.content = m.contentByTab[openTab.key]
     m.grid.jumpToItem = 0
     clearFocusedItem()
+    if gridIsEmpty()
+        showEmpty()
+    else
+        m.emptyLabel.visible = false
+        m.grid.visible = true
+    end if
     loadMoreIfNeeded()
 end sub
 
@@ -660,8 +666,76 @@ sub onItemFocused(event as object)
     updateFocusedItem()
 end sub
 
-' The grid keeps what it loaded until the screen is opened again, so nothing is redrawn here
-sub itemMenuChanged(_action as string, _card as dynamic, _menuJson as object)
+' The grid keeps what it loaded until the screen is opened again, except playlist rename/delete
+sub itemMenuChanged(action as string, _card as dynamic, menuJson as object)
+    if action = "renamePlaylist"
+        if m.grid.isSameNode(m.horizontalGrid)
+            redrawSideways()
+        else if isValid(m.grid.content)
+            focused = m.grid.itemFocused
+            content = m.grid.content
+            m.grid.content = createSGNode("ContentNode")
+            m.grid.content = content
+            if focused > 0 then m.grid.jumpToItem = focused
+        end if
+        updateFocusedItem()
+    else if action = "deletePlaylist"
+        removeDeletedFavorite(chainLookupReturn(menuJson, "Id", ""))
+    end if
+end sub
+
+sub removeDeletedFavorite(itemId as string)
+    if itemId = "" then return
+
+    if m.tabs.count() > 0
+        for each tabDef in m.tabs
+            bucket = m.buckets[tabDef.key]
+            if not isValid(bucket) then continue for
+            kept = []
+            for each node in bucket
+                if not isStringEqual(chainLookupReturn(node, "json.Id", ""), itemId) then kept.push(node)
+            end for
+            if kept.count() < bucket.count()
+                m.buckets[tabDef.key] = kept
+                if isValid(m.counts[tabDef.key]) and m.counts[tabDef.key] > 0
+                    m.counts[tabDef.key] -= 1
+                end if
+                if isValid(m.fetchedByTab[tabDef.key]) and m.fetchedByTab[tabDef.key] > 0
+                    m.fetchedByTab[tabDef.key] -= 1
+                end if
+            end if
+        end for
+
+        labels = []
+        total = 0
+        for each tabDef in m.tabs
+            count = m.counts[tabDef.key]
+            if not isValid(count) then count = m.buckets[tabDef.key].count()
+            if tabDef.key <> "watchlist" then total += count
+            labels.push({ id: tabDef.key, label: `${tabDef.label}: ${count.toStr()}` })
+        end for
+        m.tabBar.tabs = labels
+        updateItemCount(total)
+    else
+        kept = []
+        for each node in m.listNodes
+            if not isStringEqual(chainLookupReturn(node, "json.Id", ""), itemId) then kept.push(node)
+        end for
+        if kept.count() < m.listNodes.count()
+            m.listNodes = kept
+            if m.listTotal > 0 then m.listTotal -= 1
+            if m.listFetched > 0 then m.listFetched -= 1
+        end if
+        updateItemCount(m.listTotal)
+        updateStatusBar()
+    end if
+
+    if gridIsEmpty()
+        showEmpty()
+    else
+        redrawSideways()
+        updateFocusedItem()
+    end if
 end sub
 
 sub onItemSelected(event as object)

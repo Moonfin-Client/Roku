@@ -15,7 +15,7 @@ import "pkg:/source/utils/tvKeyboard.bs"
 ' which hears about each change the menu made to an item, with the item as it now stands, so
 ' the screen can redraw what it shows of it. The actions are watched, favorite,
 ' hideContinueWatching, hideNextUp, addToCollection, createCollection, removeFromCollection,
-' addToPlaylist, createPlaylist and metadata.
+' addToPlaylist, createPlaylist, renamePlaylist, deletePlaylist and metadata.
 
 ' How long a press waits on the item before another press may start over
 const ITEM_MENU_LOAD_SECONDS = 10
@@ -50,10 +50,10 @@ function showItemMenu(card as dynamic, options = {} as object) as boolean
     ' The card can be older than the item, so the menu reads the item as it is now. A genre or
     ' a library has nothing to read and opens straight away.
     itemType = LCase(itemMenu.TypeOf(menuJson))
-    if inArray(itemMenu.MediaTypes(), itemType) or inArray(itemMenu.MyListTypes(), itemType)
+    if inArray(itemMenu.MediaTypes(), itemType) or inArray(itemMenu.MyListTypes(), itemType) or itemType = "playlist"
         m.itemMenuPending.tasks.push(runItemMenuTask({ op: "load", itemId: menuJson.Id, server: itemMenuServer(menuJson) }, "onItemMenuItemLoaded"))
 
-        if not flags.foreign and not itemMenu.IsExtra(menuJson)
+        if itemType <> "playlist" and not flags.foreign and not itemMenu.IsExtra(menuJson)
             listTask = CreateObject("roSGNode", "LoadItemsTask")
             listTask.itemsToLoad = "isInMyList"
             listTask.itemId = menuJson.Id
@@ -115,7 +115,7 @@ function itemMenuFlags(menuJson as object, options as object) as object
     foreign = isString(itemUrl) and itemUrl <> "" and serverIdentityKey(itemUrl) <> serverIdentityKey(activeUrl)
 
     isAdmin = itemMenu.IsTrue(chainLookupReturn(signedIn, "user.Policy.IsAdministrator", false))
-    activeIsJellyfin = not isEmbyServer()
+    activeIsJellyfin = serverTypeOf() = "jellyfin"
 
     itemServerUrl = toString(itemUrl ?? "")
 
@@ -264,8 +264,12 @@ sub runItemMenuEntry(entryId as string)
         runItemMenuTask(itemMenuRequest(subject, "refresh", {}), "onItemMenuRefreshed")
     else if entryId = "identify"
         itemMenuShowIdentify(subject)
+    else if entryId = "renamePlaylist"
+        itemMenuRenamePlaylist(subject)
     else if entryId = "changeArtwork"
         itemMenuShowArtwork(subject)
+    else if entryId = "deletePlaylist"
+        itemMenuConfirmDeletePlaylist(subject)
     else if entryId = "goToSeries" or entryId = "goToSeason"
         m.global.sceneManager.itemMenuRequest = {
             action: entryId,
@@ -292,8 +296,14 @@ end sub
 ' Playing goes the way the play key does, which resumes from wherever the item was left.
 ' Restart hands over the item with no resume point, since every player reads it from there.
 sub itemMenuPlay(subject as object, fromStart = false as boolean)
-    playJson = subject.json
-    if fromStart then playJson = itemMenuFromStart(subject.json)
+    if fromStart
+        playJson = itemMenuFromStart(subject.json)
+        playJson._fromStart = true
+    else
+        playJson = {}
+        playJson.append(subject.json)
+    end if
+    playJson._fromItemMenu = true
 
     menuCard = subject.card
     if type(menuCard) = "roSGNode" and menuCard.hasField("json")
@@ -567,16 +577,19 @@ sub itemMenuConfirmRemoval(subject as object)
     m.itemMenuConfirm.callFunc("showMenu")
 end sub
 
-' The card leaves the list on the press that confirms it, and comes back if the server says no
-sub onItemMenuRemovalAnswered(event as object)
-    answer = event.getData()
-
+sub closeItemMenuConfirm()
     if isValid(m.itemMenuConfirm)
         m.itemMenuConfirm.unobserveField("chosen")
         m.itemMenuConfirm.unobserveField("dismissed")
         m.top.getScene().removeChild(m.itemMenuConfirm)
         m.itemMenuConfirm = invalid
     end if
+end sub
+
+' The card leaves the list on the press that confirms it, and comes back if the server says no
+sub onItemMenuRemovalAnswered(event as object)
+    answer = event.getData()
+    closeItemMenuConfirm()
 
     if not isStringEqual(answer, "remove") then return
 
@@ -616,6 +629,113 @@ sub onItemMenuRemoved(event as object)
     removal = response.request.removal
     if isValid(removal) then removal.parent.insertChild(removal.card, removal.index)
     showItemMenuToast(tr("Failed to remove from collection: {error}").Replace("{error}", itemMenu.DescribeError(response.status, response.message)))
+end sub
+
+' ===== Renaming and deleting a playlist =====
+
+sub itemMenuRenamePlaylist(subject as object)
+    m.itemMenuRenaming = subject
+    m.itemMenuRenameKeyboard = tvKeyboard.Open(m.top.getScene(), {
+        title: tr("Rename Playlist"),
+        hint: tr("Playlist name"),
+        text: subject.json.Name ?? ""
+    })
+    if not isValid(m.itemMenuRenameKeyboard) then return
+
+    m.itemMenuRenameKeyboard.observeField("submitted", "onItemMenuRenameSubmitted")
+    m.itemMenuRenameKeyboard.observeField("cancelled", "onItemMenuRenameCancelled")
+end sub
+
+sub onItemMenuRenameSubmitted(event as object)
+    typed = event.getRoSGNode().text
+    releaseItemMenuRenameKeyboard()
+
+    subject = m.itemMenuRenaming
+    if not isValid(subject) or not isString(typed) then return
+    newName = Left(typed.Trim(), 100)
+    if newName = "" or newName = (subject.json.Name ?? "") then return
+
+    runItemMenuTask(itemMenuRequest(subject, "renamePlaylist", { name: newName }), "onItemMenuPlaylistRenamed")
+end sub
+
+sub onItemMenuRenameCancelled(_event as object)
+    releaseItemMenuRenameKeyboard()
+end sub
+
+sub releaseItemMenuRenameKeyboard()
+    tvKeyboard.Release(m.itemMenuRenameKeyboard, ["submitted", "cancelled"])
+    m.itemMenuRenameKeyboard = invalid
+end sub
+
+sub onItemMenuPlaylistRenamed(event as object)
+    response = event.getData()
+    releaseItemMenuTask(event.getRoSGNode(), "response")
+    if not response.success
+        if response.status = 401 or response.status = 403
+            showItemMenuToast(tr("You do not have permission to do that"))
+        else
+            showItemMenuToast(tr("Failed to rename playlist: {error}").Replace("{error}", itemMenu.DescribeError(response.status, response.message)))
+        end if
+        return
+    end if
+
+    subject = response.request.subject
+    newName = response.request.name
+    subject.json.Name = newName
+    if type(subject.card) = "roSGNode"
+        if subject.card.hasField("title") then subject.card.title = newName
+        if subject.card.hasField("json") then subject.card.json = subject.json
+    end if
+    itemMenuNotify("renamePlaylist", subject)
+end sub
+
+sub itemMenuConfirmDeletePlaylist(subject as object)
+    m.itemMenuDeleting = subject
+    m.itemMenuConfirm = CreateObject("roSGNode", "ItemContextMenu")
+    m.itemMenuConfirm.menuTitle = tr("Delete Playlist")
+    m.itemMenuConfirm.question = tr("Delete this playlist from the server?")
+    m.itemMenuConfirm.answers = [
+        { id: "cancel", label: tr("Cancel"), strong: false },
+        { id: "delete", label: tr("Delete"), strong: true }
+    ]
+    m.itemMenuConfirm.returnFocus = subject.returnFocus
+    m.itemMenuConfirm.observeField("chosen", "onItemMenuDeletePlaylistAnswered")
+    m.itemMenuConfirm.observeField("dismissed", "onItemMenuDeletePlaylistAnswered")
+
+    m.top.getScene().appendChild(m.itemMenuConfirm)
+    m.itemMenuConfirm.callFunc("showMenu")
+end sub
+
+sub onItemMenuDeletePlaylistAnswered(event as object)
+    answer = event.getData()
+    closeItemMenuConfirm()
+
+    if not isStringEqual(answer, "delete") then return
+
+    subject = m.itemMenuDeleting
+    removal = itemMenuTakeCard(subject.card)
+    runItemMenuTask(itemMenuRequest(subject, "deletePlaylist", {
+        removal: removal
+    }), "onItemMenuPlaylistDeleted")
+end sub
+
+sub onItemMenuPlaylistDeleted(event as object)
+    response = event.getData()
+    releaseItemMenuTask(event.getRoSGNode(), "response")
+
+    if response.success
+        showItemMenuToast(tr("Item deleted"))
+        itemMenuNotify("deletePlaylist", response.request.subject)
+        return
+    end if
+
+    removal = response.request.removal
+    if isValid(removal) then removal.parent.insertChild(removal.card, removal.index)
+    if response.status = 401 or response.status = 403
+        showItemMenuToast(tr("You do not have permission to do that"))
+    else
+        showItemMenuToast(tr("Failed to delete playlist: {error}").Replace("{error}", itemMenu.DescribeError(response.status, response.message)))
+    end if
 end sub
 
 ' ===== Playlist rows =====

@@ -316,7 +316,10 @@ source += '\n' + await readFile('test/plex-tv.bs', 'utf8');
 const plexItemsFile = (await readFile('source/api/plex/PlexItems.bs', 'utf8')).replace(/^import .*$/gm, '');
 assert.ok(plexItemsFile.includes('plexHttp.Container('), 'The Plex library reads go where the tests expect');
 source += '\n' + plexItemsFile.replaceAll('plexHttp.Container(', 'testPlexContainer(').replaceAll('plexHttp.Send(', 'testPlexSend(');
+const plexWritesFile = (await readFile('source/api/plex/PlexWrites.bs', 'utf8')).replace(/^import .*$/gm, '');
+source += '\n' + plexWritesFile.replaceAll('plexHttp.Send(', 'testPlexSend(');
 const plexBridgeFile = await readFile('source/api/plex/PlexBridge.bs', 'utf8');
+assert.ok(plexBridgeFile.includes('plexWrites.RenamePlaylist(') && plexBridgeFile.includes('plexWrites.DeletePlaylist(') && plexBridgeFile.includes('plexItems.PlaylistItems('), 'PlexBridge routes playlist reads, rename, and delete');
 source += '\nnamespace plexBridge\n';
 for (const name of ['Ok', 'NoContent', 'Unsupported', 'Missing', 'Users', 'SaveConfiguration']) {
     const match = plexBridgeFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'));

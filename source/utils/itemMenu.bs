@@ -75,7 +75,8 @@ namespace itemMenu
             return not itemMenu.IsTrue(userData.Played) and unplayed > 0 and unplayed < total
         end if
 
-        return (userData.PlayedPercentage ?? 0) > 0 or (userData.PlaybackPositionTicks ?? 0) > 0
+        pct = userData.PlayedPercentage ?? 0
+        return (pct > 0 and pct < 100) or (userData.PlaybackPositionTicks ?? 0) > 0
     end function
 
     ' flags carries isAdmin, isJellyfin, canManageCollections, inCollection, noPlaylists and noFavorite. flags.playlist is
@@ -94,10 +95,12 @@ namespace itemMenu
         hasSeries = isValidAndNotEmpty(item.SeriesId)
         serverTools = itemMenu.IsTrue(flags.isJellyfin) and itemMenu.IsTrue(flags.isAdmin)
         isMedia = inArray(itemMenu.MediaTypes(), itemType)
+        forPlaylist = itemType = "playlist"
+        playlistProgress = forPlaylist and itemMenu.HasProgress(item)
         playlist = flags.playlist
 
-        if isMedia
-            if itemMenu.IsTrue(flags.playImmediately)
+        if isMedia or forPlaylist
+            if isMedia and itemMenu.IsTrue(flags.playImmediately)
                 list.push(itemMenu.MakeEntry("viewDetails", tr("Go to Details"), itemMenu.ICONS + "info.webp"))
             else
                 list.push(itemMenu.MakeEntry("play", itemMenu.HasProgress(item) ? tr("Resume") : tr("Play"), itemMenu.DETAIL_ICONS + "detail_play.webp"))
@@ -105,17 +108,18 @@ namespace itemMenu
 
             ' A press on a playlist row plays from there, so opening the item moves in here. A song
             ' has no page of its own to open.
-            if isValid(playlist) and itemType <> "audio"
+            if isMedia and isValid(playlist) and itemType <> "audio"
                 list.push(itemMenu.MakeEntry("viewDetails", tr("View Details"), itemMenu.ICONS + "info.webp"))
             end if
 
-            if hasPosition then list.push(itemMenu.MakeEntry("restart", tr("Restart"), itemMenu.DETAIL_ICONS + "detail_restart.webp"))
+            showRestart = forPlaylist ? playlistProgress : hasPosition
+            if showRestart then list.push(itemMenu.MakeEntry("restart", tr("Restart"), itemMenu.DETAIL_ICONS + "detail_restart.webp"))
 
             ' A rewatch stopped part way keeps Played with a resume point, so it can be marked
             ' either way, and it sits in Continue Watching too
-            if not played or hasPosition then list.push(itemMenu.MakeEntry("markWatched", tr("Mark as Watched"), itemMenu.ICONS + "visibility.webp"))
+            if not played or showRestart then list.push(itemMenu.MakeEntry("markWatched", tr("Mark as Watched"), itemMenu.ICONS + "visibility.webp"))
             if played then list.push(itemMenu.MakeEntry("markUnwatched", tr("Mark as Unwatched"), itemMenu.ICONS + "visibility_off.webp"))
-            if hasPosition then list.push(itemMenu.MakeEntry("hideContinueWatching", tr("Hide from Continue Watching"), itemMenu.ICONS + "visibility_off.webp"))
+            if isMedia and hasPosition then list.push(itemMenu.MakeEntry("hideContinueWatching", tr("Hide from Continue Watching"), itemMenu.ICONS + "visibility_off.webp"))
 
             if itemType = "episode" and hasSeries
                 list.push(itemMenu.MakeEntry("hideNextUp", tr("Hide from Next Up"), itemMenu.ICONS + "visibility_off.webp"))
@@ -129,7 +133,7 @@ namespace itemMenu
                 end if
             end if
 
-            if itemMenu.IsTrue(flags.canManageCollections)
+            if isMedia and itemMenu.IsTrue(flags.canManageCollections)
                 list.push(itemMenu.MakeEntry("addToCollection", tr("Add to Collection"), itemMenu.DETAIL_ICONS + "add_to_collection.webp"))
                 ' Only for the collection whose page the menu was opened from. An item can belong
                 ' to several, and pulling it out of one the viewer isnt looking at would be a surprise.
@@ -138,12 +142,12 @@ namespace itemMenu
                 end if
             end if
 
-            if not itemMenu.IsTrue(flags.noPlaylists)
+            if isMedia and not itemMenu.IsTrue(flags.noPlaylists)
                 list.push(itemMenu.MakeEntry("addToPlaylist", tr("Add to Playlist"), itemMenu.DETAIL_ICONS + "add_to_playlist.webp"))
             end if
-            list.append(itemMenu.PlaylistEditEntries(playlist))
+            if isMedia then list.append(itemMenu.PlaylistEditEntries(playlist))
 
-            if serverTools
+            if isMedia and serverTools
                 list.push(itemMenu.MakeEntry("refreshMetadata", tr("Refresh Metadata"), itemMenu.ICONS + "refresh.webp"))
                 if inArray(itemMenu.IdentifiableTypes(), itemType)
                     list.push(itemMenu.MakeEntry("identify", tr("Identify"), itemMenu.ICONS + "search.webp"))
@@ -154,8 +158,16 @@ namespace itemMenu
             list.append(itemMenu.PlaylistEditEntries(playlist))
         end if
 
-        if serverTools and (isMedia or inArray(itemMenu.ArtworkFolderTypes(), itemType))
+        if forPlaylist
+            list.push(itemMenu.MakeEntry("renamePlaylist", tr("Rename Playlist"), itemMenu.ICONS + "edit.webp"))
+        end if
+
+        if serverTools and (isMedia or forPlaylist or inArray(itemMenu.ArtworkFolderTypes(), itemType))
             list.push(itemMenu.MakeEntry("changeArtwork", tr("Change Artwork"), itemMenu.DETAIL_ICONS + "artwork.webp"))
+        end if
+
+        if forPlaylist and (itemMenu.IsTrue(flags.isAdmin) or itemMenu.IsTrue(item.CanDelete))
+            list.push(itemMenu.MakeEntry("deletePlaylist", tr("Delete Playlist"), itemMenu.DETAIL_ICONS + "delete_item.webp"))
         end if
 
         if itemType = "episode" and hasSeries
@@ -274,6 +286,24 @@ namespace itemMenu
         end if
 
         return { id: item.Id ?? "", name: item.Name ?? "", type: itemMenu.TypeOf(item), year: item.ProductionYear ?? 0 }
+    end function
+
+    ' Picks the starting index when playing a playlist in order:
+    ' 0 on Restart, else the first partially watched item, else the first unwatched item, else 0.
+    function PlaylistStartIndex(items as object, fromStart = false as boolean) as integer
+        if fromStart or not isValidAndNotEmpty(items) then return 0
+        firstUnwatched = -1
+        for i = 0 to items.count() - 1
+            ud = items[i].UserData
+            if isValid(ud)
+                if isValid(ud.PlaybackPositionTicks) and ud.PlaybackPositionTicks > 0 then return i
+                if firstUnwatched = -1 and ud.Played <> true then firstUnwatched = i
+            else if firstUnwatched = -1
+                firstUnwatched = i
+            end if
+        end for
+        if firstUnwatched >= 0 then return firstUnwatched
+        return 0
     end function
 
 end namespace

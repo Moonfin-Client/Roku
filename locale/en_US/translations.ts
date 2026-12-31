@@ -4455,6 +4455,36 @@
         <translation>Failed to update playlist: {error}</translation>
     </message>
     <message>
+        <source>Rename Playlist</source>
+        <extracomment>Card menu entry and keyboard dialog title for renaming a playlist</extracomment>
+        <translation>Rename Playlist</translation>
+    </message>
+    <message>
+        <source>Delete this playlist from the server?</source>
+        <extracomment>Confirmation prompt before deleting a playlist</extracomment>
+        <translation>Delete this playlist from the server?</translation>
+    </message>
+    <message>
+        <source>Failed to rename playlist: {error}</source>
+        <extracomment>Note when the server refuses a playlist rename. {error} is the reason</extracomment>
+        <translation>Failed to rename playlist: {error}</translation>
+    </message>
+    <message>
+        <source>Failed to delete playlist: {error}</source>
+        <extracomment>Note when the server refuses a playlist delete. {error} is the reason</extracomment>
+        <translation>Failed to delete playlist: {error}</translation>
+    </message>
+    <message>
+        <source>You do not have permission to do that</source>
+        <extracomment>Note when the server returns 401 or 403 for a playlist rename or delete</extracomment>
+        <translation>You do not have permission to do that</translation>
+    </message>
+    <message>
+        <source>Item deleted</source>
+        <extracomment>Note after a playlist is deleted from the server</extracomment>
+        <translation>Item deleted</translation>
+    </message>
+    <message>
         <source>Create New Playlist</source>
         <extracomment>Starts a new playlist, as the first row of the playlist picker or a keyboard title</extracomment>
         <translation>Create New Playlist</translation>
