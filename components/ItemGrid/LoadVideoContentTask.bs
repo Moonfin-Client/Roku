@@ -13,6 +13,7 @@ import "pkg:/source/utils/cinemaIntros.bs"
 import "pkg:/source/utils/config.bs"
 import "pkg:/source/utils/deviceCapabilities.bs"
 import "pkg:/source/utils/embyFeatures.bs"
+import "pkg:/source/utils/episodeCompletion.bs"
 import "pkg:/source/utils/episodeLabels.bs"
 import "pkg:/source/utils/liveTvGuide.bs"
 import "pkg:/source/utils/misc.bs"
@@ -538,17 +539,16 @@ sub LoadItems_AddVideoContent(video as object, mediaSourceId as dynamic, audio_s
     ' A watch party plays only the room's item, so nothing is lined up after it
     party = m.global.watchParty
     partyItem = isValid(party) and party.inRoom = true and type(party.room) = "roAssociativeArray" and toString(party.room.selected_content_id ?? "") = toString(video.id ?? "")
+    ' Always clear any previous episode-completion target so movies, watch parties, or finales never inherit a stale one
+    m.global.queueManager.callFunc("setEpisodeToShowAtFinish", string.EMPTY)
     if isValid(video.showID) and not partyItem
         if isAutoplayNextEpisodeEnabled()
             episodeQueueLimit = chainLookupReturn(m.global.session, "user.settings.episodeQueueLimit", "50")
             episodeQueueLimit = episodeQueueLimit.ToInt()
 
             addNextEpisodesToQueue(video.showID, additionalPartsCount, episodeQueueLimit, serverData)
-        else
-            gotoNextEpisodeAfterCurrentEnds = m.global.session.user.settings["playback.showNextUpAfterFinish"] ?? false
-            if gotoNextEpisodeAfterCurrentEnds
-                addEpisodeToShowAtFinish(video.showID, serverData)
-            end if
+        else if episodeCompletion.ShouldNavigateToNextEpisode(m.global.session.user.settings, false)
+            addEpisodeToShowAtFinish(video.showID, serverData)
         end if
     end if
 
@@ -1237,6 +1237,7 @@ sub addNextEpisodesToQueue(showID, additionalPartsCount as integer, queueLimit a
             end if
         end if
     end if
+    if not isValidAndNotEmpty(showID) then return
 
     urlParams = {
         "UserId": m.global.session.user.id,
@@ -1316,6 +1317,7 @@ sub addEpisodeToShowAtFinish(showID, serverData = invalid as dynamic)
             end if
         end if
     end if
+    if not isValidAndNotEmpty(showID) then return
 
     urlParams = {
         "UserId": m.global.session.user.id,
@@ -1325,9 +1327,10 @@ sub addEpisodeToShowAtFinish(showID, serverData = invalid as dynamic)
     }
     data = getShowEpisodesForPlayback(showID, urlParams, serverData)
 
-    if isValid(data) and isValid(data.Items) and data.Items.Count() > 1
+    nextEpisode = episodeCompletion.PickNextPlayableEpisode(chainLookupReturn(data, "Items", invalid), videoID)
+    if isValid(nextEpisode)
         if m.top.abandoned then return
-        m.global.queueManager.callFunc("setEpisodeToShowAtFinish", data.Items[1])
+        m.global.queueManager.callFunc("setEpisodeToShowAtFinish", episodeCompletion.StampServerInfo(nextEpisode, serverData))
     end if
 end sub
 

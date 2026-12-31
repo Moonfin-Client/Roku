@@ -1,0 +1,71 @@
+sub testEpisodeCompletion()
+    ' Normalization
+    assertEqual(episodeCompletion.NormalizeBehavior("episodeDetails"), "episodeDetails", "episodeDetails normalizes cleanly")
+    assertEqual(episodeCompletion.NormalizeBehavior("nextEpisode"), "nextEpisode", "nextEpisode normalizes cleanly")
+    assertEqual(episodeCompletion.NormalizeBehavior(" NextEpisode "), "nextEpisode", "Case and whitespace normalize cleanly")
+    assertEqual(episodeCompletion.NormalizeBehavior("unknown"), "", "Unknown completion values return empty")
+    assertEqual(episodeCompletion.NormalizeBehavior(invalid), "", "Invalid completion values return empty")
+    assertEqual(episodeCompletion.NormalizeBehavior(42), "", "Non-string completion values return empty")
+
+    ' Effective behavior + legacy migration fallback
+    assertEqual(episodeCompletion.EffectiveBehavior({}), "episodeDetails", "Defaults to episodeDetails when unset")
+    assertEqual(episodeCompletion.EffectiveBehavior({ "playback.onEpisodeCompletion": "nextEpisode" }), "nextEpisode", "Explicit nextEpisode is honored")
+    assertEqual(episodeCompletion.EffectiveBehavior({ "playback.showNextUpAfterFinish": true }), "nextEpisode", "Legacy playback.showNextUpAfterFinish falls back to nextEpisode when new key is unset")
+    assertEqual(episodeCompletion.EffectiveBehavior({ "playback.onEpisodeCompletion": "episodeDetails", "playback.showNextUpAfterFinish": true }), "episodeDetails", "Explicit episodeDetails overrides legacy switch")
+
+    ' Autoplay gating
+    assertEqual(episodeCompletion.ShouldNavigateToNextEpisode({ "playback.onEpisodeCompletion": "nextEpisode" }, true), false, "Autoplay ON disables On Episode Completion navigation")
+    assertEqual(episodeCompletion.ShouldNavigateToNextEpisode({ "playback.onEpisodeCompletion": "nextEpisode" }, false), true, "Autoplay OFF + nextEpisode navigates to next episode")
+    assertEqual(episodeCompletion.ShouldNavigateToNextEpisode({ "playback.onEpisodeCompletion": "episodeDetails" }, false), false, "Autoplay OFF + episodeDetails stays on episode details")
+
+    ' Playability filtering
+    ep1 = { Id: "ep-1", Type: "Episode" }
+    ep2 = { Id: "ep-2", Type: "Episode" }
+    assertEqual(episodeCompletion.IsPlayableEpisode(ep2), true, "Standard episode is playable")
+    assertEqual(episodeCompletion.IsPlayableEpisode({ Id: "ep-3", Type: "Episode", LocationType: "Virtual" }), false, "Virtual LocationType episode is rejected")
+    assertEqual(episodeCompletion.IsPlayableEpisode({ Id: "ep-3", Type: "Episode", IsVirtualItem: true }), false, "IsVirtualItem episode is rejected")
+    assertEqual(episodeCompletion.IsPlayableEpisode({ Id: "ep-3", Type: "Episode", IsMissing: true }), false, "IsMissing episode is rejected")
+    assertEqual(episodeCompletion.IsPlayableEpisode({ Id: "ep-3", Type: "Episode", IsPlaceholder: true }), false, "IsPlaceholder episode is rejected")
+    assertEqual(episodeCompletion.IsPlayableEpisode({ Id: "mov-1", Type: "Movie" }), false, "Non-episode item is rejected")
+
+    ' Picking next playable episode
+    picked = episodeCompletion.PickNextPlayableEpisode([ep1, ep2], "ep-1")
+    assertEqual(episodeCompletion.EpisodeIdOf(picked), "ep-2", "Picks immediate next playable episode")
+    assertEqual(episodeCompletion.PickNextPlayableEpisode([ep1], "ep-1"), invalid, "Series/season finale returns invalid")
+    assertEqual(episodeCompletion.PickNextPlayableEpisode([ep1, ep1], "ep-1"), invalid, "Same episode ID returns invalid")
+    assertEqual(episodeCompletion.PickNextPlayableEpisode([ep1, { Id: "ep-2", Type: "Episode", IsMissing: true }], "ep-1"), invalid, "Unplayable next episode returns invalid")
+    assertEqual(episodeCompletion.PickNextPlayableEpisode([ep2], "ep-1"), invalid, "Returns invalid when StartItemId is absent from episode window instead of jumping to S01E01")
+
+    ' Multi-server stamping and underlying scene matching
+    srvA = { serverUrl: "https://server-a.test", userId: "u1", authToken: "tok1", serverId: "srv-a", serverName: "Server A" }
+    stamped = episodeCompletion.StampServerInfo(ep2, srvA)
+    assertEqual(stamped._serverUrl, "https://server-a.test", "Stamps _serverUrl onto remote episode")
+    assertEqual(stamped._serverId, "srv-a", "Stamps _serverId onto remote episode")
+    assertEqual(isValid(ep2._serverUrl), false, "Does not mutate original episode AA")
+
+    epSceneLocal = { itemType: "episode", itemContent: { id: "ep-1", json: { Id: "ep-1" } } }
+    epSceneSrvA = { itemType: "episode", itemContent: { id: "ep-1", json: { Id: "ep-1", _serverUrl: "https://server-a.test/", _serverId: "srv-a" } } }
+    epSceneSrvB = { itemType: "episode", itemContent: { id: "ep-1", json: { Id: "ep-1", _serverUrl: "https://server-b.test", _serverId: "srv-b" } } }
+    seriesScene = { itemType: "series", itemContent: { id: "series-1", json: { Id: "series-1" } } }
+    homeScene = {}
+
+    assertEqual(episodeCompletion.SceneMatchesEpisodeServer(epSceneLocal, ep2), true, "Local episode scene matches local next episode")
+    assertEqual(episodeCompletion.SceneMatchesEpisodeServer(epSceneSrvA, stamped), true, "Same-server remote episode scene matches")
+    assertEqual(episodeCompletion.SceneMatchesEpisodeServer(epSceneSrvB, stamped), false, "Different-server episode scene does not match")
+    assertEqual(episodeCompletion.SceneMatchesEpisodeServer(seriesScene, ep2), false, "Series scene is not replaced in-place")
+    assertEqual(episodeCompletion.SceneMatchesEpisodeServer(homeScene, ep2), false, "Home scene is not replaced in-place")
+
+    ' Legacy SeedEpisodeCompletion migration
+    m.registry["ep-comp-user"] = {}
+    legacySettings = { "playback.showNextUpAfterFinish": true }
+    settingsSync.SeedEpisodeCompletion(legacySettings, "ep-comp-user")
+    assertEqual(legacySettings["playback.onEpisodeCompletion"], "nextEpisode", "Legacy true switch seeds playback.onEpisodeCompletion to nextEpisode")
+    assertEqual(m.registry["ep-comp-user"]["playback.onEpisodeCompletion"], "nextEpisode", "Seeded value is persisted to user registry")
+
+    ' Explicit saved value is not overwritten by legacy switch
+    m.registry["ep-comp-user"]["playback.onEpisodeCompletion"] = "episodeDetails"
+    explicitSettings = { "playback.showNextUpAfterFinish": true, "playback.onEpisodeCompletion": "episodeDetails" }
+    settingsSync.SeedEpisodeCompletion(explicitSettings, "ep-comp-user")
+    assertEqual(explicitSettings["playback.onEpisodeCompletion"], "episodeDetails", "Explicit saved episodeDetails is preserved over legacy switch")
+    m.registry.Delete("ep-comp-user")
+end sub
