@@ -312,8 +312,39 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return false
 end function
 
-' Results are fetched again on the next search, so nothing is redrawn here
-sub itemMenuChanged(_action as string, _card as dynamic, _menuJson as object)
+' Keep cached search results aligned when a playlist is renamed or deleted so switching tabs stays accurate
+sub itemMenuChanged(action as string, _card as dynamic, menuJson as object)
+    if action <> "deletePlaylist" and action <> "renamePlaylist" then return
+    itemId = chainLookupReturn(menuJson, "Id", "")
+    itemData = m.searchRow.itemData
+    items = chainLookup(itemData, "items")
+    if itemId = "" or not isValid(items) then return
+
+    if action = "deletePlaylist"
+        kept = []
+        for each entry in items
+            entryId = toString(chainLookupReturn(entry, "json.Id", entry.id ?? ""))
+            if not isStringEqual(entryId, itemId) then kept.push(entry)
+        end for
+        if kept.count() = items.count() then return
+        itemData.items = kept
+        m.searchRow.itemData = itemData
+    else if action = "renamePlaylist"
+        changed = false
+        for each entry in items
+            entryId = toString(chainLookupReturn(entry, "json.Id", entry.id ?? ""))
+            if isStringEqual(entryId, itemId)
+                if type(entry) = "roSGNode"
+                    if entry.hasField("title") then entry.title = menuJson.Name ?? ""
+                    if entry.hasField("json") and type(entry.json) = "roAssociativeArray"
+                        entry.json.Name = menuJson.Name ?? ""
+                    end if
+                end if
+                changed = true
+            end if
+        end for
+        if changed then m.searchRow.itemData = itemData
+    end if
 end sub
 
 function getItemFocused() as object
@@ -393,6 +424,8 @@ sub onGroupSummaryChanged()
     if not isValidAndNotEmpty(summary)
         m.searchTabs.visible = false
         m.tabKeys = []
+        m.searchRow.activeGroup = ""
+        if m.searchRow.isinFocusChain() or m.searchTabs.isinFocusChain() then focusSearchBox()
         return
     end if
 
@@ -428,8 +461,15 @@ sub onGroupSummaryChanged()
     m.searchTabs.tabs = tabDefs
     m.searchTabs.visible = true
 
-    ' A fresh set of results always starts on everything at once
-    if m.searchRow.activeGroup = "" then m.searchTabs.selectedIndex = allIndex
+    ' A fresh set of results always starts on everything at once; if the active tab disappeared
+    ' (e.g. its last playlist was deleted), fall back to All so results stay visible.
+    if m.searchRow.activeGroup = ""
+        m.searchTabs.selectedIndex = allIndex
+    else if not inArray(m.tabKeys, m.searchRow.activeGroup)
+        m.searchRow.activeGroup = ""
+        m.searchTabs.selectedIndex = allIndex
+        m.searchRow.itemData = m.searchRow.itemData
+    end if
 
     ' The Still searching line sits beside the tabs, so it moves with their width
     if m.stillSearching.visible then showStillSearching(true)

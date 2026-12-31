@@ -86,6 +86,54 @@ sub testItemMenuPlaylistRows()
     assertEqual(itemMenu.KeepsProgressOnHide({ Type: "Movie" }, "jellyfin"), false, "A server without dismissals clears progress")
     assertEqual(itemMenu.KeepsProgressOnHide({ Type: "AudioBook" }, "emby"), false, "Audiobooks still clear progress")
     assertEqual(itemMenu.KeepsProgressOnHide({ Type: "Audio", MediaType: "Audio" }, "plex"), false, "Tracks still clear progress")
+
+    ' Playlist cards get Play/Resume/Restart, Watched/Unwatched, Favorites, and Rename for all users;
+    ' Change Artwork for Jellyfin admins; Delete Playlist for admins or items with CanDelete.
+    pl = { Id: "pl-1", Type: "Playlist", Name: "Road Trip", UserData: { Played: false, IsFavorite: false } }
+    assertEqual(menuEntryIds(pl, invalid), "play,markWatched,favorite,renamePlaylist", "A non-admin playlist gets play, watched, favorite, and rename")
+    assertEqual(itemMenu.BuildEntries(pl, { isAdmin: false, isJellyfin: true, canManageCollections: false, inCollection: false })[0].label, "Play", "Fresh playlist shows Play")
+
+    plInProgress = { Id: "pl-2", Type: "Playlist", Name: "In Progress", UserData: { Played: false, PlaybackPositionTicks: 0, PlayedPercentage: 40 } }
+    plInProgressEntries = itemMenu.BuildEntries(plInProgress, { isAdmin: false, isJellyfin: true, canManageCollections: false, inCollection: false })
+    assertEqual(plInProgressEntries[0].label, "Resume", "Partially watched playlist shows Resume")
+    assertEqual(menuEntryIds(plInProgress, invalid), "play,restart,markWatched,favorite,renamePlaylist", "Partially watched playlist offers Restart without Hide from Continue Watching")
+
+    plFinished = { Id: "pl-3", Type: "Playlist", Name: "Done", UserData: { Played: true, PlaybackPositionTicks: 0, PlayedPercentage: 100, IsFavorite: true } }
+    plFinishedEntries = itemMenu.BuildEntries(plFinished, { isAdmin: false, isJellyfin: true, canManageCollections: false, inCollection: false })
+    assertEqual(plFinishedEntries[0].label, "Play", "100% watched playlist shows Play rather than Resume")
+    assertEqual(menuEntryIds(plFinished, invalid), "play,markUnwatched,favorite,renamePlaylist", "100% watched playlist omits Restart and Mark as Watched")
+
+    plCanDelete = { Id: "pl-4", Type: "Playlist", Name: "Mine", CanDelete: true, UserData: {} }
+    assertEqual(menuEntryIds(plCanDelete, invalid), "play,markWatched,favorite,renamePlaylist,deletePlaylist", "Non-admin playlist with CanDelete gets Delete Playlist")
+
+    adminPlIds = []
+    for each entry in itemMenu.BuildEntries(pl, { isAdmin: true, isJellyfin: true, canManageCollections: true, inCollection: true })
+        adminPlIds.push(entry.id)
+    end for
+    assertEqual(adminPlIds.Join(","), "play,markWatched,favorite,renamePlaylist,changeArtwork,deletePlaylist", "Jellyfin admin playlist gets Change Artwork and Delete Playlist and excludes collection/playlist/metadata actions")
+
+    plexAdminPlIds = []
+    for each entry in itemMenu.BuildEntries(pl, { isAdmin: true, isJellyfin: false, canManageCollections: true, inCollection: true })
+        plexAdminPlIds.push(entry.id)
+    end for
+    assertEqual(plexAdminPlIds.Join(","), "play,markWatched,favorite,renamePlaylist,deletePlaylist", "Non-Jellyfin admin playlist omits Change Artwork")
+
+    myListPl = { Id: "pl-mylist", Type: "Playlist", Name: "|My List|", CanDelete: true, UserData: {} }
+    myListPlIds = []
+    for each entry in itemMenu.BuildEntries(myListPl, { isAdmin: true, isJellyfin: true, canManageCollections: true, inCollection: false })
+        myListPlIds.push(entry.id)
+    end for
+    assertEqual(myListPlIds.Join(","), "play,markWatched,favorite,changeArtwork", "Reserved |My List| playlist omits Rename Playlist and Delete Playlist")
+
+    ' Playlist in-order start index selection (Resume / Play / Restart)
+    watched = { Id: "i1", UserData: { Played: true } }
+    unwatched = { Id: "i2", UserData: { Played: false } }
+    inProgress = { Id: "i3", UserData: { Played: false, PlaybackPositionTicks: 12000000 } }
+    assertEqual(itemMenu.PlaylistStartIndex([unwatched, unwatched], false), 0, "Fresh playlist starts at item 0")
+    assertEqual(itemMenu.PlaylistStartIndex([watched, unwatched, inProgress], false), 2, "In-progress item takes precedence over earlier unwatched item")
+    assertEqual(itemMenu.PlaylistStartIndex([watched, unwatched, watched], false), 1, "Partially watched playlist resumes at first unwatched item")
+    assertEqual(itemMenu.PlaylistStartIndex([watched, watched], false), 0, "Fully watched playlist wraps to item 0")
+    assertEqual(itemMenu.PlaylistStartIndex([watched, inProgress], true), 0, "Restart always starts at item 0")
 end sub
 
 function playlistEntries(itemIds as object, entryIds as object) as object

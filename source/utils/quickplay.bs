@@ -1,5 +1,6 @@
 import "pkg:/source/api/baserequest.bs"
 import "pkg:/source/utils/detailCompatibility.bs"
+import "pkg:/source/utils/itemMenu.bs"
 import "pkg:/source/utils/misc.bs"
 ' All of the Quick Play logic seperated by media type
 namespace quickplay
@@ -645,21 +646,58 @@ namespace quickplay
     end sub
 
     ' Quick Play A Playlist.
-    ' Play the first unwatched episode.
-    ' If none, play the whole season starting with episode 1.
+    ' From the item menu: plays in order (from item 0 on Restart, or from the first
+    ' in-progress/unwatched item on Play/Resume). Direct quickplay shuffles as before.
     sub playlist(itemNode as object)
         if not isValid(itemNode) or not isValid(itemNode.id) then return
-        ' get playlist items
-        myPlaylist = api.playlists.GetItems(itemNode.id, {
-            "userId": m.global.session.user.id,
-            "limit": 2000
-        })
+
+        serverData = getServerInfoFromItem(itemNode)
+        activeUrl = chainLookupReturn(m.global.session, "server.url", "")
+        isRemoteServer = isValid(serverData) and serverIdentityKey(serverData.serverUrl) <> serverIdentityKey(activeUrl)
+        if isRemoteServer
+            req = APIRequestForServer(serverData.serverUrl, serverData.userId, serverData.authToken, Substitute("/playlists/{0}/items", itemNode.id), {
+                "userId": serverData.userId,
+                "limit": "2000"
+            })
+            myPlaylist = getJson(req)
+            if isValid(myPlaylist) and isValidAndNotEmpty(myPlaylist.Items)
+                for each item in myPlaylist.Items
+                    item._serverUrl = serverData.serverUrl
+                    item._userId = serverData.userId
+                    item._authToken = serverData.authToken
+                end for
+            end if
+        else
+            myPlaylist = api.playlists.GetItems(itemNode.id, {
+                "userId": m.global.session.user.id,
+                "limit": 2000
+            })
+        end if
 
         if isValid(myPlaylist) and isValidAndNotEmpty(myPlaylist.Items)
-            ' add each item to the queue
-            quickplay.pushToQueue(myPlaylist.Items)
-            if m.global.queueManager.callFunc("getCount") > 1
-                m.global.queueManager.callFunc("toggleShuffle")
+            fromItemMenu = chainLookupReturn(itemNode, "json._fromItemMenu", false) = true
+            fromStart = chainLookupReturn(itemNode, "json._fromStart", false) = true
+            if fromItemMenu or fromStart
+                items = myPlaylist.Items
+                startIndex = itemMenu.PlaylistStartIndex(items, fromStart)
+                if fromStart
+                    items[0].startingPoint = 0
+                else
+                    quickplay.applyResumeStartingPoint(items[startIndex])
+                end if
+
+                m.global.queueManager.callFunc("clear")
+                m.global.queueManager.callFunc("resetShuffle")
+                for each item in items
+                    m.global.queueManager.callFunc("push", item)
+                end for
+                if startIndex > 0 then m.global.queueManager.callFunc("setPosition", startIndex)
+            else
+                ' add each item to the queue
+                quickplay.pushToQueue(myPlaylist.Items)
+                if m.global.queueManager.callFunc("getCount") > 1
+                    m.global.queueManager.callFunc("toggleShuffle")
+                end if
             end if
         else
             stopLoadingSpinner()
