@@ -12535,25 +12535,5 @@
         <extracomment>Details screen - Under the title of Spotlight's card when the services streaming a title are all it holds</extracomment>
         <translation>Streaming</translation>
     </message>
-    <message>
-        <source>On Episode Completion</source>
-        <extracomment>Playback setting controlling where to navigate after an episode finishes with autoplay off</extracomment>
-        <translation>On Episode Completion</translation>
-    </message>
-    <message>
-        <source>Choose whether to return to the current episode&apos;s details page or navigate to the next episode when playback finishes.</source>
-        <extracomment>Description of the On Episode Completion playback setting</extracomment>
-        <translation>Choose whether to return to the current episode&apos;s details page or navigate to the next episode when playback finishes.</translation>
-    </message>
-    <message>
-        <source>Episode Details</source>
-        <extracomment>On Episode Completion option to return to the current episode's details page</extracomment>
-        <translation>Episode Details</translation>
-    </message>
-    <message>
-        <source>Next Episode</source>
-        <extracomment>On Episode Completion option to navigate to the next episode's details page</extracomment>
-        <translation>Next Episode</translation>
-    </message>
 </context>
 </TS>
