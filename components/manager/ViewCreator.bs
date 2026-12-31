@@ -4,6 +4,7 @@ import "pkg:/source/enums/SubtitleSelection.bs"
 import "pkg:/source/enums/TaskControl.bs"
 import "pkg:/source/enums/TimerControl.bs"
 import "pkg:/source/enums/VideoControl.bs"
+import "pkg:/source/utils/episodeCompletion.bs"
 import "pkg:/source/utils/remoteSubtitles.bs"
 import "pkg:/source/utils/trackMemory.bs"
 
@@ -536,22 +537,35 @@ sub onStateChange()
             return
         end if
 
-        episodeToShowAtFinish = string.EMPTY
-        gotoNextEpisodeAfterCurrentEnds = m.global.session.user.settings["playback.showNextUpAfterFinish"] ?? false
-        if gotoNextEpisodeAfterCurrentEnds
-            episodeToShowAtFinish = m.global.queueManager.callFunc("getEpisodeToShowAtFinish")
+        episodeToShowAtFinish = invalid
+        if m.view.isSubType("VideoPlayerView") and episodeCompletion.ShouldNavigateToNextEpisode(m.global.session.user.settings, isAutoplayNextEpisodeEnabled())
+            candidate = m.global.queueManager.callFunc("getEpisodeToShowAtFinish")
+            if episodeCompletion.IsPlayableEpisode(candidate)
+                episodeToShowAtFinish = candidate
+            end if
         end if
 
         m.global.queueManager.callFunc("bypassNextPreferredAudioTrackIndexReset")
         m.global.queueManager.callFunc("clear")
 
-        if isValidAndNotEmpty(episodeToShowAtFinish)
-            m.global.queueManager.callFunc("setLastKnownItemID", episodeToShowAtFinish.LookupCI("id"))
+        nextEpisodeId = episodeCompletion.EpisodeIdOf(episodeToShowAtFinish)
+        underlyingScene = m.global.sceneManager.callFunc("getPreviousScene")
+        replacesUnderlyingEpisode = nextEpisodeId <> "" and episodeCompletion.SceneMatchesEpisodeServer(underlyingScene, episodeToShowAtFinish)
+
+        if replacesUnderlyingEpisode
+            m.global.queueManager.callFunc("setLastKnownItemID", nextEpisodeId)
+            m.global.queueManager.callFunc("setLastKnownItemExtraType", string.EMPTY)
+        else if nextEpisodeId <> ""
+            m.global.queueManager.callFunc("setLastKnownItemID", string.EMPTY)
         end if
 
         ' Playback completed, return user to previous screen
         m.global.sceneManager.callFunc("popScene")
         m.global.audioPlayer.loopMode = ""
+
+        if nextEpisodeId <> "" and not replacesUnderlyingEpisode
+            m.global.sceneManager.itemMenuRequest = { action: "openItem", item: episodeToShowAtFinish }
+        end if
     end if
 end sub
 

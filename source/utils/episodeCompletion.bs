@@ -1,0 +1,147 @@
+' Shared rules for the "On Episode Completion" setting (playback.onEpisodeCompletion / onEpisodeCompletion).
+' Kept pure so brs-node tests can exercise every normalization, playability, and navigation decision directly.
+namespace episodeCompletion
+
+    const SETTING_KEY = "playback.onEpisodeCompletion"
+    const LEGACY_KEY = "playback.showNextUpAfterFinish"
+    const EPISODE_DETAILS = "episodeDetails"
+    const NEXT_EPISODE = "nextEpisode"
+
+    ' Returns the canonical camelCase token ("episodeDetails" or "nextEpisode"), or "" when unset/unknown.
+    function NormalizeBehavior(value as dynamic) as string
+        if not isValid(value) then return ""
+        t = LCase(Type(value))
+        if t <> "string" and t <> "rostring" then return ""
+        lowered = LCase(value.Trim())
+        if lowered = "episodedetails" then return episodeCompletion.EPISODE_DETAILS
+        if lowered = "nextepisode" then return episodeCompletion.NEXT_EPISODE
+        return ""
+    end function
+
+    ' Resolves the active completion behavior, honoring legacy playback.showNextUpAfterFinish when
+    ' playback.onEpisodeCompletion has not been explicitly saved.
+    function EffectiveBehavior(userSettings as dynamic) as string
+        if type(userSettings) <> "roAssociativeArray" then return episodeCompletion.EPISODE_DETAILS
+        normalized = episodeCompletion.NormalizeBehavior(userSettings[episodeCompletion.SETTING_KEY])
+        if normalized <> "" then return normalized
+        if LCase(toString(userSettings[episodeCompletion.LEGACY_KEY]).Trim()) = "true"
+            return episodeCompletion.NEXT_EPISODE
+        end if
+        return episodeCompletion.EPISODE_DETAILS
+    end function
+
+    ' True only when Autoplay Next Episode is off and On Episode Completion is set to Next Episode.
+    function ShouldNavigateToNextEpisode(userSettings as dynamic, autoPlayEnabled as boolean) as boolean
+        if autoPlayEnabled then return false
+        return episodeCompletion.EffectiveBehavior(userSettings) = episodeCompletion.NEXT_EPISODE
+    end function
+
+    ' Extracts a non-empty episode Id from an item AA or ContentNode, or "".
+    function EpisodeIdOf(item as dynamic) as string
+        if not isValid(item) then return ""
+        if type(item) = "roAssociativeArray"
+            id = item.LookupCI("Id")
+            if isValid(id) then return toString(id).Trim()
+            return ""
+        end if
+        return toString(chainLookupReturn(item, "id", "")).Trim()
+    end function
+
+    ' Rejects virtual, missing, placeholder, and non-Episode items so completion never navigates to an unplayable entry.
+    function IsPlayableEpisode(item as dynamic) as boolean
+        if type(item) <> "roAssociativeArray" then return false
+        if episodeCompletion.EpisodeIdOf(item) = "" then return false
+
+        itemType = item.LookupCI("Type")
+        if isValid(itemType) and LCase(toString(itemType).Trim()) <> "episode" then return false
+
+        locationType = item.LookupCI("LocationType")
+        if isValid(locationType) and LCase(toString(locationType).Trim()) = "virtual" then return false
+
+        if LCase(toString(item.LookupCI("IsVirtualItem")).Trim()) = "true" then return false
+        if LCase(toString(item.LookupCI("IsMissing")).Trim()) = "true" then return false
+        if LCase(toString(item.LookupCI("IsPlaceholder")).Trim()) = "true" then return false
+        return true
+    end function
+
+    ' Picks the immediate next episode after currentEpisodeId from a StartItemId episode list.
+    ' Returns invalid if the immediate next item is missing, unplayable, or the same episode.
+    function PickNextPlayableEpisode(items as dynamic, currentEpisodeId as string) as dynamic
+        if type(items) <> "roArray" or items.Count() = 0 then return invalid
+        currentId = LCase(currentEpisodeId.Trim())
+
+        nextCandidate = invalid
+        if currentId <> ""
+            for i = 0 to items.Count() - 1
+                entry = items[i]
+                entryId = LCase(episodeCompletion.EpisodeIdOf(entry))
+                if entryId = currentId
+                    if i + 1 < items.Count() then nextCandidate = items[i + 1]
+                    exit for
+                end if
+            end for
+        else if items.Count() > 1
+            nextCandidate = items[1]
+        end if
+
+        if not episodeCompletion.IsPlayableEpisode(nextCandidate) then return invalid
+        if currentId <> "" and LCase(episodeCompletion.EpisodeIdOf(nextCandidate)) = currentId then return invalid
+        return nextCandidate
+    end function
+
+    ' Stamps multi-server metadata onto a raw episode AA so openItem loads it from the right server.
+    function StampServerInfo(item as dynamic, serverData as dynamic) as dynamic
+        if type(item) <> "roAssociativeArray" then return invalid
+        if type(serverData) <> "roAssociativeArray" then return item
+
+        stamped = {}
+        for each key in item
+            stamped[key] = item[key]
+        end for
+
+        serverUrl = toString(serverData.LookupCI("serverUrl")).Trim()
+        userId = toString(serverData.LookupCI("userId")).Trim()
+        authToken = toString(serverData.LookupCI("authToken")).Trim()
+        if serverUrl <> "" and userId <> "" and authToken <> ""
+            stamped["_serverUrl"] = serverUrl
+            stamped["_userId"] = userId
+            stamped["_authToken"] = authToken
+            serverId = toString(serverData.LookupCI("serverId")).Trim()
+            serverName = toString(serverData.LookupCI("serverName")).Trim()
+            if serverId <> "" then stamped["_serverId"] = serverId
+            if serverName <> "" then stamped["_serverName"] = serverName
+        end if
+        return stamped
+    end function
+
+    ' Normalized server identity for comparing an episode AA against an underlying detail scene's itemContent.
+    function ServerKeyOf(item as dynamic) as string
+        if not isValid(item) then return ""
+        target = chainLookupReturn(item, "json", invalid)
+        if type(target) <> "roAssociativeArray"
+            if type(item) <> "roAssociativeArray" then return ""
+            target = item
+        end if
+
+        serverUrl = toString(target.LookupCI("_serverUrl")).Trim()
+        while Right(serverUrl, 1) = "/"
+            serverUrl = Left(serverUrl, Len(serverUrl) - 1)
+        end while
+        if serverUrl <> "" then return LCase(serverUrl)
+        serverId = toString(target.LookupCI("_serverId")).Trim()
+        if serverId <> "" then return LCase(serverId)
+        return ""
+    end function
+
+    ' True only when scene is an Episode details page belonging to the same server as episode,
+    ' meaning setLastKnownItemID + popScene will refresh it in-place rather than leaving a stale ID.
+    function SceneMatchesEpisodeServer(scene as dynamic, episode as dynamic) as boolean
+        if not isValid(scene) or not isValid(episode) then return false
+        sceneType = LCase(toString(chainLookupReturn(scene, "itemType", "")).Trim())
+        if sceneType <> "episode" then return false
+        sceneItem = chainLookupReturn(scene, "itemContent", invalid)
+        if not isValid(sceneItem) then return false
+        return episodeCompletion.ServerKeyOf(sceneItem) = episodeCompletion.ServerKeyOf(episode)
+    end function
+
+end namespace

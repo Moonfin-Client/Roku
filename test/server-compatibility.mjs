@@ -66,6 +66,7 @@ const selections = {
     'source/utils/cinemaIntros.bs': null,
     'source/utils/settingsIcons.bs': null,
     'source/utils/episodeBrowser.bs': null,
+    'source/utils/episodeCompletion.bs': null,
     'source/utils/episodeLabels.bs': null,
     'source/utils/rewatch.bs': null,
     'source/utils/animeMarkers.bs': null,
@@ -351,11 +352,12 @@ source += '\nnamespace settingsSync\n' + settingsSyncFile.match(/^    const .+$/
 for (const name of ['SubtitleModes', 'FavoritesSortFields', 'MediaBarSource', 'NavStyle', 'NavbarPosition', 'SyncedDetailStyle', 'PluginToRoku', 'RokuToPlugin', 'ImageTypeName', 'EncodeRowImageTypes', 'RowImageTypeKeys', 'DecodeRowImageTypes', 'ProfileNames', 'NormalizeProfile', 'ActiveProfile', 'ProfileTitle', 'ProfilePath', 'ResolvedPath', 'ResetPath', 'ProfilePush', 'ProfileBody', 'DeleteProfile', 'SiloSectionIn', 'SiloSectionOut', 'WithCombinedFavorites', 'ApplyHomeSections', 'PickedRowFromSection', 'SliderRowFromSection', 'IsSameServer', 'IsActiveServerRow', 'OtherServerKeys', 'WithoutSectionTail', 'WithoutTrailingSlash', 'ToBooleanValue', 'VisualThemeId', 'VisualThemeName', 'GetMappings', 'FindMappingByRokuKey', 'StoredValue', 'IsSyncEnabled', 'PreparePush', 'LayoutKeys', 'LayoutChanges', 'LayoutValue', 'LayoutSnapshot', 'HeldSnapshot', 'HandSetColors', 'LayoutPush', 'TreesDrawn', 'TreeOffers']) {
     source += '\n' + settingsSyncFile.match(new RegExp(`^    function ${name}\\([^]*?^    end function`, 'm'))[0];
 }
-for (const name of ['ShowPickedTheme', 'SeedDescriptionSwitches', 'HoldNewTrees']) {
+for (const name of ['ShowPickedTheme', 'SeedDescriptionSwitches', 'SeedEpisodeCompletion', 'HoldNewTrees']) {
     source += '\n' + settingsSyncFile.match(new RegExp(`^    sub ${name}\\([^]*?^    end sub`, 'm'))[0];
 }
 source += '\nend namespace\n';
 source += '\n' + await readFile('test/settings-sync-values.bs', 'utf8');
+source += '\n' + await readFile('test/episode-completion.bs', 'utf8');
 // The shared theme fixtures and the built in themes, handed to the theme test as text since it can't read files
 const brsString = (text) => '"' + text.replaceAll('"', '""') + '"';
 const brsThemeTable = (name, entries) => `\nfunction ${name}() as object\n    return {\n${entries.map(([key, text]) => `        ${brsString(key)}: ${brsString(JSON.stringify(JSON.parse(text)))}`).join(',\n')}\n    }\nend function\n`;
